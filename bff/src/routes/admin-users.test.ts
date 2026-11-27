@@ -249,4 +249,30 @@ describe('admin users backend proxy', () => {
       );
     },
   );
+
+  it('C8.12 历史基址 /api/bff/proxy/v1/admin/* 归一化后仍按归属分流', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_URL = 'http://kb-platform.test:19381';
+    process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(200, { code: 0, message: 'ok', data: [] }),
+    );
+    const app = appWithFetch(upstreamFetch as typeof fetch);
+
+    // Go 归属：命中 kb-platform，路径已还原成 /api/v1/admin/services
+    await app.request('/api/bff/proxy/v1/admin/services', { method: 'GET' });
+    expect(String(upstreamFetch.mock.calls[0][0])).toBe(
+      'http://kb-platform.test:19381/api/v1/admin/services',
+    );
+
+    // Flask 归属：login 不在 Go 归属表内，转发 Flask 且路径已还原
+    await app.request('/api/bff/proxy/v1/admin/login', {
+      method: 'POST',
+      body: '{}',
+      headers: { 'Content-Type': 'application/json' },
+    });
+    expect(String(upstreamFetch.mock.calls[1][0])).toBe(
+      'http://flask-admin.test:9381/api/v1/admin/login',
+    );
+  });
 });

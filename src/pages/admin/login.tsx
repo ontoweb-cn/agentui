@@ -29,7 +29,9 @@ import { useAuth } from '@/hooks/auth-hooks';
 import { cn } from '@/lib/utils';
 import { Routes } from '@/routes';
 import { rsaPsw } from '@/utils';
-import authorizationUtil from '@/utils/authorization-util';
+import authorizationUtil, {
+  resolveAdminAuth,
+} from '@/utils/authorization-util';
 
 import { login } from '@/services/admin-service';
 
@@ -62,16 +64,15 @@ function AdminLogin() {
       const { data: req, headers } = request;
 
       if (req?.code === 0) {
-        let authorization = (headers as AxiosResponseHeaders)?.get(
-          Authorization,
-        ) as string | undefined;
-        let token = req.data.access_token;
-        // 统一 Bearer 前缀兜底:Authorization 存 "Bearer xxx",Token 存纯 token 值
-        if (authorization && authorization.startsWith('Bearer ')) {
-          token = authorization.substring(7);
-        } else if (token && !token.startsWith('Bearer ')) {
-          authorization = `Bearer ${token}`;
-        }
+        // 后端登录响应头是裸 JWT（无 Bearer 前缀），必须原样保留：data.access_token
+        // 只是 user.access_token（32 位 uuid），拿它覆盖会让登录后每个 admin 请求
+        // 401 并被退回登录页（1b-rest 实机验证 R6-8）。
+        const { authorization, token } = resolveAdminAuth(
+          (headers as AxiosResponseHeaders)?.get(Authorization) as
+            | string
+            | undefined,
+          req.data.access_token,
+        );
 
         // Lift to global user info context
         setCurrentUserInfo({

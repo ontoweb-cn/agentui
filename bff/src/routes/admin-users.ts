@@ -51,6 +51,23 @@ const ADMIN_PROXIED_PATHS = [
   '/api/v1/admin/sandbox',
 ];
 
+/**
+ * 前端历史基址 `/api/bff/proxy/v1`（全量 RAG 代理）。admin 请求若仍从这条链路
+ * 进来，会先撞上 BFF 对 `/api/*` 的统一会话闸被 401（1b-rest R6-7）。这里把
+ * admin 子树提前挂到会话闸之前，并在转发前把前缀归一化回 `/api/v1/admin/*`，
+ * 让归属表照常分流给 Go/Flask，admin 身份由上游按 JWT 校验。
+ */
+const ADMIN_PROXY_ALIAS = '/api/bff/proxy/v1/admin';
+
+/** 把 `ADMIN_PROXY_ALIAS` 前缀归一化成 admin 服务真实路径。 */
+export function normalizeAdminPath(path: string): string {
+  if (path === ADMIN_PROXY_ALIAS) return '/api/v1/admin';
+  if (path.startsWith(`${ADMIN_PROXY_ALIAS}/`)) {
+    return `/api/v1/admin${path.slice(ADMIN_PROXY_ALIAS.length)}`;
+  }
+  return path;
+}
+
 export type AdminUserFetch = typeof fetch;
 
 export interface AdminUserRouteDeps {
@@ -218,7 +235,7 @@ export function createAdminUserRoutes(deps: AdminUserRouteDeps = {}): Hono {
 
     const req: ProxyRequest = {
       method,
-      path: c.req.path,
+      path: normalizeAdminPath(c.req.path),
       search: new URL(c.req.url).search,
       headers,
       body,
@@ -250,6 +267,9 @@ export function createAdminUserRoutes(deps: AdminUserRouteDeps = {}): Hono {
     routes.all(path, handle);
     routes.all(`${path}/*`, handle);
   }
+  // 历史基址：整个 admin 子树（含 login/logout）先在会话闸之前接管。
+  routes.all(ADMIN_PROXY_ALIAS, handle);
+  routes.all(`${ADMIN_PROXY_ALIAS}/*`, handle);
   return routes;
 }
 

@@ -1,6 +1,11 @@
 // Multi-Harness P0-前置 (Constitution Principle I):前端所有 /api/v1/* 改经 BFF 透明反向代理。
 // 改回 `/api/v1` 可瞬时回滚(FR-006),无需 BFF 配合。
 const restAPIv1 = `/api/bff/proxy/v1`;
+// 管理端走 /api/v1/admin/*:网关把 Go 归属前缀(users/services/sandbox/configs/
+// environments/version/variables)交给 BFF 再按归属表分给 Go 或 Flask,其余直接给
+// Flask admin。不能复用 restAPIv1:/api/bff/* 会先被 BFF 的会话闸 401 拦掉,
+// 管理端用的是 admin JWT 而非 BFF 会话(1b-rest R6-7)。
+const adminAPI = `/api/v1/admin`;
 // Multi-Harness P1 (US1, Constitution Principle I + II): Agent 域改经 BFF 原生路由调 Adapter。
 // 仅 Agent CRUD + Session CRUD + chat/completions 路径迁移到 bffAgents,
 // 其余 Agent 子域(components/versions/tags/upload/download)保留 restAPIv1 透传。
@@ -396,27 +401,27 @@ export default {
   runDataflow: `${restAPIv1}/dataflow/run`,
 
   // admin
-  adminLogin: `${restAPIv1}/admin/login`,
-  adminLogout: `${restAPIv1}/admin/logout`,
-  adminListUsers: `${restAPIv1}/admin/users`,
-  adminCreateUser: `${restAPIv1}/admin/users`,
+  adminLogin: `${adminAPI}/login`,
+  adminLogout: `${adminAPI}/logout`,
+  adminListUsers: `${adminAPI}/users`,
+  adminCreateUser: `${adminAPI}/users`,
   adminSetSuperuser: (username: string) =>
-    `${restAPIv1}/admin/users/${username}/admin`,
+    `${adminAPI}/users/${username}/admin`,
   adminGetUserDetails: (username: string) =>
-    `${restAPIv1}/admin/users/${username}`,
+    `${adminAPI}/users/${username}`,
   adminUpdateUserStatus: (username: string) =>
-    `${restAPIv1}/admin/users/${username}/activate`,
+    `${adminAPI}/users/${username}/activate`,
   adminUpdateUserPassword: (username: string) =>
-    `${restAPIv1}/admin/users/${username}/password`,
-  adminDeleteUser: (username: string) => `${restAPIv1}/admin/users/${username}`,
+    `${adminAPI}/users/${username}/password`,
+  adminDeleteUser: (username: string) => `${adminAPI}/users/${username}`,
   adminListUserDatasets: (username: string) =>
-    `${restAPIv1}/admin/users/${username}/datasets`,
+    `${adminAPI}/users/${username}/datasets`,
   adminListUserAgents: (username: string) =>
-    `${restAPIv1}/admin/users/${username}/agents`,
+    `${adminAPI}/users/${username}/agents`,
 
-  adminListServices: `${restAPIv1}/admin/services`,
+  adminListServices: `${adminAPI}/services`,
   adminShowServiceDetails: (serviceId: string) =>
-    `${restAPIv1}/admin/services/${serviceId}`,
+    `${adminAPI}/services/${serviceId}`,
 
   adminListRoles: `${bffAdmin}/roles`,
   adminListRolesWithPermission: `${bffAdmin}/roles_with_permission`,
@@ -450,7 +455,7 @@ export default {
     `${bffAdmin}/whitelist/${email}`,
   adminImportWhitelist: `${bffAdmin}/whitelist/batch`,
 
-  adminGetSystemVersion: `${restAPIv1}/admin/version`,
+  adminGetSystemVersion: `${adminAPI}/version`,
 
   // Multi-Harness P2 (US1) — Harness Backend Admin CRUD
   // Constitution Principle I + V (非租户隔离) + Token Security。
@@ -496,12 +501,12 @@ export default {
   },
 
   // Sandbox settings
-  adminListSandboxProviders: `${restAPIv1}/admin/sandbox/providers`,
+  adminListSandboxProviders: `${adminAPI}/sandbox/providers`,
   adminGetSandboxProviderSchema: (providerId: string) =>
-    `${restAPIv1}/admin/sandbox/providers/${providerId}/schema`,
-  adminGetSandboxConfig: `${restAPIv1}/admin/sandbox/config`,
-  adminSetSandboxConfig: `${restAPIv1}/admin/sandbox/config`,
-  adminTestSandboxConnection: `${restAPIv1}/admin/sandbox/test`,
+    `${adminAPI}/sandbox/providers/${providerId}/schema`,
+  adminGetSandboxConfig: `${adminAPI}/sandbox/config`,
+  adminSetSandboxConfig: `${adminAPI}/sandbox/config`,
+  adminTestSandboxConnection: `${adminAPI}/sandbox/test`,
 
   // Skill spaces
   skillSpaces: `${restAPIv1}/skills/spaces`,

@@ -64,6 +64,27 @@ export const getAuthorization = () => {
   return authorization;
 };
 
+/**
+ * 解析 admin 登录响应里的凭证。
+ *
+ * 后端（Flask/Go admin）在响应头 `Authorization` 里给出的是裸 JWT（无 Bearer
+ * 前缀），必须原样保留：`data.access_token` 只是 `user.access_token`（32 位
+ * uuid），既不是 JWT 也过不了 `/api/v1/admin/auth` 校验，用它覆盖会让登录后
+ * 每个 admin 请求被 401 打回登录页。只有在响应头缺失时才回退到 access_token。
+ */
+export function resolveAdminAuth(
+  headerAuthorization: string | undefined,
+  accessToken: string | undefined,
+): { authorization: string; token: string } {
+  const raw = (headerAuthorization ?? '').trim();
+  if (raw) {
+    const token = raw.startsWith('Bearer ') ? raw.slice(7).trim() : raw;
+    return { authorization: `Bearer ${token}`, token };
+  }
+  const token = (accessToken ?? '').trim();
+  return { authorization: token ? `Bearer ${token}` : '', token };
+}
+
 export default storage;
 
 // Will not jump to the login page
