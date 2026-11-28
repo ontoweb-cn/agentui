@@ -20,8 +20,13 @@ import WebSocket from 'ws';
 
 const CDP_URL = process.env.CDP_URL || 'http://127.0.0.1:9333';
 const APP_URL = (process.env.APP_URL || 'http://localhost:9392').replace(/\/+$/, '');
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@intellect.ontoweb.cn';
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin';
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? '';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? '';
+if (!ADMIN_EMAIL || !ADMIN_PASSWORD) {
+  throw new Error(
+    'ADMIN_EMAIL / ADMIN_PASSWORD 必须显式传入：脚本不内置管理员凭据。',
+  );
+}
 const OUT =
   process.env.E2E_OUT ||
   '/Users/simon/workspace/intellect-kb-app/docs/superpowers/deliveries/1b-residual/results';
@@ -154,7 +159,19 @@ await goto('/admin/sandbox-settings', 8000);
 console.log('A4_PROVIDER_RADIOS', await ev(`document.querySelectorAll('[role="radio"]').length`));
 await shot('TC-RES-A4-01-sandbox-providers.png');
 
-console.log('A4_PICK_LOCAL', await clickText('^\\s*Local\\s*$|\\bLocal\\b', 'document', 'label'));
+console.log(
+  'A4_PICK_LOCAL',
+  await ev(`(() => {
+    const radios = [...document.querySelectorAll('[role="radio"]')];
+    const labelOf = (r) => (document.querySelector('label[for="' + r.id + '"]') || r.closest('label'));
+    const textOf = (r) => (labelOf(r)?.innerText || r.getAttribute('aria-label') || r.parentElement?.innerText || '').trim();
+    const local = radios.find((r) => /^local\\b/i.test(textOf(r)));
+    if (!local) return 'missing:' + radios.map(textOf).join('|');
+    if (local.getAttribute('aria-checked') === 'true' || local.dataset.state === 'checked') return 'already-local';
+    (labelOf(local) || local).click();
+    return 'clicked';
+  })()`),
+);
 await sleep(2500);
 console.log('A4_LOCAL_FIELDS', await ev(`[...document.querySelectorAll('form input, form textarea')].map((i) => i.id).join(',')`));
 console.log('A4_TEST_LOCAL', await clickText('测试连接|Test [Cc]onnection'));
@@ -164,7 +181,19 @@ await shot('TC-RES-A4-02-test-local.png');
 await clickText('关闭|Close', 'dialog');
 await sleep(1000);
 
-console.log('A4_PICK_SELF', await clickText('Self[- ]?[Mm]anaged|自管理', 'document', 'label'));
+console.log(
+  'A4_PICK_SELF',
+  await ev(`(() => {
+    const radios = [...document.querySelectorAll('[role="radio"]')];
+    const labelOf = (r) => (document.querySelector('label[for="' + r.id + '"]') || r.closest('label'));
+    const textOf = (r) => (labelOf(r)?.innerText || r.getAttribute('aria-label') || r.parentElement?.innerText || '').trim();
+    const self = radios.find((r) => /^self/i.test(textOf(r)));
+    if (!self) return 'missing:' + radios.map(textOf).join('|');
+    if (self.getAttribute('aria-checked') === 'true' || self.dataset.state === 'checked') return 'already-self-managed';
+    (labelOf(self) || self).click();
+    return 'clicked';
+  })()`),
+);
 await sleep(2500);
 console.log('A4_FILL_ENDPOINT', await fill('input#endpoint', 'ftp://nope'));
 await sleep(400);

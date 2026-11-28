@@ -2,6 +2,11 @@ name: bff
 
 # 1b-residual C2: agentui 此前没有任何 workflow，BFF 的单测与类型检查只在本地跑。
 # 本 workflow 只覆盖 BFF（`bff/` 目录），不触碰前端构建。
+
+# 只需要 checkout + npm，声明最小权限（对照 kb-app tests.yml）。
+permissions:
+  contents: read
+
 on:
   push:
     branches:

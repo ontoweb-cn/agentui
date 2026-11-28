@@ -64,15 +64,32 @@ const PROVIDER_ICONS: Record<string, React.ElementType> = {
   e2b: LucideZap,
 };
 
+type SandboxTestDetails = {
+  exit_code?: number;
+  execution_time?: number;
+  execution_time_ms?: number;
+  stdout?: string;
+  stderr?: string;
+};
+
 type SandboxTestResult = {
   success: boolean;
   message: string;
-  details?: {
-    exit_code: number;
-    execution_time: number;
-    stdout: string;
-    stderr: string;
-  };
+  details?: SandboxTestDetails;
+};
+
+/** Go 现在回 execution_time（秒），旧版回 execution_time_ms；两种键都兼容。 */
+const secondsFromDetails = (
+  details?: SandboxTestDetails,
+): number | undefined => {
+  if (!details) return undefined;
+  if (typeof details.execution_time === 'number') {
+    return details.execution_time;
+  }
+  if (typeof details.execution_time_ms === 'number') {
+    return details.execution_time_ms / 1000;
+  }
+  return undefined;
 };
 
 function AdminSandboxSettings() {
@@ -86,16 +103,7 @@ function AdminSandboxSettings() {
     'password',
   );
   const [testModalOpen, setTestModalOpen] = useState(false);
-  const [testResult, setTestResult] = useState<{
-    success: boolean;
-    message: string;
-    details?: {
-      exit_code: number;
-      execution_time: number;
-      stdout: string;
-      stderr: string;
-    };
-  } | null>(null);
+  const [testResult, setTestResult] = useState<SandboxTestResult | null>(null);
 
   // Fetch providers list
   const { data: providers = [], isLoading: providersLoading } = useQuery({
@@ -155,9 +163,9 @@ function AdminSandboxSettings() {
       return (payload?.data ?? null) as SandboxTestResult | null;
     },
     onSuccess: (data) => {
-      setTestResult(
-        data ?? { success: false, message: 'Empty response from kb-platform' },
-      );
+      const result =
+        data ?? { success: false, message: 'Empty response from kb-platform' };
+      setTestResult(result);
     },
     onError: (error: Error) => {
       setTestResult({ success: false, message: error.message });
@@ -1000,26 +1008,30 @@ function AdminSandboxSettings() {
               {/* Detailed execution results */}
               {testResult.details && (
                 <div className="space-y-3">
-                  {/* Exit code and execution time */}
+                  {/* Exit code and execution time；Go 只回耗时/状态码时不渲染空单元格 */}
                   <div className="grid grid-cols-2 gap-2 text-sm">
-                    <div className="p-2 bg-muted rounded">
-                      <span className="font-medium">
-                        {t(
-                          'admin.sandboxSettingsPage.testConnectionResultModal.exitCode',
-                        )}
-                        :
-                      </span>{' '}
-                      {testResult.details.exit_code}
-                    </div>
-                    <div className="p-2 bg-muted rounded">
-                      <span className="font-medium">
-                        {t(
-                          'admin.sandboxSettingsPage.testConnectionResultModal.executionTime',
-                        )}
-                        :
-                      </span>{' '}
-                      {testResult.details.execution_time?.toFixed(2)}s
-                    </div>
+                    {testResult.details.exit_code !== undefined && (
+                      <div className="p-2 bg-muted rounded">
+                        <span className="font-medium">
+                          {t(
+                            'admin.sandboxSettingsPage.testConnectionResultModal.exitCode',
+                          )}
+                          :
+                        </span>{' '}
+                        {testResult.details.exit_code}
+                      </div>
+                    )}
+                    {secondsFromDetails(testResult.details) !== undefined && (
+                      <div className="p-2 bg-muted rounded">
+                        <span className="font-medium">
+                          {t(
+                            'admin.sandboxSettingsPage.testConnectionResultModal.executionTime',
+                          )}
+                          :
+                        </span>{' '}
+                        {secondsFromDetails(testResult.details)?.toFixed(2)}s
+                      </div>
+                    )}
                   </div>
 
                   {/* Standard output */}

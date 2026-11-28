@@ -10,12 +10,13 @@
  *
  * 用法：
  *   CDP_URL=http://127.0.0.1:9333 APP_URL=http://localhost:9392 \
- *   ADMIN_EMAIL=admin@intellect.ontoweb.cn ADMIN_PASSWORD=admin \
+ *   ADMIN_EMAIL=<管理员邮箱> ADMIN_PASSWORD=<口令> \
  *   E2E_OUT=<截图目录> node scripts/e2e-admin-g5.mjs
  *
  * 前置：headless Chrome 已开 --remote-debugging-port=9333，Vite/BFF/Go 已启动。
  * 数据约定：本脚本不创建任何业务数据；A6 只对既有 `mail.timeout` 做
  * 「改成非法值 → 改成 11 → 还原 10」的往返，末尾一定还原。
+ * 凭据约定：管理员账号只从环境变量读取，脚本不内置默认口令。
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,8 +25,13 @@ import WebSocket from 'ws';
 
 const CDP_URL = process.env.CDP_URL || 'http://127.0.0.1:9333';
 const APP_URL = (process.env.APP_URL || 'http://localhost:9392').replace(/\/+$/, '');
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@intellect.ontoweb.cn';
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin';
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? '';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? '';
+if (!ADMIN_EMAIL || !ADMIN_PASSWORD) {
+  throw new Error(
+    'ADMIN_EMAIL / ADMIN_PASSWORD 必须显式传入：脚本不内置管理员凭据。',
+  );
+}
 const OUT =
   process.env.E2E_OUT ||
   '/Users/simon/workspace/intellect-kb-app/docs/superpowers/deliveries/1b-residual/results';
