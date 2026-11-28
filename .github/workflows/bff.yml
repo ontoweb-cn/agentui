@@ -20,6 +20,20 @@ on:
     paths:
       - 'bff/**'
       - '.github/workflows/bff.yml'
+  # 1b-r2 F-10: the admin e2e scripts need a live stack (Vite + BFF + headless
+  # Chrome + a real admin account), so they cannot run on every push. This job
+  # only exists for manual runs against a self-hosted runner that can reach the
+  # deployed environment, and it is skipped when the secrets are absent.
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: 'AgentUI base URL reachable from the runner (e.g. http://127.0.0.1:9392)'
+        required: false
+        default: 'http://127.0.0.1:9392'
+      script:
+        description: 'e2e script under scripts/'
+        required: false
+        default: 'e2e-admin-sandbox-users.mjs'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -53,3 +67,45 @@ jobs:
 
       - name: Type check
         run: npm run type-check
+
+  admin-e2e:
+    name: admin-e2e
+    # 只在手动触发且配了口令时运行；普通 push 不会因为没有浏览器而变红。
+    if: ${{ github.event_name == 'workflow_dispatch' && secrets.ADMIN_EMAIL != '' && secrets.ADMIN_PASSWORD != '' }}
+    runs-on: [self-hosted, agentui-e2e]
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # 脚本要求 ADMIN_EMAIL/ADMIN_PASSWORD（1b-residual CR-12 去掉了内置口令），
+      # 口令只从仓库 secrets 注入，不落盘、不打印。
+      - name: Run admin e2e
+        env:
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          # 脚本读 APP_URL（见 scripts/e2e-admin-*.mjs 顶部常量）。
+          APP_URL: ${{ inputs.base_url }}
+        run: node scripts/${{ inputs.script }}
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-e2e-artifacts
+          path: |
+            scripts/*.png
+            scripts/*.json
+          if-no-files-found: ignore
