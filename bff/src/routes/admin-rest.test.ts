@@ -41,16 +41,18 @@ describe('1b-rest admin proxy ownership', () => {
     expect(ownedByGo('GET', '/api/v1/admin/variables')).toBe(true);
     expect(ownedByGo('PUT', '/api/v1/admin/variables')).toBe(true);
     expect(ownedByGo('GET', '/api/v1/admin/sandbox/providers')).toBe(true);
+    // 1b-residual A3/A4：log_levels 与沙箱 schema/config/test 改为 Go 承接。
+    expect(ownedByGo('GET', '/api/v1/admin/log_levels')).toBe(true);
+    expect(ownedByGo('PUT', '/api/v1/admin/log_levels')).toBe(true);
+    expect(ownedByGo('GET', '/api/v1/admin/sandbox/config')).toBe(true);
+    expect(ownedByGo('POST', '/api/v1/admin/sandbox/config')).toBe(true);
+    expect(ownedByGo('POST', '/api/v1/admin/sandbox/test')).toBe(true);
+    expect(ownedByGo('GET', '/api/v1/admin/sandbox/providers/local/schema')).toBe(true);
 
     // Still Flask-owned: no Go implementation exists for these.
     expect(ownedByGo('PUT', '/api/v1/admin/services/0')).toBe(false);
     expect(ownedByGo('DELETE', '/api/v1/admin/services/0')).toBe(false);
     expect(ownedByGo('GET', '/api/v1/admin/service_types/intellect_server')).toBe(false);
-    expect(ownedByGo('GET', '/api/v1/admin/sandbox/config')).toBe(false);
-    expect(ownedByGo('POST', '/api/v1/admin/sandbox/config')).toBe(false);
-    expect(ownedByGo('POST', '/api/v1/admin/sandbox/test')).toBe(false);
-    expect(ownedByGo('GET', '/api/v1/admin/sandbox/providers/local/schema')).toBe(false);
-    expect(ownedByGo('GET', '/api/v1/admin/log_levels')).toBe(false);
     expect(ownedByGo('POST', '/api/v1/admin/roles')).toBe(false);
   });
 
@@ -65,7 +67,9 @@ describe('1b-rest admin proxy ownership', () => {
     expect(String(upstreamFetch.mock.calls[0][0])).toBe(`${GO}/api/v1/admin/services`);
   });
 
-  it('R3 Flask-only service and sandbox paths stay on Flask', async () => {
+  // > 回归修订 2026-11-28（1b-residual A3/A4）：沙箱 config/test/schema 与
+  // log_levels 已迁到 kb-platform，Flask 只剩服务控制类端点。
+  it('R3 Flask-only service paths stay on Flask', async () => {
     process.env.KB_PLATFORM_ADMIN = 'go';
     process.env.KB_PLATFORM_URL = GO;
     process.env.INTELLECT_ADMIN_URL = FLASK;
@@ -73,9 +77,6 @@ describe('1b-rest admin proxy ownership', () => {
     for (const [method, path] of [
       ['PUT', '/api/v1/admin/services/0'],
       ['DELETE', '/api/v1/admin/services/0'],
-      ['GET', '/api/v1/admin/sandbox/config'],
-      ['POST', '/api/v1/admin/sandbox/test'],
-      ['GET', '/api/v1/admin/sandbox/providers/ssh/schema'],
     ] as const) {
       const upstreamFetch = upstreamSpy();
       await appWithFetch(upstreamFetch as typeof fetch).request(path, { method });

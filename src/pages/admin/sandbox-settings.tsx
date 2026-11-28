@@ -64,6 +64,17 @@ const PROVIDER_ICONS: Record<string, React.ElementType> = {
   e2b: LucideZap,
 };
 
+type SandboxTestResult = {
+  success: boolean;
+  message: string;
+  details?: {
+    exit_code: number;
+    execution_time: number;
+    stdout: string;
+    stderr: string;
+  };
+};
+
 function AdminSandboxSettings() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -131,9 +142,22 @@ function AdminSandboxSettings() {
     mutationFn: async (params: {
       providerType: string;
       config: Record<string, unknown>;
-    }) => (await testSandboxConnection(params)).data.data,
+    }) => {
+      const res = await testSandboxConnection(params);
+      const payload = res?.data as
+        | { code?: number; message?: string; data?: unknown }
+        | undefined;
+      // 1b-residual A4：校验失败时 kb-platform 回 40001 + 文案，BFF 会把它压成
+      // HTTP 200，所以必须看业务 code；否则弹窗会永远停在「测试中」。
+      if (payload?.code !== 0) {
+        throw new Error(payload?.message || 'Sandbox provider test failed');
+      }
+      return (payload?.data ?? null) as SandboxTestResult | null;
+    },
     onSuccess: (data) => {
-      setTestResult(data);
+      setTestResult(
+        data ?? { success: false, message: 'Empty response from kb-platform' },
+      );
     },
     onError: (error: Error) => {
       setTestResult({ success: false, message: error.message });

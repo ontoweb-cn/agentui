@@ -28,7 +28,15 @@ const GO_OWNED: Array<{ methods: string[]; matches: (path: string) => boolean }>
   { methods: ['GET'], matches: (p) => p === '/api/v1/admin/environments' },
   { methods: ['GET'], matches: (p) => p === '/api/v1/admin/version' },
   { methods: ['GET', 'PUT'], matches: (p) => p === '/api/v1/admin/variables' },
+  // 1b-residual A3/A4：log_levels 与沙箱 schema/config/test 已由 kb-platform 承接。
+  { methods: ['GET', 'PUT'], matches: (p) => p === '/api/v1/admin/log_levels' },
   { methods: ['GET'], matches: (p) => p === '/api/v1/admin/sandbox/providers' },
+  {
+    methods: ['GET'],
+    matches: (p) => /^\/api\/v1\/admin\/sandbox\/providers\/[^/]+\/schema$/.test(p),
+  },
+  { methods: ['GET', 'POST'], matches: (p) => p === '/api/v1/admin/sandbox/config' },
+  { methods: ['POST'], matches: (p) => p === '/api/v1/admin/sandbox/test' },
 ];
 
 export function ownedByGo(method: string, path: string): boolean {
@@ -48,6 +56,7 @@ const ADMIN_PROXIED_PATHS = [
   '/api/v1/admin/environments',
   '/api/v1/admin/version',
   '/api/v1/admin/variables',
+  '/api/v1/admin/log_levels',
   '/api/v1/admin/sandbox',
 ];
 
@@ -206,6 +215,15 @@ export async function adaptV2ToFlask(upstream: Response): Promise<Response> {
   // 形状，BFF 重写响应时把这个头带下去（同源请求，前端可直接读取）。
   const total = upstream.headers.get('x-total-count');
   if (success && total) headers.set('X-Total-Count', total);
+  // 缺省页大小把结果截断到 5000 行时 Go 会标 X-Truncated（1b-residual C5），
+  // 前端据此提示用户用搜索缩小范围，而不是以为"就这么多用户"。
+  if (success && upstream.headers.get('x-truncated') === 'true') {
+    headers.set('X-Truncated', 'true');
+  }
+  // /services 的逐后端探测耗时由 Go 写在 X-Probe-Duration-Ms（1b-residual C4），
+  // 原样透传，便于从浏览器侧核对慢后端。
+  const probeDuration = upstream.headers.get('x-probe-duration-ms');
+  if (success && probeDuration) headers.set('X-Probe-Duration-Ms', probeDuration);
   return new Response(
     JSON.stringify({
       code: payload.code,

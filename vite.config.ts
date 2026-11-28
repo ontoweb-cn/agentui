@@ -170,6 +170,12 @@ export default defineConfig(({ mode }) => {
       changeOrigin: true,
       ws: true,
     },
+    // 1b-residual A3：log_levels 已由 kb-platform 承接（BFF 归属表会再判一次）。
+    '/api/v1/admin/log_levels': {
+      target: `http://${bffHost}:${bffPort}`,
+      changeOrigin: true,
+      ws: true,
+    },
     '/api/v1/admin': {
       target: `http://${apiHost}:${pythonAdminPort}`,
       changeOrigin: true,
@@ -215,6 +221,12 @@ export default defineConfig(({ mode }) => {
   return {
     test: {
       globals: true,
+      // 1b-residual D3：仓库内全部 vitest 用例都在 bff/src 下（node 环境，自带
+      // setupFiles）。根配置默认会扫不到它们，`npx vitest run` 在根目录只会报
+      // 「No test files found」；这里显式指向 BFF，让根级回归与 CI 口径一致。
+      include: ['bff/src/**/*.test.ts'],
+      setupFiles: ['bff/src/test-setup.ts'],
+      environment: 'node',
     },
     define: {
       // Expose to client code via import.meta.env

@@ -114,6 +114,52 @@ describe('admin users backend proxy', () => {
     );
   });
 
+  it('C8.14 go truncation flag travels in X-Truncated', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
+    const upstreamFetch = vi.fn<typeof fetch>(
+      async () =>
+        new Response(JSON.stringify({ code: 0, message: 'Get all users', data: [] }), {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Total-Count': '9000',
+            'X-Truncated': 'true',
+          },
+        }),
+    );
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/users',
+      { method: 'GET' },
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('X-Truncated')).toBe('true');
+    expect(res.headers.get('X-Total-Count')).toBe('9000');
+  });
+
+  it('C8.15 go probe duration header travels through the BFF', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
+    const upstreamFetch = vi.fn<typeof fetch>(
+      async () =>
+        new Response(JSON.stringify({ code: 0, message: 'Success', data: [] }), {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Probe-Duration-Ms': '1234',
+          },
+        }),
+    );
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/services',
+      { method: 'GET' },
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('X-Probe-Duration-Ms')).toBe('1234');
+  });
+
   it('C8.7 exact DELETE user 501 falls back to Flask', async () => {
     process.env.KB_PLATFORM_ADMIN = 'go';
     process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';

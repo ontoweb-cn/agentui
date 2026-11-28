@@ -144,6 +144,7 @@ const {
   adminGetSystemVersion,
 
   adminListSystemVariables,
+  adminUpdateSystemVariable,
   adminListSystemEnvironments,
   adminListConfigs,
 
@@ -178,6 +179,11 @@ export type ListUsersResult = {
    * 此时为 undefined，调用方据此退回本地过滤/切页（1b-rest R6-2）。
    */
   total?: number;
+  /**
+   * 结果被服务端缺省页大小（5000）截断时由后端标 X-Truncated（1b-residual C5）。
+   * 调用方应在列表底部提示用户用搜索缩小范围，而不是把这一页当成全量。
+   */
+  truncated?: boolean;
 };
 
 export const listUsers = async (
@@ -190,8 +196,20 @@ export const listUsers = async (
   return {
     items: res.data?.data ?? [],
     total: readTotalHeader(res),
+    truncated: readTruncatedHeader(res),
   };
 };
+
+function readTruncatedHeader(res: unknown): boolean {
+  for (const headers of [
+    getProp(getProp(res, 'response'), 'headers'),
+    getProp(res, 'headers'),
+  ]) {
+    const raw = readHeaderValue(headers, 'x-truncated');
+    if (raw !== undefined) return raw.toLowerCase() === 'true';
+  }
+  return false;
+}
 
 /**
  * 读取响应头里的 X-Total-Count。umi-request 打开 `getResponse` 后可能把原始
@@ -376,6 +394,17 @@ export interface AdminServiceConfig {
 
 export const listSystemVariables = () =>
   request.get<ResponseData<AdminSystemVariable[]>>(adminListSystemVariables);
+
+/**
+ * PUT /variables：只改同名设置项的 value（name/data_type 由后端维护）。
+ * BFF 把 Go 的真实状态码压成 200 + 业务 code，所以校验失败不会抛异常，
+ * 调用方要按 `data.code !== 0` 判断并原样展示 `data.message`（1b-residual A6）。
+ */
+export const updateSystemVariable = (params: {
+  varName: string;
+  varValue: string;
+}) =>
+  request.put<ResponseData<null>>(adminUpdateSystemVariable, params);
 
 export const listSystemEnvironments = () =>
   request.get<ResponseData<AdminSystemEnvironment[]>>(

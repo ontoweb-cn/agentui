@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { LucideRefreshCw } from 'lucide-react';
+import { LucidePencil, LucideRefreshCw } from 'lucide-react';
 
 import { TableEmpty } from '@/components/table-skeleton';
 import { Button } from '@/components/ui/button';
@@ -12,7 +12,17 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { SearchInput } from '@/components/ui/input';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   Table,
   TableBody,
@@ -26,18 +36,24 @@ import {
   listServiceConfigs,
   listSystemEnvironments,
   listSystemVariables,
+  updateSystemVariable,
+  type AdminSystemVariable,
 } from '@/services/admin-service';
 
 /**
- * 1b-rest 只读运行时配置页。
+ * 运行时配置页：系统变量 / 运行环境 / 服务配置。
  *
- * 这三个端点在 1b-rest 里只有契约级证据（无前端消费者，04-results R6-4）；
- * 本页把它们接到真实 UI 上：GET /variables（系统变量）、GET /environments
- * （运行环境）、GET /configs（服务配置投影，extra 里的口令由服务端脱敏为
- * `***`）。全部只读，写入口仍留在 Flask / 后续切片。
+ * GET /variables、GET /environments、GET /configs 是 kb-platform 1b-rest 端点
+ * （extra 里的口令由服务端脱敏为 `***`）。变量值在本页可编辑（1b-residual A6）：
+ * PUT /variables 只改 value，name/data_type 只读；校验失败文案由后端给出并原样
+ * 展示（BFF 把真实状态码压成 200 + 业务 code，不能只看 HTTP status）。
  */
 const AdminRuntimeConfig = () => {
   const [keyword, setKeyword] = useState('');
+  const queryClient = useQueryClient();
+  const [editing, setEditing] = useState<AdminSystemVariable | null>(null);
+  const [editValue, setEditValue] = useState('');
+  const [editError, setEditError] = useState('');
 
   const variablesQuery = useQuery({
     queryKey: ['admin/runtime-config/variables'],
@@ -51,6 +67,34 @@ const AdminRuntimeConfig = () => {
     queryKey: ['admin/runtime-config/configs'],
     queryFn: async () => (await listServiceConfigs())?.data?.data ?? [],
   });
+
+  const saveMutation = useMutation({
+    mutationFn: (params: { varName: string; varValue: string }) =>
+      updateSystemVariable(params),
+    onSuccess: (res) => {
+      const payload = res?.data as
+        | { code?: number; message?: string }
+        | undefined;
+      if (payload?.code !== 0) {
+        // 后端校验文案（如 Invalid bool value for x: expected true or false）
+        setEditError(payload?.message || '保存失败');
+        return;
+      }
+      setEditing(null);
+      setEditError('');
+      void queryClient.invalidateQueries({
+        queryKey: ['admin/runtime-config/variables'],
+      });
+    },
+    onError: () => setEditError('保存失败，请稍后重试'),
+    retry: false,
+  });
+
+  const openEdit = (item: AdminSystemVariable) => {
+    setEditing(item);
+    setEditValue(item.value);
+    setEditError('');
+  };
 
   const variables = useMemo(() => {
     const items = variablesQuery.data ?? [];
@@ -78,7 +122,7 @@ const AdminRuntimeConfig = () => {
         <div>
           <h1 className="text-2xl font-bold">运行时配置</h1>
           <p className="mt-1 text-sm text-text-secondary">
-            只读视图：系统变量、运行环境与服务配置（均为 kb-platform 1b-rest 端点）。
+            系统变量（值可编辑）、运行环境与服务配置（均为 kb-platform 端点）。
           </p>
         </div>
         <Button variant="outline" onClick={refresh} disabled={refreshing}>
@@ -104,6 +148,7 @@ const AdminRuntimeConfig = () => {
                 <TableHead>名称</TableHead>
                 <TableHead>类型</TableHead>
                 <TableHead>值</TableHead>
+                <TableHead className="w-24 text-right">操作</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -114,12 +159,22 @@ const AdminRuntimeConfig = () => {
                   <TableCell className="font-mono text-xs break-all">
                     {item.value}
                   </TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => openEdit(item)}
+                      aria-label={`编辑 ${item.name}`}
+                    >
+                      <LucidePencil className="size-4" />
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
           {variables.length === 0 && (
-            <TableEmpty columnsLength={3} />
+            <TableEmpty columnsLength={4} />
           )}
         </CardContent>
       </Card>
@@ -189,6 +244,74 @@ const AdminRuntimeConfig = () => {
           )}
         </CardContent>
       </Card>
+
+      <Dialog
+        open={editing !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setEditing(null);
+            setEditError('');
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>编辑系统变量</DialogTitle>
+            <DialogDescription>
+              仅可修改值；名称与数据类型由后端维护。
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 px-6">
+            <div className="space-y-2">
+              <Label>名称</Label>
+              <Input value={editing?.name ?? ''} disabled readOnly />
+            </div>
+            <div className="space-y-2">
+              <Label>数据类型</Label>
+              <Input value={editing?.data_type ?? ''} disabled readOnly />
+            </div>
+            <div className="space-y-2">
+              <Label>值</Label>
+              <Input
+                value={editValue}
+                onChange={(e) => {
+                  setEditValue(e.target.value);
+                  setEditError('');
+                }}
+                autoFocus
+              />
+              {editError && (
+                <p className="text-sm text-state-error">{editError}</p>
+              )}
+            </div>
+          </div>
+          <DialogFooter className="gap-4 px-6 py-4">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setEditing(null);
+                setEditError('');
+              }}
+              disabled={saveMutation.isPending}
+            >
+              取消
+            </Button>
+            <Button
+              onClick={() =>
+                editing &&
+                saveMutation.mutate({
+                  varName: editing.name,
+                  varValue: editValue,
+                })
+              }
+              disabled={saveMutation.isPending}
+              loading={saveMutation.isPending}
+            >
+              保存
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

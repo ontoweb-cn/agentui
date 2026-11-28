@@ -705,7 +705,15 @@ function AdminUserManagement() {
             </Table>
           </CardContent>
 
-          <CardFooter className="flex items-center justify-end">
+          <CardFooter className="flex items-center justify-between gap-4">
+            {/* 服务端缺省页大小把结果截断时明确告知，避免把首页 5000 条当成全量 */}
+            {usersPage?.truncated ? (
+              <p className="text-sm text-text-secondary">
+                仅显示前 5000 条，请用搜索缩小范围
+              </p>
+            ) : (
+              <span />
+            )}
             <IntellectPagination
               total={total}
               current={page}

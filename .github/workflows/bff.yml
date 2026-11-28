@@ -1,0 +1,50 @@
+name: bff
+
+# 1b-residual C2: agentui 此前没有任何 workflow，BFF 的单测与类型检查只在本地跑。
+# 本 workflow 只覆盖 BFF（`bff/` 目录），不触碰前端构建。
+on:
+  push:
+    branches:
+      - 'main'
+      - '*.*.*'
+    paths:
+      - 'bff/**'
+      - '.github/workflows/bff.yml'
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'bff/**'
+      - '.github/workflows/bff.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bff:
+    name: bff
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bff
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: bff/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # vitest 必须在 bff/ 内跑：在仓库根跑会命中根 vite.config 的 include 缺省，
+      # 全套用例 401 全红（1b-residual D3 才有根级防呆）。
+      - name: Unit test
+        run: npm test
+
+      - name: Type check
+        run: npm run type-check

@@ -424,6 +424,7 @@ export default {
     `${adminAPI}/services/${serviceId}`,
   // 1b-rest：只读运行时配置页（系统变量/运行环境/服务配置）。
   adminListSystemVariables: `${adminAPI}/variables`,
+  adminUpdateSystemVariable: `${adminAPI}/variables`,
   adminListSystemEnvironments: `${adminAPI}/environments`,
   adminListConfigs: `${adminAPI}/configs`,
 
