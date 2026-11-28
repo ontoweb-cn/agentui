@@ -45,6 +45,20 @@ export function ownedByGo(method: string, path: string): boolean {
 }
 
 /**
+ * Which Go implementation answers the Go-owned business paths.
+ *
+ * - `platform`（默认）：kb-platform，输出 v2 信封，需要 `adaptV2ToFlask` 改写。
+ * - `rag-server`：E-1 指定的唯一业务 admin 权威，原生 legacy 信封，原样透传。
+ *
+ * 基址两者共用 `KB_PLATFORM_URL`，切上游只改这一个开关。
+ */
+export function goAdminUpstream(): 'platform' | 'rag-server' {
+  return process.env.KB_PLATFORM_ADMIN_UPSTREAM?.trim().toLowerCase() === 'rag-server'
+    ? 'rag-server'
+    : 'platform';
+}
+
+/**
  * Prefixes routed into this module by nginx/vite. A prefix is listed here as soon
  * as part of it is Go-owned; handle() decides per request whether to use Go or
  * Flask.
@@ -282,6 +296,13 @@ export function createAdminUserRoutes(deps: AdminUserRouteDeps = {}): Hono {
     // real answer, so fall back rather than surfacing a stub.
     if (go.status === 501) {
       return forwardToFlask(upstreamFetch, req);
+    }
+    // E-1（S4）：业务 admin 的唯一权威已定为 rag-server。它原生输出 legacy 信封与
+    // 真实 HTTP 状态码，所以原样透传；再走 adaptV2ToFlask 会把 HTTP 401 压成 200，
+    // 反而破坏 D7 允许的「401 + code:401」形态。默认仍是 kb-platform，故不配置时
+    // 行为与今日完全一致。
+    if (goAdminUpstream() === 'rag-server') {
+      return streamResponse(go);
     }
     return adaptV2ToFlask(go);
   };

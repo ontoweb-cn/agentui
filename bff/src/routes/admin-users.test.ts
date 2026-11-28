@@ -18,9 +18,93 @@ function jsonResponse(status: number, body: unknown): Response {
 describe('admin users backend proxy', () => {
   afterEach(() => {
     delete process.env.KB_PLATFORM_ADMIN;
+    delete process.env.KB_PLATFORM_ADMIN_UPSTREAM;
     delete process.env.KB_PLATFORM_URL;
     delete process.env.INTELLECT_ADMIN_URL;
     vi.restoreAllMocks();
+  });
+
+  it('S4.1 rag-server upstream keeps the legacy envelope and the real HTTP status', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
+    process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
+    process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
+    const legacy = { code: 401, message: 'Unauthorized', data: null };
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(401, legacy),
+    );
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/users',
+      { method: 'GET' },
+    );
+
+    // rag-server speaks legacy already: the adapter must not rewrite this to 200.
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual(legacy);
+    expect(String(upstreamFetch.mock.calls[0][0])).toBe(
+      'http://rag-server.test:9381/api/v1/admin/users',
+    );
+    expect(upstreamFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('S4.2 rag-server upstream passes X-Total-Count through untouched', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
+    process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
+    const upstreamFetch = vi.fn<typeof fetch>(
+      async () =>
+        new Response(JSON.stringify({ code: 0, message: 'Get all users', data: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json', 'X-Total-Count': '42' },
+        }),
+    );
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/users?limit=1',
+      { method: 'GET' },
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('X-Total-Count')).toBe('42');
+  });
+
+  it('S4.3 rag-server upstream still falls back to Flask on 501', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
+    process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
+    process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
+    const flaskBody = { code: 0, message: 'deleted by flask', data: null };
+    const upstreamFetch = vi.fn<typeof fetch>(async (input: RequestInfo | URL) =>
+      String(input).startsWith('http://rag-server.test')
+        ? jsonResponse(501, { code: 100, message: 'User deletion is not configured', data: null })
+        : jsonResponse(200, flaskBody),
+    );
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/users/user%40example.com',
+      { method: 'DELETE' },
+    );
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(flaskBody);
+    expect(String(upstreamFetch.mock.calls[1][0])).toBe(
+      'http://flask-admin.test:9381/api/v1/admin/users/user%40example.com',
+    );
+  });
+
+  it('S4.4 default upstream stays kb-platform with the v2 adapter', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(500, { code: 50001, message: 'Internal error', data: {} }),
+    );
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/users',
+      { method: 'GET' },
+    );
+
+    // The adapter collapses upstream failures to HTTP 200 + data null; that is
+    // today's behaviour and must not change while the switch is unset.
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ code: 50001, message: 'Internal error', data: null });
   });
 
   it('C8.1 python mode forwards Flask response unchanged', async () => {
