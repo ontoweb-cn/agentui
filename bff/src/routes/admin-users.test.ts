@@ -89,6 +89,31 @@ describe('admin users backend proxy', () => {
     },
   );
 
+  it('C8.13 go pagination total travels in X-Total-Count', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
+    const rows = [{ email: 'page@example.com' }];
+    const upstreamFetch = vi.fn<typeof fetch>(
+      async () =>
+        new Response(JSON.stringify({ code: 0, message: 'Get all users', data: rows }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json', 'X-Total-Count': '42' },
+        }),
+    );
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/users?limit=10&offset=0&q=page',
+      { method: 'GET' },
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('X-Total-Count')).toBe('42');
+    expect(await res.json()).toEqual({ code: 0, message: 'Get all users', data: rows });
+    // 查询参数与端口一致地透传给 kb-platform
+    expect(String(upstreamFetch.mock.calls[0][0])).toBe(
+      'http://kb-platform.test:9381/api/v1/admin/users?limit=10&offset=0&q=page',
+    );
+  });
+
   it('C8.7 exact DELETE user 501 falls back to Flask', async () => {
     process.env.KB_PLATFORM_ADMIN = 'go';
     process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';

@@ -1,4 +1,10 @@
-import { useContext, useLayoutEffect, useMemo, useState } from 'react';
+import {
+  useDeferredValue,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
@@ -7,7 +13,6 @@ import {
   flexRender,
   getCoreRowModel,
   getFilteredRowModel,
-  getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
 } from '@tanstack/react-table';
@@ -92,8 +97,6 @@ import {
 
 import {
   createColumnFilterFn,
-  createFuzzySearchFn,
-  EMPTY_DATA,
   IS_ENTERPRISE,
   parseBooleanish,
 } from './utils';
@@ -109,16 +112,36 @@ import EnterpriseFeature from './components/enterprise-feature';
 import { CurrentUserInfoContext } from './layouts/root-layout';
 
 const columnHelper = createColumnHelper<AdminService.ListUsersItem>();
-const globalFilterFn = createFuzzySearchFn<AdminService.ListUsersItem>([
-  'email',
-  'nickname',
-]);
 
 const STATUS_FILTER_OPTIONS = [
   { value: '', label: 'admin.all' },
-  { value: 'active', label: 'admin.active' },
-  { value: 'inactive', label: 'admin.inactive' },
+  { value: '1', label: 'admin.active' },
+  { value: '0', label: 'admin.inactive' },
 ];
+
+/**
+ * Flask 回退路径（响应没有 X-Total-Count）时的本地过滤：列表接口忽略
+ * limit/offset/q 时，搜索与筛选仍要对已返回的整表生效（1b-rest R6-2）。
+ */
+function filterUsersLocally(
+  items: AdminService.ListUsersItem[],
+  filter: { q?: string; is_active?: string; is_superuser?: string },
+) {
+  const needle = (filter.q ?? '').trim().toLowerCase();
+  return items.filter((u) => {
+    const matchesQuery =
+      !needle ||
+      (u.email ?? '').toLowerCase().includes(needle) ||
+      (u.nickname ?? '').toLowerCase().includes(needle);
+    const matchesActive =
+      !filter.is_active || String(u.is_active) === filter.is_active;
+    const matchesType =
+      !filter.is_superuser ||
+      parseBooleanish(String(u.is_superuser)) ===
+        (filter.is_superuser === '1');
+    return matchesQuery && matchesActive && matchesType;
+  });
+}
 
 function AdminUserManagement() {
   const [{ userInfo }] = useContext(CurrentUserInfoContext);
@@ -144,12 +167,50 @@ function AdminUserManagement() {
     placeholderData: keepPreviousData,
   });
 
-  const { data: usersList } = useQuery({
-    queryKey: ['admin/listUsers'],
-    queryFn: async () => (await listUsers()).data.data,
+  // 服务端分页（1b-rest R6-2）：一次只取一页，总数由 X-Total-Count 带回。
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [searchTerm, setSearchTerm] = useState('');
+  const deferredSearch = useDeferredValue(searchTerm);
+  const [statusFilter, setStatusFilter] = useState<'' | '0' | '1'>('');
+
+  const listParams = useMemo(
+    () => ({
+      limit: pageSize,
+      offset: (page - 1) * pageSize,
+      q: deferredSearch.trim() || undefined,
+      is_active: (statusFilter || undefined) as '0' | '1' | undefined,
+    }),
+    [page, pageSize, deferredSearch, statusFilter],
+  );
+
+  const { data: usersPage } = useQuery({
+    queryKey: ['admin/listUsers', listParams],
+    queryFn: () => listUsers(listParams),
     retry: false,
     placeholderData: keepPreviousData,
   });
+
+  // 有 X-Total-Count 说明后端支持服务端分页；否则（Flask 回退）本地过滤+切页。
+  const serverPaged = usersPage?.total !== undefined;
+  const usersList = useMemo(() => {
+    const items = usersPage?.items ?? [];
+    if (serverPaged) return items;
+    return filterUsersLocally(items, listParams);
+  }, [usersPage, serverPaged, listParams]);
+
+  const total = serverPaged ? (usersPage?.total ?? 0) : usersList.length;
+  const rows = useMemo(
+    () =>
+      serverPaged
+        ? usersList
+        : usersList.slice((page - 1) * pageSize, page * pageSize),
+    [serverPaged, usersList, page, pageSize],
+  );
+
+  useEffect(() => {
+    setPage(1);
+  }, [deferredSearch, statusFilter, pageSize]);
 
   // Delete user mutation
   const deleteUserMutation = useMutation({
@@ -450,24 +511,23 @@ function AdminUserManagement() {
   );
 
   const table = useReactTable({
-    data: usersList ?? EMPTY_DATA,
+    data: rows,
     columns: columnDefs,
-
-    globalFilterFn,
 
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
 
-    autoResetPageIndex: false,
+    // 分页交给服务端（limit/offset + X-Total-Count）；表格不再本地切页。
+    manualPagination: true,
+    pageCount: Math.max(1, Math.ceil(total / pageSize)),
   });
 
-  useLayoutEffect(() => {
-    if (table.getState().pagination.pageIndex > table.getPageCount()) {
-      table.setPageIndex(Math.max(0, table.getPageCount() - 1));
-    }
-  }, [usersList, table]);
+  // 删除/筛选后总数变小时把页码收回有效范围。
+  useEffect(() => {
+    const lastPage = Math.max(1, Math.ceil(total / pageSize));
+    if (page > lastPage) setPage(lastPage);
+  }, [total, pageSize, page]);
 
   return (
     <>
@@ -534,13 +594,9 @@ function AdminUserManagement() {
                       <div className="font-bold mb-3">{t('admin.status')}</div>
 
                       <RadioGroup
-                        value={
-                          (table
-                            .getColumn('is_active')
-                            ?.getFilterValue() as string) ?? ''
-                        }
+                        value={statusFilter}
                         onValueChange={(value) =>
-                          table.getColumn('is_active')?.setFilterValue(value)
+                          setStatusFilter(value as '' | '0' | '1')
                         }
                       >
                         {STATUS_FILTER_OPTIONS.map(({ label, value }) => (
@@ -557,13 +613,17 @@ function AdminUserManagement() {
                         ))}
                       </RadioGroup>
                     </section>
+
                   </div>
 
                   <div className="pt-4 flex justify-end">
                     <Button
                       variant="outline"
                       className="dark:bg-bg-input dark:border-border-button text-text-secondary"
-                      onClick={() => table.resetColumnFilters()}
+                      onClick={() => {
+                        setStatusFilter('');
+                        table.resetColumnFilters();
+                      }}
                     >
                       {t('admin.reset')}
                     </Button>
@@ -577,8 +637,8 @@ function AdminUserManagement() {
                 <Input
                   className="pl-10 h-10 bg-bg-input border-border-button"
                   placeholder={t('header.search')}
-                  value={table.getState().globalFilter}
-                  onChange={(e) => table.setGlobalFilter(e.target.value)}
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
                 />
               </div>
 
@@ -647,14 +707,12 @@ function AdminUserManagement() {
 
           <CardFooter className="flex items-center justify-end">
             <IntellectPagination
-              total={table.getFilteredRowModel().rows.length}
-              current={table.getState().pagination.pageIndex + 1}
-              pageSize={table.getState().pagination.pageSize}
-              onChange={(page, pageSize) => {
-                table.setPagination({
-                  pageIndex: page - 1,
-                  pageSize,
-                });
+              total={total}
+              current={page}
+              pageSize={pageSize}
+              onChange={(nextPage, nextPageSize) => {
+                setPageSize(nextPageSize);
+                setPage(nextPage);
               }}
             />
           </CardFooter>

@@ -5,6 +5,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 import {
+  LucideBraces,
   LucideFolderKanban,
   LucideKeyRound,
   LucideLayers,
@@ -56,6 +57,11 @@ const AdminNavigationLayout = () => {
         path: Routes.AdminSandboxSettings,
         name: t('admin.sandboxSettings'),
         icon: <LucideZap className="size-[1em]" />,
+      },
+      {
+        path: Routes.AdminRuntimeConfig,
+        name: '运行时配置',
+        icon: <LucideBraces className="size-[1em]" />,
       },
       {
         path: Routes.AdminPlatformCatalog,

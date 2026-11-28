@@ -143,6 +143,10 @@ const {
 
   adminGetSystemVersion,
 
+  adminListSystemVariables,
+  adminListSystemEnvironments,
+  adminListConfigs,
+
   adminListSandboxProviders,
   adminGetSandboxProviderSchema,
   adminGetSandboxConfig,
@@ -159,8 +163,75 @@ type ResponseData<D = NonNullable<unknown>> = {
 export const login = (params: { email: string; password: string }) =>
   request.post<ResponseData<AdminService.LoginData>>(adminLogin, params);
 export const logout = () => request.get<ResponseData<boolean>>(adminLogout);
-export const listUsers = () =>
-  request.get<ResponseData<AdminService.ListUsersItem[]>>(adminListUsers, {});
+export type ListUsersParams = {
+  limit?: number;
+  offset?: number;
+  q?: string;
+  is_active?: '0' | '1';
+  is_superuser?: '0' | '1';
+};
+
+export type ListUsersResult = {
+  items: AdminService.ListUsersItem[];
+  /**
+   * 服务端匹配行数（响应头 X-Total-Count）。Flask 回退路径不带该头，
+   * 此时为 undefined，调用方据此退回本地过滤/切页（1b-rest R6-2）。
+   */
+  total?: number;
+};
+
+export const listUsers = async (
+  params: ListUsersParams = {},
+): Promise<ListUsersResult> => {
+  const res = await request.get<ResponseData<AdminService.ListUsersItem[]>>(
+    adminListUsers,
+    { params },
+  );
+  return {
+    items: res.data?.data ?? [],
+    total: readTotalHeader(res),
+  };
+};
+
+/**
+ * 读取响应头里的 X-Total-Count。umi-request 打开 `getResponse` 后可能把原始
+ * Response 挂在 `response` 上，也可能直接展开成 `{ data, headers }`，这里逐个
+ * 形态探测；取不到就返回 undefined，调用方退回本地分页。
+ */
+function readTotalHeader(res: unknown): number | undefined {
+  const candidates: unknown[] = [
+    getProp(getProp(res, 'response'), 'headers'),
+    getProp(res, 'headers'),
+  ];
+  for (const headers of candidates) {
+    const raw = readHeaderValue(headers, 'x-total-count');
+    if (raw === undefined) continue;
+    const parsed = Number(raw);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return undefined;
+}
+
+function getProp(value: unknown, key: string): unknown {
+  if (typeof value !== 'object' || value === null) return undefined;
+  return (value as Record<string, unknown>)[key];
+}
+
+function readHeaderValue(headers: unknown, name: string): string | undefined {
+  if (!headers) return undefined;
+  if (typeof (headers as Headers).get === 'function') {
+    const got = (headers as Headers).get(name);
+    return got === null ? undefined : got;
+  }
+  const raw = getProp(headers, name) ?? getProp(headers, toTitleCase(name));
+  return typeof raw === 'string' ? raw : undefined;
+}
+
+function toTitleCase(name: string): string {
+  return name.replace(/(^|-)([a-z])/g, (_, prefix: string, ch: string) =>
+    `${prefix}${ch.toUpperCase()}`,
+  );
+}
 
 export const createUser = (email: string, password: string) =>
   request.post<ResponseData<boolean>>(adminCreateUser, {
@@ -280,6 +351,39 @@ export const importWhitelistFromExcel = (file: File) => {
 
 export const getSystemVersion = () =>
   request.get<ResponseData<{ version: string }>>(adminGetSystemVersion);
+
+// 1b-rest：只读运行时配置（系统变量 / 运行环境 / 服务配置）。
+export interface AdminSystemVariable {
+  name: string;
+  data_type: string;
+  setting_type: string;
+  value: string;
+}
+
+export interface AdminSystemEnvironment {
+  env: string;
+  value: string | null;
+}
+
+export interface AdminServiceConfig {
+  id: number;
+  name: string;
+  host: string;
+  port: number | string;
+  service_type: string;
+  extra: Record<string, unknown>;
+}
+
+export const listSystemVariables = () =>
+  request.get<ResponseData<AdminSystemVariable[]>>(adminListSystemVariables);
+
+export const listSystemEnvironments = () =>
+  request.get<ResponseData<AdminSystemEnvironment[]>>(
+    adminListSystemEnvironments,
+  );
+
+export const listServiceConfigs = () =>
+  request.get<ResponseData<AdminServiceConfig[]>>(adminListConfigs);
 
 // Sandbox settings APIs
 export const listSandboxProviders = () =>

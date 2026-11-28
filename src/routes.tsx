@@ -319,6 +319,10 @@ const routeConfigOptions = [
                 path: Routes.AdminSandboxSettings,
                 Component: () => import('@/pages/admin/sandbox-settings'),
               },
+              {
+                path: Routes.AdminRuntimeConfig,
+                Component: () => import('@/pages/admin/runtime-config'),
+              },
               // Multi-Harness P2 (US3):Harness 后端配置 Admin 页面 → ee overlay(T2.5)。
               {
                 path: Routes.AdminHarnessBackends,

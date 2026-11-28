@@ -201,13 +201,18 @@ export async function adaptV2ToFlask(upstream: Response): Promise<Response> {
     );
   }
   const success = upstream.status >= 200 && upstream.status < 300 && payload.code === 0;
+  const headers = new Headers({ 'Content-Type': 'application/json' });
+  // 服务端分页的总数：Go 把匹配行数放在 X-Total-Count，body 保持 Flask 的裸数组
+  // 形状，BFF 重写响应时把这个头带下去（同源请求，前端可直接读取）。
+  const total = upstream.headers.get('x-total-count');
+  if (success && total) headers.set('X-Total-Count', total);
   return new Response(
     JSON.stringify({
       code: payload.code,
       message: payload.message,
       data: success ? payload.data : null,
     }),
-    { status: 200, headers: { 'Content-Type': 'application/json' } },
+    { status: 200, headers },
   );
 }
 

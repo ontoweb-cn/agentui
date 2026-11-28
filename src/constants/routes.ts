@@ -103,6 +103,8 @@ export enum Routes {
   AdminServices = `${Routes.Admin}/services`,
   AdminUserManagement = `${Routes.Admin}/users`,
   AdminSandboxSettings = `${Routes.Admin}/sandbox-settings`,
+  /** 1b-rest：只读运行时配置（系统变量/运行环境/服务配置） */
+  AdminRuntimeConfig = `${Routes.Admin}/runtime-config`,
   AdminWhitelist = `${Routes.Admin}/whitelist`,
   // 邀请码管理(企业版注册治理,2026-10-14)。
   AdminInvites = `${Routes.Admin}/invites`,
