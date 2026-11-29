@@ -238,22 +238,50 @@ function upstreamError(err: unknown): Response {
   );
 }
 
+/**
+ * 上游地址只保留 origin + path：query 可能带 var_name 之类的业务参数，定位问题
+ * 只需要知道「打到了哪个服务、哪条路径」，不需要把它抄进错误消息。
+ */
+function upstreamLabel(upstreamUrl?: string): string {
+  if (!upstreamUrl) return 'unknown';
+  try {
+    const parsed = new URL(upstreamUrl);
+    return `${parsed.origin}${parsed.pathname}`;
+  } catch {
+    return 'unknown';
+  }
+}
+
+/**
+ * 上游不是 v2 信封时的统一错误。带上 content-type 与上游地址，是因为最常见的
+ * 踩坑形态是「归属表或 KB_PLATFORM_URL 指错，上游其实是 Flask / 网关返回 HTML」，
+ * 原先只回一句 invalid 会把这条线索吞掉（2026-11-29 现网 502 复盘）。
+ */
+function invalidUpstreamResponse(upstream: Response, upstreamUrl?: string): Response {
+  const contentType = upstream.headers.get('content-type') || 'missing';
+  return new Response(
+    JSON.stringify({
+      code: 50200,
+      message: `invalid kb-platform response (content-type: ${contentType}, upstream: ${upstreamLabel(upstreamUrl)})`,
+      data: null,
+    }),
+    { status: 502, headers: { 'Content-Type': 'application/json' } },
+  );
+}
+
 /** Convert Go's real-HTTP-status envelope to the Flask shape AgentUI consumes. */
-export async function adaptV2ToFlask(upstream: Response): Promise<Response> {
+export async function adaptV2ToFlask(
+  upstream: Response,
+  upstreamUrl?: string,
+): Promise<Response> {
   let payload: { code?: unknown; message?: unknown; data?: unknown };
   try {
     payload = await upstream.json();
   } catch {
-    return new Response(
-      JSON.stringify({ code: 50200, message: 'invalid kb-platform response', data: null }),
-      { status: 502, headers: { 'Content-Type': 'application/json' } },
-    );
+    return invalidUpstreamResponse(upstream, upstreamUrl);
   }
   if (typeof payload.code !== 'number' || typeof payload.message !== 'string') {
-    return new Response(
-      JSON.stringify({ code: 50200, message: 'invalid kb-platform response', data: null }),
-      { status: 502, headers: { 'Content-Type': 'application/json' } },
-    );
+    return invalidUpstreamResponse(upstream, upstreamUrl);
   }
   const success = upstream.status >= 200 && upstream.status < 300 && payload.code === 0;
   const headers = new Headers({ 'Content-Type': 'application/json' });
@@ -336,7 +364,7 @@ export function createAdminUserRoutes(deps: AdminUserRouteDeps = {}): Hono {
     if (goAdminUpstream() === 'rag-server') {
       return streamResponse(go);
     }
-    return adaptV2ToFlask(go);
+    return adaptV2ToFlask(go, `${getKbPlatformBaseUrl()}${req.path}`);
   };
 
   for (const path of ADMIN_PROXIED_PATHS) {

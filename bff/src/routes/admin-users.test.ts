@@ -436,4 +436,49 @@ describe('admin users backend proxy', () => {
       'http://flask-admin.test:9381/api/v1/admin/login',
     );
   });
+
+  // 2026-11-29 现网 502 复盘：上游其实是 Flask，返回 HTML 401。只回一句
+  // "invalid kb-platform response" 会让排查绕远路，所以错误里必须带 content-type
+  // 与上游地址。
+  it('C8.21 non-JSON upstream reports content-type and upstream address', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
+    const upstreamFetch = vi.fn<typeof fetch>(
+      async () =>
+        new Response('<!doctype html><h1>Unauthorized</h1>', {
+          status: 401,
+          headers: { 'Content-Type': 'text/html; charset=utf-8' },
+        }),
+    );
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/version',
+      { method: 'GET' },
+    );
+
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({
+      code: 50200,
+      message:
+        'invalid kb-platform response (content-type: text/html; charset=utf-8, upstream: http://kb-platform.test:9381/api/v1/admin/version)',
+      data: null,
+    });
+  });
+
+  it('C8.22 upstream label drops the query string', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
+    const upstreamFetch = vi.fn<typeof fetch>(
+      async () => jsonResponse(200, { code: 'not-a-number', message: 'ok', data: [] }),
+    );
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/version?var_name=secret.param',
+      { method: 'GET' },
+    );
+
+    const body = await res.json();
+    expect(res.status).toBe(502);
+    expect(body.message).toContain('content-type: application/json');
+    expect(body.message).toContain('upstream: http://kb-platform.test:9381/api/v1/admin/version');
+    expect(body.message).not.toContain('secret.param');
+  });
 });
