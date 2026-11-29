@@ -14,6 +14,8 @@ export interface Features {
   'intellect-auth': boolean;
   /** AIHub 能力：控制顶部「资源」入口与 `/api/bff/aihub/*`。 */
   aihub: boolean;
+  /** ONTOWEB-KG 能力：控制知识 hub 的「知识图谱」子菜单与 `/api/bff/kg/*`。 */
+  kg: boolean;
 }
 
 export interface FeaturesResponse {

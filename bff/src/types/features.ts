@@ -15,6 +15,11 @@ export interface Features {
    * 控制 AgentUI 顶部「资源」入口与 `/api/bff/aihub/*` 代理总闸。
    */
   aihub: boolean;
+  /**
+   * ONTOWEB-KG 能力。仅当 ONTOWEB_KG_ENABLED=true 且 ONTOWEB_KG_BASE_URL 合法时为 true。
+   * 控制「知识」hub 的「知识图谱」子菜单与 `/api/bff/kg/*` 代理总闸（内置模块，非运行时插件）。
+   */
+  kg: boolean;
 }
 
 export interface FeaturesResponse {

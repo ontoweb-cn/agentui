@@ -12,6 +12,8 @@ import { loadHieduConfig } from './hiedu-assertion';
 import type { HieduConfigResult } from './hiedu-assertion';
 import { loadAihubConfig } from './aihub-assertion';
 import type { AihubConfigResult } from './aihub-assertion';
+import { loadKgConfig } from './kg-config';
+import type { KgConfigResult } from './kg-config';
 import type { Features } from '../types/features';
 
 export type HieduConfigLoader = (
@@ -21,6 +23,8 @@ export type HieduConfigLoader = (
 export type AihubConfigLoader = (
   env: NodeJS.ProcessEnv,
 ) => AihubConfigResult;
+
+export type KgConfigLoader = (env: NodeJS.ProcessEnv) => KgConfigResult;
 
 function isEnabledFlag(value: string | undefined): boolean {
   return (value ?? '').trim().toLowerCase() === 'true';
@@ -33,12 +37,15 @@ export function resolveFeatures(
   env: NodeJS.ProcessEnv = process.env,
   configLoader: HieduConfigLoader = loadHieduConfig,
   aihubLoader: AihubConfigLoader = loadAihubConfig,
+  kgLoader: KgConfigLoader = loadKgConfig,
 ): Features {
   const enabled = isEnabledFlag(env.INTELLECT_AUTH_ENABLED);
   const aihubEnabled = isEnabledFlag(env.AIHUB_ENABLED);
+  const kgEnabled = isEnabledFlag(env.ONTOWEB_KG_ENABLED);
   return {
     'intellect-auth': enabled && configLoader(env).ok,
     aihub: aihubEnabled && aihubLoader(env).ok,
+    kg: kgEnabled && kgLoader(env).ok,
   };
 }
 
@@ -63,4 +70,9 @@ export function isIntellectAuthEnabled(): boolean {
 /** aihub 总闸判定：false 时「资源」入口与代理同时不可用。 */
 export function isAihubEnabled(): boolean {
   return getFeatures().aihub;
+}
+
+/** kg 总闸判定：false 时「知识图谱」入口与 `/api/bff/kg/*` 代理同时不可用。 */
+export function isKgEnabled(): boolean {
+  return getFeatures().kg;
 }
