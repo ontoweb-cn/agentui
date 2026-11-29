@@ -40,6 +40,13 @@ export enum Routes {
   KnowledgeDataset = `${Routes.Knowledge}/dataset`,
   KnowledgeFiles = `${Routes.Knowledge}/files`,
   KnowledgeSearch = `${Routes.Knowledge}/search`,
+  KnowledgeKg = `${Routes.Knowledge}/kg`,
+  KnowledgeKgOntology = `${Routes.KnowledgeKg}/ontology`,
+  KnowledgeKgBuild = `${Routes.KnowledgeKg}/build`,
+  KnowledgeKgData = `${Routes.KnowledgeKg}/data`,
+  KnowledgeKgQuery = `${Routes.KnowledgeKg}/query`,
+  KnowledgeKgReasoning = `${Routes.KnowledgeKg}/reasoning`,
+  KnowledgeKgAlgorithm = `${Routes.KnowledgeKg}/algorithm`,
 
   Skills = '/files/skills',
   ProfileSetting = '/profile-setting',

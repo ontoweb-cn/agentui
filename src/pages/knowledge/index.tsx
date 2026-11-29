@@ -1,11 +1,13 @@
-import { HubLayout, type HubMenuItem } from '@/layouts/components/hub-layout';
 import { Routes } from '@/constants/routes';
+import { useIsFeatureEnabled } from '@/hooks/use-feature-flags';
 import { useIsCapabilityEnabled } from '@/hooks/use-harness-capabilities';
+import { HubLayout, type HubMenuItem } from '@/layouts/components/hub-layout';
 import {
   LucideBookOpen,
   LucideBrain,
   LucideDatabase,
   LucideFolderOpen,
+  LucideNetwork,
   LucideSearch,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -24,6 +26,8 @@ const Knowledge = () => {
   const { t } = useTranslation();
   const knowledgeBase = useIsCapabilityEnabled('knowledgeBase');
   const memory = useIsCapabilityEnabled('memory');
+  // 内置知识图谱模块：系统级 features 门控（BFF fail-closed），未启用不渲染子菜单。
+  const kg = useIsFeatureEnabled('kg');
 
   const items: HubMenuItem[] = [
     ...(knowledgeBase
@@ -33,6 +37,16 @@ const Knowledge = () => {
             label: t('header.dataset'),
             icon: <LucideDatabase className="size-[1em]" />,
             testId: 'knowledge-submenu-dataset',
+          },
+        ]
+      : []),
+    ...(kg
+      ? [
+          {
+            key: Routes.KnowledgeKg,
+            label: t('header.kg'),
+            icon: <LucideNetwork className="size-[1em]" />,
+            testId: 'knowledge-submenu-kg',
           },
         ]
       : []),

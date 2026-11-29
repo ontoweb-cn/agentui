@@ -4,7 +4,8 @@ export default {
       updatedToast: 'Application list updated — refresh the page to apply',
       incompatibleBadge: 'Incompatible',
       incompatibleTitle: 'App "{{name}}" is incompatible with this host',
-      incompatibleHint: 'Contact the plugin vendor for a build compatible with this host version. The app cannot be loaded here.',
+      incompatibleHint:
+        'Contact the plugin vendor for a build compatible with this host version. The app cannot be loaded here.',
     },
     common: {
       confirm: 'Confirm',
@@ -118,7 +119,8 @@ export default {
         sso_state_invalid: 'Sign-in request expired. Please try again.',
         sso_code_invalid: 'Sign-in failed. Please try again.',
         sso_session_expired: 'Your session expired. Please sign in again.',
-        account_disabled: 'This account has been disabled. Contact your administrator.',
+        account_disabled:
+          'This account has been disabled. Contact your administrator.',
         member_not_provisioned:
           'This account is not provisioned for this application. Contact your administrator.',
         sso_forbidden: 'You are not allowed to sign in to this application.',
@@ -130,10 +132,14 @@ export default {
         unknown_provider: 'This sign-in channel is unavailable.',
         tenant_not_found: 'The selected workspace is not available.',
         sso_pkce_unsupported: 'This sign-in channel is not supported.',
-        sso_misconfigured: 'This sign-in channel is misconfigured. Contact your administrator.',
-        idp_unavailable: 'Authentication service is temporarily unavailable. Please try again later.',
-        idp_invalid_response: 'The authentication service returned an unexpected response. Please try again later.',
-        idp_error: 'Something went wrong during sign-in. Please try again later.',
+        sso_misconfigured:
+          'This sign-in channel is misconfigured. Contact your administrator.',
+        idp_unavailable:
+          'Authentication service is temporarily unavailable. Please try again later.',
+        idp_invalid_response:
+          'The authentication service returned an unexpected response. Please try again later.',
+        idp_error:
+          'Something went wrong during sign-in. Please try again later.',
       },
     },
     header: {
@@ -156,6 +162,34 @@ export default {
       dataset: 'Dataset',
       memories: 'Memory',
       applications: 'Apps',
+      kg: 'Knowledge Graph',
+    },
+    kg: {
+      title: 'Knowledge Graph',
+      subtitle: 'Ontology, build, query and reasoning',
+      overview: {
+        description:
+          'Unified entry for ONTOWEB-KG: browse ontology, build jobs, graph data, queries and reasoning.',
+      },
+      tabs: {
+        overview: 'Overview',
+        ontology: 'Ontology',
+        build: 'Build',
+        data: 'Graph data',
+        query: 'Query',
+        reasoning: 'Reasoning',
+        algorithm: 'Algorithms',
+      },
+      guide: {
+        title: 'Knowledge Graph is not available',
+        description:
+          'This deployment is not connected to ONTOWEB-KG, or the backend is not configured.',
+        hint: 'Ask your administrator to enable ONTOWEB_KG_ENABLED and set ONTOWEB_KG_BASE_URL.',
+      },
+      placeholder: {
+        coming:
+          'The page skeleton is ready; features will be connected in a later phase.',
+      },
     },
     skills: {
       title: 'Skills',
@@ -1014,7 +1048,8 @@ This auto-tagging feature enhances retrieval by adding another layer of domain-s
       groupEarlier: 'Earlier',
       newConversation: 'New conversation',
       openSourceDocument: 'Source document',
-      noMessages: 'No messages in this conversation yet. Send a message below to start.',
+      noMessages:
+        'No messages in this conversation yet. Send a message below to start.',
       createAssistant: 'Create an assistant',
       assistantSetting: 'Assistant settings',
       promptEngine: 'Prompt engine',
@@ -1190,7 +1225,8 @@ This auto-tagging feature enhances retrieval by adding another layer of domain-s
       // deliberately not translated, so this single template covers all providers.
       webSearchApiKeyLabel: '{{provider}} API Key',
       webSearchApiKeyConfigured: 'Configured — leave blank to keep it',
-      webSearchApiKeyConfiguredPlaceholder: 'Leave blank to keep the configured key',
+      webSearchApiKeyConfiguredPlaceholder:
+        'Leave blank to keep the configured key',
       // One Tip/Message pair per provider, alphabetical by provider id.
       anysearchApiKeyTip:
         'Optional. AnySearch works without a key; add a key to use your account quota. Service limits apply.',
@@ -1666,7 +1702,7 @@ Example: Virtual Hosted Style`,
         tokenPlaceholder: 'Enter a service access token',
         tokenSavedPlaceholder: 'Saved; leave blank to keep it unchanged',
         tokenHint:
-          'Used by the BFF server to connect to the knowledge base and make management calls. In enterprise deployments it does not replace the member imt_ identity used by ordinary KB requests; in community deployments it also serves as the BFF proxy\'s static service credential for RAG requests. Use a KB API token or JWT that identifies a service identity independently; do not use an imt_ member token or a token that depends on X-Intellect-User.',
+          "Used by the BFF server to connect to the knowledge base and make management calls. In enterprise deployments it does not replace the member imt_ identity used by ordinary KB requests; in community deployments it also serves as the BFF proxy's static service credential for RAG requests. Use a KB API token or JWT that identifies a service identity independently; do not use an imt_ member token or a token that depends on X-Intellect-User.",
         endpointRequired: 'Service URL is required.',
         tokenRequiredInitial:
           'A service access token is required for initial configuration.',
@@ -3277,7 +3313,8 @@ Important structured information may include: names, dates, locations, events, k
       inviteRevoked: 'Invite revoked',
       inviteRevokeFailed: 'Failed to revoke invite',
       inviteRevoke: 'Revoke',
-      inviteRevokeConfirm: 'Revoke this invite code? Revoked codes can no longer be redeemed.',
+      inviteRevokeConfirm:
+        'Revoke this invite code? Revoked codes can no longer be redeemed.',
       inviteAll: 'All',
       inviteCode: 'Invite code',
       inviteEmail: 'Restricted email',

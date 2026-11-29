@@ -59,6 +59,58 @@ const definition: ModuleDefinition = {
               ],
             },
             {
+              path: Routes.KnowledgeKg,
+              Component: () => import('@/ee/features/kg/layout'),
+              children: [
+                {
+                  index: true,
+                  Component: () => import('@/ee/features/kg/pages/overview'),
+                },
+                {
+                  path: 'ontology',
+                  Component: () =>
+                    import('@/ee/features/kg/pages/domains').then((m) => ({
+                      default: m.OntologyPage,
+                    })),
+                },
+                {
+                  path: 'build',
+                  Component: () =>
+                    import('@/ee/features/kg/pages/domains').then((m) => ({
+                      default: m.BuildPage,
+                    })),
+                },
+                {
+                  path: 'data',
+                  Component: () =>
+                    import('@/ee/features/kg/pages/domains').then((m) => ({
+                      default: m.DataPage,
+                    })),
+                },
+                {
+                  path: 'query',
+                  Component: () =>
+                    import('@/ee/features/kg/pages/domains').then((m) => ({
+                      default: m.QueryPage,
+                    })),
+                },
+                {
+                  path: 'reasoning',
+                  Component: () =>
+                    import('@/ee/features/kg/pages/domains').then((m) => ({
+                      default: m.ReasoningPage,
+                    })),
+                },
+                {
+                  path: 'algorithm',
+                  Component: () =>
+                    import('@/ee/features/kg/pages/domains').then((m) => ({
+                      default: m.AlgorithmPage,
+                    })),
+                },
+              ],
+            },
+            {
               path: Routes.KnowledgeFiles,
               Component: () => import('@/pages/files'),
             },
@@ -79,6 +131,7 @@ const definition: ModuleDefinition = {
       // 知识库详情(/dataset/:id)、文件管理(/files/*)、搜索详情(/search/:id)在知识域内,导航保持高亮
       pathMap: [
         Routes.Knowledge,
+        Routes.KnowledgeKg,
         DatasetRoutes.DatasetBase,
         FileRoutes.Files,
         SearchRoutes.Search,

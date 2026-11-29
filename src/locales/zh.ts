@@ -4,7 +4,8 @@ export default {
       updatedToast: '应用列表已更新，刷新页面后生效',
       incompatibleBadge: '不兼容',
       incompatibleTitle: '应用「{{name}}」与当前宿主不兼容',
-      incompatibleHint: '请联系插件提供方获取适配当前宿主版本的版本，本机无法装载该应用。',
+      incompatibleHint:
+        '请联系插件提供方获取适配当前宿主版本的版本，本机无法装载该应用。',
     },
     common: {
       confirm: '确定',
@@ -139,6 +140,32 @@ export default {
       dataset: '知识库',
       memories: '记忆',
       applications: '应用',
+      kg: '知识图谱',
+    },
+    kg: {
+      title: '知识图谱',
+      subtitle: '本体、构建、查询与推理',
+      overview: {
+        description:
+          'ONTOWEB-KG 统一入口：浏览本体、构建任务、图谱数据、查询与推理能力。',
+      },
+      tabs: {
+        overview: '概览',
+        ontology: '本体',
+        build: '图谱构建',
+        data: '图谱数据',
+        query: '图谱查询',
+        reasoning: '推理',
+        algorithm: '算法',
+      },
+      guide: {
+        title: '知识图谱未启用',
+        description: '当前部署未接入 ONTOWEB-KG，或后端尚未配置。',
+        hint: '请联系管理员开启 ONTOWEB_KG_ENABLED 并设置 ONTOWEB_KG_BASE_URL。',
+      },
+      placeholder: {
+        coming: '页面骨架已就绪，功能将在后续阶段接入。',
+      },
     },
     skills: {
       title: '技能',

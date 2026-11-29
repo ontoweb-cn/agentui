@@ -39,9 +39,7 @@ export function loadKgConfig(
 ): KgConfigResult {
   const rawBaseUrl = (env.ONTOWEB_KG_BASE_URL ?? '').trim();
   if (!rawBaseUrl) {
-    return misconfigured(
-      'ONTOWEB_KG_BASE_URL is required for the kg proxy',
-    );
+    return misconfigured('ONTOWEB_KG_BASE_URL is required for the kg proxy');
   }
 
   let parsed: URL;
@@ -58,6 +56,12 @@ export function loadKgConfig(
   // 凭据不得出现在 URL：会经日志/错误信息泄露
   if (parsed.username || parsed.password) {
     return misconfigured('ONTOWEB_KG_BASE_URL must not embed credentials');
+  }
+  // 查询/片段会污染代理拼接（baseUrl + 请求路径），一律拒绝；允许可选路径前缀
+  if (parsed.search || parsed.hash) {
+    return misconfigured(
+      'ONTOWEB_KG_BASE_URL must not contain query string or fragment',
+    );
   }
 
   return {

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { loadKgConfig } from './kg-config';
 
 describe('loadKgConfig', () => {
@@ -32,6 +32,25 @@ describe('loadKgConfig', () => {
     expect(
       loadKgConfig({ ONTOWEB_KG_BASE_URL: 'http://user:pass@ontoweb.test' }).ok,
     ).toBe(false);
+  });
+
+  it('含查询串或片段失败（防代理拼接污染）', () => {
+    expect(
+      loadKgConfig({ ONTOWEB_KG_BASE_URL: 'http://ontoweb.test?a=1' }).ok,
+    ).toBe(false);
+    expect(
+      loadKgConfig({ ONTOWEB_KG_BASE_URL: 'http://ontoweb.test#frag' }).ok,
+    ).toBe(false);
+  });
+
+  it('允许路径前缀并去除末尾斜杠', () => {
+    const result = loadKgConfig({
+      ONTOWEB_KG_BASE_URL: 'http://ontoweb.test/ontoweb/',
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.config.baseUrl).toBe('http://ontoweb.test/ontoweb');
+    }
   });
 
   it('合法地址通过并去除末尾斜杠', () => {
