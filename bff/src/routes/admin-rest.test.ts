@@ -30,6 +30,7 @@ describe('1b-rest admin proxy ownership', () => {
     delete process.env.KB_PLATFORM_ADMIN;
     delete process.env.KB_PLATFORM_ADMIN_UPSTREAM;
     delete process.env.KB_PLATFORM_URL;
+    delete process.env.KB_PLATFORM_SELF_URL;
     delete process.env.INTELLECT_ADMIN_URL;
     vi.restoreAllMocks();
   });
@@ -67,9 +68,10 @@ describe('1b-rest admin proxy ownership', () => {
     expect(ownedByGo('GET', '/api/v1/admin/sandbox/providers/local/schema')).toBe(true);
     expect(ownedByGo('POST', '/api/v1/admin/sandbox/test')).toBe(true);
 
-    // rag-server 没有 /version、/log_levels，回落 Flask。
-    expect(ownedByGo('GET', '/api/v1/admin/version')).toBe(false);
-    expect(ownedByGo('PUT', '/api/v1/admin/log_levels')).toBe(false);
+    // A2 决策（2026-11-29）：rag-server 没有 /version、/log_levels，但它们也不是
+    // 业务域，恒由 kb-platform 承接，不再回落 Flask。
+    expect(ownedByGo('GET', '/api/v1/admin/version')).toBe(true);
+    expect(ownedByGo('PUT', '/api/v1/admin/log_levels')).toBe(true);
     // 服务控制类写操作在 rag-server 仍是 501 空桩，留在 Flask。
     expect(ownedByGo('PUT', '/api/v1/admin/services/0')).toBe(false);
     expect(ownedByGo('DELETE', '/api/v1/admin/services/0')).toBe(false);

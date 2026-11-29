@@ -20,6 +20,7 @@ describe('admin users backend proxy', () => {
     delete process.env.KB_PLATFORM_ADMIN;
     delete process.env.KB_PLATFORM_ADMIN_UPSTREAM;
     delete process.env.KB_PLATFORM_URL;
+    delete process.env.KB_PLATFORM_SELF_URL;
     delete process.env.INTELLECT_ADMIN_URL;
     vi.restoreAllMocks();
   });
@@ -130,6 +131,56 @@ describe('admin users backend proxy', () => {
     // today's behaviour and must not change while the switch is unset.
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ code: 50001, message: 'Internal error', data: null });
+  });
+
+  // A2 决策（2026-11-29）：平台自述能力恒发 kb-platform。rag-server 模式下
+  // `KB_PLATFORM_URL` 指向 rag-server，因此这两条要用独立基址；否则停掉 Flask
+  // admin 后 /version 必然 502。
+  it('S4.5 rag-server mode sends version to kb-platform via KB_PLATFORM_SELF_URL', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
+    process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
+    process.env.KB_PLATFORM_SELF_URL = 'http://kb-platform.test:9381';
+    process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(200, { code: 0, message: 'ok', data: { version: '0.7.0' } }),
+    );
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/version',
+      { method: 'GET' },
+    );
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      code: 0,
+      message: 'ok',
+      data: { version: '0.7.0' },
+    });
+    // 只有一跳：没有再回落 Flask，也仍然走 v2 适配器。
+    expect(upstreamFetch).toHaveBeenCalledOnce();
+    expect(String(upstreamFetch.mock.calls[0][0])).toBe(
+      'http://kb-platform.test:9381/api/v1/admin/version',
+    );
+  });
+
+  it('S4.5b rag-server mode sends log_levels to kb-platform via KB_PLATFORM_SELF_URL', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
+    process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
+    process.env.KB_PLATFORM_SELF_URL = 'http://kb-platform.test:9381';
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(200, { code: 0, message: 'ok', data: {} }),
+    );
+    await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/log_levels', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ package_name: 'kb-platform', level: 'DEBUG' }),
+    });
+
+    expect(upstreamFetch).toHaveBeenCalledOnce();
+    expect(String(upstreamFetch.mock.calls[0][0])).toBe(
+      'http://kb-platform.test:9381/api/v1/admin/log_levels',
+    );
   });
 
   it('C8.1 python mode forwards Flask response unchanged', async () => {

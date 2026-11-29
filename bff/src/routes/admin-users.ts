@@ -1,5 +1,5 @@
 import { Hono, type Context } from 'hono';
-import { getKbPlatformBaseUrl } from '../utils/kb-platform-base-url';
+import { getKbPlatformBaseUrl, getKbPlatformSelfUrl } from '../utils/kb-platform-base-url';
 import { streamResponse } from '../utils/response';
 
 const UPSTREAM_TIMEOUT_MS = 30_000;
@@ -8,33 +8,27 @@ const MAX_PROXY_BODY_BYTES = 8 * 1024 * 1024;
 type OwnershipRule = { methods: string[]; matches: (path: string) => boolean };
 
 /**
- * kb-platform（默认上游）的归属面。
+ * 平台自述能力的归属面：`version` / `log_levels`。
  *
- * E-1/S4 把业务六域（users / variables / configs / environments / services /
- * sandbox）的唯一权威交给了 rag-server，kb-platform 现在只挂
- * `api/openapi/admin-v2.yaml` 里的 6 条契约路径（login / logout / auth / ping /
- * version / log_levels）。其中会话端点由 nginx 的 `^~ /api/v1/admin` 兜底直达
- * Flask、不经本模块，所以这里只登记真会经本模块、且 kb-platform 真会应答的
- * 两条。
+ * 这两条与 `KB_PLATFORM_ADMIN_UPSTREAM` **无关**，恒由 kb-platform 承接——业务六域
+ * 切到 rag-server 之后，rag-server 仍然没有这两个端点（log_levels 作用于
+ * kb-platform 自己的 logger）。此前按上游整表切换，rag-server 模式下它们回落
+ * Flask，一旦 Flask admin 下线就变成必然 502（A2 决策，2026-11-29）。
  *
- * 继续把业务路径算作 Go 归属会踩 F-D5-01：kb-platform 对它们回 gin 的明文
- * 404，`adaptV2ToFlask` 解析失败后改写成 502/50200，现网 :9390 用户页 502
- * 就是这么来的。业务面要切到 Go 时改的是 `KB_PLATFORM_ADMIN_UPSTREAM`，不是
- * 往这张表里加路径。
+ * 会话端点由 nginx 的 `^~ /api/v1/admin` 兜底直达 Flask、不经本模块，所以这里
+ * 只登记真会经本模块的两条。
  */
 const PLATFORM_OWNED: OwnershipRule[] = [
   { methods: ['GET'], matches: (p) => p === '/api/v1/admin/version' },
-  // log_levels 只管 kb-platform 自己的 logger；rag-server 没有对应端点。
   { methods: ['GET', 'PUT'], matches: (p) => p === '/api/v1/admin/log_levels' },
 ];
 
 /**
  * rag-server（E-1 终态的业务 admin 权威）的归属面。
  *
- * 它没有 /version、/log_levels，二者继续回落 Flask，避免明文 404 被当成
- * 上游故障。`PUT/DELETE /services/{id}` 在 rag-server 仍是 501 空桩，登记进来
- * 只会多一跳，所以留在 Flask。会话端点同理留在 Flask（与 nginx 的 login
- * 兜底一致，cookie 由 Flask 签发）。
+ * `PUT/DELETE /services/{id}` 在 rag-server 仍是 501 空桩，登记进来只会多一跳，
+ * 所以留在 Flask。会话端点同理留在 Flask（与 nginx 的 login 兜底一致，cookie
+ * 由 Flask 签发）。
  */
 const RAG_SERVER_OWNED: OwnershipRule[] = [
   {
@@ -61,9 +55,17 @@ const RAG_SERVER_OWNED: OwnershipRule[] = [
 const FLASK_ONLY_USER_DELETE = /^\/api\/v1\/admin\/users\/[^/]+$/;
 
 /**
- * 该 (method, path) 是否由当前 Go 上游承接。上游是两个互不重叠的实现，归属表
- * 必须跟着切换——否则默认上游（kb-platform）会把 rag-server 才有的业务路径
- * 当成自己的，回一个明文 404（F-D5-01）。
+ * 是否属于平台自述能力（`version` / `log_levels`）。与上游开关无关。
+ */
+export function platformOwned(method: string, path: string): boolean {
+  const upper = method.toUpperCase();
+  return PLATFORM_OWNED.some((rule) => rule.methods.includes(upper) && rule.matches(path));
+}
+
+/**
+ * 该 (method, path) 是否由当前 Go 上游承接。上游是两个互不重叠的实现，业务面的
+ * 归属表必须跟着切换——否则默认上游（kb-platform）会把 rag-server 才有的业务路径
+ * 当成自己的，回一个明文 404（F-D5-01）。平台自述能力例外：它恒归 kb-platform。
  */
 export function ownedByGo(method: string, path: string): boolean {
   const upper = method.toUpperCase();
@@ -72,6 +74,7 @@ export function ownedByGo(method: string, path: string): boolean {
   // 归属表因此显式交给 Flask，而不是靠 501 回落——回落会让每次删除都先多一跳，
   // 日志里也看不出这条路径其实「未迁移」（F-D6-01）。
   if (upper === 'DELETE' && FLASK_ONLY_USER_DELETE.test(path)) return false;
+  if (platformOwned(upper, path)) return true;
   const table = goAdminUpstream() === 'rag-server' ? RAG_SERVER_OWNED : PLATFORM_OWNED;
   return table.some((rule) => rule.methods.includes(upper) && rule.matches(path));
 }
@@ -344,9 +347,13 @@ export function createAdminUserRoutes(deps: AdminUserRouteDeps = {}): Hono {
       return forwardToFlask(upstreamFetch, req);
     }
 
+    // 平台自述能力恒发 kb-platform（独立基址）；业务面跟着上游开关走。
+    const platformPath = platformOwned(method, req.path);
+    const baseUrl = platformPath ? getKbPlatformSelfUrl() : getKbPlatformBaseUrl();
+
     let go: Response;
     try {
-      go = await fetchUpstream(upstreamFetch, getKbPlatformBaseUrl(), req);
+      go = await fetchUpstream(upstreamFetch, baseUrl, req);
     } catch (err) {
       return upstreamError(err);
     }
@@ -359,12 +366,11 @@ export function createAdminUserRoutes(deps: AdminUserRouteDeps = {}): Hono {
     }
     // E-1（S4）：业务 admin 的唯一权威已定为 rag-server。它原生输出 legacy 信封与
     // 真实 HTTP 状态码，所以原样透传；再走 adaptV2ToFlask 会把 HTTP 401 压成 200，
-    // 反而破坏 D7 允许的「401 + code:401」形态。默认仍是 kb-platform，故不配置时
-    // 行为与今日完全一致。
-    if (goAdminUpstream() === 'rag-server') {
+    // 反而破坏 D7 允许的「401 + code:401」形态。平台自述能力仍由 v2 适配器改写。
+    if (!platformPath && goAdminUpstream() === 'rag-server') {
       return streamResponse(go);
     }
-    return adaptV2ToFlask(go, `${getKbPlatformBaseUrl()}${req.path}`);
+    return adaptV2ToFlask(go, `${baseUrl}${req.path}`);
   };
 
   for (const path of ADMIN_PROXIED_PATHS) {

@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import {
   buildKbPlatformUpstreamUrl,
   getKbPlatformBaseUrl,
+  getKbPlatformSelfUrl,
   joinKbPlatformApiPath,
 } from './kb-platform-base-url';
 
@@ -18,6 +19,25 @@ describe('getKbPlatformBaseUrl', () => {
   it('读取 KB_PLATFORM_URL 并去掉尾部斜杠', () => {
     process.env.KB_PLATFORM_URL = 'http://platform:9381/';
     expect(getKbPlatformBaseUrl()).toBe('http://platform:9381');
+  });
+});
+
+describe('getKbPlatformSelfUrl', () => {
+  afterEach(() => {
+    delete process.env.KB_PLATFORM_URL;
+    delete process.env.KB_PLATFORM_SELF_URL;
+  });
+
+  it('未设置 KB_PLATFORM_SELF_URL 时回落到 KB_PLATFORM_URL', () => {
+    process.env.KB_PLATFORM_URL = 'http://platform:9381/';
+    expect(getKbPlatformSelfUrl()).toBe('http://platform:9381');
+  });
+
+  it('rag-server 模式下由 KB_PLATFORM_SELF_URL 指向 kb-platform', () => {
+    process.env.KB_PLATFORM_URL = 'http://rag-server:9381';
+    process.env.KB_PLATFORM_SELF_URL = 'http://platform:9381/';
+    expect(getKbPlatformBaseUrl()).toBe('http://rag-server:9381');
+    expect(getKbPlatformSelfUrl()).toBe('http://platform:9381');
   });
 });
 
