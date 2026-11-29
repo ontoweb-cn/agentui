@@ -38,9 +38,10 @@ const PLATFORM_OWNED: OwnershipRule[] = [
 /**
  * rag-server（E-1 终态的业务 admin 权威）的归属面。
  *
- * `PUT/DELETE /services/{id}` 在 rag-server 仍是 501 空桩，登记进来只会多一跳，
- * 所以留在 Flask。会话端点同理留在 Flask（与 nginx 的 login 兜底一致，cookie
- * 由 Flask 签发）。
+ * `GET /service_types/{type}`、`PUT/DELETE /services/{id}` 自 C8（2026-11-29）起
+ * 两侧都已删除：Flask 的实现原本只是 `raise "not implemented"`，控制台也从未调用，
+ * 所以不再登记（沿默认规则落到 Flask，双方都不存在时以 404 呈现）。
+ * 会话端点留在 Flask（与 nginx 的 login 兜底一致，cookie 由 Flask 签发）。
  *
  * `DELETE /users/{email}` 自 A1-4 起归 rag-server：级联（对象存储、文档索引、
  * agent、memories）已在 Go 侧完整落地（F-D6-01 关闭）。rag-server 未接对象存储

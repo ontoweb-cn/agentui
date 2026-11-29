@@ -72,10 +72,9 @@ describe('1b-rest admin proxy ownership', () => {
     // 业务域，恒由 kb-platform 承接，不再回落 Flask。
     expect(ownedByGo('GET', '/api/v1/admin/version')).toBe(true);
     expect(ownedByGo('PUT', '/api/v1/admin/log_levels')).toBe(true);
-    // 服务控制类写操作在 rag-server 仍是 501 空桩，留在 Flask。
-    expect(ownedByGo('PUT', '/api/v1/admin/services/0')).toBe(false);
-    expect(ownedByGo('DELETE', '/api/v1/admin/services/0')).toBe(false);
-    expect(ownedByGo('GET', '/api/v1/admin/service_types/intellect_server')).toBe(false);
+    // C8（2026-11-29）：services 的三条死接口（`GET /service_types/{type}`、
+    // `PUT`/`DELETE /services/{id}`）两侧都已删除，归属表不再为它们保留例外；
+    // 沿默认规则落到 Flask，两边都不存在时以 404 呈现。
     expect(ownedByGo('POST', '/api/v1/admin/roles')).toBe(false);
   });
 
