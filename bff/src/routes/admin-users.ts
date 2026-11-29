@@ -3,6 +3,18 @@ import { getKbPlatformBaseUrl, getKbPlatformSelfUrl } from '../utils/kb-platform
 import { streamResponse } from '../utils/response';
 
 const UPSTREAM_TIMEOUT_MS = 30_000;
+/**
+ * 单用户删除的「同步窗口」。
+ *
+ * 这条路由背后是跨对象存储、文档索引与 memories 的级联：正常几秒，大账号可达
+ * 分钟级。rag-server 侧的级联已脱离请求上下文（`context.WithoutCancel`，见
+ * admin_users.go），客户端放弃不会中断它，因此这里给一个小窗口：
+ * - 窗口内答完（拒绝、快删）→ 原样透传真实的 200/400；
+ * - 窗口内没答完 → 回 202「已受理」，由控制台轮询用户列表确认结果，
+ *   既不假装成功、也不把「还在跑」误读成 502。
+ */
+const USER_DELETE_ACCEPT_MS = 5_000;
+const SINGLE_USER_DELETE = /^\/api\/v1\/admin\/users\/[^/]+$/;
 const MAX_PROXY_BODY_BYTES = 8 * 1024 * 1024;
 
 type OwnershipRule = { methods: string[]; matches: (path: string) => boolean };
@@ -32,7 +44,9 @@ const PLATFORM_OWNED: OwnershipRule[] = [
  *
  * `DELETE /users/{email}` 自 A1-4 起归 rag-server：级联（对象存储、文档索引、
  * agent、memories）已在 Go 侧完整落地（F-D6-01 关闭）。rag-server 未接对象存储
- * 或文档引擎时该端点仍回 501，届时仍按通用规则回落 Flask。
+ * 或文档引擎时该端点仍回 501，届时仍按通用规则回落 Flask。级联可能跑几分钟，
+ * 所以这条路由另走「5s 同步窗口 + 202 受理」（见 deleteUserWithAcceptWindow），
+ * 控制台据此轮询用户列表确认，而不是等一个长请求或收到假失败。
  */
 const RAG_SERVER_OWNED: OwnershipRule[] = [
   {
@@ -348,15 +362,18 @@ export function createAdminUserRoutes(deps: AdminUserRouteDeps = {}): Hono {
     const baseUrl = platformPath ? getKbPlatformSelfUrl() : getKbPlatformBaseUrl();
 
     let go: Response;
+    if (method === 'DELETE' && SINGLE_USER_DELETE.test(req.path) && goAdminUpstream() === 'rag-server') {
+      return deleteUserWithAcceptWindow(upstreamFetch, baseUrl, req);
+    }
     try {
       go = await fetchUpstream(upstreamFetch, baseUrl, req);
     } catch (err) {
       return upstreamError(err);
     }
 
-    // 50101 means "kb-platform cannot serve this" (store not configured, or a
-    // capability deliberately left on Flask such as user deletion). Flask owns the
-    // real answer, so fall back rather than surfacing a stub.
+    // 501 means "the upstream cannot serve this" (store not configured, or a
+    // capability left on Flask such as `PUT/DELETE /services/{id}`). Flask owns
+    // the real answer, so fall back rather than surfacing a stub.
     if (go.status === 501) {
       return forwardToFlask(upstreamFetch, req);
     }
@@ -377,6 +394,50 @@ export function createAdminUserRoutes(deps: AdminUserRouteDeps = {}): Hono {
   routes.all(ADMIN_PROXY_ALIAS, handle);
   routes.all(`${ADMIN_PROXY_ALIAS}/*`, handle);
   return routes;
+}
+
+/**
+ * 单用户删除：在 `USER_DELETE_ACCEPT_MS` 内等真实结果，超时改回 202 受理。
+ *
+ * 超时后主动 abort 上游连接不会中断级联（服务端上下文已脱离），只是把 BFF 的
+ * 连接还回去；控制台据此轮询用户列表，看到的是「用户已消失」而不是一条假的
+ * 失败提示。
+ */
+async function deleteUserWithAcceptWindow(
+  upstreamFetch: AdminUserFetch,
+  baseUrl: string,
+  req: ProxyRequest,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), USER_DELETE_ACCEPT_MS);
+  try {
+    const go = await upstreamFetch(`${baseUrl}${req.path}${req.search}`, {
+      method: req.method,
+      headers: req.headers,
+      body: req.body,
+      signal: controller.signal,
+    });
+    // 501：rag-server 没装配级联（缺对象存储或文档引擎），Flask 仍是权威。
+    if (go.status === 501) return forwardToFlask(upstreamFetch, req);
+    return streamResponse(go);
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') return deletionAccepted();
+    return upstreamError(err);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function deletionAccepted(): Response {
+  return new Response(
+    JSON.stringify({
+      code: 0,
+      message:
+        'User deletion accepted; the cascade is still running. Refresh the user list to confirm.',
+      data: null,
+    }),
+    { status: 202, headers: { 'Content-Type': 'application/json' } },
+  );
 }
 
 async function forwardToFlask(

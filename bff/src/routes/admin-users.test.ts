@@ -68,6 +68,56 @@ describe('admin users backend proxy', () => {
     expect(res.headers.get('X-Total-Count')).toBe('42');
   });
 
+  it('S4.4 a refusal inside the window still reaches the console', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
+    process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
+    const refusal = { code: -1, message: "Can't delete the super user.", data: null };
+    const upstreamFetch = vi.fn<typeof fetch>(async () => jsonResponse(400, refusal));
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/users/root%40example.com',
+      { method: 'DELETE' },
+    );
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual(refusal);
+  });
+
+  it('S4.5 a cascade that outlives the window is accepted with 202, not reported as 502', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
+    process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
+    // 上游一直不答，直到窗口到期被 abort —— 正是大账号级联的真实形态。
+    const upstreamFetch = vi.fn<typeof fetch>(
+      (_url, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            const err = new Error('aborted');
+            err.name = 'AbortError';
+            reject(err);
+          });
+        }),
+    );
+
+    vi.useFakeTimers();
+    try {
+      const pending = appWithFetch(upstreamFetch as typeof fetch).request(
+        '/api/v1/admin/users/big%40example.com',
+        { method: 'DELETE' },
+      );
+      await vi.advanceTimersByTimeAsync(5_000);
+      const res = await pending;
+
+      expect(res.status).toBe(202);
+      const body = (await res.json()) as { code: number; message: string; data: unknown };
+      expect(body.code).toBe(0);
+      expect(body.message).toContain('accepted');
+      expect(body.data).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('S4.3 rag-server upstream owns user deletion', async () => {
     // F-D6-01 已关闭：rag-server 的 DELETE /users/{email} 跑完整级联，归属表不再
     // 把它交回 Flask。rag-server 在缺存储/引擎时仍会回 501，那时走通用回落。
