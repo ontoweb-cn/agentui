@@ -35,9 +35,9 @@ describe('1b-rest admin proxy ownership', () => {
     vi.restoreAllMocks();
   });
 
-  // P2-7：`platform`（缺省）态的 Go 上游是 kb-platform，它已经接回 users / services /
-  // configs / environments / variables（`KB_APP_OWNED`）；未交付的域（sandbox、roles）
-  // 仍回落 Flask，会话三端点只在 rag-server 态认领。
+  // P2-7 / P2-8：`platform`（缺省）态的 Go 上游是 kb-platform，它已经接回 users / services /
+  // configs / environments / variables / sandbox（`KB_APP_OWNED`）；只有 Flask 专属路径
+  // （roles 等）回落 Flask，会话三端点只在 rag-server 态认领。
   it('R1 platform upstream owns the platform surface plus the delivered domains', () => {
     expect(ownedByGo('GET', '/api/v1/admin/version')).toBe(true);
     expect(ownedByGo('GET', '/api/v1/admin/log_levels')).toBe(true);
@@ -53,7 +53,10 @@ describe('1b-rest admin proxy ownership', () => {
     expect(ownedByGo('GET', '/api/v1/admin/variables')).toBe(true);
     expect(ownedByGo('PUT', '/api/v1/admin/variables')).toBe(true);
 
-    expect(ownedByGo('GET', '/api/v1/admin/sandbox/providers')).toBe(false);
+    // P2-8：沙箱五条已认领（此前回落 Flask → 旧路由已删 → 404）。
+    expect(ownedByGo('GET', '/api/v1/admin/sandbox/providers')).toBe(true);
+    expect(ownedByGo('POST', '/api/v1/admin/sandbox/config')).toBe(true);
+
     expect(ownedByGo('GET', '/api/v1/admin/roles')).toBe(false);
     expect(ownedByGo('POST', '/api/v1/admin/login')).toBe(false);
   });
@@ -160,8 +163,8 @@ describe('1b-rest admin proxy ownership', () => {
     );
   });
 
-  // P2-7：`platform`（缺省）态下 kb-platform 已经接回 users / services / configs /
-  // environments / variables，这几条直达 kb-platform；只有未交付的域仍回落 Flask。
+  // P2-7 / P2-8：`platform`（缺省）态下 kb-platform 已经接回 users / services / configs /
+  // environments / variables / sandbox，这几条直达 kb-platform；只有 Flask 专属路径回落。
   it('R7 platform mode routes the delivered surface to kb-app and the rest to Flask', async () => {
     process.env.KB_PLATFORM_ADMIN = 'go';
     process.env.KB_PLATFORM_URL = GO;
@@ -173,6 +176,8 @@ describe('1b-rest admin proxy ownership', () => {
       '/api/v1/admin/environments',
       '/api/v1/admin/variables',
       '/api/v1/admin/services',
+      '/api/v1/admin/sandbox/providers',
+      '/api/v1/admin/sandbox/config',
     ]) {
       const upstreamFetch = upstreamSpy();
       const res = await appWithFetch(upstreamFetch as typeof fetch).request(path);
@@ -180,13 +185,11 @@ describe('1b-rest admin proxy ownership', () => {
       expect(String(upstreamFetch.mock.calls[0][0])).toBe(`${GO}${path}`);
     }
 
-    for (const path of [
-      '/api/v1/admin/sandbox/providers',
-      '/api/v1/admin/sandbox/config',
-    ]) {
-      const upstreamFetch = upstreamSpy();
-      await appWithFetch(upstreamFetch as typeof fetch).request(path);
-      expect(String(upstreamFetch.mock.calls[0][0])).toBe(`${FLASK}${path}`);
-    }
+    // 未认领的会话端点在 platform 态仍回落 Flask（挂载面里唯一的真回落样本）。
+    const sessionSpy = upstreamSpy();
+    await appWithFetch(sessionSpy as typeof fetch).request('/api/v1/admin/login', {
+      method: 'POST',
+    });
+    expect(String(sessionSpy.mock.calls[0][0])).toBe(`${FLASK}/api/v1/admin/login`);
   });
 });

@@ -73,10 +73,10 @@ const RAG_SERVER_OWNED: OwnershipRule[] = [
 ];
 
 /**
- * kb-platform（kb-app）在 P2-2 / P2-4 / P2-5 里接回的业务面。
+ * kb-platform（kb-app）在 P2-2 / P2-4 / P2-5 / P2-8 里接回的业务面。
  *
  * 这是第三张归属表：`platform`（缺省）态下，Go 上游是 kb-platform，能答的业务面
- * **只有这些**；未列出的（sandbox、roles…）仍然回落 Flask。rag-server 态不看这张表，
+ * **只有这些**；未列出的（roles、会话端点…）仍然回落 Flask。rag-server 态不看这张表，
  * 它用 `RAG_SERVER_OWNED`（全域）。
  *
  * 与 `RAG_SERVER_OWNED` 的两处刻意不同：
@@ -84,6 +84,10 @@ const RAG_SERVER_OWNED: OwnershipRule[] = [
  *   （改/注销 catalog 实例），所以这里认领；
  * - `DELETE /users/{email}`：kb-app 恒 501（级联依赖对象存储与文档引擎），由通用
  *   501 回落交给 Flask，因此照样认领（认领的是「先问 kb-app」而不是「由它完成」）。
+ *
+ * `sandbox`（P2-8）与 `RAG_SERVER_OWNED` 同形逐方法认领：kb-app 只实现这五条
+ * （providers / providers/{id}/schema / config GET+POST / test POST）。多认领会把
+ * 未实现的方法变成 kb-app 的 405，少认领则会回到「转发 Flask → 旧路由已删 → 404」。
  */
 const KB_APP_OWNED: OwnershipRule[] = [
   {
@@ -97,6 +101,13 @@ const KB_APP_OWNED: OwnershipRule[] = [
   { methods: ['GET'], matches: (p) => p === '/api/v1/admin/configs' },
   { methods: ['GET'], matches: (p) => p === '/api/v1/admin/environments' },
   { methods: ['GET', 'PUT'], matches: (p) => p === '/api/v1/admin/variables' },
+  { methods: ['GET'], matches: (p) => p === '/api/v1/admin/sandbox/providers' },
+  {
+    methods: ['GET'],
+    matches: (p) => /^\/api\/v1\/admin\/sandbox\/providers\/[^/]+\/schema$/.test(p),
+  },
+  { methods: ['GET', 'POST'], matches: (p) => p === '/api/v1/admin/sandbox/config' },
+  { methods: ['POST'], matches: (p) => p === '/api/v1/admin/sandbox/test' },
 ];
 
 /**
@@ -164,7 +175,7 @@ export function ownedByGo(method: string, path: string): boolean {
  * Which Go implementation answers the Go-owned business paths.
  *
  * - `platform`（缺省）：kb-platform。它承接 `KB_APP_OWNED` 里已交付的业务域
- *   （legacy 信封，原样透传），其余业务面回落 Flask；平台自述能力仍是 v2 信封，
+ *   （legacy 信封，原样透传），其余路径回落 Flask；平台自述能力仍是 v2 信封，
  *   由 `adaptV2ToFlask` 改写。
  * - `rag-server`：E-1 指定的业务 admin 权威，全域 legacy 信封，原样透传。
  *
@@ -471,9 +482,9 @@ export function createAdminUserRoutes(deps: AdminUserRouteDeps = {}): Hono {
     if (go.status === 501) {
       return forwardToFlask(upstreamFetch, req);
     }
-    // 业务面（users / services / configs / environments / variables）在两个 Go 上游
-    // 里都输出 legacy 信封 + 真实 HTTP 状态码，原样透传：再走 adaptV2ToFlask 会把
-    // 401/404 压成 200，反而破坏控制台的「401 清 token」与错误提示。
+    // 业务面（users / services / configs / environments / variables / sandbox）在两个
+    // Go 上游里都输出 legacy 信封 + 真实 HTTP 状态码，原样透传：再走 adaptV2ToFlask
+    // 会把 401/404 压成 200，反而破坏控制台的「401 清 token」与错误提示。
     // 只有平台自述能力（v2 信封）需要适配。
     if (!platformPath) {
       return streamResponse(go);

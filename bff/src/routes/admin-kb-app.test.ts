@@ -5,9 +5,9 @@ import { createAdminUserRoutes, kbAppOwned, ownedByGo } from './admin-users';
 // P2-7：BFF 第三张归属表与三态分流。
 //
 // 三态指同一个业务 admin 请求可能落到的三个去向：
-//   - platform（缺省）：kb-platform，且只承接已交付域（`KB_APP_OWNED`）；
+//   - platform（缺省）：kb-platform，承接已交付域（`KB_APP_OWNED`，P2-8 起含 sandbox）；
 //   - rag-server：rag-server，全域业务面；
-//   - Flask：未交付域（sandbox / roles …）以及任何 Go 上游回 501 时的回落。
+//   - Flask：未认领的路径（roles、会话端点…）以及任何 Go 上游回 501 时的回落。
 //
 // 单测把 `upstreamFetch` 换成 spy，因此断言的是「请求去了哪里、回来长什么样」，
 // 不依赖真进程。
@@ -70,23 +70,30 @@ describe('admin kb-app ownership (P2-7)', () => {
       ['GET', '/api/v1/admin/environments'],
       ['GET', '/api/v1/admin/variables'],
       ['PUT', '/api/v1/admin/variables'],
+      ['GET', '/api/v1/admin/sandbox/providers'],
+      ['GET', '/api/v1/admin/sandbox/providers/local/schema'],
+      ['GET', '/api/v1/admin/sandbox/config'],
+      ['POST', '/api/v1/admin/sandbox/config'],
+      ['POST', '/api/v1/admin/sandbox/test'],
     ] as const) {
       expect(kbAppOwned(method, path), `${method} ${path} should be kb-app owned`).toBe(true);
     }
 
-    // 未交付域：两张表都不认领（sandbox 归 rag-server 的 rag-server 表，不归 kb-app）。
+    // 未认领：Flask 专用路径（roles）与沙箱未实现的方法组合。
     for (const [method, path] of [
-      ['GET', '/api/v1/admin/sandbox/providers'],
-      ['POST', '/api/v1/admin/sandbox/config'],
       ['GET', '/api/v1/admin/roles'],
+      ['PUT', '/api/v1/admin/sandbox/config'],
+      ['DELETE', '/api/v1/admin/sandbox/providers/local'],
     ] as const) {
       expect(kbAppOwned(method, path), `${method} ${path} must not be kb-app owned`).toBe(false);
     }
 
-    // platform（缺省）态：已交付域给 kb-app，未交付域回落 Flask，会话端点不认领。
+    // platform（缺省）态：业务六域给 kb-app，未认领路径回落 Flask，会话端点不认领。
     setEnv('');
     expect(ownedByGo('GET', '/api/v1/admin/configs')).toBe(true);
-    expect(ownedByGo('GET', '/api/v1/admin/sandbox/providers')).toBe(false);
+    expect(ownedByGo('GET', '/api/v1/admin/sandbox/providers')).toBe(true);
+    expect(ownedByGo('POST', '/api/v1/admin/sandbox/test')).toBe(true);
+    expect(ownedByGo('GET', '/api/v1/admin/roles')).toBe(false);
     expect(ownedByGo('POST', '/api/v1/admin/login')).toBe(false);
 
     // rag-server 态：全域业务面 + 会话端点。
@@ -133,7 +140,9 @@ describe('admin kb-app ownership (P2-7)', () => {
       { upstream: '' as const, path: '/api/v1/admin/variables', want: `${GO}/api/v1/admin/variables` },
       { upstream: 'rag-server' as const, path: '/api/v1/admin/variables', want: `${RAG}/api/v1/admin/variables` },
       { upstream: 'rag-server' as const, path: '/api/v1/admin/sandbox/providers', want: `${RAG}/api/v1/admin/sandbox/providers` },
-      { upstream: '' as const, path: '/api/v1/admin/sandbox/providers', want: `${FLASK}/api/v1/admin/sandbox/providers` },
+      { upstream: '' as const, path: '/api/v1/admin/sandbox/providers', want: `${GO}/api/v1/admin/sandbox/providers` },
+      // 会话端点仍归 Flask（platform 态不认领），用于证明「未认领就回落」没被改坏。
+      { upstream: '' as const, path: '/api/v1/admin/auth', want: `${FLASK}/api/v1/admin/auth` },
     ];
     for (const tc of cases) {
       setEnv(tc.upstream);
@@ -236,5 +245,145 @@ describe('admin kb-app ownership (P2-7)', () => {
     const init = upstreamFetch.mock.calls[0][1] as RequestInit;
     expect(new TextDecoder().decode(init.body as Uint8Array)).toBe('{"var_name":"a.b","var_value":"c"}');
     expect((init.headers as Headers).get('authorization')).toBe('Bearer token');
+  });
+
+  // P2-8：沙箱域是最后一个未认领的业务域。P2-6 已把五条路由挂到 kb-platform，
+  // 但 `KB_APP_OWNED` 不含 `/sandbox/*` 时缺省态一律转发 Flask，而 Flask 旧路由
+  // 已在 1b-r2 N-6 删除 → 沙箱页 404。以下用例锁「认领面 + 三态 + 回滚」。
+
+  const SANDBOX_ROUTES = [
+    ['GET', '/api/v1/admin/sandbox/providers'],
+    ['GET', '/api/v1/admin/sandbox/providers/local/schema'],
+    ['GET', '/api/v1/admin/sandbox/config'],
+    ['POST', '/api/v1/admin/sandbox/config'],
+    ['POST', '/api/v1/admin/sandbox/test'],
+  ] as const;
+
+  it('P8.1 the sandbox surface is claimed by method, exactly like the rag-server table', () => {
+    setEnv('');
+    for (const [method, path] of SANDBOX_ROUTES) {
+      expect(kbAppOwned(method, path), `${method} ${path} should be kb-app owned`).toBe(true);
+      expect(ownedByGo(method, path), `${method} ${path} should be Go owned in platform mode`).toBe(true);
+    }
+
+    // 不认领：未实现的方法组合（kb-app 只有这五条方法）与更深的子路径。
+    for (const [method, path] of [
+      ['PUT', '/api/v1/admin/sandbox/config'],
+      ['DELETE', '/api/v1/admin/sandbox/providers/local'],
+      ['GET', '/api/v1/admin/sandbox'],
+      ['GET', '/api/v1/admin/sandbox/config/extra'],
+    ] as const) {
+      expect(kbAppOwned(method, path), `${method} ${path} must not be kb-app owned`).toBe(false);
+      expect(ownedByGo(method, path)).toBe(false);
+    }
+  });
+
+  it('P8.2 platform mode sends all five sandbox routes to kb-platform', async () => {
+    for (const [method, path] of SANDBOX_ROUTES) {
+      setEnv('');
+      const upstreamFetch = vi.fn<typeof fetch>(async () =>
+        jsonResponse(200, { code: 0, message: 'Success', data: {} }),
+      );
+      await appWithFetch(upstreamFetch as typeof fetch).request(path, { method });
+      expect(upstreamFetch).toHaveBeenCalledOnce();
+      expect(String(upstreamFetch.mock.calls[0][0])).toBe(`${GO}${path}`);
+    }
+  });
+
+  it('P8.3 rag-server mode keeps the same five routes on rag-server', async () => {
+    for (const [method, path] of SANDBOX_ROUTES) {
+      setEnv('rag-server');
+      const upstreamFetch = vi.fn<typeof fetch>(async () =>
+        jsonResponse(200, { code: 0, message: 'Success', data: {} }),
+      );
+      await appWithFetch(upstreamFetch as typeof fetch).request(path, { method });
+      expect(upstreamFetch).toHaveBeenCalledOnce();
+      expect(String(upstreamFetch.mock.calls[0][0])).toBe(`${RAG}${path}`);
+    }
+  });
+
+  it('P8.4 python mode keeps the sandbox surface on Flask', async () => {
+    setEnv('', { KB_PLATFORM_ADMIN: 'python' });
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(200, { code: 0, message: 'flask', data: {} }),
+    );
+    await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/sandbox/providers');
+    expect(String(upstreamFetch.mock.calls[0][0])).toBe(`${FLASK}/api/v1/admin/sandbox/providers`);
+  });
+
+  it('P8.5 sandbox validation errors keep the legacy envelope and the real status', async () => {
+    setEnv('');
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(
+        400,
+        { code: 100, message: 'Required field \'host\' is missing', data: null },
+        { 'X-Total-Count': '2' },
+      ),
+    );
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/sandbox/config',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ provider_type: 'ssh', config: {} }),
+      },
+    );
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({
+      code: 100,
+      message: "Required field 'host' is missing",
+      data: null,
+    });
+    expect(res.headers.get('X-Total-Count')).toBe('2');
+  });
+
+  it('P8.6 a 501 from kb-app falls back to Flask exactly once (no system_settings)', async () => {
+    setEnv('');
+    const upstreamFetch = vi.fn<typeof fetch>(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.startsWith(GO)) {
+        return jsonResponse(501, { code: 100, message: 'Admin service is not configured', data: null });
+      }
+      return jsonResponse(200, { code: 0, message: 'flask sandbox', data: [] });
+    });
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/sandbox/providers',
+    );
+
+    expect(upstreamFetch).toHaveBeenCalledTimes(2);
+    expect(String(upstreamFetch.mock.calls[0][0])).toBe(`${GO}/api/v1/admin/sandbox/providers`);
+    expect(String(upstreamFetch.mock.calls[1][0])).toBe(`${FLASK}/api/v1/admin/sandbox/providers`);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ code: 0, message: 'flask sandbox', data: [] });
+  });
+
+  it('P8.7 platform mode is not a synonym of rag-server mode', () => {
+    // 两态唯一的差异面：会话三端点（仅 rag-server 认领）与 services 的写语义
+    // （kb-app 有真实语义，rag-server 在 C8 删了 PUT/DELETE）。
+    setEnv('');
+    expect(ownedByGo('POST', '/api/v1/admin/login')).toBe(false);
+    expect(ownedByGo('GET', '/api/v1/admin/auth')).toBe(false);
+    expect(ownedByGo('PUT', '/api/v1/admin/services/kid_1f0d9c0b7a4e4c8d9b2a5f6e7d8c9b0a')).toBe(true);
+    expect(ownedByGo('DELETE', '/api/v1/admin/services/conf:redis')).toBe(true);
+
+    setEnv('rag-server');
+    expect(ownedByGo('POST', '/api/v1/admin/login')).toBe(true);
+    expect(ownedByGo('GET', '/api/v1/admin/auth')).toBe(true);
+    expect(ownedByGo('PUT', '/api/v1/admin/services/kid_1f0d9c0b7a4e4c8d9b2a5f6e7d8c9b0a')).toBe(false);
+    expect(ownedByGo('DELETE', '/api/v1/admin/services/conf:redis')).toBe(false);
+  });
+
+  it('P8.8 the historical base normalises sandbox paths before routing', async () => {
+    setEnv('');
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(200, { code: 0, message: 'Success', data: {} }),
+    );
+    await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/bff/proxy/v1/admin/sandbox/providers',
+    );
+    expect(String(upstreamFetch.mock.calls[0][0])).toBe(
+      `${GO}/api/v1/admin/sandbox/providers`,
+    );
   });
 });

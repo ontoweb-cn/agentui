@@ -429,14 +429,16 @@ describe('admin users backend proxy', () => {
     const upstreamFetch = vi.fn<typeof fetch>(async () =>
       jsonResponse(200, { code: 0, message: 'served by Flask', data: [] }),
     );
+    // sandbox 自 P2-8 起由 kb-app 认领，回落样本换成 platform 态仍归 Flask 的会话端点。
     const res = await appWithFetch(upstreamFetch as typeof fetch).request(
-      '/api/v1/admin/sandbox/providers',
+      '/api/v1/admin/login',
+      { method: 'POST' },
     );
 
     expect(res.status).toBe(200);
     expect(upstreamFetch).toHaveBeenCalledOnce();
     expect(String(upstreamFetch.mock.calls[0][0])).toBe(
-      'http://flask-admin.test:9381/api/v1/admin/sandbox/providers',
+      'http://flask-admin.test:9381/api/v1/admin/login',
     );
   });
 
