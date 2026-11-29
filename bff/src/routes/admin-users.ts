@@ -5,17 +5,38 @@ import { streamResponse } from '../utils/response';
 const UPSTREAM_TIMEOUT_MS = 30_000;
 const MAX_PROXY_BODY_BYTES = 8 * 1024 * 1024;
 
+type OwnershipRule = { methods: string[]; matches: (path: string) => boolean };
+
 /**
- * Which (method, path) pairs kb-platform (Go) owns. Everything else under the
- * proxied prefixes is passed straight through to the Flask admin, so widening the
- * gateway to these prefixes cannot accidentally break a Flask-only endpoint
- * (sandbox schema/config/test, service stop/restart, roles, ...).
+ * kb-platform（默认上游）的归属面。
  *
- * 1b-rest: GET /services, /configs, /environments, /version, /variables,
- * /sandbox/providers are Go-owned; the rest of the sandbox and service surface
- * stays on Flask because it depends on the Python runtime.
+ * E-1/S4 把业务六域（users / variables / configs / environments / services /
+ * sandbox）的唯一权威交给了 rag-server，kb-platform 现在只挂
+ * `api/openapi/admin-v2.yaml` 里的 6 条契约路径（login / logout / auth / ping /
+ * version / log_levels）。其中会话端点由 nginx 的 `^~ /api/v1/admin` 兜底直达
+ * Flask、不经本模块，所以这里只登记真会经本模块、且 kb-platform 真会应答的
+ * 两条。
+ *
+ * 继续把业务路径算作 Go 归属会踩 F-D5-01：kb-platform 对它们回 gin 的明文
+ * 404，`adaptV2ToFlask` 解析失败后改写成 502/50200，现网 :9390 用户页 502
+ * 就是这么来的。业务面要切到 Go 时改的是 `KB_PLATFORM_ADMIN_UPSTREAM`，不是
+ * 往这张表里加路径。
  */
-const GO_OWNED: Array<{ methods: string[]; matches: (path: string) => boolean }> = [
+const PLATFORM_OWNED: OwnershipRule[] = [
+  { methods: ['GET'], matches: (p) => p === '/api/v1/admin/version' },
+  // log_levels 只管 kb-platform 自己的 logger；rag-server 没有对应端点。
+  { methods: ['GET', 'PUT'], matches: (p) => p === '/api/v1/admin/log_levels' },
+];
+
+/**
+ * rag-server（E-1 终态的业务 admin 权威）的归属面。
+ *
+ * 它没有 /version、/log_levels，二者继续回落 Flask，避免明文 404 被当成
+ * 上游故障。`PUT/DELETE /services/{id}` 在 rag-server 仍是 501 空桩，登记进来
+ * 只会多一跳，所以留在 Flask。会话端点同理留在 Flask（与 nginx 的 login
+ * 兜底一致，cookie 由 Flask 签发）。
+ */
+const RAG_SERVER_OWNED: OwnershipRule[] = [
   {
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
     matches: (p) => p === '/api/v1/admin/users' || p.startsWith('/api/v1/admin/users/'),
@@ -26,10 +47,7 @@ const GO_OWNED: Array<{ methods: string[]; matches: (path: string) => boolean }>
   },
   { methods: ['GET'], matches: (p) => p === '/api/v1/admin/configs' },
   { methods: ['GET'], matches: (p) => p === '/api/v1/admin/environments' },
-  { methods: ['GET'], matches: (p) => p === '/api/v1/admin/version' },
   { methods: ['GET', 'PUT'], matches: (p) => p === '/api/v1/admin/variables' },
-  // 1b-residual A3/A4：log_levels 与沙箱 schema/config/test 已由 kb-platform 承接。
-  { methods: ['GET', 'PUT'], matches: (p) => p === '/api/v1/admin/log_levels' },
   { methods: ['GET'], matches: (p) => p === '/api/v1/admin/sandbox/providers' },
   {
     methods: ['GET'],
@@ -39,9 +57,23 @@ const GO_OWNED: Array<{ methods: string[]; matches: (path: string) => boolean }>
   { methods: ['POST'], matches: (p) => p === '/api/v1/admin/sandbox/test' },
 ];
 
+/** 单个用户的级联删除：唯一权威仍是 Flask（见 `ownedByGo` 的注释）。 */
+const FLASK_ONLY_USER_DELETE = /^\/api\/v1\/admin\/users\/[^/]+$/;
+
+/**
+ * 该 (method, path) 是否由当前 Go 上游承接。上游是两个互不重叠的实现，归属表
+ * 必须跟着切换——否则默认上游（kb-platform）会把 rag-server 才有的业务路径
+ * 当成自己的，回一个明文 404（F-D5-01）。
+ */
 export function ownedByGo(method: string, path: string): boolean {
   const upper = method.toUpperCase();
-  return GO_OWNED.some((rule) => rule.methods.includes(upper) && rule.matches(path));
+  // E-1/S4 把 `DELETE /users/{email}` 列为危险端点：rag-server 侧保持 501 空桩
+  // 直到单独批准，级联（对象存储 / 文档索引 / agent）目前只有 Flask 能完成。
+  // 归属表因此显式交给 Flask，而不是靠 501 回落——回落会让每次删除都先多一跳，
+  // 日志里也看不出这条路径其实「未迁移」（F-D6-01）。
+  if (upper === 'DELETE' && FLASK_ONLY_USER_DELETE.test(path)) return false;
+  const table = goAdminUpstream() === 'rag-server' ? RAG_SERVER_OWNED : PLATFORM_OWNED;
+  return table.some((rule) => rule.methods.includes(upper) && rule.matches(path));
 }
 
 /**
