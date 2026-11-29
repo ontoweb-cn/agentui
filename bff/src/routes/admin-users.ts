@@ -73,6 +73,41 @@ const RAG_SERVER_OWNED: OwnershipRule[] = [
 ];
 
 /**
+ * kb-platform（kb-app）在 P2-2 / P2-4 / P2-5 里接回的业务面。
+ *
+ * 这是第三张归属表：`platform`（缺省）态下，Go 上游是 kb-platform，能答的业务面
+ * **只有这些**；未列出的（sandbox、roles…）仍然回落 Flask。rag-server 态不看这张表，
+ * 它用 `RAG_SERVER_OWNED`（全域）。
+ *
+ * 与 `RAG_SERVER_OWNED` 的两处刻意不同：
+ * - `services` 的 PUT / DELETE：rag-server 在 C8 删了这两条（405），kb-app 是真实语义
+ *   （改/注销 catalog 实例），所以这里认领；
+ * - `DELETE /users/{email}`：kb-app 恒 501（级联依赖对象存储与文档引擎），由通用
+ *   501 回落交给 Flask，因此照样认领（认领的是「先问 kb-app」而不是「由它完成」）。
+ */
+const KB_APP_OWNED: OwnershipRule[] = [
+  {
+    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    matches: (p) => p === '/api/v1/admin/users' || p.startsWith('/api/v1/admin/users/'),
+  },
+  {
+    methods: ['GET', 'PUT', 'DELETE'],
+    matches: (p) => p === '/api/v1/admin/services' || /^\/api\/v1\/admin\/services\/[^/]+$/.test(p),
+  },
+  { methods: ['GET'], matches: (p) => p === '/api/v1/admin/configs' },
+  { methods: ['GET'], matches: (p) => p === '/api/v1/admin/environments' },
+  { methods: ['GET', 'PUT'], matches: (p) => p === '/api/v1/admin/variables' },
+];
+
+/**
+ * 是否属于 kb-app 已交付的业务面。导出给用例断言三态分流，避免测试重复一份规则。
+ */
+export function kbAppOwned(method: string, path: string): boolean {
+  const upper = method.toUpperCase();
+  return KB_APP_OWNED.some((rule) => rule.methods.includes(upper) && rule.matches(path));
+}
+
+/**
  * 是否属于平台自述能力（`version` / `log_levels`）。与上游开关无关。
  */
 export function platformOwned(method: string, path: string): boolean {
@@ -104,25 +139,34 @@ function sessionOwned(method: string, path: string): boolean {
 }
 
 /**
- * 该 (method, path) 是否由当前 Go 上游承接。上游是两个互不重叠的实现，业务面的
- * 归属表必须跟着切换——否则默认上游（kb-platform）会把 rag-server 才有的业务路径
- * 当成自己的，回一个明文 404（F-D5-01）。平台自述能力例外：它恒归 kb-platform。
+ * 该 (method, path) 是否由当前 Go 上游承接。
+ *
+ * - 平台自述能力恒归 kb-platform；
+ * - `rag-server` 态：业务面（含会话三端点）全部由 rag-server 承接；
+ * - `platform`（缺省）态：kb-platform 承接它**已经交付**的业务域（`KB_APP_OWNED`），
+ *   其余业务面回落 Flask。
+ *
+ * 三态因此是「kb-platform / rag-server / Flask」，同一请求只会去一处。
  */
 export function ownedByGo(method: string, path: string): boolean {
   const upper = method.toUpperCase();
   if (platformOwned(upper, path)) return true;
-  if (goAdminUpstream() !== 'rag-server') return false;
-  if (sessionOwned(upper, path)) return true;
-  return RAG_SERVER_OWNED.some(
-    (rule) => rule.methods.includes(upper) && rule.matches(path),
-  );
+  if (goAdminUpstream() === 'rag-server') {
+    if (sessionOwned(upper, path)) return true;
+    return RAG_SERVER_OWNED.some(
+      (rule) => rule.methods.includes(upper) && rule.matches(path),
+    );
+  }
+  return kbAppOwned(upper, path);
 }
 
 /**
  * Which Go implementation answers the Go-owned business paths.
  *
- * - `platform`（默认）：kb-platform，输出 v2 信封，需要 `adaptV2ToFlask` 改写。
- * - `rag-server`：E-1 指定的唯一业务 admin 权威，原生 legacy 信封，原样透传。
+ * - `platform`（缺省）：kb-platform。它承接 `KB_APP_OWNED` 里已交付的业务域
+ *   （legacy 信封，原样透传），其余业务面回落 Flask；平台自述能力仍是 v2 信封，
+ *   由 `adaptV2ToFlask` 改写。
+ * - `rag-server`：E-1 指定的业务 admin 权威，全域 legacy 信封，原样透传。
  *
  * 基址两者共用 `KB_PLATFORM_URL`，切上游只改这一个开关。
  */
@@ -421,16 +465,17 @@ export function createAdminUserRoutes(deps: AdminUserRouteDeps = {}): Hono {
       return upstreamError(err);
     }
 
-    // 501 means "the upstream cannot serve this" (store not configured, or a
-    // capability left on Flask such as `PUT/DELETE /services/{id}`). Flask owns
-    // the real answer, so fall back rather than surfacing a stub.
+    // 501 means "the upstream cannot serve this" (store not configured, DELETE
+    // /users/{email} whose cascade needs the object store, …). Flask owns the real
+    // answer, so fall back rather than surfacing a stub.
     if (go.status === 501) {
       return forwardToFlask(upstreamFetch, req);
     }
-    // E-1（S4）：业务 admin 的唯一权威已定为 rag-server。它原生输出 legacy 信封与
-    // 真实 HTTP 状态码，所以原样透传；再走 adaptV2ToFlask 会把 HTTP 401 压成 200，
-    // 反而破坏 D7 允许的「401 + code:401」形态。平台自述能力仍由 v2 适配器改写。
-    if (!platformPath && goAdminUpstream() === 'rag-server') {
+    // 业务面（users / services / configs / environments / variables）在两个 Go 上游
+    // 里都输出 legacy 信封 + 真实 HTTP 状态码，原样透传：再走 adaptV2ToFlask 会把
+    // 401/404 压成 200，反而破坏控制台的「401 清 token」与错误提示。
+    // 只有平台自述能力（v2 信封）需要适配。
+    if (!platformPath) {
       return streamResponse(go);
     }
     return adaptV2ToFlask(go, `${baseUrl}${req.path}`);

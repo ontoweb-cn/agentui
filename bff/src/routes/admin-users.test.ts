@@ -391,8 +391,9 @@ describe('admin users backend proxy', () => {
     );
   });
 
-  // F-D5-01 回归：企微/现网 :9390 的用户页 502，根因是归属表把业务六域仍算给
-  // kb-platform，gin 的明文 404 被 adaptV2ToFlask 改写成 502/50200。
+  // P2-7：`platform`（缺省）态的 Go 上游是 kb-platform，已交付业务域必须直达它，
+  // 并且 legacy 信封与真实状态码原样透传（不走 v2 适配器）。F-D5-01 的旧口径
+  // （业务面一律回落 Flask）随 P2-2/P2-4/P2-5 的回迁作废。
   it.each([
     ['C8.16', 'GET', '/api/v1/admin/users'],
     ['C8.17', 'POST', '/api/v1/admin/users'],
@@ -400,25 +401,44 @@ describe('admin users backend proxy', () => {
     ['C8.19', 'GET', '/api/v1/admin/services'],
     ['C8.20', 'GET', '/api/v1/admin/environments'],
   ])(
-    '%s platform mode sends %s %s to Flask instead of 502',
+    '%s platform mode sends %s %s to kb-app and keeps the legacy envelope',
     async (_name, method, path) => {
       process.env.KB_PLATFORM_ADMIN = 'go';
       process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
       process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
       const upstreamFetch = vi.fn<typeof fetch>(async () =>
-        jsonResponse(200, { code: 0, message: 'served by Flask', data: [] }),
+        jsonResponse(404, { code: 100, message: 'not found', data: null }),
       );
       const res = await appWithFetch(upstreamFetch as typeof fetch).request(path, {
         method,
       });
 
-      expect(res.status).toBe(200);
       expect(upstreamFetch).toHaveBeenCalledOnce();
       expect(String(upstreamFetch.mock.calls[0][0])).toBe(
-        `http://flask-admin.test:9381${path}`,
+        `http://kb-platform.test:9381${path}`,
       );
+      // 真实状态码不被压成 200：控制台据此清 token / 展示错误。
+      expect(res.status).toBe(404);
+      expect(await res.json()).toEqual({ code: 100, message: 'not found', data: null });
     },
   );
+  it('C8.20b platform mode still falls back to Flask for a domain kb-app does not serve', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
+    process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(200, { code: 0, message: 'served by Flask', data: [] }),
+    );
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/sandbox/providers',
+    );
+
+    expect(res.status).toBe(200);
+    expect(upstreamFetch).toHaveBeenCalledOnce();
+    expect(String(upstreamFetch.mock.calls[0][0])).toBe(
+      'http://flask-admin.test:9381/api/v1/admin/sandbox/providers',
+    );
+  });
 
   it('C8.8 missing KB_PLATFORM_ADMIN defaults to go', async () => {
     process.env.KB_PLATFORM_URL = 'http://kb-platform-default.test:9381';

@@ -35,21 +35,27 @@ describe('1b-rest admin proxy ownership', () => {
     vi.restoreAllMocks();
   });
 
-  // E-1/S4 之后 kb-platform 只挂 admin-v2 契约里的 6 条路径；业务六域的唯一
-  // 权威是 rag-server。归属表因此按上游切换（F-D5-01）。
-  it('R1 platform upstream owns the platform surface only', () => {
+  // P2-7：`platform`（缺省）态的 Go 上游是 kb-platform，它已经接回 users / services /
+  // configs / environments / variables（`KB_APP_OWNED`）；未交付的域（sandbox、roles）
+  // 仍回落 Flask，会话三端点只在 rag-server 态认领。
+  it('R1 platform upstream owns the platform surface plus the delivered domains', () => {
     expect(ownedByGo('GET', '/api/v1/admin/version')).toBe(true);
     expect(ownedByGo('GET', '/api/v1/admin/log_levels')).toBe(true);
     expect(ownedByGo('PUT', '/api/v1/admin/log_levels')).toBe(true);
 
-    // 业务面在 kb-platform 已是明文 404，必须留在 Flask。
-    expect(ownedByGo('GET', '/api/v1/admin/users')).toBe(false);
-    expect(ownedByGo('GET', '/api/v1/admin/services')).toBe(false);
-    expect(ownedByGo('GET', '/api/v1/admin/configs')).toBe(false);
-    expect(ownedByGo('GET', '/api/v1/admin/environments')).toBe(false);
-    expect(ownedByGo('GET', '/api/v1/admin/variables')).toBe(false);
+    expect(ownedByGo('GET', '/api/v1/admin/users')).toBe(true);
+    expect(ownedByGo('DELETE', '/api/v1/admin/users/user%40example.com')).toBe(true);
+    expect(ownedByGo('GET', '/api/v1/admin/services')).toBe(true);
+    expect(ownedByGo('PUT', '/api/v1/admin/services/kid_1f0d9c0b7a4e4c8d9b2a5f6e7d8c9b0a')).toBe(true);
+    expect(ownedByGo('DELETE', '/api/v1/admin/services/conf:redis')).toBe(true);
+    expect(ownedByGo('GET', '/api/v1/admin/configs')).toBe(true);
+    expect(ownedByGo('GET', '/api/v1/admin/environments')).toBe(true);
+    expect(ownedByGo('GET', '/api/v1/admin/variables')).toBe(true);
+    expect(ownedByGo('PUT', '/api/v1/admin/variables')).toBe(true);
+
     expect(ownedByGo('GET', '/api/v1/admin/sandbox/providers')).toBe(false);
-    expect(ownedByGo('POST', '/api/v1/admin/roles')).toBe(false);
+    expect(ownedByGo('GET', '/api/v1/admin/roles')).toBe(false);
+    expect(ownedByGo('POST', '/api/v1/admin/login')).toBe(false);
   });
 
   it('R1b rag-server upstream owns the business surface only', () => {
@@ -154,9 +160,9 @@ describe('1b-rest admin proxy ownership', () => {
     );
   });
 
-  // F-D5-01 回归：默认上游下业务面必须直达 Flask，不能在 kb-platform 撞出明文
-  // 404 再被改写成 502。
-  it('R7 platform mode routes the business surface straight to Flask', async () => {
+  // P2-7：`platform`（缺省）态下 kb-platform 已经接回 users / services / configs /
+  // environments / variables，这几条直达 kb-platform；只有未交付的域仍回落 Flask。
+  it('R7 platform mode routes the delivered surface to kb-app and the rest to Flask', async () => {
     process.env.KB_PLATFORM_ADMIN = 'go';
     process.env.KB_PLATFORM_URL = GO;
     process.env.INTELLECT_ADMIN_URL = FLASK;
@@ -171,6 +177,15 @@ describe('1b-rest admin proxy ownership', () => {
       const upstreamFetch = upstreamSpy();
       const res = await appWithFetch(upstreamFetch as typeof fetch).request(path);
       expect(res.status).toBe(200);
+      expect(String(upstreamFetch.mock.calls[0][0])).toBe(`${GO}${path}`);
+    }
+
+    for (const path of [
+      '/api/v1/admin/sandbox/providers',
+      '/api/v1/admin/sandbox/config',
+    ]) {
+      const upstreamFetch = upstreamSpy();
+      await appWithFetch(upstreamFetch as typeof fetch).request(path);
       expect(String(upstreamFetch.mock.calls[0][0])).toBe(`${FLASK}${path}`);
     }
   });
