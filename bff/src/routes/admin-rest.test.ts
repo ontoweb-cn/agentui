@@ -56,8 +56,8 @@ describe('1b-rest admin proxy ownership', () => {
     process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
     expect(ownedByGo('GET', '/api/v1/admin/users')).toBe(true);
     expect(ownedByGo('GET', '/api/v1/admin/users/user%40example.com')).toBe(true);
-    // F-D6-01：单个用户的级联删除留给 Flask（rag-server 是 501 空桩）。
-    expect(ownedByGo('DELETE', '/api/v1/admin/users/user%40example.com')).toBe(false);
+    // F-D6-01 关闭后单个用户的级联删除也归 rag-server。
+    expect(ownedByGo('DELETE', '/api/v1/admin/users/user%40example.com')).toBe(true);
     // 其余 users 子路径（撤销 admin、删 key）仍在 rag-server。
     expect(ownedByGo('DELETE', '/api/v1/admin/users/user%40example.com/admin')).toBe(true);
     expect(ownedByGo('DELETE', '/api/v1/admin/users/user%40example.com/keys/intellect-key')).toBe(true);

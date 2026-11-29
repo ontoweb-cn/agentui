@@ -29,6 +29,10 @@ const PLATFORM_OWNED: OwnershipRule[] = [
  * `PUT/DELETE /services/{id}` 在 rag-server 仍是 501 空桩，登记进来只会多一跳，
  * 所以留在 Flask。会话端点同理留在 Flask（与 nginx 的 login 兜底一致，cookie
  * 由 Flask 签发）。
+ *
+ * `DELETE /users/{email}` 自 A1-4 起归 rag-server：级联（对象存储、文档索引、
+ * agent、memories）已在 Go 侧完整落地（F-D6-01 关闭）。rag-server 未接对象存储
+ * 或文档引擎时该端点仍回 501，届时仍按通用规则回落 Flask。
  */
 const RAG_SERVER_OWNED: OwnershipRule[] = [
   {
@@ -51,9 +55,6 @@ const RAG_SERVER_OWNED: OwnershipRule[] = [
   { methods: ['POST'], matches: (p) => p === '/api/v1/admin/sandbox/test' },
 ];
 
-/** 单个用户的级联删除：唯一权威仍是 Flask（见 `ownedByGo` 的注释）。 */
-const FLASK_ONLY_USER_DELETE = /^\/api\/v1\/admin\/users\/[^/]+$/;
-
 /**
  * 是否属于平台自述能力（`version` / `log_levels`）。与上游开关无关。
  */
@@ -69,11 +70,6 @@ export function platformOwned(method: string, path: string): boolean {
  */
 export function ownedByGo(method: string, path: string): boolean {
   const upper = method.toUpperCase();
-  // E-1/S4 把 `DELETE /users/{email}` 列为危险端点：rag-server 侧保持 501 空桩
-  // 直到单独批准，级联（对象存储 / 文档索引 / agent）目前只有 Flask 能完成。
-  // 归属表因此显式交给 Flask，而不是靠 501 回落——回落会让每次删除都先多一跳，
-  // 日志里也看不出这条路径其实「未迁移」（F-D6-01）。
-  if (upper === 'DELETE' && FLASK_ONLY_USER_DELETE.test(path)) return false;
   if (platformOwned(upper, path)) return true;
   const table = goAdminUpstream() === 'rag-server' ? RAG_SERVER_OWNED : PLATFORM_OWNED;
   return table.some((rule) => rule.methods.includes(upper) && rule.matches(path));

@@ -68,26 +68,25 @@ describe('admin users backend proxy', () => {
     expect(res.headers.get('X-Total-Count')).toBe('42');
   });
 
-  it('S4.3 rag-server upstream routes user deletion straight to Flask', async () => {
-    // F-D6-01：rag-server 的 DELETE /users/{email} 是显式 501 空桩（E-1 把危险
-    // 端点留待单独批准），级联只有 Flask 能完成。归属表直接交给 Flask，不再先
-    // 撞一次 501 再回落。
+  it('S4.3 rag-server upstream owns user deletion', async () => {
+    // F-D6-01 已关闭：rag-server 的 DELETE /users/{email} 跑完整级联，归属表不再
+    // 把它交回 Flask。rag-server 在缺存储/引擎时仍会回 501，那时走通用回落。
     process.env.KB_PLATFORM_ADMIN = 'go';
     process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
     process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
     process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
-    const flaskBody = { code: 0, message: 'deleted by flask', data: null };
-    const upstreamFetch = vi.fn<typeof fetch>(async () => jsonResponse(200, flaskBody));
+    const goBody = { code: 0, message: 'Successfully deleted user. Details:\n', data: null };
+    const upstreamFetch = vi.fn<typeof fetch>(async () => jsonResponse(200, goBody));
     const res = await appWithFetch(upstreamFetch as typeof fetch).request(
       '/api/v1/admin/users/user%40example.com',
       { method: 'DELETE' },
     );
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual(flaskBody);
+    expect(await res.json()).toEqual(goBody);
     expect(upstreamFetch).toHaveBeenCalledOnce();
     expect(String(upstreamFetch.mock.calls[0][0])).toBe(
-      'http://flask-admin.test:9381/api/v1/admin/users/user%40example.com',
+      'http://rag-server.test:9381/api/v1/admin/users/user%40example.com',
     );
   });
 
