@@ -28,8 +28,8 @@ type OwnershipRule = { methods: string[]; matches: (path: string) => boolean };
  * kb-platform 自己的 logger）。此前按上游整表切换，rag-server 模式下它们回落
  * Flask，一旦 Flask admin 下线就变成必然 502（A2 决策，2026-11-29）。
  *
- * 会话端点由 nginx 的 `^~ /api/v1/admin` 兜底直达 Flask、不经本模块，所以这里
- * 只登记真会经本模块的两条。
+ * 会话端点不在这里：默认拓扑下 nginx/vite 的 `^~ /api/v1/admin` 兜底把它们直发
+ * Flask，本模块即使登记也没有请求进来。S2 灰度要切它们，见 `SESSION_OWNED`。
  */
 const PLATFORM_OWNED: OwnershipRule[] = [
   { methods: ['GET'], matches: (p) => p === '/api/v1/admin/version' },
@@ -43,7 +43,7 @@ const PLATFORM_OWNED: OwnershipRule[] = [
  * 两侧都已删除：Flask 的实现原本只是 `raise "not implemented"`，控制台也从未调用。
  * 不再登记，沿默认规则落到 Flask：`/service_types/...` 因无任何同名路径而 404，
  * `PUT/DELETE /services/{id}` 因同路径仍有 GET 而 405。
- * 会话端点留在 Flask（与 nginx 的 login 兜底一致，cookie 由 Flask 签发）。
+ * 会话端点见 `SESSION_OWNED`（只在上游切到 rag-server 时认领）。
  *
  * `DELETE /users/{email}` 自 A1-4 起归 rag-server：级联（对象存储、文档索引、
  * agent、memories）已在 Go 侧完整落地（F-D6-01 关闭）。rag-server 未接对象存储
@@ -81,6 +81,29 @@ export function platformOwned(method: string, path: string): boolean {
 }
 
 /**
+ * 会话端点（login / logout / auth）的归属面，**仅在 rag-server 模式下生效**。
+ *
+ * S2 之前这里刻意留空：nginx/vite 的 `^~ /api/v1/admin` 兜底把这三条直发 Flask，
+ * 本模块没有挂载点，控制台也不经 BFF。灰度要求它们能切到 rag-server，因此
+ * 认领（本表）与挂载（`ADMIN_PROXIED_PATHS`）必须同时具备——只改
+ * `KB_PLATFORM_ADMIN_UPSTREAM` 是不够的，请求根本到不了这里。
+ *
+ * 默认（platform / Flask）不认领：回滚只需把开关改回去，不依赖 BFF 版本回退。
+ * rag-server 回 501（admin 未装配）时仍走通用回落，Flask 继续兜底。
+ */
+const SESSION_OWNED: OwnershipRule[] = [
+  { methods: ['POST'], matches: (p) => p === '/api/v1/admin/login' },
+  { methods: ['GET', 'POST'], matches: (p) => p === '/api/v1/admin/logout' },
+  { methods: ['GET'], matches: (p) => p === '/api/v1/admin/auth' },
+];
+
+function sessionOwned(method: string, path: string): boolean {
+  return SESSION_OWNED.some(
+    (rule) => rule.methods.includes(method) && rule.matches(path),
+  );
+}
+
+/**
  * 该 (method, path) 是否由当前 Go 上游承接。上游是两个互不重叠的实现，业务面的
  * 归属表必须跟着切换——否则默认上游（kb-platform）会把 rag-server 才有的业务路径
  * 当成自己的，回一个明文 404（F-D5-01）。平台自述能力例外：它恒归 kb-platform。
@@ -88,8 +111,11 @@ export function platformOwned(method: string, path: string): boolean {
 export function ownedByGo(method: string, path: string): boolean {
   const upper = method.toUpperCase();
   if (platformOwned(upper, path)) return true;
-  const table = goAdminUpstream() === 'rag-server' ? RAG_SERVER_OWNED : PLATFORM_OWNED;
-  return table.some((rule) => rule.methods.includes(upper) && rule.matches(path));
+  if (goAdminUpstream() !== 'rag-server') return false;
+  if (sessionOwned(upper, path)) return true;
+  return RAG_SERVER_OWNED.some(
+    (rule) => rule.methods.includes(upper) && rule.matches(path),
+  );
 }
 
 /**
@@ -120,6 +146,11 @@ const ADMIN_PROXIED_PATHS = [
   '/api/v1/admin/variables',
   '/api/v1/admin/log_levels',
   '/api/v1/admin/sandbox',
+  // 会话端点的挂载点（S2）：默认仍回落 Flask，切到 rag-server 后才由 Go 承接。
+  // 没有这三条，归属表写得再对也没有请求进得来。
+  '/api/v1/admin/login',
+  '/api/v1/admin/logout',
+  '/api/v1/admin/auth',
 ];
 
 /**

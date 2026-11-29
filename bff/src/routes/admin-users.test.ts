@@ -534,14 +534,15 @@ describe('admin users backend proxy', () => {
       'http://rag-server.test:19381/api/v1/admin/services',
     );
 
-    // Flask 归属：login 不在 Go 归属表内，转发 Flask 且路径已还原
-    await app.request('/api/bff/proxy/v1/admin/login', {
-      method: 'POST',
+    // Flask 归属：PUT /services/{id} 不在业务表内（只有 GET 归 Go），转发 Flask
+    // 且路径已还原。注：login 自 S2 起在 rag-server 模式下改归 Go，见 S5.1。
+    await app.request('/api/bff/proxy/v1/admin/services/redis', {
+      method: 'PUT',
       body: '{}',
       headers: { 'Content-Type': 'application/json' },
     });
     expect(String(upstreamFetch.mock.calls[1][0])).toBe(
-      'http://flask-admin.test:9381/api/v1/admin/login',
+      'http://flask-admin.test:9381/api/v1/admin/services/redis',
     );
   });
 
@@ -588,5 +589,148 @@ describe('admin users backend proxy', () => {
     expect(body.message).toContain('content-type: application/json');
     expect(body.message).toContain('upstream: http://kb-platform.test:9381/api/v1/admin/version');
     expect(body.message).not.toContain('secret.param');
+  });
+});
+
+// S2（2026-11-29）：会话端点原先恒落 Flask。切流前必须让 BFF 先认领它们，
+// 否则改 KB_PLATFORM_ADMIN_UPSTREAM 也只会把业务面切走、登录永远留在 Flask。
+describe('admin session endpoints (S2)', () => {
+  afterEach(() => {
+    delete process.env.KB_PLATFORM_ADMIN;
+    delete process.env.KB_PLATFORM_ADMIN_UPSTREAM;
+    delete process.env.KB_PLATFORM_URL;
+    delete process.env.KB_PLATFORM_SELF_URL;
+    delete process.env.INTELLECT_ADMIN_URL;
+    vi.restoreAllMocks();
+  });
+
+  function ragServerEnv(): void {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
+    process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
+    process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
+  }
+
+  it('S5.1 rag-server mode sends POST /login upstream and keeps the Bearer header', async () => {
+    ragServerEnv();
+    let forwarded: RequestInit | undefined;
+    const upstreamFetch = vi.fn<typeof fetch>(async (_url, init) => {
+      forwarded = init;
+      return new Response(
+        JSON.stringify({ code: 0, message: 'Welcome back!', data: { access_token: 'signed' } }),
+        {
+          status: 200,
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer signed' },
+        },
+      );
+    });
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'root@example.com', password: 'cipher' }),
+    });
+
+    expect(res.status).toBe(200);
+    // 控制台读响应头 Authorization；BFF 若改写或丢掉它，登录后每个请求都会 401。
+    expect(res.headers.get('authorization')).toBe('Bearer signed');
+    expect(String(upstreamFetch.mock.calls[0][0])).toBe(
+      'http://rag-server.test:9381/api/v1/admin/login',
+    );
+    const sent = new TextDecoder().decode(forwarded?.body as Uint8Array);
+    expect(sent).toContain('root@example.com');
+  });
+
+  it('S5.2 default upstream keeps POST /login on Flask (rollback path)', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
+    process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(200, { code: 0, message: 'ok', data: null }),
+    );
+    await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'root@example.com', password: 'cipher' }),
+    });
+
+    expect(String(upstreamFetch.mock.calls[0][0])).toBe(
+      'http://flask-admin.test:9381/api/v1/admin/login',
+    );
+  });
+
+  it('S5.3 GET /auth keeps HTTP 200 + body code in rag-server mode', async () => {
+    ragServerEnv();
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(200, { code: 401, message: 'Authentication required', data: null }),
+    );
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/auth', {
+      method: 'GET',
+      headers: { authorization: 'Bearer signed' },
+    });
+
+    // 会话结论在 body 的 code：改写状态码会让控制台把「已登出」读成「网络错误」。
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      code: 401,
+      message: 'Authentication required',
+      data: null,
+    });
+    expect(String(upstreamFetch.mock.calls[0][0])).toBe(
+      'http://rag-server.test:9381/api/v1/admin/auth',
+    );
+  });
+
+  it('S5.4 GET /logout reaches rag-server with the session header', async () => {
+    ragServerEnv();
+    let forwarded: Headers | undefined;
+    const upstreamFetch = vi.fn<typeof fetch>(async (_url, init) => {
+      forwarded = init?.headers as Headers;
+      return jsonResponse(200, { code: 0, message: '', data: true });
+    });
+    await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/logout', {
+      method: 'GET',
+      headers: { authorization: 'Bearer signed' },
+    });
+
+    expect(String(upstreamFetch.mock.calls[0][0])).toBe(
+      'http://rag-server.test:9381/api/v1/admin/logout',
+    );
+    expect(forwarded?.get('authorization')).toBe('Bearer signed');
+  });
+
+  it('S5.5 a 501 login falls back to Flask (admin not wired upstream)', async () => {
+    ragServerEnv();
+    const upstreamFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        jsonResponse(501, { code: 100, message: 'Admin service is not configured', data: null }),
+      )
+      .mockResolvedValueOnce(jsonResponse(200, { code: 0, message: 'ok', data: null }));
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'root@example.com', password: 'cipher' }),
+    });
+
+    expect(res.status).toBe(200);
+    expect(upstreamFetch).toHaveBeenCalledTimes(2);
+    expect(String(upstreamFetch.mock.calls[1][0])).toBe(
+      'http://flask-admin.test:9381/api/v1/admin/login',
+    );
+  });
+
+  it('S5.6 a non-session method on /login is not claimed (PUT stays on Flask)', async () => {
+    ragServerEnv();
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(405, { code: 100, message: 'method not allowed', data: null }),
+    );
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/login', {
+      method: 'PUT',
+    });
+
+    expect(res.status).toBe(405);
+    expect(String(upstreamFetch.mock.calls[0][0])).toBe(
+      'http://flask-admin.test:9381/api/v1/admin/login',
+    );
   });
 });
