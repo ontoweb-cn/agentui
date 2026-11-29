@@ -148,6 +148,16 @@ export default {
       overview: {
         description:
           'ONTOWEB-KG 统一入口：浏览本体、构建任务、图谱数据、查询与推理能力。',
+        service: '服务状态',
+      },
+      resource: {
+        loading: '加载中…',
+        empty: '暂无数据',
+        retry: '重试',
+        error: '加载失败',
+      },
+      degraded: {
+        description: 'ONTOWEB-KG 后端暂不可用，请稍后重试。',
       },
       tabs: {
         overview: '概览',

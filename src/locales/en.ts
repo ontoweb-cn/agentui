@@ -170,6 +170,17 @@ export default {
       overview: {
         description:
           'Unified entry for ONTOWEB-KG: browse ontology, build jobs, graph data, queries and reasoning.',
+        service: 'Service status',
+      },
+      resource: {
+        loading: 'Loading…',
+        empty: 'No data',
+        retry: 'Retry',
+        error: 'Failed to load',
+      },
+      degraded: {
+        description:
+          'ONTOWEB-KG backend is temporarily unavailable. Please retry later.',
       },
       tabs: {
         overview: 'Overview',

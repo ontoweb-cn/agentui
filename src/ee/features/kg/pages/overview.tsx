@@ -1,10 +1,12 @@
 import { LucideNetwork } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+import { KgResourcePanel } from '../components/resource-panel';
+
 /**
- * 知识图谱概览页（P1 骨架）。
+ * 知识图谱概览页（P2）。
  *
- * 后续阶段（P2）接入 ONTOWEB 概览数据；当前只验证路由/门控/页签闭环。
+ * 标题卡 + sy-kg-mcp 运行状态（经 `/api/bff/kg/api/kgmcp/status` 代理）。
  */
 const KgOverview = () => {
   const { t } = useTranslation();
@@ -21,10 +23,12 @@ const KgOverview = () => {
         <p className="mt-2 text-sm text-muted-foreground">
           {t('kg.overview.description')}
         </p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t('kg.placeholder.coming')}
-        </p>
       </div>
+      <KgResourcePanel
+        titleKey="kg.overview.service"
+        path="/api/kgmcp/status"
+        testId="kg-service-status"
+      />
     </section>
   );
 };

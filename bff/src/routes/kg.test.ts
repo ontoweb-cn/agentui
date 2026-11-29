@@ -1,0 +1,249 @@
+import { Hono } from 'hono';
+import { describe, expect, it, vi } from 'vitest';
+
+import { authSessionMiddleware } from '../middleware/auth-session';
+import { createKgGate } from '../middleware/kg-gate';
+import type { KgConfigResult } from '../services/kg-config';
+import {
+  createKgRoutes,
+  isKgUpstreamAllowed,
+  resolveKgUpstreamPath,
+} from './kg';
+
+const okConfig: KgConfigResult = {
+  ok: true,
+  config: { baseUrl: 'http://kg.test' },
+};
+
+const SESSION_HEADERS = { Cookie: 'imt_token=test-token' };
+
+function buildApp(
+  deps: Parameters<typeof createKgRoutes>[0] = {},
+  memberId: string | undefined = 'member-1',
+) {
+  const app = new Hono();
+  app.use('*', authSessionMiddleware);
+  app.route(
+    '/',
+    createKgRoutes({
+      configLoader: () => okConfig,
+      resolveMemberId: async () => memberId,
+      ...deps,
+    }),
+  );
+  return app;
+}
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+}
+
+describe('resolveKgUpstreamPath', () => {
+  it('maps both BFF prefixes to the upstream root', () => {
+    expect(resolveKgUpstreamPath('/api/bff/kg/api/taskcenter/tasks')).toBe(
+      '/api/taskcenter/tasks',
+    );
+    expect(resolveKgUpstreamPath('/kg/api/kgmcp/status')).toBe(
+      '/api/kgmcp/status',
+    );
+    expect(resolveKgUpstreamPath('/kg')).toBe('/');
+    expect(resolveKgUpstreamPath('/other')).toBeUndefined();
+  });
+});
+
+describe('isKgUpstreamAllowed', () => {
+  it('allows only whitelisted prefixes', () => {
+    expect(isKgUpstreamAllowed('/api/taskcenter/tasks')).toBe(true);
+    expect(isKgUpstreamAllowed('/api/kgmcp/status')).toBe(true);
+    expect(isKgUpstreamAllowed('/api/auth/context')).toBe(true);
+    expect(isKgUpstreamAllowed('/api/spaces')).toBe(true);
+    expect(isKgUpstreamAllowed('/api/ontology/list')).toBe(false);
+    expect(isKgUpstreamAllowed('/api/taskcenterx')).toBe(false);
+  });
+});
+
+describe('kg gate', () => {
+  it('returns 404 when kg is disabled', async () => {
+    const app = new Hono();
+    app.use(
+      '/kg/*',
+      createKgGate(() => false),
+    );
+    app.route('/', createKgRoutes({ configLoader: () => okConfig }));
+    const res = await app.request('/kg/api/kgmcp/status');
+    expect(res.status).toBe(404);
+    expect((await res.json()).error).toBe('FEATURE_DISABLED');
+  });
+});
+
+describe('kg proxy', () => {
+  it('rejects requests without a host session', async () => {
+    const app = buildApp();
+    const res = await app.request('/api/bff/kg/api/kgmcp/status');
+    expect(res.status).toBe(401);
+    expect((await res.json()).error).toBe('KG_SESSION_REQUIRED');
+  });
+
+  it('maps out-of-whitelist paths to 404', async () => {
+    const app = buildApp();
+    const res = await app.request('/kg/api/ontology/list', {
+      headers: SESSION_HEADERS,
+    });
+    expect(res.status).toBe(404);
+  });
+
+  it('rejects path traversal', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({ ok: true }));
+    const app = buildApp({ fetchImpl });
+    const res = await app.request('/kg/api/taskcenter/%2e%2e/ontology', {
+      headers: SESSION_HEADERS,
+    });
+    // Hono/URL 可能先行归一化：无论 400（显式拒绝）还是 404（归一化后越界），都不得转发。
+    expect([400, 404]).toContain(res.status);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('allows reads and task-center POST only', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({ ok: true }));
+    const app = buildApp({ fetchImpl });
+
+    const get = await app.request('/kg/api/kgmcp/status', {
+      headers: SESSION_HEADERS,
+    });
+    expect(get.status).toBe(200);
+
+    const blocked = await app.request('/kg/api/kgmcp/tasks/abc/pause', {
+      method: 'POST',
+      headers: SESSION_HEADERS,
+    });
+    expect(blocked.status).toBe(405);
+
+    const taskOp = await app.request('/kg/api/taskcenter/tasks/abc/cancel', {
+      method: 'POST',
+      headers: SESSION_HEADERS,
+    });
+    expect(taskOp.status).toBe(200);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it('injects tenant/user headers and never forwards cookie or host credentials', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({ ok: true }));
+    const app = buildApp({ fetchImpl }, 'member-9');
+    const res = await app.request('/kg/api/taskcenter/context', {
+      headers: {
+        ...SESSION_HEADERS,
+        Authorization: 'Bearer host-jwt',
+        'X-Backend-Id': '7',
+        'X-Kg-Space': 'space-1',
+        'X-User-Id': 'spoofed',
+        Accept: 'application/json',
+      },
+    });
+    expect(res.status).toBe(200);
+
+    const calls = fetchImpl.mock.calls as unknown as [string, RequestInit][];
+    const [url, init] = calls[0];
+    expect(url).toBe('http://kg.test/api/taskcenter/context');
+    const headers = init.headers as Headers;
+    expect(headers.get('X-Tenant-Id')).toBe('7');
+    expect(headers.get('X-User-Id')).toBe('member-9');
+    expect(headers.get('X-Kg-Space')).toBe('space-1');
+    expect(headers.get('Cookie')).toBeNull();
+    // 宿主 RAG JWT 不得泄露给 ONTOWEB。
+    expect(headers.get('Authorization')).toBeNull();
+  });
+
+  it('forwards request query string', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({ ok: true }));
+    const app = buildApp({ fetchImpl });
+    await app.request('/kg/api/taskcenter/tasks?limit=5&status=running', {
+      headers: SESSION_HEADERS,
+    });
+    const calls = fetchImpl.mock.calls as unknown as [string][];
+    expect(calls[0][0]).toBe(
+      'http://kg.test/api/taskcenter/tasks?limit=5&status=running',
+    );
+  });
+
+  it('returns 503 with Retry-After when the upstream is unreachable', async () => {
+    const fetchImpl = vi.fn(async () => {
+      throw new Error('ECONNREFUSED');
+    });
+    const app = buildApp({ fetchImpl });
+    const res = await app.request('/kg/api/kgmcp/status', {
+      headers: SESSION_HEADERS,
+    });
+    expect(res.status).toBe(503);
+    expect(res.headers.get('Retry-After')).toBe('30');
+    expect((await res.json()).error).toBe('KG_UNAVAILABLE');
+  });
+
+  it('fails fast during the breaker cooldown window', async () => {
+    let clock = 1_000;
+    const fetchImpl = vi.fn(async () => {
+      throw new Error('ECONNREFUSED');
+    });
+    const app = buildApp({ fetchImpl, now: () => clock });
+
+    for (let i = 0; i < 3; i += 1) {
+      const res = await app.request('/kg/api/kgmcp/status', {
+        headers: SESSION_HEADERS,
+      });
+      expect(res.status).toBe(503);
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+
+    clock += 1_000;
+    const cooling = await app.request('/kg/api/kgmcp/status', {
+      headers: SESSION_HEADERS,
+    });
+    expect(cooling.status).toBe(503);
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+
+    clock += 30_000;
+    const recovered = await app.request('/kg/api/kgmcp/status', {
+      headers: SESSION_HEADERS,
+    });
+    expect(recovered.status).toBe(503);
+    expect(fetchImpl).toHaveBeenCalledTimes(4);
+  });
+
+  it('passes through upstream 4xx/5xx and strips set-cookie', async () => {
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ code: 500 }), {
+          status: 500,
+          headers: {
+            'content-type': 'application/json',
+            'set-cookie': 'kg=1; Path=/',
+          },
+        }),
+    );
+    const app = buildApp({ fetchImpl });
+    const res = await app.request('/kg/api/kgmcp/status', {
+      headers: SESSION_HEADERS,
+    });
+    expect(res.status).toBe(500);
+    expect(res.headers.get('set-cookie')).toBeNull();
+  });
+
+  it('reports misconfiguration as 503', async () => {
+    const app = buildApp({
+      configLoader: () => ({
+        ok: false,
+        statusCode: 503,
+        error: 'KG_PROXY_MISCONFIGURED',
+        message: 'missing base url',
+      }),
+      fetchImpl: vi.fn(),
+    });
+    const res = await app.request('/kg/api/kgmcp/status', {
+      headers: SESSION_HEADERS,
+    });
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toBe('KG_PROXY_MISCONFIGURED');
+  });
+});

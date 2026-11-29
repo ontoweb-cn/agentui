@@ -24,8 +24,10 @@ import { projectRoutes } from './routes/projects';
 import { tenantBindingRoutes } from './routes/tenant-bindings';
 import { hieduRoutes } from './routes/hiedu';
 import { aihubRoutes } from './routes/aihub';
+import { kgRoutes } from './routes/kg';
 import { platformRoutes } from './routes/platform';
 import { aihubGate } from './middleware/aihub-gate';
+import { kgGate } from './middleware/kg-gate';
 import { authSessionMiddleware } from './middleware/auth-session';
 import { requireValidImtSession } from './middleware/imt-session-guard';
 import { isImtCanvasAgentsEnabled } from './utils/feature-flags';
@@ -163,6 +165,17 @@ app.use('/api/bff/aihub/*', aihubGate);
 app.use('/aihub/*', authSessionMiddleware);
 app.use('/api/bff/aihub/*', authSessionMiddleware);
 app.route('/', aihubRoutes);
+
+// ONTOWEB-KG 代理（P2）：/api/bff/kg/* → ${ONTOWEB_KG_BASE_URL}/*。
+// 与 aihub 同层级挂载：能力总闸（关闭时 404）→ 宿主会话 → 路由内白名单/租户头注入。
+// 必须先于通用 /api/* authMiddleware 注册，避免被其 401 抢先拦截。
+app.use('/kg/*', kgGate);
+app.use('/api/bff/kg/*', kgGate);
+app.use('/kg/*', authMiddleware);
+app.use('/api/bff/kg/*', authMiddleware);
+app.use('/kg/*', authSessionMiddleware);
+app.use('/api/bff/kg/*', authSessionMiddleware);
+app.route('/', kgRoutes);
 
 // kb-platform 1a: catalog / status 代理（与 RAG /proxy/v1 分离）。
 // 前端 /api/bff/platform/* → Vite rewrite 后 /platform/* → Go :9381。
