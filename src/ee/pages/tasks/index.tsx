@@ -2,7 +2,12 @@
 // 不再承载 Intellect 专有 hub 布局;约定见 CLAUDE.md(只 import '@/ee/*')。
 import { HubLayout } from '@/layouts/components/hub-layout';
 import { Routes } from '@/constants/routes';
-import { LucideBot, LucideListTodo, LucideMessageCircle } from 'lucide-react';
+import {
+  LucideBot,
+  LucideListChecks,
+  LucideListTodo,
+  LucideMessageCircle,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 
@@ -36,6 +41,12 @@ const Tasks = () => {
           label: t('header.flow'),
           icon: <LucideBot className="size-[1em]" />,
           testId: 'tasks-submenu-agent',
+        },
+        {
+          key: Routes.TasksCenter,
+          label: t('tasksCenter.navLabel'),
+          icon: <LucideListChecks className="size-[1em]" />,
+          testId: 'tasks-submenu-center',
         },
       ]}
     >

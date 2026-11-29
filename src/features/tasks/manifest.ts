@@ -36,6 +36,11 @@ const definition: ModuleDefinition = {
               path: Routes.TasksAgent,
               Component: () => import('@/pages/agents'),
             },
+            {
+              path: Routes.TasksCenter,
+              // A3:ONTOWEB 统一任务中心宿主页(数据接 /api/taskcenter)
+              Component: () => import('@/ee/pages/tasks/task-center'),
+            },
           ],
         },
       ],

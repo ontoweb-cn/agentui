@@ -35,6 +35,7 @@ export enum Routes {
   Tasks = '/tasks',
   TasksChat = `${Routes.Tasks}/chat`,
   TasksAgent = `${Routes.Tasks}/agent`,
+  TasksCenter = `${Routes.Tasks}/center`,
   Knowledge = '/knowledge',
   KnowledgeDataset = `${Routes.Knowledge}/dataset`,
   KnowledgeFiles = `${Routes.Knowledge}/files`,
