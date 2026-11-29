@@ -148,29 +148,22 @@ describe('admin users backend proxy', () => {
     );
   });
 
-  it('S4.3b 501 from rag-server still falls back to Flask', async () => {
+  it('S4.3b a business 501 keeps the Go answer after Flask retired the handler', async () => {
+    // P2-9：Flask 的 /variables handler 已删，回落只会把明确原因换成 404。
     process.env.KB_PLATFORM_ADMIN = 'go';
     process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
     process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
     process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
-    const upstreamFetch = vi
-      .fn<typeof fetch>()
-      .mockResolvedValueOnce(
-        jsonResponse(501, { code: 100, message: 'Variables are not configured', data: null }),
-      )
-      .mockResolvedValueOnce(
-        jsonResponse(200, { code: 0, message: 'served by Flask', data: [] }),
-      );
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(501, { code: 100, message: 'Variables are not configured', data: null }),
+    );
     const res = await appWithFetch(upstreamFetch as typeof fetch).request(
       '/api/v1/admin/variables',
       { method: 'GET' },
     );
 
-    expect(res.status).toBe(200);
-    expect(upstreamFetch).toHaveBeenCalledTimes(2);
-    expect(String(upstreamFetch.mock.calls[1][0])).toBe(
-      'http://flask-admin.test:9381/api/v1/admin/variables',
-    );
+    expect(res.status).toBe(501);
+    expect(upstreamFetch).toHaveBeenCalledOnce();
   });
 
   it('S4.4 default upstream stays kb-platform with the v2 adapter', async () => {
@@ -360,35 +353,24 @@ describe('admin users backend proxy', () => {
     expect(res.headers.get('X-Probe-Duration-Ms')).toBe('1234');
   });
 
-  it('C8.7 501 from the Go upstream falls back to Flask', async () => {
-    // 501 永远表示“这次构建答不了”（store 未配置，或能力仍留在 Flask）。
-    // 业务面的 501 回落由 S4.3（rag-server 删除用户）覆盖；这里验平台面。
+  it('C8.7 a 501 from a retired capability is surfaced, not converted into a Flask 404', async () => {
+    // P2-9：Flask 的 /version handler 已删，唯一还值得再问 Flask 的 501 是单用户
+    // 删除（见 B4）。其余 501 原样透传，保留上游给出的真实原因。
     process.env.KB_PLATFORM_ADMIN = 'go';
     process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
     process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
-    const upstreamFetch = vi
-      .fn<typeof fetch>()
-      .mockResolvedValueOnce(
-        jsonResponse(501, { code: 50101, message: 'not configured', data: {} }),
-      )
-      .mockResolvedValueOnce(
-        jsonResponse(200, { code: 0, message: 'served by Flask', data: { version: '1.0' } }),
-      );
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(501, { code: 50101, message: 'not configured', data: {} }),
+    );
     const res = await appWithFetch(upstreamFetch as typeof fetch).request(
       '/api/v1/admin/version',
       { method: 'GET' },
     );
 
+    // 平台自述能力走 v2 适配：HTTP 200、结论在 body 的 code，且不再回落 Flask。
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({
-      code: 0,
-      message: 'served by Flask',
-      data: { version: '1.0' },
-    });
-    expect(upstreamFetch).toHaveBeenCalledTimes(2);
-    expect(String(upstreamFetch.mock.calls[1][0])).toBe(
-      'http://flask-admin.test:9381/api/v1/admin/version',
-    );
+    expect(await res.json()).toEqual({ code: 50101, message: 'not configured', data: null });
+    expect(upstreamFetch).toHaveBeenCalledOnce();
   });
 
   // P2-7：`platform`（缺省）态的 Go 上游是 kb-platform，已交付业务域必须直达它，
@@ -795,5 +777,146 @@ describe('admin session endpoints (S2)', () => {
     // 会把注入值当成客户端标识，等于给限流开了后门。
     expect(forwarded?.get('x-forwarded-for')).toBeNull();
     expect(forwarded?.get('x-real-ip')).toBeNull();
+  });
+});
+
+// P2-9（2026-11-29）：三处同时收口——sandbox 脱离上游开关、501 回落面收窄到
+// Flask 的最小保留集、admin 子树整段挂载（否则 nginx 兜底切换后 `/roles`、`/ping`
+// 会落进本模块的会话闸，见迁移 spec F-S3-01）。
+describe('admin ownership after P2-9', () => {
+  afterEach(() => {
+    delete process.env.KB_PLATFORM_ADMIN;
+    delete process.env.KB_PLATFORM_ADMIN_UPSTREAM;
+    delete process.env.KB_PLATFORM_URL;
+    delete process.env.KB_PLATFORM_SELF_URL;
+    delete process.env.INTELLECT_ADMIN_URL;
+    vi.restoreAllMocks();
+  });
+
+  function splitEnv(): void {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
+    // KB_PLATFORM_URL 跟着开关指向 rag-server；kb-platform 自述能力与 sandbox
+    // 必须用独立基址，否则切流后沙箱页会打到没有该实现的 rag-server。
+    process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
+    process.env.KB_PLATFORM_SELF_URL = 'http://kb-platform.test:9381';
+    process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
+  }
+
+  it('B1 sandbox is served by kb-platform even in rag-server mode', async () => {
+    splitEnv();
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(401, { code: 401, message: 'Authentication required', data: null }),
+    );
+    for (const path of [
+      '/api/v1/admin/sandbox/providers',
+      '/api/v1/admin/sandbox/providers/local/schema',
+      '/api/v1/admin/sandbox/config',
+    ]) {
+      upstreamFetch.mockClear();
+      await appWithFetch(upstreamFetch as typeof fetch).request(path, { method: 'GET' });
+      expect(String(upstreamFetch.mock.calls[0][0])).toBe(`http://kb-platform.test:9381${path}`);
+    }
+  });
+
+  it('B2 a retired sandbox 501 is surfaced instead of falling back to Flask', async () => {
+    splitEnv();
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(501, {
+        code: 100,
+        message: 'Sandbox administration is served by kb-platform',
+        data: null,
+      }),
+    );
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/sandbox/providers',
+      { method: 'GET' },
+    );
+
+    expect(res.status).toBe(501);
+    // Flask 的沙箱路由已删除：回落只会把明确原因换成 404。
+    expect(upstreamFetch).toHaveBeenCalledOnce();
+  });
+
+  it('B3 a business 501 is surfaced instead of falling back to Flask', async () => {
+    splitEnv();
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(501, { code: 100, message: 'Services are not configured', data: null }),
+    );
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/configs',
+      { method: 'GET' },
+    );
+
+    expect(res.status).toBe(501);
+    expect(upstreamFetch).toHaveBeenCalledOnce();
+  });
+
+  it('B4 only the Flask retained set falls back on 501', async () => {
+    splitEnv();
+    const deleteFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        jsonResponse(501, { code: 50101, message: 'User deletion is not configured', data: null }),
+      )
+      .mockResolvedValueOnce(jsonResponse(200, { code: 0, message: 'ok', data: null }));
+    const deleted = await appWithFetch(deleteFetch as typeof fetch).request(
+      '/api/v1/admin/users/user%40example.com',
+      { method: 'DELETE' },
+    );
+    expect(deleted.status).toBe(200);
+    expect(String(deleteFetch.mock.calls[1][0])).toBe(
+      'http://flask-admin.test:9381/api/v1/admin/users/user%40example.com',
+    );
+
+    // 同一条路径的读方法不在保留集里：kb-app 恒 501 的是删除，读能力在 Go 侧。
+    const listFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(501, { code: 100, message: 'Users are not configured', data: null }),
+    );
+    const listed = await appWithFetch(listFetch as typeof fetch).request('/api/v1/admin/users', {
+      method: 'GET',
+    });
+    expect(listed.status).toBe(501);
+    expect(listFetch).toHaveBeenCalledOnce();
+  });
+
+  it('B5 every admin path outside the ownership tables reaches Flask', async () => {
+    splitEnv();
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(200, { code: 0, message: 'served by Flask', data: null }),
+    );
+    for (const path of ['/api/v1/admin/roles', '/api/v1/admin/ping', '/api/v1/admin/whitelist']) {
+      upstreamFetch.mockClear();
+      const res = await appWithFetch(upstreamFetch as typeof fetch).request(path, {
+        method: 'GET',
+      });
+      expect(res.status).toBe(200);
+      expect(String(upstreamFetch.mock.calls[0][0])).toBe(`http://flask-admin.test:9381${path}`);
+    }
+  });
+
+  it('B6 the legacy base path is normalised before the ownership tables look at it', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
+    process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
+    const flaskFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(200, { code: 0, message: 'served by Flask', data: null }),
+    );
+    await appWithFetch(flaskFetch as typeof fetch).request('/api/bff/proxy/v1/admin/roles', {
+      method: 'GET',
+    });
+    expect(String(flaskFetch.mock.calls[0][0])).toBe(
+      'http://flask-admin.test:9381/api/v1/admin/roles',
+    );
+
+    const goFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(401, { code: 401, message: 'Authentication required', data: null }),
+    );
+    await appWithFetch(goFetch as typeof fetch).request('/api/bff/proxy/v1/admin/configs', {
+      method: 'GET',
+    });
+    expect(String(goFetch.mock.calls[0][0])).toBe(
+      'http://kb-platform.test:9381/api/v1/admin/configs',
+    );
   });
 });

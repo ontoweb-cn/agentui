@@ -52,8 +52,12 @@ const PLATFORM_OWNED: OwnershipRule[] = [
  * 控制台据此轮询用户列表确认，而不是等一个长请求或收到假失败。
  */
 /**
- * `sandbox` 域（P2-8）的归属面：kb-app 与 rag-server 两侧同形，因此只写一份，
- * 两张表共用，避免只改一侧造成漂移。
+ * `sandbox` 域（P2-8 交付）的归属面：**恒由 kb-platform 承接**，与上游开关无关。
+ *
+ * P2-9 起 rag-server 侧五条已退役（缺省 501，只有 `RAG_GO_ADMIN_LEGACY_SANDBOX=legacy`
+ * 才恢复），所以这条域不能跟着 `KB_PLATFORM_ADMIN_UPSTREAM` 走：否则切流后沙箱页会
+ * 打到「明确说自己不提供」的 rag-server。基址也必须用 `KB_PLATFORM_SELF_URL`，因为
+ * `KB_PLATFORM_URL` 在切流后指向 rag-server。
  *
  * 必须逐方法认领：只登记两款上游都真实实现的五条。多认领会把未实现的方法
  * （如 `PUT /sandbox/config`）送进 kb-app 的 gin 路由树，那里没有该路由、也没开
@@ -69,6 +73,14 @@ const SANDBOX_OWNED: OwnershipRule[] = [
   { methods: ['POST'], matches: (p) => p === '/api/v1/admin/sandbox/test' },
 ];
 
+/**
+ * 是否属于 sandbox 域（恒归 kb-platform）。导出给用例断言，避免测试复制一份规则。
+ */
+export function sandboxOwned(method: string, path: string): boolean {
+  const upper = method.toUpperCase();
+  return SANDBOX_OWNED.some((rule) => rule.methods.includes(upper) && rule.matches(path));
+}
+
 const RAG_SERVER_OWNED: OwnershipRule[] = [
   {
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
@@ -81,7 +93,6 @@ const RAG_SERVER_OWNED: OwnershipRule[] = [
   { methods: ['GET'], matches: (p) => p === '/api/v1/admin/configs' },
   { methods: ['GET'], matches: (p) => p === '/api/v1/admin/environments' },
   { methods: ['GET', 'PUT'], matches: (p) => p === '/api/v1/admin/variables' },
-  ...SANDBOX_OWNED,
 ];
 
 /**
@@ -159,7 +170,8 @@ function sessionOwned(method: string, path: string): boolean {
  * 该 (method, path) 是否由当前 Go 上游承接。
  *
  * - 平台自述能力恒归 kb-platform；
- * - `rag-server` 态：业务面（含会话三端点）全部由 rag-server 承接；
+ * - `sandbox` 域恒归 kb-platform（P2-9 起 rag-server 侧已退役，与开关无关）；
+ * - `rag-server` 态：其余业务面（含会话三端点）全部由 rag-server 承接；
  * - `platform`（缺省）态：kb-platform 承接它**已经交付**的业务域（`KB_APP_OWNED`），
  *   其余业务面回落 Flask。
  *
@@ -168,6 +180,7 @@ function sessionOwned(method: string, path: string): boolean {
 export function ownedByGo(method: string, path: string): boolean {
   const upper = method.toUpperCase();
   if (platformOwned(upper, path)) return true;
+  if (sandboxOwned(upper, path)) return true;
   if (goAdminUpstream() === 'rag-server') {
     if (sessionOwned(upper, path)) return true;
     return RAG_SERVER_OWNED.some(
@@ -194,25 +207,14 @@ export function goAdminUpstream(): 'platform' | 'rag-server' {
 }
 
 /**
- * Prefixes routed into this module by nginx/vite. A prefix is listed here as soon
- * as part of it is Go-owned; handle() decides per request whether to use Go or
- * Flask.
+ * 整段 admin 子树（P2-9，迁移 spec S3 / F-S3-01）。
+ *
+ * nginx 与 vite 的兜底已从「per-prefix → BFF，其余 → Flask」改成「整段 → BFF」，
+ * 所以这里必须能接住**所有** admin 路径：认领的直发 Go，未认领的（`/roles`、
+ * `/ping`、`/whitelist`…）由 `handle()` 回落 Flask。逐个补前缀的写法漏一个就会
+ * 落进本模块的会话闸，带令牌是纯文本 404、不带令牌是 401 JSON（EXEC-S3-redline）。
  */
-const ADMIN_PROXIED_PATHS = [
-  '/api/v1/admin/users',
-  '/api/v1/admin/services',
-  '/api/v1/admin/configs',
-  '/api/v1/admin/environments',
-  '/api/v1/admin/version',
-  '/api/v1/admin/variables',
-  '/api/v1/admin/log_levels',
-  '/api/v1/admin/sandbox',
-  // 会话端点的挂载点（S2）：默认仍回落 Flask，切到 rag-server 后才由 Go 承接。
-  // 没有这三条，归属表写得再对也没有请求进得来。
-  '/api/v1/admin/login',
-  '/api/v1/admin/logout',
-  '/api/v1/admin/auth',
-];
+const ADMIN_ROOT = '/api/v1/admin';
 
 /**
  * 前端历史基址 `/api/bff/proxy/v1`（全量 RAG 代理）。admin 请求若仍从这条链路
@@ -419,14 +421,15 @@ export async function adaptV2ToFlask(
 /**
  * 上游 501 时是否还值得再问 Flask。
  *
- * `sandbox` 五条在 Flask 侧已于 1b-r2 N-6 删除，回落只会把 501 的明确原因
- * （没有 `system_settings` / 非 `default` 的 `instance_id` 执行侧尚未支持）换成
- * 一个 404；若线上还留着带旧路由的 Flask 镜像，回落更会被部署级实现静默接管并
- * 忽略 `instance_id`。所以 sandbox 的 501 原样透传，其余业务面维持既有回落约定。
+ * P2-9 起 Flask 的业务 handler 已删，它的最小保留集只剩：会话三端点、`/ping`、
+ * 单用户删除（存储级联只在 Python 侧完整，kb-app 的同一路由恒 501）与 internal_api。
+ * 因此 501 回落面**只按保留集判定**：其余 501 原样透传，保留上游给出的真实原因，
+ * 而不是换成 Flask 的 404。sessionOwned 同时覆盖了「会话端点仍是回滚路径」这一点。
  */
 function flaskCanAnswer(method: string, path: string): boolean {
   const upper = method.toUpperCase();
-  return !SANDBOX_OWNED.some((rule) => rule.methods.includes(upper) && rule.matches(path));
+  if (upper === 'DELETE' && SINGLE_USER_DELETE.test(path)) return true;
+  return sessionOwned(upper, path);
 }
 
 export function createAdminUserRoutes(deps: AdminUserRouteDeps = {}): Hono {
@@ -481,9 +484,12 @@ export function createAdminUserRoutes(deps: AdminUserRouteDeps = {}): Hono {
       return forwardToFlask(upstreamFetch, req);
     }
 
-    // 平台自述能力恒发 kb-platform（独立基址）；业务面跟着上游开关走。
+    // 平台自述能力与 sandbox 域恒发 kb-platform（独立基址）；其余业务面跟着开关走。
     const platformPath = platformOwned(method, req.path);
-    const baseUrl = platformPath ? getKbPlatformSelfUrl() : getKbPlatformBaseUrl();
+    const baseUrl =
+      platformPath || sandboxOwned(method, req.path)
+        ? getKbPlatformSelfUrl()
+        : getKbPlatformBaseUrl();
 
     let go: Response;
     if (method === 'DELETE' && SINGLE_USER_DELETE.test(req.path) && goAdminUpstream() === 'rag-server') {
@@ -513,10 +519,8 @@ export function createAdminUserRoutes(deps: AdminUserRouteDeps = {}): Hono {
     return adaptV2ToFlask(go, `${baseUrl}${req.path}`);
   };
 
-  for (const path of ADMIN_PROXIED_PATHS) {
-    routes.all(path, handle);
-    routes.all(`${path}/*`, handle);
-  }
+  routes.all(ADMIN_ROOT, handle);
+  routes.all(`${ADMIN_ROOT}/*`, handle);
   // 历史基址：整个 admin 子树（含 login/logout）先在会话闸之前接管。
   routes.all(ADMIN_PROXY_ALIAS, handle);
   routes.all(`${ADMIN_PROXY_ALIAS}/*`, handle);

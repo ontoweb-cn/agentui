@@ -46,7 +46,8 @@ export default defineConfig(({ mode }) => {
   // Backend proxy targets (configurable via env for remote/local dev)
   const apiHost = env.API_HOST || 'localhost';
   const pythonApiPort = env.PYTHON_API_PORT || '9380';
-  const pythonAdminPort = env.PYTHON_ADMIN_PORT || '9381';
+  // admin 整段走 BFF（P2-9），Flask 地址由 BFF 的 INTELLECT_ADMIN_URL 决定，
+  // dev 侧不再需要 PYTHON_ADMIN_PORT。
   const wargamePort = env.WARGAME_PORT || '9385';
   // wargame 可单独指向远程主机（不随 API_HOST），便于前端看板展示远程 wargame 资源
   const wargameHost = env.WARGAME_HOST || apiHost;
@@ -132,52 +133,10 @@ export default defineConfig(({ mode }) => {
       ws: true,
       rewrite: (path: string) => path.replace(/^\/api\/bff/, ''),
     },
-    // 1b-rest:下列 admin 前缀经 BFF 按 KB_PLATFORM_ADMIN 切换 Go/Flask；
-    // BFF 内部按 (method, path) 判定归属，未迁移子路径仍转发 Flask。
-    // 其余 admin 路径仍直连 Flask。
-    '/api/v1/admin/users': {
-      target: `http://${bffHost}:${bffPort}`,
-      changeOrigin: true,
-      ws: true,
-    },
-    '/api/v1/admin/services': {
-      target: `http://${bffHost}:${bffPort}`,
-      changeOrigin: true,
-      ws: true,
-    },
-    '/api/v1/admin/sandbox': {
-      target: `http://${bffHost}:${bffPort}`,
-      changeOrigin: true,
-      ws: true,
-    },
-    '/api/v1/admin/configs': {
-      target: `http://${bffHost}:${bffPort}`,
-      changeOrigin: true,
-      ws: true,
-    },
-    '/api/v1/admin/environments': {
-      target: `http://${bffHost}:${bffPort}`,
-      changeOrigin: true,
-      ws: true,
-    },
-    '/api/v1/admin/version': {
-      target: `http://${bffHost}:${bffPort}`,
-      changeOrigin: true,
-      ws: true,
-    },
-    '/api/v1/admin/variables': {
-      target: `http://${bffHost}:${bffPort}`,
-      changeOrigin: true,
-      ws: true,
-    },
-    // 1b-residual A3：log_levels 已由 kb-platform 承接（BFF 归属表会再判一次）。
-    '/api/v1/admin/log_levels': {
-      target: `http://${bffHost}:${bffPort}`,
-      changeOrigin: true,
-      ws: true,
-    },
+    // admin 整段兜底 → BFF（P2-9 / 迁移 spec S3）：与 nginx/default.conf 同口径，
+    // BFF 按 (method, path) 判归属，未认领路径自己回落 Flask。
     '/api/v1/admin': {
-      target: `http://${apiHost}:${pythonAdminPort}`,
+      target: `http://${bffHost}:${bffPort}`,
       changeOrigin: true,
       ws: true,
     },

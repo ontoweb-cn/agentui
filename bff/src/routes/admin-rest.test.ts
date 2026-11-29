@@ -112,17 +112,19 @@ describe('1b-rest admin proxy ownership', () => {
     }
   });
 
-  it('R4 GET /sandbox/providers is served by rag-server', async () => {
+  it('R4 GET /sandbox/providers stays on kb-platform even in rag-server mode', async () => {
     process.env.KB_PLATFORM_ADMIN = 'go';
     process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
     process.env.KB_PLATFORM_URL = RAG;
+    // P2-9：rag-server 侧五条沙箱路由已退役（缺省 501），基址必须走自述地址。
+    process.env.KB_PLATFORM_SELF_URL = GO;
     process.env.INTELLECT_ADMIN_URL = FLASK;
     const upstreamFetch = upstreamSpy();
     await appWithFetch(upstreamFetch as typeof fetch).request(
       '/api/v1/admin/sandbox/providers',
     );
     expect(String(upstreamFetch.mock.calls[0][0])).toBe(
-      `${RAG}/api/v1/admin/sandbox/providers`,
+      `${GO}/api/v1/admin/sandbox/providers`,
     );
   });
 

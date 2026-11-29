@@ -129,8 +129,9 @@ describe('admin kb-app ownership (P2-7 / P2-8)', () => {
     const cases = [
       { upstream: '' as const, path: '/api/v1/admin/variables', want: `${GO}/api/v1/admin/variables` },
       { upstream: 'rag-server' as const, path: '/api/v1/admin/variables', want: `${RAG}/api/v1/admin/variables` },
-      { upstream: 'rag-server' as const, path: '/api/v1/admin/sandbox/providers', want: `${RAG}/api/v1/admin/sandbox/providers` },
-      { upstream: '' as const, path: '/api/v1/admin/sandbox/providers', want: `${GO}/api/v1/admin/sandbox/providers` },
+      // P2-9：rag-server 侧沙箱已退役，沙箱域恒发 kb-platform 自述地址。
+      { upstream: 'rag-server' as const, path: '/api/v1/admin/sandbox/providers', want: `${SELF}/api/v1/admin/sandbox/providers` },
+      { upstream: '' as const, path: '/api/v1/admin/sandbox/providers', want: `${SELF}/api/v1/admin/sandbox/providers` },
       // 会话端点仍归 Flask（platform 态不认领），用于证明「未认领就回落」没被改坏。
       { upstream: '' as const, path: '/api/v1/admin/auth', want: `${FLASK}/api/v1/admin/auth` },
     ];
@@ -276,11 +277,12 @@ describe('admin kb-app ownership (P2-7 / P2-8)', () => {
       );
       await appWithFetch(upstreamFetch as typeof fetch).request(path, { method });
       expect(upstreamFetch).toHaveBeenCalledOnce();
-      expect(String(upstreamFetch.mock.calls[0][0])).toBe(`${GO}${path}`);
+      expect(String(upstreamFetch.mock.calls[0][0])).toBe(`${SELF}${path}`);
     }
   });
 
-  it('P8.3 rag-server mode keeps the same five routes on rag-server', async () => {
+  it('P8.3 rag-server mode keeps the same five routes on kb-platform, not on rag-server', async () => {
+    // P2-9：rag-server 侧五条已退役（缺省 501），开关不能把沙箱带走。
     for (const [method, path] of SANDBOX_ROUTES) {
       setEnv('rag-server');
       const upstreamFetch = vi.fn<typeof fetch>(async () =>
@@ -288,7 +290,7 @@ describe('admin kb-app ownership (P2-7 / P2-8)', () => {
       );
       await appWithFetch(upstreamFetch as typeof fetch).request(path, { method });
       expect(upstreamFetch).toHaveBeenCalledOnce();
-      expect(String(upstreamFetch.mock.calls[0][0])).toBe(`${RAG}${path}`);
+      expect(String(upstreamFetch.mock.calls[0][0])).toBe(`${SELF}${path}`);
     }
   });
 
@@ -344,23 +346,20 @@ describe('admin kb-app ownership (P2-7 / P2-8)', () => {
 
     expect(upstreamFetch).toHaveBeenCalledOnce();
     expect(String(upstreamFetch.mock.calls[0][0])).toBe(
-      `${GO}/api/v1/admin/sandbox/config?instance_id=prod`,
+      `${SELF}/api/v1/admin/sandbox/config?instance_id=prod`,
     );
     expect(res.status).toBe(501);
     expect((await res.json()).message).toContain('per-instance sandbox is not supported');
 
-    // 其余业务面维持既有约定：Flask 还有这条路由，501 仍回落。
-    const configsFetch = vi.fn<typeof fetch>(async (input: RequestInfo | URL) =>
-      String(input).startsWith(GO)
-        ? jsonResponse(501, { code: 100, message: 'Admin service is not configured', data: null })
-        : jsonResponse(200, { code: 0, message: 'flask configs', data: [] }),
+    // 其余业务面：P2-9 起 Flask 的 handler 已删，501 原样透传（不再回落成 404）。
+    const configsFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(501, { code: 100, message: 'Admin service is not configured', data: null }),
     );
-    const fallback = await appWithFetch(configsFetch as typeof fetch).request(
+    const surfaced = await appWithFetch(configsFetch as typeof fetch).request(
       '/api/v1/admin/configs',
     );
-    expect(configsFetch).toHaveBeenCalledTimes(2);
-    expect(String(configsFetch.mock.calls[1][0])).toBe(`${FLASK}/api/v1/admin/configs`);
-    expect(fallback.status).toBe(200);
+    expect(configsFetch).toHaveBeenCalledOnce();
+    expect(surfaced.status).toBe(501);
   });
 
   it('P8.7 platform mode is not a synonym of rag-server mode', () => {
@@ -388,7 +387,7 @@ describe('admin kb-app ownership (P2-7 / P2-8)', () => {
       '/api/bff/proxy/v1/admin/sandbox/providers',
     );
     expect(String(upstreamFetch.mock.calls[0][0])).toBe(
-      `${GO}/api/v1/admin/sandbox/providers`,
+      `${SELF}/api/v1/admin/sandbox/providers`,
     );
   });
 });
