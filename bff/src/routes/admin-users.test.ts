@@ -68,7 +68,7 @@ describe('admin users backend proxy', () => {
     expect(res.headers.get('X-Total-Count')).toBe('42');
   });
 
-  it('S4.4 a refusal inside the window still reaches the console', async () => {
+  it('S4.6 a refusal inside the window still reaches the console', async () => {
     process.env.KB_PLATFORM_ADMIN = 'go';
     process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
     process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
@@ -83,7 +83,7 @@ describe('admin users backend proxy', () => {
     expect(await res.json()).toEqual(refusal);
   });
 
-  it('S4.5 a cascade that outlives the window is accepted with 202, not reported as 502', async () => {
+  it('S4.7 a cascade that outlives the window is accepted with 202, not reported as 502', async () => {
     process.env.KB_PLATFORM_ADMIN = 'go';
     process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
     process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
