@@ -88,16 +88,17 @@ describe('admin users backend proxy', () => {
     process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
     process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
     // 上游一直不答，直到窗口到期被 abort —— 正是大账号级联的真实形态。
-    const upstreamFetch = vi.fn<typeof fetch>(
-      (_url, init) =>
-        new Promise<Response>((_resolve, reject) => {
-          init?.signal?.addEventListener('abort', () => {
-            const err = new Error('aborted');
-            err.name = 'AbortError';
-            reject(err);
-          });
-        }),
-    );
+    let forwarded: Record<string, string> | undefined;
+    const upstreamFetch = vi.fn<typeof fetch>((_url, init) => {
+      forwarded = init?.headers as Record<string, string>;
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          const err = new Error('aborted');
+          err.name = 'AbortError';
+          reject(err);
+        });
+      });
+    });
 
     vi.useFakeTimers();
     try {
@@ -109,10 +110,17 @@ describe('admin users backend proxy', () => {
       const res = await pending;
 
       expect(res.status).toBe(202);
-      const body = (await res.json()) as { code: number; message: string; data: unknown };
+      const body = (await res.json()) as {
+        code: number;
+        message: string;
+        data: { request_id: string; email: string };
+      };
       expect(body.code).toBe(0);
       expect(body.message).toContain('accepted');
-      expect(body.data).toBeNull();
+      // 202 必须自带对账标识：rag-server 会复用同一个 X-Request-Id 写完成日志。
+      expect(body.data.email).toBe('big@example.com');
+      expect(body.data.request_id).toBeTruthy();
+      expect(forwarded?.['X-Request-Id']).toBe(body.data.request_id);
     } finally {
       vi.useRealTimers();
     }

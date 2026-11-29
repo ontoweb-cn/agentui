@@ -14,6 +14,7 @@ const UPSTREAM_TIMEOUT_MS = 30_000;
  *   既不假装成功、也不把「还在跑」误读成 502。
  */
 const USER_DELETE_ACCEPT_MS = 5_000;
+const REQUEST_ID_HEADER = 'X-Request-Id';
 const SINGLE_USER_DELETE = /^\/api\/v1\/admin\/users\/[^/]+$/;
 const MAX_PROXY_BODY_BYTES = 8 * 1024 * 1024;
 
@@ -39,8 +40,9 @@ const PLATFORM_OWNED: OwnershipRule[] = [
  * rag-server（E-1 终态的业务 admin 权威）的归属面。
  *
  * `GET /service_types/{type}`、`PUT/DELETE /services/{id}` 自 C8（2026-11-29）起
- * 两侧都已删除：Flask 的实现原本只是 `raise "not implemented"`，控制台也从未调用，
- * 所以不再登记（沿默认规则落到 Flask，双方都不存在时以 404 呈现）。
+ * 两侧都已删除：Flask 的实现原本只是 `raise "not implemented"`，控制台也从未调用。
+ * 不再登记，沿默认规则落到 Flask：`/service_types/...` 因无任何同名路径而 404，
+ * `PUT/DELETE /services/{id}` 因同路径仍有 GET 而 405。
  * 会话端点留在 Flask（与 nginx 的 login 兜底一致，cookie 由 Flask 签发）。
  *
  * `DELETE /users/{email}` 自 A1-4 起归 rag-server：级联（对象存储、文档索引、
@@ -403,18 +405,23 @@ export function createAdminUserRoutes(deps: AdminUserRouteDeps = {}): Hono {
  * 超时后主动 abort 上游连接不会中断级联（服务端上下文已脱离），只是把 BFF 的
  * 连接还回去；控制台据此轮询用户列表，看到的是「用户已消失」而不是一条假的
  * 失败提示。
+ *
+ * 每个请求都带一个自生成的 `X-Request-Id`：rag-server 会复用它并写进
+ * `admin user delete finished` 日志，202 的 `data` 再把它回显给调用方，
+ * 「已受理」与「已完成」因此可以按同一 id 对账。
  */
 async function deleteUserWithAcceptWindow(
   upstreamFetch: AdminUserFetch,
   baseUrl: string,
   req: ProxyRequest,
 ): Promise<Response> {
+  const requestId = crypto.randomUUID();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), USER_DELETE_ACCEPT_MS);
   try {
     const go = await upstreamFetch(`${baseUrl}${req.path}${req.search}`, {
       method: req.method,
-      headers: req.headers,
+      headers: { ...req.headers, [REQUEST_ID_HEADER]: requestId },
       body: req.body,
       signal: controller.signal,
     });
@@ -422,20 +429,33 @@ async function deleteUserWithAcceptWindow(
     if (go.status === 501) return forwardToFlask(upstreamFetch, req);
     return streamResponse(go);
   } catch (err) {
-    if (err instanceof Error && err.name === 'AbortError') return deletionAccepted();
+    if (err instanceof Error && err.name === 'AbortError') {
+      return deletionAccepted(requestId, deletedEmail(req.path));
+    }
     return upstreamError(err);
   } finally {
     clearTimeout(timer);
   }
 }
 
-function deletionAccepted(): Response {
+// deletedEmail decodes the last path segment; a malformed escape stays raw so
+// the accepted answer never fails on it.
+function deletedEmail(path: string): string {
+  const segment = path.slice(path.lastIndexOf('/') + 1);
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
+function deletionAccepted(requestId: string, email: string): Response {
   return new Response(
     JSON.stringify({
       code: 0,
       message:
         'User deletion accepted; the cascade is still running. Refresh the user list to confirm.',
-      data: null,
+      data: { request_id: requestId, email },
     }),
     { status: 202, headers: { 'Content-Type': 'application/json' } },
   );

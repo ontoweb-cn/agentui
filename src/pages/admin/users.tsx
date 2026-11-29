@@ -34,6 +34,7 @@ import {
 
 import { rsaPsw } from '@/utils';
 
+import message from '@/components/ui/message';
 import Spotlight from '@/components/spotlight';
 import { TableEmpty } from '@/components/table-skeleton';
 import { Badge } from '@/components/ui/badge';
@@ -258,13 +259,16 @@ function AdminUserManagement() {
       }
       setPendingDeletion(null);
       queryClient.invalidateQueries({ queryKey: ['admin/listUsers'] });
+      // 预算耗尽而用户还在：删除没有完成（或还在跑）。不能静默收手，否则
+      // 操作者只看到「行还在」而不知道是失败还是没做完。
+      if (!gone) message.error(t('message.requestError'));
     };
     timer = setTimeout(check, DELETE_POLL_INTERVAL_MS);
     return () => {
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [pendingDeletion, queryClient]);
+  }, [pendingDeletion, queryClient, t]);
 
   // Change password mutation
   const changePasswordMutation = useMutation({
@@ -527,6 +531,9 @@ function AdminUserManagement() {
                     variant="danger"
                     size="icon"
                     className="border-0"
+                    // 受理期禁用：重复提交会在服务端再跑一次级联。
+                    disabled={pendingDeletion === row.original.email}
+                    aria-busy={pendingDeletion === row.original.email}
                     onClick={() => {
                       setUserToMakeAction(row.original);
                       setDeleteModalOpen(true);
@@ -549,6 +556,7 @@ function AdminUserManagement() {
       updateUserStatusMutation,
       setSuperuserMutation,
       navigate,
+      pendingDeletion,
     ],
   );
 
