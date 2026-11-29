@@ -7,6 +7,18 @@ export function getKbPlatformBaseUrl(): string {
 }
 
 /**
+ * kb-platform 自身的地址，只服务平台自述能力（`version` / `log_levels`）。
+ *
+ * `KB_PLATFORM_URL` 会跟着 `KB_PLATFORM_ADMIN_UPSTREAM` 指向 rag-server，那时它就
+ * 不再是 kb-platform 的地址；这两条路径没有 rag-server 实现，必须用独立变量。
+ * 未设置时回落到 `KB_PLATFORM_URL`（platform 模式下两者本来就是同一个地址）。
+ */
+export function getKbPlatformSelfUrl(): string {
+  const raw = process.env.KB_PLATFORM_SELF_URL?.trim() || getKbPlatformBaseUrl();
+  return raw.replace(/\/+$/, '');
+}
+
+/**
  * 将 BFF 剥前缀后的 platform 相对路径拼成上游 `/api/v1/platform/...`。
  * @returns 合法路径，或空串表示拒绝（路径含非法字符）
  */

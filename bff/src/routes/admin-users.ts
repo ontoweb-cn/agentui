@@ -1,21 +1,75 @@
 import { Hono, type Context } from 'hono';
-import { getKbPlatformBaseUrl } from '../utils/kb-platform-base-url';
+import { getKbPlatformBaseUrl, getKbPlatformSelfUrl } from '../utils/kb-platform-base-url';
 import { streamResponse } from '../utils/response';
 
 const UPSTREAM_TIMEOUT_MS = 30_000;
+/**
+ * 单用户删除的「同步窗口」。
+ *
+ * 这条路由背后是跨对象存储、文档索引与 memories 的级联：正常几秒，大账号可达
+ * 分钟级。rag-server 侧的级联已脱离请求上下文（`context.WithoutCancel`，见
+ * admin_users.go），客户端放弃不会中断它，因此这里给一个小窗口：
+ * - 窗口内答完（拒绝、快删）→ 原样透传真实的 200/400；
+ * - 窗口内没答完 → 回 202「已受理」，由控制台轮询用户列表确认结果，
+ *   既不假装成功、也不把「还在跑」误读成 502。
+ */
+const USER_DELETE_ACCEPT_MS = 5_000;
+const REQUEST_ID_HEADER = 'X-Request-Id';
+const SINGLE_USER_DELETE = /^\/api\/v1\/admin\/users\/[^/]+$/;
 const MAX_PROXY_BODY_BYTES = 8 * 1024 * 1024;
 
+type OwnershipRule = { methods: string[]; matches: (path: string) => boolean };
+
 /**
- * Which (method, path) pairs kb-platform (Go) owns. Everything else under the
- * proxied prefixes is passed straight through to the Flask admin, so widening the
- * gateway to these prefixes cannot accidentally break a Flask-only endpoint
- * (sandbox schema/config/test, service stop/restart, roles, ...).
+ * 平台自述能力的归属面：`version` / `log_levels`。
  *
- * 1b-rest: GET /services, /configs, /environments, /version, /variables,
- * /sandbox/providers are Go-owned; the rest of the sandbox and service surface
- * stays on Flask because it depends on the Python runtime.
+ * 这两条与 `KB_PLATFORM_ADMIN_UPSTREAM` **无关**，恒由 kb-platform 承接——业务六域
+ * 切到 rag-server 之后，rag-server 仍然没有这两个端点（log_levels 作用于
+ * kb-platform 自己的 logger）。此前按上游整表切换，rag-server 模式下它们回落
+ * Flask，一旦 Flask admin 下线就变成必然 502（A2 决策，2026-11-29）。
+ *
+ * 会话端点不在这里：默认拓扑下 nginx/vite 的 `^~ /api/v1/admin` 兜底把它们直发
+ * Flask，本模块即使登记也没有请求进来。S2 灰度要切它们，见 `SESSION_OWNED`。
  */
-const GO_OWNED: Array<{ methods: string[]; matches: (path: string) => boolean }> = [
+const PLATFORM_OWNED: OwnershipRule[] = [
+  { methods: ['GET'], matches: (p) => p === '/api/v1/admin/version' },
+  { methods: ['GET', 'PUT'], matches: (p) => p === '/api/v1/admin/log_levels' },
+];
+
+/**
+ * rag-server（E-1 终态的业务 admin 权威）的归属面。
+ *
+ * `GET /service_types/{type}`、`PUT/DELETE /services/{id}` 自 C8（2026-11-29）起
+ * 两侧都已删除：Flask 的实现原本只是 `raise "not implemented"`，控制台也从未调用。
+ * 不再登记，沿默认规则落到 Flask：`/service_types/...` 因无任何同名路径而 404，
+ * `PUT/DELETE /services/{id}` 因同路径仍有 GET 而 405。
+ * 会话端点见 `SESSION_OWNED`（只在上游切到 rag-server 时认领）。
+ *
+ * `DELETE /users/{email}` 自 A1-4 起归 rag-server：级联（对象存储、文档索引、
+ * agent、memories）已在 Go 侧完整落地（F-D6-01 关闭）。rag-server 未接对象存储
+ * 或文档引擎时该端点仍回 501，届时仍按通用规则回落 Flask。级联可能跑几分钟，
+ * 所以这条路由另走「5s 同步窗口 + 202 受理」（见 deleteUserWithAcceptWindow），
+ * 控制台据此轮询用户列表确认，而不是等一个长请求或收到假失败。
+ */
+/**
+ * `sandbox` 域（P2-8）的归属面：kb-app 与 rag-server 两侧同形，因此只写一份，
+ * 两张表共用，避免只改一侧造成漂移。
+ *
+ * 必须逐方法认领：只登记两款上游都真实实现的五条。多认领会把未实现的方法
+ * （如 `PUT /sandbox/config`）送进 kb-app 的 gin 路由树，那里没有该路由、也没开
+ * `HandleMethodNotAllowed`，于是得到 404——既不是 405，也不会再回落给谁。
+ */
+const SANDBOX_OWNED: OwnershipRule[] = [
+  { methods: ['GET'], matches: (p) => p === '/api/v1/admin/sandbox/providers' },
+  {
+    methods: ['GET'],
+    matches: (p) => /^\/api\/v1\/admin\/sandbox\/providers\/[^/]+\/schema$/.test(p),
+  },
+  { methods: ['GET', 'POST'], matches: (p) => p === '/api/v1/admin/sandbox/config' },
+  { methods: ['POST'], matches: (p) => p === '/api/v1/admin/sandbox/test' },
+];
+
+const RAG_SERVER_OWNED: OwnershipRule[] = [
   {
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
     matches: (p) => p === '/api/v1/admin/users' || p.startsWith('/api/v1/admin/users/'),
@@ -26,29 +80,110 @@ const GO_OWNED: Array<{ methods: string[]; matches: (path: string) => boolean }>
   },
   { methods: ['GET'], matches: (p) => p === '/api/v1/admin/configs' },
   { methods: ['GET'], matches: (p) => p === '/api/v1/admin/environments' },
-  { methods: ['GET'], matches: (p) => p === '/api/v1/admin/version' },
   { methods: ['GET', 'PUT'], matches: (p) => p === '/api/v1/admin/variables' },
-  // 1b-residual A3/A4：log_levels 与沙箱 schema/config/test 已由 kb-platform 承接。
-  { methods: ['GET', 'PUT'], matches: (p) => p === '/api/v1/admin/log_levels' },
-  { methods: ['GET'], matches: (p) => p === '/api/v1/admin/sandbox/providers' },
-  {
-    methods: ['GET'],
-    matches: (p) => /^\/api\/v1\/admin\/sandbox\/providers\/[^/]+\/schema$/.test(p),
-  },
-  { methods: ['GET', 'POST'], matches: (p) => p === '/api/v1/admin/sandbox/config' },
-  { methods: ['POST'], matches: (p) => p === '/api/v1/admin/sandbox/test' },
+  ...SANDBOX_OWNED,
 ];
 
+/**
+ * kb-platform（kb-app）在 P2-2 / P2-4 / P2-5 / P2-8 里接回的业务面。
+ *
+ * 这是第三张归属表：`platform`（缺省）态下，Go 上游是 kb-platform，能答的业务面
+ * **只有这些**；未列出的（roles、会话端点…）仍然回落 Flask。rag-server 态不看这张表，
+ * 它用 `RAG_SERVER_OWNED`（全域）。
+ *
+ * 与 `RAG_SERVER_OWNED` 的两处刻意不同：
+ * - `services` 的 PUT / DELETE：rag-server 在 C8 删了这两条（405），kb-app 是真实语义
+ *   （改/注销 catalog 实例），所以这里认领；
+ * - `DELETE /users/{email}`：kb-app 恒 501（级联依赖对象存储与文档引擎），由通用
+ *   501 回落交给 Flask，因此照样认领（认领的是「先问 kb-app」而不是「由它完成」）。
+ *
+ * `sandbox`（P2-8）复用 `SANDBOX_OWNED`，与 `RAG_SERVER_OWNED` 完全同形。少认领会
+ * 回到「转发 Flask → 旧路由已删 → 404」，多认领也只会拿到 kb-app 的 404（gin 未开
+ * `HandleMethodNotAllowed`，不存在 405）——两边都是 404，所以宁可按方法精确认领。
+ */
+const KB_APP_OWNED: OwnershipRule[] = [
+  {
+    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    matches: (p) => p === '/api/v1/admin/users' || p.startsWith('/api/v1/admin/users/'),
+  },
+  {
+    methods: ['GET', 'PUT', 'DELETE'],
+    matches: (p) => p === '/api/v1/admin/services' || /^\/api\/v1\/admin\/services\/[^/]+$/.test(p),
+  },
+  { methods: ['GET'], matches: (p) => p === '/api/v1/admin/configs' },
+  { methods: ['GET'], matches: (p) => p === '/api/v1/admin/environments' },
+  { methods: ['GET', 'PUT'], matches: (p) => p === '/api/v1/admin/variables' },
+  ...SANDBOX_OWNED,
+];
+
+/**
+ * 是否属于 kb-app 已交付的业务面。导出给用例断言三态分流，避免测试重复一份规则。
+ */
+export function kbAppOwned(method: string, path: string): boolean {
+  const upper = method.toUpperCase();
+  return KB_APP_OWNED.some((rule) => rule.methods.includes(upper) && rule.matches(path));
+}
+
+/**
+ * 是否属于平台自述能力（`version` / `log_levels`）。与上游开关无关。
+ */
+export function platformOwned(method: string, path: string): boolean {
+  const upper = method.toUpperCase();
+  return PLATFORM_OWNED.some((rule) => rule.methods.includes(upper) && rule.matches(path));
+}
+
+/**
+ * 会话端点（login / logout / auth）的归属面，**仅在 rag-server 模式下生效**。
+ *
+ * S2 之前这里刻意留空：nginx/vite 的 `^~ /api/v1/admin` 兜底把这三条直发 Flask，
+ * 本模块没有挂载点，控制台也不经 BFF。灰度要求它们能切到 rag-server，因此
+ * 认领（本表）与挂载（`ADMIN_PROXIED_PATHS`）必须同时具备——只改
+ * `KB_PLATFORM_ADMIN_UPSTREAM` 是不够的，请求根本到不了这里。
+ *
+ * 默认（platform / Flask）不认领：回滚只需把开关改回去，不依赖 BFF 版本回退。
+ * rag-server 回 501（admin 未装配）时仍走通用回落，Flask 继续兜底。
+ */
+const SESSION_OWNED: OwnershipRule[] = [
+  { methods: ['POST'], matches: (p) => p === '/api/v1/admin/login' },
+  { methods: ['GET', 'POST'], matches: (p) => p === '/api/v1/admin/logout' },
+  { methods: ['GET'], matches: (p) => p === '/api/v1/admin/auth' },
+];
+
+function sessionOwned(method: string, path: string): boolean {
+  return SESSION_OWNED.some(
+    (rule) => rule.methods.includes(method) && rule.matches(path),
+  );
+}
+
+/**
+ * 该 (method, path) 是否由当前 Go 上游承接。
+ *
+ * - 平台自述能力恒归 kb-platform；
+ * - `rag-server` 态：业务面（含会话三端点）全部由 rag-server 承接；
+ * - `platform`（缺省）态：kb-platform 承接它**已经交付**的业务域（`KB_APP_OWNED`），
+ *   其余业务面回落 Flask。
+ *
+ * 三态因此是「kb-platform / rag-server / Flask」，同一请求只会去一处。
+ */
 export function ownedByGo(method: string, path: string): boolean {
   const upper = method.toUpperCase();
-  return GO_OWNED.some((rule) => rule.methods.includes(upper) && rule.matches(path));
+  if (platformOwned(upper, path)) return true;
+  if (goAdminUpstream() === 'rag-server') {
+    if (sessionOwned(upper, path)) return true;
+    return RAG_SERVER_OWNED.some(
+      (rule) => rule.methods.includes(upper) && rule.matches(path),
+    );
+  }
+  return kbAppOwned(upper, path);
 }
 
 /**
  * Which Go implementation answers the Go-owned business paths.
  *
- * - `platform`（默认）：kb-platform，输出 v2 信封，需要 `adaptV2ToFlask` 改写。
- * - `rag-server`：E-1 指定的唯一业务 admin 权威，原生 legacy 信封，原样透传。
+ * - `platform`（缺省）：kb-platform。它承接 `KB_APP_OWNED` 里已交付的业务域
+ *   （legacy 信封，原样透传），其余路径回落 Flask；平台自述能力仍是 v2 信封，
+ *   由 `adaptV2ToFlask` 改写。
+ * - `rag-server`：E-1 指定的业务 admin 权威，全域 legacy 信封，原样透传。
  *
  * 基址两者共用 `KB_PLATFORM_URL`，切上游只改这一个开关。
  */
@@ -72,6 +207,11 @@ const ADMIN_PROXIED_PATHS = [
   '/api/v1/admin/variables',
   '/api/v1/admin/log_levels',
   '/api/v1/admin/sandbox',
+  // 会话端点的挂载点（S2）：默认仍回落 Flask，切到 rag-server 后才由 Go 承接。
+  // 没有这三条，归属表写得再对也没有请求进得来。
+  '/api/v1/admin/login',
+  '/api/v1/admin/logout',
+  '/api/v1/admin/auth',
 ];
 
 /**
@@ -206,22 +346,50 @@ function upstreamError(err: unknown): Response {
   );
 }
 
+/**
+ * 上游地址只保留 origin + path：query 可能带 var_name 之类的业务参数，定位问题
+ * 只需要知道「打到了哪个服务、哪条路径」，不需要把它抄进错误消息。
+ */
+function upstreamLabel(upstreamUrl?: string): string {
+  if (!upstreamUrl) return 'unknown';
+  try {
+    const parsed = new URL(upstreamUrl);
+    return `${parsed.origin}${parsed.pathname}`;
+  } catch {
+    return 'unknown';
+  }
+}
+
+/**
+ * 上游不是 v2 信封时的统一错误。带上 content-type 与上游地址，是因为最常见的
+ * 踩坑形态是「归属表或 KB_PLATFORM_URL 指错，上游其实是 Flask / 网关返回 HTML」，
+ * 原先只回一句 invalid 会把这条线索吞掉（2026-11-29 现网 502 复盘）。
+ */
+function invalidUpstreamResponse(upstream: Response, upstreamUrl?: string): Response {
+  const contentType = upstream.headers.get('content-type') || 'missing';
+  return new Response(
+    JSON.stringify({
+      code: 50200,
+      message: `invalid kb-platform response (content-type: ${contentType}, upstream: ${upstreamLabel(upstreamUrl)})`,
+      data: null,
+    }),
+    { status: 502, headers: { 'Content-Type': 'application/json' } },
+  );
+}
+
 /** Convert Go's real-HTTP-status envelope to the Flask shape AgentUI consumes. */
-export async function adaptV2ToFlask(upstream: Response): Promise<Response> {
+export async function adaptV2ToFlask(
+  upstream: Response,
+  upstreamUrl?: string,
+): Promise<Response> {
   let payload: { code?: unknown; message?: unknown; data?: unknown };
   try {
     payload = await upstream.json();
   } catch {
-    return new Response(
-      JSON.stringify({ code: 50200, message: 'invalid kb-platform response', data: null }),
-      { status: 502, headers: { 'Content-Type': 'application/json' } },
-    );
+    return invalidUpstreamResponse(upstream, upstreamUrl);
   }
   if (typeof payload.code !== 'number' || typeof payload.message !== 'string') {
-    return new Response(
-      JSON.stringify({ code: 50200, message: 'invalid kb-platform response', data: null }),
-      { status: 502, headers: { 'Content-Type': 'application/json' } },
-    );
+    return invalidUpstreamResponse(upstream, upstreamUrl);
   }
   const success = upstream.status >= 200 && upstream.status < 300 && payload.code === 0;
   const headers = new Headers({ 'Content-Type': 'application/json' });
@@ -248,6 +416,19 @@ export async function adaptV2ToFlask(upstream: Response): Promise<Response> {
   );
 }
 
+/**
+ * 上游 501 时是否还值得再问 Flask。
+ *
+ * `sandbox` 五条在 Flask 侧已于 1b-r2 N-6 删除，回落只会把 501 的明确原因
+ * （没有 `system_settings` / 非 `default` 的 `instance_id` 执行侧尚未支持）换成
+ * 一个 404；若线上还留着带旧路由的 Flask 镜像，回落更会被部署级实现静默接管并
+ * 忽略 `instance_id`。所以 sandbox 的 501 原样透传，其余业务面维持既有回落约定。
+ */
+function flaskCanAnswer(method: string, path: string): boolean {
+  const upper = method.toUpperCase();
+  return !SANDBOX_OWNED.some((rule) => rule.methods.includes(upper) && rule.matches(path));
+}
+
 export function createAdminUserRoutes(deps: AdminUserRouteDeps = {}): Hono {
   const upstreamFetch = deps.upstreamFetch ?? fetch;
   const routes = new Hono();
@@ -255,7 +436,23 @@ export function createAdminUserRoutes(deps: AdminUserRouteDeps = {}): Hono {
   const handle = async (c: Context): Promise<Response> => {
     const method = c.req.method.toUpperCase();
     const headers = new Headers();
-    for (const name of ['content-type', 'accept', 'authorization', 'cookie']) {
+    // `x-forwarded-for` / `x-real-ip` 必须透传：rag-server 的登录限流默认按
+    // `RemoteAddr` 计数，只有 `RAG_GO_TRUST_PROXY=true` 时才看 XFF 的**最后一跳**。
+    // 不透传的话，切流后所有管理员在 rag-server 眼里都是 BFF 一个 IP，10 次/分
+    // 的每 IP 预算会退化成全局限流（F-S2-02）。
+    //
+    // 安全性依赖部署：nginx 用 `$proxy_add_x_forwarded_for` 把真实客户端**追加**
+    // 在最后，rag-server 取的正是最后一跳，所以客户端伪造的值不会生效。前提是
+    // rag-server/BFF 只能经边缘进入；若 BFF 端口可直接访问，攻击者可以每次换一个
+    // XFF 值来重置限额，此时应保持 `RAG_GO_TRUST_PROXY=false`。
+    for (const name of [
+      'content-type',
+      'accept',
+      'authorization',
+      'cookie',
+      'x-forwarded-for',
+      'x-real-ip',
+    ]) {
       const value = c.req.header(name);
       if (value) headers.set(name, value);
     }
@@ -284,27 +481,36 @@ export function createAdminUserRoutes(deps: AdminUserRouteDeps = {}): Hono {
       return forwardToFlask(upstreamFetch, req);
     }
 
+    // 平台自述能力恒发 kb-platform（独立基址）；业务面跟着上游开关走。
+    const platformPath = platformOwned(method, req.path);
+    const baseUrl = platformPath ? getKbPlatformSelfUrl() : getKbPlatformBaseUrl();
+
     let go: Response;
+    if (method === 'DELETE' && SINGLE_USER_DELETE.test(req.path) && goAdminUpstream() === 'rag-server') {
+      return deleteUserWithAcceptWindow(upstreamFetch, baseUrl, req);
+    }
     try {
-      go = await fetchUpstream(upstreamFetch, getKbPlatformBaseUrl(), req);
+      go = await fetchUpstream(upstreamFetch, baseUrl, req);
     } catch (err) {
       return upstreamError(err);
     }
 
-    // 50101 means "kb-platform cannot serve this" (store not configured, or a
-    // capability deliberately left on Flask such as user deletion). Flask owns the
-    // real answer, so fall back rather than surfacing a stub.
-    if (go.status === 501) {
+    // 501 means "the upstream cannot serve this" (store not configured, DELETE
+    // /users/{email} whose cascade needs the object store, …). Flask owns the real
+    // answer, so fall back rather than surfacing a stub — except for the domains
+    // Flask no longer implements (`sandbox`), where the fallback would replace the
+    // real reason with a 404 (see flaskCanAnswer).
+    if (go.status === 501 && flaskCanAnswer(method, req.path)) {
       return forwardToFlask(upstreamFetch, req);
     }
-    // E-1（S4）：业务 admin 的唯一权威已定为 rag-server。它原生输出 legacy 信封与
-    // 真实 HTTP 状态码，所以原样透传；再走 adaptV2ToFlask 会把 HTTP 401 压成 200，
-    // 反而破坏 D7 允许的「401 + code:401」形态。默认仍是 kb-platform，故不配置时
-    // 行为与今日完全一致。
-    if (goAdminUpstream() === 'rag-server') {
+    // 业务面（users / services / configs / environments / variables / sandbox）在两个
+    // Go 上游里都输出 legacy 信封 + 真实 HTTP 状态码，原样透传：再走 adaptV2ToFlask
+    // 会把 401/404 压成 200，反而破坏控制台的「401 清 token」与错误提示。
+    // 只有平台自述能力（v2 信封）需要适配。
+    if (!platformPath) {
       return streamResponse(go);
     }
-    return adaptV2ToFlask(go);
+    return adaptV2ToFlask(go, `${baseUrl}${req.path}`);
   };
 
   for (const path of ADMIN_PROXIED_PATHS) {
@@ -315,6 +521,68 @@ export function createAdminUserRoutes(deps: AdminUserRouteDeps = {}): Hono {
   routes.all(ADMIN_PROXY_ALIAS, handle);
   routes.all(`${ADMIN_PROXY_ALIAS}/*`, handle);
   return routes;
+}
+
+/**
+ * 单用户删除：在 `USER_DELETE_ACCEPT_MS` 内等真实结果，超时改回 202 受理。
+ *
+ * 超时后主动 abort 上游连接不会中断级联（服务端上下文已脱离），只是把 BFF 的
+ * 连接还回去；控制台据此轮询用户列表，看到的是「用户已消失」而不是一条假的
+ * 失败提示。
+ *
+ * 每个请求都带一个自生成的 `X-Request-Id`：rag-server 会复用它并写进
+ * `admin user delete finished` 日志，202 的 `data` 再把它回显给调用方，
+ * 「已受理」与「已完成」因此可以按同一 id 对账。
+ */
+async function deleteUserWithAcceptWindow(
+  upstreamFetch: AdminUserFetch,
+  baseUrl: string,
+  req: ProxyRequest,
+): Promise<Response> {
+  const requestId = crypto.randomUUID();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), USER_DELETE_ACCEPT_MS);
+  try {
+    const go = await upstreamFetch(`${baseUrl}${req.path}${req.search}`, {
+      method: req.method,
+      headers: { ...req.headers, [REQUEST_ID_HEADER]: requestId },
+      body: req.body,
+      signal: controller.signal,
+    });
+    // 501：rag-server 没装配级联（缺对象存储或文档引擎），Flask 仍是权威。
+    if (go.status === 501) return forwardToFlask(upstreamFetch, req);
+    return streamResponse(go);
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      return deletionAccepted(requestId, deletedEmail(req.path));
+    }
+    return upstreamError(err);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// deletedEmail decodes the last path segment; a malformed escape stays raw so
+// the accepted answer never fails on it.
+function deletedEmail(path: string): string {
+  const segment = path.slice(path.lastIndexOf('/') + 1);
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
+function deletionAccepted(requestId: string, email: string): Response {
+  return new Response(
+    JSON.stringify({
+      code: 0,
+      message:
+        'User deletion accepted; the cascade is still running. Refresh the user list to confirm.',
+      data: { request_id: requestId, email },
+    }),
+    { status: 202, headers: { 'Content-Type': 'application/json' } },
+  );
 }
 
 async function forwardToFlask(

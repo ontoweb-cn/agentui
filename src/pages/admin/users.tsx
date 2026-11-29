@@ -34,6 +34,7 @@ import {
 
 import { rsaPsw } from '@/utils';
 
+import message from '@/components/ui/message';
 import Spotlight from '@/components/spotlight';
 import { TableEmpty } from '@/components/table-skeleton';
 import { Badge } from '@/components/ui/badge';
@@ -120,6 +121,15 @@ const STATUS_FILTER_OPTIONS = [
 ];
 
 /**
+ * 删除用户是一次跨对象存储 / 文档索引 / memories 的级联，BFF 只在 5 秒窗口内等
+ * 真实结果，超时回 202「已受理」（F-D6-01 后的异步语义）。所以提交成功后不能
+ * 只看响应，要轮询到该邮箱真的从列表消失；预算耗尽时再刷新一次列表，让操作者
+ * 看到真实状态（用户还在 = 没删完或失败）。
+ */
+const DELETE_POLL_INTERVAL_MS = 3_000;
+const DELETE_POLL_BUDGET_MS = 5 * 60_000;
+
+/**
  * Flask 回退路径（响应没有 X-Total-Count）时的本地过滤：列表接口忽略
  * limit/offset/q 时，搜索与筛选仍要对已返回的整表生效（1b-rest R6-2）。
  */
@@ -155,6 +165,8 @@ function AdminUserManagement() {
   const [createUserModalOpen, setCreateUserModalOpen] = useState(false);
   const [userToMakeAction, setUserToMakeAction] =
     useState<AdminService.ListUsersItem | null>(null);
+  // 已提交删除、等待从列表消失的邮箱（见 DELETE_POLL_* 注释）。
+  const [pendingDeletion, setPendingDeletion] = useState<string | null>(null);
 
   const changePasswordForm = useChangePasswordForm();
   const createUserForm = useCreateUserForm();
@@ -215,14 +227,48 @@ function AdminUserManagement() {
   // Delete user mutation
   const deleteUserMutation = useMutation({
     mutationFn: deleteUser,
-    onSuccess: () => {
+    onSuccess: (_data, email) => {
       // message.success(t('admin.userDeletedSuccessfully'));
       queryClient.invalidateQueries({ queryKey: ['admin/listUsers'] });
       setDeleteModalOpen(false);
       setUserToMakeAction(null);
+      // 202「已受理」也走这里：真正的完成信号由轮询确认。
+      setPendingDeletion(email);
     },
     retry: false,
   });
+
+  // 删除是异步级联：轮询到该邮箱不再出现在搜索结果里，再刷新列表收尾。
+  useEffect(() => {
+    if (!pendingDeletion) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = Date.now() + DELETE_POLL_BUDGET_MS;
+    const check = async () => {
+      let gone = false;
+      try {
+        const page = await listUsers({ q: pendingDeletion, limit: 20, offset: 0 });
+        gone = !page.items.some((item) => item.email === pendingDeletion);
+      } catch {
+        // 单次查询失败不代表删除失败，继续轮询直到预算耗尽。
+      }
+      if (cancelled) return;
+      if (!gone && Date.now() < deadline) {
+        timer = setTimeout(check, DELETE_POLL_INTERVAL_MS);
+        return;
+      }
+      setPendingDeletion(null);
+      queryClient.invalidateQueries({ queryKey: ['admin/listUsers'] });
+      // 预算耗尽而用户还在：删除没有完成（或还在跑）。不能静默收手，否则
+      // 操作者只看到「行还在」而不知道是失败还是没做完。
+      if (!gone) message.error(t('message.requestError'));
+    };
+    timer = setTimeout(check, DELETE_POLL_INTERVAL_MS);
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [pendingDeletion, queryClient, t]);
 
   // Change password mutation
   const changePasswordMutation = useMutation({
@@ -485,6 +531,9 @@ function AdminUserManagement() {
                     variant="danger"
                     size="icon"
                     className="border-0"
+                    // 受理期禁用：重复提交会在服务端再跑一次级联。
+                    disabled={pendingDeletion === row.original.email}
+                    aria-busy={pendingDeletion === row.original.email}
                     onClick={() => {
                       setUserToMakeAction(row.original);
                       setDeleteModalOpen(true);
@@ -507,6 +556,7 @@ function AdminUserManagement() {
       updateUserStatusMutation,
       setSuperuserMutation,
       navigate,
+      pendingDeletion,
     ],
   );
 

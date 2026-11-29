@@ -149,7 +149,9 @@ BFF `/platform/*` → `KB_PLATFORM_URL`（默认 `http://127.0.0.1:9381`）。
 
 | 变量 | 说明 |
 |------|------|
-| `KB_PLATFORM_URL` | Go kb-platform origin |
+| `KB_PLATFORM_URL` | Go kb-platform origin（`KB_PLATFORM_ADMIN_UPSTREAM=rag-server` 时改成 rag-server 的地址） |
+| `KB_PLATFORM_ADMIN_UPSTREAM` | 业务 admin 六域由谁承接：`platform`（默认，kb-platform）或 `rag-server` |
+| `KB_PLATFORM_SELF_URL` | kb-platform 自身地址，只服务 `version` / `log_levels`。未设置时回落到 `KB_PLATFORM_URL`；rag-server 模式下必须显式设置，否则这两条会打到 rag-server 得 404→502 |
 | `KB_PLATFORM_ADMIN_TOKEN` | Catalog 机器 Bearer；仅白名单 GET 在缺客户端 `Authorization` 时注入 |
 | `KB_PLATFORM_INJECT_REQUIRE_ADMIN_AUTH` | 默认开启：注入前需 `kb_admin_session` 且上游 `GET /api/v1/admin/auth` 为 200。设为 `false` 恢复 1a「任意 BFF 登录即注入」——**等同放开 catalog admin，禁止用于共享/生产**（仅紧急回滚） |
 | `KB_PLATFORM_ADMIN_COOKIE_NAME` | 默认 `kb_admin_session`（与 Go 1b-α 一致） |

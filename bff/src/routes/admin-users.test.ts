@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createAdminUserRoutes } from './admin-users';
+import { adaptV2ToFlask, createAdminUserRoutes } from './admin-users';
 
 function appWithFetch(upstreamFetch: typeof fetch): Hono {
   const app = new Hono();
@@ -20,6 +20,7 @@ describe('admin users backend proxy', () => {
     delete process.env.KB_PLATFORM_ADMIN;
     delete process.env.KB_PLATFORM_ADMIN_UPSTREAM;
     delete process.env.KB_PLATFORM_URL;
+    delete process.env.KB_PLATFORM_SELF_URL;
     delete process.env.INTELLECT_ADMIN_URL;
     vi.restoreAllMocks();
   });
@@ -67,26 +68,108 @@ describe('admin users backend proxy', () => {
     expect(res.headers.get('X-Total-Count')).toBe('42');
   });
 
-  it('S4.3 rag-server upstream still falls back to Flask on 501', async () => {
+  it('S4.6 a refusal inside the window still reaches the console', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
+    process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
+    const refusal = { code: -1, message: "Can't delete the super user.", data: null };
+    const upstreamFetch = vi.fn<typeof fetch>(async () => jsonResponse(400, refusal));
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/users/root%40example.com',
+      { method: 'DELETE' },
+    );
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual(refusal);
+  });
+
+  it('S4.7 a cascade that outlives the window is accepted with 202, not reported as 502', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
+    process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
+    // 上游一直不答，直到窗口到期被 abort —— 正是大账号级联的真实形态。
+    let forwarded: Record<string, string> | undefined;
+    const upstreamFetch = vi.fn<typeof fetch>((_url, init) => {
+      forwarded = init?.headers as Record<string, string>;
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          const err = new Error('aborted');
+          err.name = 'AbortError';
+          reject(err);
+        });
+      });
+    });
+
+    vi.useFakeTimers();
+    try {
+      const pending = appWithFetch(upstreamFetch as typeof fetch).request(
+        '/api/v1/admin/users/big%40example.com',
+        { method: 'DELETE' },
+      );
+      await vi.advanceTimersByTimeAsync(5_000);
+      const res = await pending;
+
+      expect(res.status).toBe(202);
+      const body = (await res.json()) as {
+        code: number;
+        message: string;
+        data: { request_id: string; email: string };
+      };
+      expect(body.code).toBe(0);
+      expect(body.message).toContain('accepted');
+      // 202 必须自带对账标识：rag-server 会复用同一个 X-Request-Id 写完成日志。
+      expect(body.data.email).toBe('big@example.com');
+      expect(body.data.request_id).toBeTruthy();
+      expect(forwarded?.['X-Request-Id']).toBe(body.data.request_id);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('S4.3 rag-server upstream owns user deletion', async () => {
+    // F-D6-01 已关闭：rag-server 的 DELETE /users/{email} 跑完整级联，归属表不再
+    // 把它交回 Flask。rag-server 在缺存储/引擎时仍会回 501，那时走通用回落。
     process.env.KB_PLATFORM_ADMIN = 'go';
     process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
     process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
     process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
-    const flaskBody = { code: 0, message: 'deleted by flask', data: null };
-    const upstreamFetch = vi.fn<typeof fetch>(async (input: RequestInfo | URL) =>
-      String(input).startsWith('http://rag-server.test')
-        ? jsonResponse(501, { code: 100, message: 'User deletion is not configured', data: null })
-        : jsonResponse(200, flaskBody),
-    );
+    const goBody = { code: 0, message: 'Successfully deleted user. Details:\n', data: null };
+    const upstreamFetch = vi.fn<typeof fetch>(async () => jsonResponse(200, goBody));
     const res = await appWithFetch(upstreamFetch as typeof fetch).request(
       '/api/v1/admin/users/user%40example.com',
       { method: 'DELETE' },
     );
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual(flaskBody);
+    expect(await res.json()).toEqual(goBody);
+    expect(upstreamFetch).toHaveBeenCalledOnce();
+    expect(String(upstreamFetch.mock.calls[0][0])).toBe(
+      'http://rag-server.test:9381/api/v1/admin/users/user%40example.com',
+    );
+  });
+
+  it('S4.3b 501 from rag-server still falls back to Flask', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
+    process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
+    process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
+    const upstreamFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        jsonResponse(501, { code: 100, message: 'Variables are not configured', data: null }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse(200, { code: 0, message: 'served by Flask', data: [] }),
+      );
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/variables',
+      { method: 'GET' },
+    );
+
+    expect(res.status).toBe(200);
+    expect(upstreamFetch).toHaveBeenCalledTimes(2);
     expect(String(upstreamFetch.mock.calls[1][0])).toBe(
-      'http://flask-admin.test:9381/api/v1/admin/users/user%40example.com',
+      'http://flask-admin.test:9381/api/v1/admin/variables',
     );
   });
 
@@ -97,7 +180,7 @@ describe('admin users backend proxy', () => {
       jsonResponse(500, { code: 50001, message: 'Internal error', data: {} }),
     );
     const res = await appWithFetch(upstreamFetch as typeof fetch).request(
-      '/api/v1/admin/users',
+      '/api/v1/admin/version',
       { method: 'GET' },
     );
 
@@ -105,6 +188,56 @@ describe('admin users backend proxy', () => {
     // today's behaviour and must not change while the switch is unset.
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ code: 50001, message: 'Internal error', data: null });
+  });
+
+  // A2 决策（2026-11-29）：平台自述能力恒发 kb-platform。rag-server 模式下
+  // `KB_PLATFORM_URL` 指向 rag-server，因此这两条要用独立基址；否则停掉 Flask
+  // admin 后 /version 必然 502。
+  it('S4.5 rag-server mode sends version to kb-platform via KB_PLATFORM_SELF_URL', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
+    process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
+    process.env.KB_PLATFORM_SELF_URL = 'http://kb-platform.test:9381';
+    process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(200, { code: 0, message: 'ok', data: { version: '0.7.0' } }),
+    );
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/version',
+      { method: 'GET' },
+    );
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      code: 0,
+      message: 'ok',
+      data: { version: '0.7.0' },
+    });
+    // 只有一跳：没有再回落 Flask，也仍然走 v2 适配器。
+    expect(upstreamFetch).toHaveBeenCalledOnce();
+    expect(String(upstreamFetch.mock.calls[0][0])).toBe(
+      'http://kb-platform.test:9381/api/v1/admin/version',
+    );
+  });
+
+  it('S4.5b rag-server mode sends log_levels to kb-platform via KB_PLATFORM_SELF_URL', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
+    process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
+    process.env.KB_PLATFORM_SELF_URL = 'http://kb-platform.test:9381';
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(200, { code: 0, message: 'ok', data: {} }),
+    );
+    await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/log_levels', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ package_name: 'kb-platform', level: 'DEBUG' }),
+    });
+
+    expect(upstreamFetch).toHaveBeenCalledOnce();
+    expect(String(upstreamFetch.mock.calls[0][0])).toBe(
+      'http://kb-platform.test:9381/api/v1/admin/log_levels',
+    );
   });
 
   it('C8.1 python mode forwards Flask response unchanged', async () => {
@@ -127,29 +260,29 @@ describe('admin users backend proxy', () => {
   it('C8.2 C8.3 go success becomes Flask-style HTTP 200 code 0', async () => {
     process.env.KB_PLATFORM_ADMIN = 'go';
     process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
-    const rows = [{ email: 'user@example.com' }];
+    const rows = [{ version: '1.2.3' }];
     const upstreamFetch = vi.fn<typeof fetch>(async () =>
-      jsonResponse(200, { code: 0, message: 'Get all users', data: rows }),
+      jsonResponse(200, { code: 0, message: 'ok', data: rows }),
     );
     const res = await appWithFetch(upstreamFetch as typeof fetch).request(
-      '/api/v1/admin/users',
+      '/api/v1/admin/version',
       { method: 'GET' },
     );
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       code: 0,
-      message: 'Get all users',
+      message: 'ok',
       data: rows,
     });
     expect(String(upstreamFetch.mock.calls[0][0])).toBe(
-      'http://kb-platform.test:9381/api/v1/admin/users',
+      'http://kb-platform.test:9381/api/v1/admin/version',
     );
   });
 
   it.each([
-    ['C8.4', 404, 40401, '/api/v1/admin/users/missing%40example.com', 'GET'],
-    ['C8.5', 409, 40901, '/api/v1/admin/users/admin%40example.com/admin', 'PUT'],
+    ['C8.4', 404, 40401, '/api/v1/admin/version', 'GET'],
+    ['C8.5', 409, 40901, '/api/v1/admin/log_levels', 'PUT'],
   ])(
     '%s Go business error becomes HTTP 200 with data null',
     async (_name, goStatus, goCode, path, method) => {
@@ -174,57 +307,40 @@ describe('admin users backend proxy', () => {
   );
 
   it('C8.13 go pagination total travels in X-Total-Count', async () => {
-    process.env.KB_PLATFORM_ADMIN = 'go';
-    process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
+    // adaptV2ToFlask 是这里被验证的对象：X-Total-Count 只在响应改写时才有机会
+    // 落回 Flask 形状的 body（裸数组），所以直接喂它一个上游 Response。
     const rows = [{ email: 'page@example.com' }];
-    const upstreamFetch = vi.fn<typeof fetch>(
-      async () =>
-        new Response(JSON.stringify({ code: 0, message: 'Get all users', data: rows }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json', 'X-Total-Count': '42' },
-        }),
-    );
-    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
-      '/api/v1/admin/users?limit=10&offset=0&q=page',
-      { method: 'GET' },
-    );
+    const upstream = new Response(JSON.stringify({ code: 0, message: 'ok', data: rows }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json', 'X-Total-Count': '42' },
+    });
+    const res = await adaptV2ToFlask(upstream);
 
     expect(res.status).toBe(200);
     expect(res.headers.get('X-Total-Count')).toBe('42');
-    expect(await res.json()).toEqual({ code: 0, message: 'Get all users', data: rows });
-    // 查询参数与端口一致地透传给 kb-platform
-    expect(String(upstreamFetch.mock.calls[0][0])).toBe(
-      'http://kb-platform.test:9381/api/v1/admin/users?limit=10&offset=0&q=page',
-    );
+    expect(await res.json()).toEqual({ code: 0, message: 'ok', data: rows });
   });
 
   it('C8.14 go truncation flag travels in X-Truncated', async () => {
-    process.env.KB_PLATFORM_ADMIN = 'go';
-    process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
-    const upstreamFetch = vi.fn<typeof fetch>(
-      async () =>
-        new Response(JSON.stringify({ code: 0, message: 'Get all users', data: [] }), {
-          status: 200,
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Total-Count': '9000',
-            'X-Truncated': 'true',
-          },
-        }),
-    );
-    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
-      '/api/v1/admin/users',
-      { method: 'GET' },
-    );
+    const upstream = new Response(JSON.stringify({ code: 0, message: 'ok', data: [] }), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Total-Count': '9000',
+        'X-Truncated': 'true',
+      },
+    });
+    const res = await adaptV2ToFlask(upstream);
 
     expect(res.status).toBe(200);
     expect(res.headers.get('X-Truncated')).toBe('true');
     expect(res.headers.get('X-Total-Count')).toBe('9000');
   });
 
-  it('C8.15 go probe duration header travels through the BFF', async () => {
+  it('C8.15 rag-server probe duration header travels through the BFF', async () => {
     process.env.KB_PLATFORM_ADMIN = 'go';
-    process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
+    process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
+    process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
     const upstreamFetch = vi.fn<typeof fetch>(
       async () =>
         new Response(JSON.stringify({ code: 0, message: 'Success', data: [] }), {
@@ -244,42 +360,9 @@ describe('admin users backend proxy', () => {
     expect(res.headers.get('X-Probe-Duration-Ms')).toBe('1234');
   });
 
-  it('C8.7 exact DELETE user 501 falls back to Flask', async () => {
-    process.env.KB_PLATFORM_ADMIN = 'go';
-    process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
-    process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
-    const upstreamFetch = vi
-      .fn<typeof fetch>()
-      .mockResolvedValueOnce(
-        jsonResponse(501, { code: 50101, message: 'use Flask', data: {} }),
-      )
-      .mockResolvedValueOnce(
-        jsonResponse(200, { code: 0, message: 'deleted by Flask', data: null }),
-      );
-    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
-      '/api/v1/admin/users/user%40example.com',
-      { method: 'DELETE' },
-    );
-
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({
-      code: 0,
-      message: 'deleted by Flask',
-      data: null,
-    });
-    expect(upstreamFetch).toHaveBeenCalledTimes(2);
-    expect(String(upstreamFetch.mock.calls[0][0])).toBe(
-      'http://kb-platform.test:9381/api/v1/admin/users/user%40example.com',
-    );
-    expect(String(upstreamFetch.mock.calls[1][0])).toBe(
-      'http://flask-admin.test:9381/api/v1/admin/users/user%40example.com',
-    );
-  });
-
-  it('C8.7 any 501 falls back to Flask', async () => {
-    // 1b-rest: the fallback used to be limited to DELETE /users/:u. A 501 from
-    // kb-platform always means "this build cannot serve it" (unconfigured store or
-    // a capability left on Flask), so every Go-owned path falls back the same way.
+  it('C8.7 501 from the Go upstream falls back to Flask', async () => {
+    // 501 永远表示“这次构建答不了”（store 未配置，或能力仍留在 Flask）。
+    // 业务面的 501 回落由 S4.3（rag-server 删除用户）覆盖；这里验平台面。
     process.env.KB_PLATFORM_ADMIN = 'go';
     process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
     process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
@@ -289,22 +372,73 @@ describe('admin users backend proxy', () => {
         jsonResponse(501, { code: 50101, message: 'not configured', data: {} }),
       )
       .mockResolvedValueOnce(
-        jsonResponse(200, { code: 0, message: 'served by Flask', data: null }),
+        jsonResponse(200, { code: 0, message: 'served by Flask', data: { version: '1.0' } }),
       );
     const res = await appWithFetch(upstreamFetch as typeof fetch).request(
-      '/api/v1/admin/users/user%40example.com/keys/key',
-      { method: 'DELETE' },
+      '/api/v1/admin/version',
+      { method: 'GET' },
     );
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       code: 0,
       message: 'served by Flask',
-      data: null,
+      data: { version: '1.0' },
     });
     expect(upstreamFetch).toHaveBeenCalledTimes(2);
     expect(String(upstreamFetch.mock.calls[1][0])).toBe(
-      'http://flask-admin.test:9381/api/v1/admin/users/user%40example.com/keys/key',
+      'http://flask-admin.test:9381/api/v1/admin/version',
+    );
+  });
+
+  // P2-7：`platform`（缺省）态的 Go 上游是 kb-platform，已交付业务域必须直达它，
+  // 并且 legacy 信封与真实状态码原样透传（不走 v2 适配器）。F-D5-01 的旧口径
+  // （业务面一律回落 Flask）随 P2-2/P2-4/P2-5 的回迁作废。
+  it.each([
+    ['C8.16', 'GET', '/api/v1/admin/users'],
+    ['C8.17', 'POST', '/api/v1/admin/users'],
+    ['C8.18', 'GET', '/api/v1/admin/users/user%40example.com'],
+    ['C8.19', 'GET', '/api/v1/admin/services'],
+    ['C8.20', 'GET', '/api/v1/admin/environments'],
+  ])(
+    '%s platform mode sends %s %s to kb-app and keeps the legacy envelope',
+    async (_name, method, path) => {
+      process.env.KB_PLATFORM_ADMIN = 'go';
+      process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
+      process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
+      const upstreamFetch = vi.fn<typeof fetch>(async () =>
+        jsonResponse(404, { code: 100, message: 'not found', data: null }),
+      );
+      const res = await appWithFetch(upstreamFetch as typeof fetch).request(path, {
+        method,
+      });
+
+      expect(upstreamFetch).toHaveBeenCalledOnce();
+      expect(String(upstreamFetch.mock.calls[0][0])).toBe(
+        `http://kb-platform.test:9381${path}`,
+      );
+      // 真实状态码不被压成 200：控制台据此清 token / 展示错误。
+      expect(res.status).toBe(404);
+      expect(await res.json()).toEqual({ code: 100, message: 'not found', data: null });
+    },
+  );
+  it('C8.20b platform mode still falls back to Flask for a domain kb-app does not serve', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
+    process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(200, { code: 0, message: 'served by Flask', data: [] }),
+    );
+    // sandbox 自 P2-8 起由 kb-app 认领，回落样本换成 platform 态仍归 Flask 的会话端点。
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/login',
+      { method: 'POST' },
+    );
+
+    expect(res.status).toBe(200);
+    expect(upstreamFetch).toHaveBeenCalledOnce();
+    expect(String(upstreamFetch.mock.calls[0][0])).toBe(
+      'http://flask-admin.test:9381/api/v1/admin/login',
     );
   });
 
@@ -314,10 +448,10 @@ describe('admin users backend proxy', () => {
       jsonResponse(200, { code: 0, message: 'ok', data: [] }),
     );
     await appWithFetch(upstreamFetch as typeof fetch).request(
-      '/api/v1/admin/users',
+      '/api/v1/admin/version',
     );
     expect(String(upstreamFetch.mock.calls[0][0])).toBe(
-      'http://kb-platform-default.test:9381/api/v1/admin/users',
+      'http://kb-platform-default.test:9381/api/v1/admin/version',
     );
   });
 
@@ -387,7 +521,7 @@ describe('admin users backend proxy', () => {
         jsonResponse(200, { code: 0, message: 'ok', data: [] }),
       );
       await appWithFetch(upstreamFetch as typeof fetch).request(
-        '/api/v1/admin/users',
+        '/api/v1/admin/version',
         {
           headers: {
             Authorization: 'Bearer admin-jwt',
@@ -407,27 +541,259 @@ describe('admin users backend proxy', () => {
 
   it('C8.12 历史基址 /api/bff/proxy/v1/admin/* 归一化后仍按归属分流', async () => {
     process.env.KB_PLATFORM_ADMIN = 'go';
-    process.env.KB_PLATFORM_URL = 'http://kb-platform.test:19381';
+    // 业务面归属 rag-server，这条链路才有“Go 承接”的一跳。
+    process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
+    process.env.KB_PLATFORM_URL = 'http://rag-server.test:19381';
     process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
     const upstreamFetch = vi.fn<typeof fetch>(async () =>
       jsonResponse(200, { code: 0, message: 'ok', data: [] }),
     );
     const app = appWithFetch(upstreamFetch as typeof fetch);
 
-    // Go 归属：命中 kb-platform，路径已还原成 /api/v1/admin/services
+    // Go 归属：命中 rag-server，路径已还原成 /api/v1/admin/services
     await app.request('/api/bff/proxy/v1/admin/services', { method: 'GET' });
     expect(String(upstreamFetch.mock.calls[0][0])).toBe(
-      'http://kb-platform.test:19381/api/v1/admin/services',
+      'http://rag-server.test:19381/api/v1/admin/services',
     );
 
-    // Flask 归属：login 不在 Go 归属表内，转发 Flask 且路径已还原
-    await app.request('/api/bff/proxy/v1/admin/login', {
-      method: 'POST',
+    // Flask 归属：PUT /services/{id} 不在业务表内（只有 GET 归 Go），转发 Flask
+    // 且路径已还原。注：login 自 S2 起在 rag-server 模式下改归 Go，见 S5.1。
+    await app.request('/api/bff/proxy/v1/admin/services/redis', {
+      method: 'PUT',
       body: '{}',
       headers: { 'Content-Type': 'application/json' },
     });
     expect(String(upstreamFetch.mock.calls[1][0])).toBe(
+      'http://flask-admin.test:9381/api/v1/admin/services/redis',
+    );
+  });
+
+  // 2026-11-29 现网 502 复盘：上游其实是 Flask，返回 HTML 401。只回一句
+  // "invalid kb-platform response" 会让排查绕远路，所以错误里必须带 content-type
+  // 与上游地址。
+  it('C8.21 non-JSON upstream reports content-type and upstream address', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
+    const upstreamFetch = vi.fn<typeof fetch>(
+      async () =>
+        new Response('<!doctype html><h1>Unauthorized</h1>', {
+          status: 401,
+          headers: { 'Content-Type': 'text/html; charset=utf-8' },
+        }),
+    );
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/version',
+      { method: 'GET' },
+    );
+
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({
+      code: 50200,
+      message:
+        'invalid kb-platform response (content-type: text/html; charset=utf-8, upstream: http://kb-platform.test:9381/api/v1/admin/version)',
+      data: null,
+    });
+  });
+
+  it('C8.22 upstream label drops the query string', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
+    const upstreamFetch = vi.fn<typeof fetch>(
+      async () => jsonResponse(200, { code: 'not-a-number', message: 'ok', data: [] }),
+    );
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/version?var_name=secret.param',
+      { method: 'GET' },
+    );
+
+    const body = await res.json();
+    expect(res.status).toBe(502);
+    expect(body.message).toContain('content-type: application/json');
+    expect(body.message).toContain('upstream: http://kb-platform.test:9381/api/v1/admin/version');
+    expect(body.message).not.toContain('secret.param');
+  });
+});
+
+// S2（2026-11-29）：会话端点原先恒落 Flask。切流前必须让 BFF 先认领它们，
+// 否则改 KB_PLATFORM_ADMIN_UPSTREAM 也只会把业务面切走、登录永远留在 Flask。
+describe('admin session endpoints (S2)', () => {
+  afterEach(() => {
+    delete process.env.KB_PLATFORM_ADMIN;
+    delete process.env.KB_PLATFORM_ADMIN_UPSTREAM;
+    delete process.env.KB_PLATFORM_URL;
+    delete process.env.KB_PLATFORM_SELF_URL;
+    delete process.env.INTELLECT_ADMIN_URL;
+    vi.restoreAllMocks();
+  });
+
+  function ragServerEnv(): void {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
+    process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
+    process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
+  }
+
+  it('S5.1 rag-server mode sends POST /login upstream and keeps the Bearer header', async () => {
+    ragServerEnv();
+    let forwarded: RequestInit | undefined;
+    const upstreamFetch = vi.fn<typeof fetch>(async (_url, init) => {
+      forwarded = init;
+      return new Response(
+        JSON.stringify({ code: 0, message: 'Welcome back!', data: { access_token: 'signed' } }),
+        {
+          status: 200,
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer signed' },
+        },
+      );
+    });
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'root@example.com', password: 'cipher' }),
+    });
+
+    expect(res.status).toBe(200);
+    // 控制台读响应头 Authorization；BFF 若改写或丢掉它，登录后每个请求都会 401。
+    expect(res.headers.get('authorization')).toBe('Bearer signed');
+    expect(String(upstreamFetch.mock.calls[0][0])).toBe(
+      'http://rag-server.test:9381/api/v1/admin/login',
+    );
+    const sent = new TextDecoder().decode(forwarded?.body as Uint8Array);
+    expect(sent).toContain('root@example.com');
+  });
+
+  it('S5.2 default upstream keeps POST /login on Flask (rollback path)', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
+    process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(200, { code: 0, message: 'ok', data: null }),
+    );
+    await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'root@example.com', password: 'cipher' }),
+    });
+
+    expect(String(upstreamFetch.mock.calls[0][0])).toBe(
       'http://flask-admin.test:9381/api/v1/admin/login',
     );
+  });
+
+  it('S5.3 GET /auth keeps HTTP 200 + body code in rag-server mode', async () => {
+    ragServerEnv();
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(200, { code: 401, message: 'Authentication required', data: null }),
+    );
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/auth', {
+      method: 'GET',
+      headers: { authorization: 'Bearer signed' },
+    });
+
+    // 会话结论在 body 的 code：改写状态码会让控制台把「已登出」读成「网络错误」。
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      code: 401,
+      message: 'Authentication required',
+      data: null,
+    });
+    expect(String(upstreamFetch.mock.calls[0][0])).toBe(
+      'http://rag-server.test:9381/api/v1/admin/auth',
+    );
+  });
+
+  it('S5.4 GET /logout reaches rag-server with the session header', async () => {
+    ragServerEnv();
+    let forwarded: Headers | undefined;
+    const upstreamFetch = vi.fn<typeof fetch>(async (_url, init) => {
+      forwarded = init?.headers as Headers;
+      return jsonResponse(200, { code: 0, message: '', data: true });
+    });
+    await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/logout', {
+      method: 'GET',
+      headers: { authorization: 'Bearer signed' },
+    });
+
+    expect(String(upstreamFetch.mock.calls[0][0])).toBe(
+      'http://rag-server.test:9381/api/v1/admin/logout',
+    );
+    expect(forwarded?.get('authorization')).toBe('Bearer signed');
+  });
+
+  it('S5.5 a 501 login falls back to Flask (admin not wired upstream)', async () => {
+    ragServerEnv();
+    const upstreamFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        jsonResponse(501, { code: 100, message: 'Admin service is not configured', data: null }),
+      )
+      .mockResolvedValueOnce(jsonResponse(200, { code: 0, message: 'ok', data: null }));
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'root@example.com', password: 'cipher' }),
+    });
+
+    expect(res.status).toBe(200);
+    expect(upstreamFetch).toHaveBeenCalledTimes(2);
+    expect(String(upstreamFetch.mock.calls[1][0])).toBe(
+      'http://flask-admin.test:9381/api/v1/admin/login',
+    );
+  });
+
+  it('S5.6 a non-session method on /login is not claimed (PUT stays on Flask)', async () => {
+    ragServerEnv();
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(405, { code: 100, message: 'method not allowed', data: null }),
+    );
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/login', {
+      method: 'PUT',
+    });
+
+    expect(res.status).toBe(405);
+    expect(String(upstreamFetch.mock.calls[0][0])).toBe(
+      'http://flask-admin.test:9381/api/v1/admin/login',
+    );
+  });
+
+  // F-S2-02：rag-server 的登录限流按 RemoteAddr 计数，只有 trust_proxy 打开时
+  // 才看 XFF 的最后一跳。BFF 不传，10 次/分/人就会退化成全体共用 10 次/分。
+  it('S5.7 forwards X-Forwarded-For / X-Real-IP so per-client throttling survives the hop', async () => {
+    ragServerEnv();
+    let forwarded: Headers | undefined;
+    const upstreamFetch = vi.fn<typeof fetch>(async (_url, init) => {
+      forwarded = init?.headers as Headers;
+      return jsonResponse(200, { code: 200, message: 'unauthorized', data: null });
+    });
+    await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/login', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-forwarded-for': '203.0.113.7',
+        'x-real-ip': '203.0.113.7',
+      },
+      body: JSON.stringify({ email: 'root@example.com', password: 'cipher' }),
+    });
+
+    expect(forwarded?.get('x-forwarded-for')).toBe('203.0.113.7');
+    expect(forwarded?.get('x-real-ip')).toBe('203.0.113.7');
+  });
+
+  it('S5.8 does not invent forwarding headers when the caller sent none', async () => {
+    ragServerEnv();
+    let forwarded: Headers | undefined;
+    const upstreamFetch = vi.fn<typeof fetch>(async (_url, init) => {
+      forwarded = init?.headers as Headers;
+      return jsonResponse(200, { code: 0, message: 'ok', data: null });
+    });
+    await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/auth', {
+      method: 'GET',
+      headers: { authorization: 'Bearer signed' },
+    });
+
+    // 直连（无边缘代理）时不能凭空生成 XFF：rag-server 开着 trust_proxy 时
+    // 会把注入值当成客户端标识，等于给限流开了后门。
+    expect(forwarded?.get('x-forwarded-for')).toBeNull();
+    expect(forwarded?.get('x-real-ip')).toBeNull();
   });
 });
