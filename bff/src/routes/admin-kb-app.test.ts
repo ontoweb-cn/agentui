@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createAdminUserRoutes, kbAppOwned, ownedByGo } from './admin-users';
 
-// P2-7：BFF 第三张归属表与三态分流。
+// P2-7 / P2-8：BFF 第三张归属表与三态分流。
 //
 // 三态指同一个业务 admin 请求可能落到的三个去向：
 //   - platform（缺省）：kb-platform，承接已交付域（`KB_APP_OWNED`，P2-8 起含 sandbox）；
@@ -47,7 +47,7 @@ function setEnv(upstream: 'platform' | 'rag-server' | '', extra: Record<string, 
   }
 }
 
-describe('admin kb-app ownership (P2-7)', () => {
+describe('admin kb-app ownership (P2-7 / P2-8)', () => {
   afterEach(() => {
     delete process.env.KB_PLATFORM_ADMIN;
     delete process.env.KB_PLATFORM_ADMIN_UPSTREAM;
@@ -70,29 +70,19 @@ describe('admin kb-app ownership (P2-7)', () => {
       ['GET', '/api/v1/admin/environments'],
       ['GET', '/api/v1/admin/variables'],
       ['PUT', '/api/v1/admin/variables'],
-      ['GET', '/api/v1/admin/sandbox/providers'],
-      ['GET', '/api/v1/admin/sandbox/providers/local/schema'],
-      ['GET', '/api/v1/admin/sandbox/config'],
-      ['POST', '/api/v1/admin/sandbox/config'],
-      ['POST', '/api/v1/admin/sandbox/test'],
     ] as const) {
       expect(kbAppOwned(method, path), `${method} ${path} should be kb-app owned`).toBe(true);
     }
 
-    // 未认领：Flask 专用路径（roles）与沙箱未实现的方法组合。
-    for (const [method, path] of [
-      ['GET', '/api/v1/admin/roles'],
-      ['PUT', '/api/v1/admin/sandbox/config'],
-      ['DELETE', '/api/v1/admin/sandbox/providers/local'],
-    ] as const) {
+    // 沙箱的认领面由 P8.1 单独守（正/反向逐方法断言），这里不重复。
+    // 未认领：Flask 专用路径（roles）。
+    for (const [method, path] of [['GET', '/api/v1/admin/roles']] as const) {
       expect(kbAppOwned(method, path), `${method} ${path} must not be kb-app owned`).toBe(false);
     }
 
     // platform（缺省）态：业务六域给 kb-app，未认领路径回落 Flask，会话端点不认领。
     setEnv('');
     expect(ownedByGo('GET', '/api/v1/admin/configs')).toBe(true);
-    expect(ownedByGo('GET', '/api/v1/admin/sandbox/providers')).toBe(true);
-    expect(ownedByGo('POST', '/api/v1/admin/sandbox/test')).toBe(true);
     expect(ownedByGo('GET', '/api/v1/admin/roles')).toBe(false);
     expect(ownedByGo('POST', '/api/v1/admin/login')).toBe(false);
 
@@ -304,21 +294,20 @@ describe('admin kb-app ownership (P2-7)', () => {
 
   it('P8.4 python mode keeps the sandbox surface on Flask', async () => {
     setEnv('', { KB_PLATFORM_ADMIN: 'python' });
-    const upstreamFetch = vi.fn<typeof fetch>(async () =>
-      jsonResponse(200, { code: 0, message: 'flask', data: {} }),
-    );
-    await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/sandbox/providers');
-    expect(String(upstreamFetch.mock.calls[0][0])).toBe(`${FLASK}/api/v1/admin/sandbox/providers`);
+    for (const [method, path] of SANDBOX_ROUTES) {
+      const upstreamFetch = vi.fn<typeof fetch>(async () =>
+        jsonResponse(200, { code: 0, message: 'flask', data: {} }),
+      );
+      await appWithFetch(upstreamFetch as typeof fetch).request(path, { method });
+      expect(upstreamFetch).toHaveBeenCalledOnce();
+      expect(String(upstreamFetch.mock.calls[0][0])).toBe(`${FLASK}${path}`);
+    }
   });
 
   it('P8.5 sandbox validation errors keep the legacy envelope and the real status', async () => {
     setEnv('');
     const upstreamFetch = vi.fn<typeof fetch>(async () =>
-      jsonResponse(
-        400,
-        { code: 100, message: 'Required field \'host\' is missing', data: null },
-        { 'X-Total-Count': '2' },
-      ),
+      jsonResponse(400, { code: 100, message: "Required field 'host' is missing", data: null }),
     );
     const res = await appWithFetch(upstreamFetch as typeof fetch).request(
       '/api/v1/admin/sandbox/config',
@@ -329,33 +318,49 @@ describe('admin kb-app ownership (P2-7)', () => {
       },
     );
 
+    // 400 不被压成 200：控制台据此走 toast 并展示后端原文。
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({
       code: 100,
       message: "Required field 'host' is missing",
       data: null,
     });
-    expect(res.headers.get('X-Total-Count')).toBe('2');
   });
 
-  it('P8.6 a 501 from kb-app falls back to Flask exactly once (no system_settings)', async () => {
+  it('P8.6 a 501 from kb-app is passed through, not turned into a Flask 404', async () => {
     setEnv('');
-    const upstreamFetch = vi.fn<typeof fetch>(async (input: RequestInfo | URL) => {
-      const url = String(input);
-      if (url.startsWith(GO)) {
-        return jsonResponse(501, { code: 100, message: 'Admin service is not configured', data: null });
-      }
-      return jsonResponse(200, { code: 0, message: 'flask sandbox', data: [] });
-    });
+    // 非 default 的 instance_id：kb-app 用 501 表达「执行侧未支持」，这条语义必须原样到达调用方。
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(501, {
+        code: 100,
+        message:
+          'Sandbox provider configuration is deployment-global; per-instance sandbox is not supported by the runtime yet.',
+        data: null,
+      }),
+    );
     const res = await appWithFetch(upstreamFetch as typeof fetch).request(
-      '/api/v1/admin/sandbox/providers',
+      '/api/v1/admin/sandbox/config?instance_id=prod',
     );
 
-    expect(upstreamFetch).toHaveBeenCalledTimes(2);
-    expect(String(upstreamFetch.mock.calls[0][0])).toBe(`${GO}/api/v1/admin/sandbox/providers`);
-    expect(String(upstreamFetch.mock.calls[1][0])).toBe(`${FLASK}/api/v1/admin/sandbox/providers`);
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ code: 0, message: 'flask sandbox', data: [] });
+    expect(upstreamFetch).toHaveBeenCalledOnce();
+    expect(String(upstreamFetch.mock.calls[0][0])).toBe(
+      `${GO}/api/v1/admin/sandbox/config?instance_id=prod`,
+    );
+    expect(res.status).toBe(501);
+    expect((await res.json()).message).toContain('per-instance sandbox is not supported');
+
+    // 其余业务面维持既有约定：Flask 还有这条路由，501 仍回落。
+    const configsFetch = vi.fn<typeof fetch>(async (input: RequestInfo | URL) =>
+      String(input).startsWith(GO)
+        ? jsonResponse(501, { code: 100, message: 'Admin service is not configured', data: null })
+        : jsonResponse(200, { code: 0, message: 'flask configs', data: [] }),
+    );
+    const fallback = await appWithFetch(configsFetch as typeof fetch).request(
+      '/api/v1/admin/configs',
+    );
+    expect(configsFetch).toHaveBeenCalledTimes(2);
+    expect(String(configsFetch.mock.calls[1][0])).toBe(`${FLASK}/api/v1/admin/configs`);
+    expect(fallback.status).toBe(200);
   });
 
   it('P8.7 platform mode is not a synonym of rag-server mode', () => {

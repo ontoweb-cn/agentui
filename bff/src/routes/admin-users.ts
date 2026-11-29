@@ -51,6 +51,24 @@ const PLATFORM_OWNED: OwnershipRule[] = [
  * 所以这条路由另走「5s 同步窗口 + 202 受理」（见 deleteUserWithAcceptWindow），
  * 控制台据此轮询用户列表确认，而不是等一个长请求或收到假失败。
  */
+/**
+ * `sandbox` 域（P2-8）的归属面：kb-app 与 rag-server 两侧同形，因此只写一份，
+ * 两张表共用，避免只改一侧造成漂移。
+ *
+ * 必须逐方法认领：只登记两款上游都真实实现的五条。多认领会把未实现的方法
+ * （如 `PUT /sandbox/config`）送进 kb-app 的 gin 路由树，那里没有该路由、也没开
+ * `HandleMethodNotAllowed`，于是得到 404——既不是 405，也不会再回落给谁。
+ */
+const SANDBOX_OWNED: OwnershipRule[] = [
+  { methods: ['GET'], matches: (p) => p === '/api/v1/admin/sandbox/providers' },
+  {
+    methods: ['GET'],
+    matches: (p) => /^\/api\/v1\/admin\/sandbox\/providers\/[^/]+\/schema$/.test(p),
+  },
+  { methods: ['GET', 'POST'], matches: (p) => p === '/api/v1/admin/sandbox/config' },
+  { methods: ['POST'], matches: (p) => p === '/api/v1/admin/sandbox/test' },
+];
+
 const RAG_SERVER_OWNED: OwnershipRule[] = [
   {
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
@@ -63,13 +81,7 @@ const RAG_SERVER_OWNED: OwnershipRule[] = [
   { methods: ['GET'], matches: (p) => p === '/api/v1/admin/configs' },
   { methods: ['GET'], matches: (p) => p === '/api/v1/admin/environments' },
   { methods: ['GET', 'PUT'], matches: (p) => p === '/api/v1/admin/variables' },
-  { methods: ['GET'], matches: (p) => p === '/api/v1/admin/sandbox/providers' },
-  {
-    methods: ['GET'],
-    matches: (p) => /^\/api\/v1\/admin\/sandbox\/providers\/[^/]+\/schema$/.test(p),
-  },
-  { methods: ['GET', 'POST'], matches: (p) => p === '/api/v1/admin/sandbox/config' },
-  { methods: ['POST'], matches: (p) => p === '/api/v1/admin/sandbox/test' },
+  ...SANDBOX_OWNED,
 ];
 
 /**
@@ -85,9 +97,9 @@ const RAG_SERVER_OWNED: OwnershipRule[] = [
  * - `DELETE /users/{email}`：kb-app 恒 501（级联依赖对象存储与文档引擎），由通用
  *   501 回落交给 Flask，因此照样认领（认领的是「先问 kb-app」而不是「由它完成」）。
  *
- * `sandbox`（P2-8）与 `RAG_SERVER_OWNED` 同形逐方法认领：kb-app 只实现这五条
- * （providers / providers/{id}/schema / config GET+POST / test POST）。多认领会把
- * 未实现的方法变成 kb-app 的 405，少认领则会回到「转发 Flask → 旧路由已删 → 404」。
+ * `sandbox`（P2-8）复用 `SANDBOX_OWNED`，与 `RAG_SERVER_OWNED` 完全同形。少认领会
+ * 回到「转发 Flask → 旧路由已删 → 404」，多认领也只会拿到 kb-app 的 404（gin 未开
+ * `HandleMethodNotAllowed`，不存在 405）——两边都是 404，所以宁可按方法精确认领。
  */
 const KB_APP_OWNED: OwnershipRule[] = [
   {
@@ -101,13 +113,7 @@ const KB_APP_OWNED: OwnershipRule[] = [
   { methods: ['GET'], matches: (p) => p === '/api/v1/admin/configs' },
   { methods: ['GET'], matches: (p) => p === '/api/v1/admin/environments' },
   { methods: ['GET', 'PUT'], matches: (p) => p === '/api/v1/admin/variables' },
-  { methods: ['GET'], matches: (p) => p === '/api/v1/admin/sandbox/providers' },
-  {
-    methods: ['GET'],
-    matches: (p) => /^\/api\/v1\/admin\/sandbox\/providers\/[^/]+\/schema$/.test(p),
-  },
-  { methods: ['GET', 'POST'], matches: (p) => p === '/api/v1/admin/sandbox/config' },
-  { methods: ['POST'], matches: (p) => p === '/api/v1/admin/sandbox/test' },
+  ...SANDBOX_OWNED,
 ];
 
 /**
@@ -410,6 +416,19 @@ export async function adaptV2ToFlask(
   );
 }
 
+/**
+ * 上游 501 时是否还值得再问 Flask。
+ *
+ * `sandbox` 五条在 Flask 侧已于 1b-r2 N-6 删除，回落只会把 501 的明确原因
+ * （没有 `system_settings` / 非 `default` 的 `instance_id` 执行侧尚未支持）换成
+ * 一个 404；若线上还留着带旧路由的 Flask 镜像，回落更会被部署级实现静默接管并
+ * 忽略 `instance_id`。所以 sandbox 的 501 原样透传，其余业务面维持既有回落约定。
+ */
+function flaskCanAnswer(method: string, path: string): boolean {
+  const upper = method.toUpperCase();
+  return !SANDBOX_OWNED.some((rule) => rule.methods.includes(upper) && rule.matches(path));
+}
+
 export function createAdminUserRoutes(deps: AdminUserRouteDeps = {}): Hono {
   const upstreamFetch = deps.upstreamFetch ?? fetch;
   const routes = new Hono();
@@ -478,8 +497,10 @@ export function createAdminUserRoutes(deps: AdminUserRouteDeps = {}): Hono {
 
     // 501 means "the upstream cannot serve this" (store not configured, DELETE
     // /users/{email} whose cascade needs the object store, …). Flask owns the real
-    // answer, so fall back rather than surfacing a stub.
-    if (go.status === 501) {
+    // answer, so fall back rather than surfacing a stub — except for the domains
+    // Flask no longer implements (`sandbox`), where the fallback would replace the
+    // real reason with a 404 (see flaskCanAnswer).
+    if (go.status === 501 && flaskCanAnswer(method, req.path)) {
       return forwardToFlask(upstreamFetch, req);
     }
     // 业务面（users / services / configs / environments / variables / sandbox）在两个

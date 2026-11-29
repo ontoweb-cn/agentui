@@ -53,10 +53,7 @@ describe('1b-rest admin proxy ownership', () => {
     expect(ownedByGo('GET', '/api/v1/admin/variables')).toBe(true);
     expect(ownedByGo('PUT', '/api/v1/admin/variables')).toBe(true);
 
-    // P2-8：沙箱五条已认领（此前回落 Flask → 旧路由已删 → 404）。
-    expect(ownedByGo('GET', '/api/v1/admin/sandbox/providers')).toBe(true);
-    expect(ownedByGo('POST', '/api/v1/admin/sandbox/config')).toBe(true);
-
+    // 沙箱的认领面与分流由 admin-kb-app.test.ts 的 P8.1/P8.2 单独守，这里不重复。
     expect(ownedByGo('GET', '/api/v1/admin/roles')).toBe(false);
     expect(ownedByGo('POST', '/api/v1/admin/login')).toBe(false);
   });
@@ -176,8 +173,6 @@ describe('1b-rest admin proxy ownership', () => {
       '/api/v1/admin/environments',
       '/api/v1/admin/variables',
       '/api/v1/admin/services',
-      '/api/v1/admin/sandbox/providers',
-      '/api/v1/admin/sandbox/config',
     ]) {
       const upstreamFetch = upstreamSpy();
       const res = await appWithFetch(upstreamFetch as typeof fetch).request(path);
