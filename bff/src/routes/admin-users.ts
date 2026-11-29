@@ -362,7 +362,23 @@ export function createAdminUserRoutes(deps: AdminUserRouteDeps = {}): Hono {
   const handle = async (c: Context): Promise<Response> => {
     const method = c.req.method.toUpperCase();
     const headers = new Headers();
-    for (const name of ['content-type', 'accept', 'authorization', 'cookie']) {
+    // `x-forwarded-for` / `x-real-ip` 必须透传：rag-server 的登录限流默认按
+    // `RemoteAddr` 计数，只有 `RAG_GO_TRUST_PROXY=true` 时才看 XFF 的**最后一跳**。
+    // 不透传的话，切流后所有管理员在 rag-server 眼里都是 BFF 一个 IP，10 次/分
+    // 的每 IP 预算会退化成全局限流（F-S2-02）。
+    //
+    // 安全性依赖部署：nginx 用 `$proxy_add_x_forwarded_for` 把真实客户端**追加**
+    // 在最后，rag-server 取的正是最后一跳，所以客户端伪造的值不会生效。前提是
+    // rag-server/BFF 只能经边缘进入；若 BFF 端口可直接访问，攻击者可以每次换一个
+    // XFF 值来重置限额，此时应保持 `RAG_GO_TRUST_PROXY=false`。
+    for (const name of [
+      'content-type',
+      'accept',
+      'authorization',
+      'cookie',
+      'x-forwarded-for',
+      'x-real-ip',
+    ]) {
       const value = c.req.header(name);
       if (value) headers.set(name, value);
     }

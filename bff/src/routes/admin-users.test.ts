@@ -733,4 +733,45 @@ describe('admin session endpoints (S2)', () => {
       'http://flask-admin.test:9381/api/v1/admin/login',
     );
   });
+
+  // F-S2-02：rag-server 的登录限流按 RemoteAddr 计数，只有 trust_proxy 打开时
+  // 才看 XFF 的最后一跳。BFF 不传，10 次/分/人就会退化成全体共用 10 次/分。
+  it('S5.7 forwards X-Forwarded-For / X-Real-IP so per-client throttling survives the hop', async () => {
+    ragServerEnv();
+    let forwarded: Headers | undefined;
+    const upstreamFetch = vi.fn<typeof fetch>(async (_url, init) => {
+      forwarded = init?.headers as Headers;
+      return jsonResponse(200, { code: 200, message: 'unauthorized', data: null });
+    });
+    await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/login', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-forwarded-for': '203.0.113.7',
+        'x-real-ip': '203.0.113.7',
+      },
+      body: JSON.stringify({ email: 'root@example.com', password: 'cipher' }),
+    });
+
+    expect(forwarded?.get('x-forwarded-for')).toBe('203.0.113.7');
+    expect(forwarded?.get('x-real-ip')).toBe('203.0.113.7');
+  });
+
+  it('S5.8 does not invent forwarding headers when the caller sent none', async () => {
+    ragServerEnv();
+    let forwarded: Headers | undefined;
+    const upstreamFetch = vi.fn<typeof fetch>(async (_url, init) => {
+      forwarded = init?.headers as Headers;
+      return jsonResponse(200, { code: 0, message: 'ok', data: null });
+    });
+    await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/auth', {
+      method: 'GET',
+      headers: { authorization: 'Bearer signed' },
+    });
+
+    // 直连（无边缘代理）时不能凭空生成 XFF：rag-server 开着 trust_proxy 时
+    // 会把注入值当成客户端标识，等于给限流开了后门。
+    expect(forwarded?.get('x-forwarded-for')).toBeNull();
+    expect(forwarded?.get('x-real-ip')).toBeNull();
+  });
 });
