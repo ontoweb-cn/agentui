@@ -24,6 +24,8 @@ import { randomUUID } from 'node:crypto';
 import { getAuthSession } from '../middleware/auth-session';
 import type { KgConfigResult } from '../services/kg-config';
 import { loadKgConfig } from '../services/kg-config';
+import type { KgLogSink } from '../services/kg-telemetry';
+import { kgPrefixBucket, logKgProxyError } from '../services/kg-telemetry';
 import { resolveMemberInfoFromContext } from '../services/member-id-resolver';
 import { streamResponse } from '../utils/response';
 
@@ -172,6 +174,8 @@ export interface KgRouteDeps {
   fetchImpl?: typeof fetch;
   now?: () => number;
   requestIdFactory?: () => string;
+  /** 埋点日志出口（测试注入）。 */
+  sink?: KgLogSink;
 }
 
 let cachedConfig: KgConfigResult | undefined;
@@ -194,6 +198,7 @@ export function createKgRoutes(deps: KgRouteDeps = {}): Hono {
   const fetchImpl = deps.fetchImpl ?? fetch;
   const now = deps.now ?? Date.now;
   const requestIdFactory = deps.requestIdFactory ?? randomUUID;
+  const sink = deps.sink;
   const routes = new Hono();
 
   // 进程内熔断：连续失败达阈值后在冷却窗口内快速失败，避免放大上游故障。
@@ -290,6 +295,9 @@ export function createKgRoutes(deps: KgRouteDeps = {}): Hono {
       );
     }
 
+    // 埋点维度：按上游前缀聚合，避免路径/ID 造成高基数。
+    const prefix = kgPrefixBucket(upstreamPath);
+
     const session = getAuthSession(c);
     // 仅作「已过宿主鉴权」的兜底判据（社区版 Authorization / 企业版 cookie），不外发。
     const hostAuthorization = c.req.header('Authorization')?.trim();
@@ -336,6 +344,10 @@ export function createKgRoutes(deps: KgRouteDeps = {}): Hono {
 
     const breaker = breakerFor(tenantId);
     if (breaker.openUntil > now()) {
+      logKgProxyError(
+        { reason: 'breaker_open', prefix, tenant: tenantId, status: 503 },
+        sink,
+      );
       return unavailable(
         c,
         'kg upstream is cooling down after repeated failures',
@@ -344,6 +356,15 @@ export function createKgRoutes(deps: KgRouteDeps = {}): Hono {
 
     const configResult = configLoader();
     if (!configResult.ok) {
+      logKgProxyError(
+        {
+          reason: 'misconfigured',
+          prefix,
+          tenant: tenantId,
+          status: configResult.statusCode,
+        },
+        sink,
+      );
       return c.json(
         {
           code: configResult.statusCode,
@@ -482,6 +503,19 @@ export function createKgRoutes(deps: KgRouteDeps = {}): Hono {
           `[kg] upstream error ${c.req.method} ${upstreamPath}: ${(err as Error).message}`,
         );
       }
+      logKgProxyError(
+        {
+          reason: connectTimedOut
+            ? 'connect_timeout'
+            : readTimedOut
+              ? 'read_timeout'
+              : 'upstream_unreachable',
+          prefix,
+          tenant: tenantId,
+          status: 503,
+        },
+        sink,
+      );
       recordFailure(tenantId);
       return unavailable(c, 'kg upstream is unreachable');
     } finally {
@@ -489,6 +523,15 @@ export function createKgRoutes(deps: KgRouteDeps = {}): Hono {
     }
 
     if (upstream.status >= 500) {
+      logKgProxyError(
+        {
+          reason: 'upstream_5xx',
+          prefix,
+          tenant: tenantId,
+          status: upstream.status,
+        },
+        sink,
+      );
       recordFailure(tenantId);
     } else {
       recordSuccess(tenantId);

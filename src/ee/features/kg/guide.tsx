@@ -1,14 +1,21 @@
 import { LucideNetwork } from 'lucide-react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import { trackKgEvent } from './telemetry';
 
 /**
  * 知识图谱未启用引导页（方案 Q5）。
  *
  * 仅登录态可见（路由继承宿主 authRequired）；不展示 baseUrl/版本/凭据等内部信息，
- * 只给原因与运维配置项名称。
+ * 只给原因与运维配置项名称。挂载时打一次 `kg.guide.view`（§7）。
  */
 export function KgGuide() {
   const { t } = useTranslation();
+
+  useEffect(() => {
+    trackKgEvent('kg.guide.view');
+  }, []);
 
   return (
     <div

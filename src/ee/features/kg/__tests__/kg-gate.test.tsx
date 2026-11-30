@@ -35,9 +35,15 @@ describe('KgGate 门控', () => {
   it('未启用时渲染引导页', () => {
     mockFlags.features = { kg: false };
     mockFlags.isLoading = false;
+    const info = jest.spyOn(console, 'info').mockImplementation(() => {});
     renderGate();
     expect(screen.getByTestId('kg-guide')).toBeInTheDocument();
     expect(screen.queryByTestId('kg-content')).toBeNull();
+    const event = info.mock.calls
+      .map(([line]) => String(line))
+      .find((line) => line.includes('kg.guide.view'));
+    expect(event).toContain('[kg.metric]');
+    info.mockRestore();
   });
 
   it('启用时渲染子树', () => {

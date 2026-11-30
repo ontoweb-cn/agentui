@@ -76,3 +76,27 @@ export function isAihubEnabled(): boolean {
 export function isKgEnabled(): boolean {
   return getFeatures().kg;
 }
+
+/** kg 关闭原因（仅用于埋点/启动诊断，不对外暴露）。 */
+export type KgDisabledReason = 'flag_disabled' | 'config_invalid';
+
+export interface KgFeatureDiagnostics {
+  enabled: boolean;
+  reason?: KgDisabledReason;
+}
+
+/**
+ * kg 解析结果 + 失败原因（集成方案 §7：启动日志需打印原因）。
+ * 与 `resolveFeatures` 同一判定口径：先看开关，再看配置完整性（fail-closed）。
+ */
+export function describeKgFeature(
+  env: NodeJS.ProcessEnv = process.env,
+  kgLoader: KgConfigLoader = loadKgConfig,
+): KgFeatureDiagnostics {
+  if (!isEnabledFlag(env.ONTOWEB_KG_ENABLED)) {
+    return { enabled: false, reason: 'flag_disabled' };
+  }
+  return kgLoader(env).ok
+    ? { enabled: true }
+    : { enabled: false, reason: 'config_invalid' };
+}

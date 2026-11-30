@@ -50,6 +50,21 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
+/** 收集结构化埋点（`[kg.metric] {...}`）以便断言。 */
+function captureSink() {
+  const lines: string[] = [];
+  return {
+    lines,
+    sink: { info: (line: string) => lines.push(line) },
+  };
+}
+
+function parseEvents(lines: string[]): Array<Record<string, unknown>> {
+  return lines.map((line) =>
+    JSON.parse(line.replace(/^\[kg\.metric\] /, '')) as Record<string, unknown>,
+  );
+}
+
 describe('resolveKgUpstreamPath', () => {
   it('maps both BFF prefixes to the upstream root', () => {
     expect(resolveKgUpstreamPath('/api/bff/kg/api/taskcenter/tasks')).toBe(
@@ -327,5 +342,116 @@ describe('kg proxy', () => {
     });
     expect(res.status).toBe(503);
     expect((await res.json()).error).toBe('KG_PROXY_MISCONFIGURED');
+  });
+});
+
+describe('kg observability', () => {
+  it('emits kg.gate.blocked with the disabled reason', async () => {
+    const { lines, sink } = captureSink();
+    const app = new Hono();
+    app.use(
+      '/kg/*',
+      createKgGate(() => false, {
+        resolveReason: () => 'config_invalid',
+        sink,
+      }),
+    );
+    app.route('/', createKgRoutes({ configLoader: () => okConfig }));
+    const res = await app.request('/kg/api/kgmcp/status');
+    expect(res.status).toBe(404);
+    expect(parseEvents(lines)).toEqual([
+      { event: 'kg.gate.blocked', reason: 'config_invalid' },
+    ]);
+  });
+
+  it('emits kg.proxy.error on upstream failure without leaking the full path', async () => {
+    const { lines, sink } = captureSink();
+    const fetchImpl = vi.fn(async () => {
+      throw new Error('ECONNREFUSED');
+    });
+    const app = buildApp({ fetchImpl, sink });
+    await app.request('/kg/api/taskcenter/tasks/42/detail', {
+      headers: SESSION_HEADERS,
+    });
+    expect(parseEvents(lines)).toEqual([
+      {
+        event: 'kg.proxy.error',
+        reason: 'upstream_unreachable',
+        prefix: '/api/taskcenter',
+        tenant: '0',
+        status: 503,
+      },
+    ]);
+    expect(lines[0]).not.toContain('/api/taskcenter/tasks/42/detail');
+  });
+
+  it('emits kg.proxy.error for upstream 5xx with status', async () => {
+    const { lines, sink } = captureSink();
+    const fetchImpl = vi.fn(
+      async () => new Response(JSON.stringify({ ok: false }), { status: 502 }),
+    );
+    const app = buildApp({ fetchImpl, sink });
+    const res = await app.request('/kg/api/kgmcp/status', {
+      headers: SESSION_HEADERS,
+    });
+    expect(res.status).toBe(502);
+    expect(parseEvents(lines)).toEqual([
+      {
+        event: 'kg.proxy.error',
+        reason: 'upstream_5xx',
+        prefix: '/api/kgmcp',
+        tenant: '0',
+        status: 502,
+      },
+    ]);
+  });
+
+  it('emits kg.proxy.error with breaker_open during cooldown', async () => {
+    let clock = 1_000;
+    const { lines, sink } = captureSink();
+    const fetchImpl = vi.fn(async () => {
+      throw new Error('ECONNREFUSED');
+    });
+    const app = buildApp({ fetchImpl, sink, now: () => clock });
+
+    for (let i = 0; i < 3; i += 1) {
+      await app.request('/kg/api/kgmcp/status', { headers: SESSION_HEADERS });
+    }
+    lines.length = 0;
+    clock += 1_000;
+    const cooling = await app.request('/kg/api/kgmcp/status', {
+      headers: SESSION_HEADERS,
+    });
+    expect(cooling.status).toBe(503);
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(parseEvents(lines)).toEqual([
+      {
+        event: 'kg.proxy.error',
+        reason: 'breaker_open',
+        prefix: '/api/kgmcp',
+        tenant: '0',
+        status: 503,
+      },
+    ]);
+  });
+
+  it('emits kg.proxy.error when the proxy is misconfigured', async () => {
+    const { lines, sink } = captureSink();
+    const app = buildApp({
+      configLoader: () => ({
+        ok: false,
+        statusCode: 503,
+        error: 'KG_PROXY_MISCONFIGURED',
+        message: 'missing base url',
+      }),
+      fetchImpl: vi.fn(),
+      sink,
+    });
+    await app.request('/kg/api/kgmcp/status', { headers: SESSION_HEADERS });
+    expect(parseEvents(lines)[0]).toMatchObject({
+      event: 'kg.proxy.error',
+      reason: 'misconfigured',
+      prefix: '/api/kgmcp',
+    });
   });
 });
