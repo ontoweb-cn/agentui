@@ -47,7 +47,8 @@ const PLATFORM_OWNED: OwnershipRule[] = [
  *
  * `DELETE /users/{email}` 自 A1-4 起归 rag-server：级联（对象存储、文档索引、
  * agent、memories）已在 Go 侧完整落地（F-D6-01 关闭）。rag-server 未接对象存储
- * 或文档引擎时该端点仍回 501，届时仍按通用规则回落 Flask。级联可能跑几分钟，
+ * 或文档引擎时该端点仍回 501，这是部署问题，不再回落 Flask（D-ADM-01 / D-ADM-15：
+ * platform 态由 `KB_PLATFORM_RAG_URL` 指定承载级联的 rag-server）。级联可能跑几分钟，
  * 所以这条路由另走「5s 同步窗口 + 202 受理」（见 deleteUserWithAcceptWindow），
  * 控制台据此轮询用户列表确认，而不是等一个长请求或收到假失败。
  */
@@ -105,8 +106,9 @@ const RAG_SERVER_OWNED: OwnershipRule[] = [
  * 与 `RAG_SERVER_OWNED` 的两处刻意不同：
  * - `services` 的 PUT / DELETE：rag-server 在 C8 删了这两条（405），kb-app 是真实语义
  *   （改/注销 catalog 实例），所以这里认领；
- * - `DELETE /users/{email}`：kb-app 恒 501（级联依赖对象存储与文档引擎），由通用
- *   501 回落交给 Flask，因此照样认领（认领的是「先问 kb-app」而不是「由它完成」）。
+ * - `DELETE /users/{email}`：kb-app 恒 501（级联依赖对象存储与文档引擎）。platform
+ *   态下这条请求不发给 kb-app，而是直发 `KB_PLATFORM_RAG_URL` 指向的 rag-server
+ *   （D-ADM-01 路径 A）；未配置该变量时才按本表问 kb-app 并如实透出 501。
  *
  * `sandbox`（P2-8）复用 `SANDBOX_OWNED`，与 `RAG_SERVER_OWNED` 完全同形。少认领会
  * 回到「转发 Flask → 旧路由已删 → 404」，多认领也只会拿到 kb-app 的 404（gin 未开
@@ -204,6 +206,17 @@ export function goAdminUpstream(): 'platform' | 'rag-server' {
   return process.env.KB_PLATFORM_ADMIN_UPSTREAM?.trim().toLowerCase() === 'rag-server'
     ? 'rag-server'
     : 'platform';
+}
+
+/**
+ * 承载单用户级联删除的 rag-server 上游（D-ADM-01 路径 A）。
+ *
+ * combined 镜像里 rag-server 与 kb-platform 同容器，entrypoint 用它自己的回环端口
+ * 导出本变量；platform 态下这条请求因此不再问恒 501 的 kb-platform。未设置时返回
+ * 空串，调用方保持旧行为（问 kb-platform，501 如实透出）。
+ */
+function ragCascadeBaseUrl(): string {
+  return (process.env.KB_PLATFORM_RAG_URL?.trim() || '').replace(/\/+$/, '');
 }
 
 /**
@@ -426,9 +439,13 @@ export async function adaptV2ToFlask(
  * 因此 501 回落面**只按保留集判定**：其余 501 原样透传，保留上游给出的真实原因，
  * 而不是换成 Flask 的 404。sessionOwned 同时覆盖了「会话端点仍是回滚路径」这一点。
  */
+/**
+ * Flask admin 是否还能回答这条 501。D-ADM-15 之后它只剩会话端点：
+ * 单用户删除改由 `KB_PLATFORM_RAG_URL` 的级联上游承接，501 表示部署缺依赖，
+ * 应当如实透出而不是换成 Flask 的 404。
+ */
 function flaskCanAnswer(method: string, path: string): boolean {
   const upper = method.toUpperCase();
-  if (upper === 'DELETE' && SINGLE_USER_DELETE.test(path)) return true;
   return sessionOwned(upper, path);
 }
 
@@ -492,8 +509,11 @@ export function createAdminUserRoutes(deps: AdminUserRouteDeps = {}): Hono {
         : getKbPlatformBaseUrl();
 
     let go: Response;
-    if (method === 'DELETE' && SINGLE_USER_DELETE.test(req.path) && goAdminUpstream() === 'rag-server') {
-      return deleteUserWithAcceptWindow(upstreamFetch, baseUrl, req);
+    if (method === 'DELETE' && SINGLE_USER_DELETE.test(req.path)) {
+      // 级联只有 rag-server 一家实现：rag-server 态用当前上游，platform 态用
+      // 专供级联的 KB_PLATFORM_RAG_URL；都没有时才按通用规则问 kb-app。
+      const cascadeBase = goAdminUpstream() === 'rag-server' ? baseUrl : ragCascadeBaseUrl();
+      if (cascadeBase) return deleteUserWithAcceptWindow(upstreamFetch, cascadeBase, req);
     }
     try {
       go = await fetchUpstream(upstreamFetch, baseUrl, req);
@@ -553,8 +573,9 @@ async function deleteUserWithAcceptWindow(
       body: req.body,
       signal: controller.signal,
     });
-    // 501：rag-server 没装配级联（缺对象存储或文档引擎），Flask 仍是权威。
-    if (go.status === 501) return forwardToFlask(upstreamFetch, req);
+    // 501：rag-server 没装配级联（缺对象存储或文档引擎）。Flask admin 已随
+    // D-ADM-15 下线，回落只会把明确原因换成 404，因此如实透出。
+    if (go.status === 501) return streamResponse(go);
     return streamResponse(go);
   } catch (err) {
     if (err instanceof Error && err.name === 'AbortError') {

@@ -21,6 +21,7 @@ describe('admin users backend proxy', () => {
     delete process.env.KB_PLATFORM_ADMIN_UPSTREAM;
     delete process.env.KB_PLATFORM_URL;
     delete process.env.KB_PLATFORM_SELF_URL;
+    delete process.env.KB_PLATFORM_RAG_URL;
     delete process.env.INTELLECT_ADMIN_URL;
     vi.restoreAllMocks();
   });
@@ -604,6 +605,7 @@ describe('admin session endpoints (S2)', () => {
     delete process.env.KB_PLATFORM_ADMIN_UPSTREAM;
     delete process.env.KB_PLATFORM_URL;
     delete process.env.KB_PLATFORM_SELF_URL;
+    delete process.env.KB_PLATFORM_RAG_URL;
     delete process.env.INTELLECT_ADMIN_URL;
     vi.restoreAllMocks();
   });
@@ -789,6 +791,7 @@ describe('admin ownership after P2-9', () => {
     delete process.env.KB_PLATFORM_ADMIN_UPSTREAM;
     delete process.env.KB_PLATFORM_URL;
     delete process.env.KB_PLATFORM_SELF_URL;
+    delete process.env.KB_PLATFORM_RAG_URL;
     delete process.env.INTELLECT_ADMIN_URL;
     vi.restoreAllMocks();
   });
@@ -852,21 +855,20 @@ describe('admin ownership after P2-9', () => {
     expect(upstreamFetch).toHaveBeenCalledOnce();
   });
 
-  it('B4 only the Flask retained set falls back on 501', async () => {
+  it('B4 a cascade 501 is surfaced instead of falling back to the retired Flask admin', async () => {
     splitEnv();
-    const deleteFetch = vi
-      .fn<typeof fetch>()
-      .mockResolvedValueOnce(
-        jsonResponse(501, { code: 50101, message: 'User deletion is not configured', data: null }),
-      )
-      .mockResolvedValueOnce(jsonResponse(200, { code: 0, message: 'ok', data: null }));
+    const deleteFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(501, { code: 50101, message: 'User deletion is not configured', data: null }),
+    );
     const deleted = await appWithFetch(deleteFetch as typeof fetch).request(
       '/api/v1/admin/users/user%40example.com',
       { method: 'DELETE' },
     );
-    expect(deleted.status).toBe(200);
-    expect(String(deleteFetch.mock.calls[1][0])).toBe(
-      'http://flask-admin.test:9381/api/v1/admin/users/user%40example.com',
+    // D-ADM-15：Flask admin 已下线，回落只会把「缺对象存储/文档引擎」换成 404。
+    expect(deleted.status).toBe(501);
+    expect(deleteFetch).toHaveBeenCalledOnce();
+    expect(String(deleteFetch.mock.calls[0][0])).toBe(
+      'http://rag-server.test:9381/api/v1/admin/users/user%40example.com',
     );
 
     // 同一条路径的读方法不在保留集里：kb-app 恒 501 的是删除，读能力在 Go 侧。
@@ -878,6 +880,30 @@ describe('admin ownership after P2-9', () => {
     });
     expect(listed.status).toBe(501);
     expect(listFetch).toHaveBeenCalledOnce();
+  });
+
+  it('B4b platform mode sends single-user DELETE to KB_PLATFORM_RAG_URL (D-ADM-01)', async () => {
+    // platform 态：kb-platform 恒 501，级联由同容器的 rag-server 承接。
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'platform';
+    process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
+    process.env.KB_PLATFORM_RAG_URL = 'http://rag-cascade.test:9383/';
+    process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
+    const okBody = { code: 0, message: 'Successfully deleted user. Details:\n', data: null };
+    const deleteFetch = vi.fn<typeof fetch>(async () => jsonResponse(200, okBody));
+
+    const res = await appWithFetch(deleteFetch as typeof fetch).request(
+      '/api/v1/admin/users/user%40example.com',
+      { method: 'DELETE' },
+    );
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(okBody);
+    // 尾部斜杠被归一化，且没有先问恒 501 的 kb-platform。
+    expect(String(deleteFetch.mock.calls[0][0])).toBe(
+      'http://rag-cascade.test:9383/api/v1/admin/users/user%40example.com',
+    );
+    expect(deleteFetch).toHaveBeenCalledOnce();
   });
 
   it('B5 every admin path outside the ownership tables reaches Flask', async () => {
