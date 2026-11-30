@@ -25,6 +25,10 @@ services:
       # 生产必须换成强随机值;override 使插件代理指向实际 wargamesrv。
       - BFF_PLUGIN_INSTALL_TOKEN=${BFF_PLUGIN_INSTALL_TOKEN:?须设置插件安装 token(强随机值)}
       - BFF_PLUGIN_BACKEND_OVERRIDES=cognitive-wargame=http://${WARGAME_HOST:-host.docker.internal}:${WARGAME_PORT:-9385}
+      # ONTOWEB-KG 内置模块（P5）：旧 /ontoweb 运行时插件已下线。
+      # 容器内 127.0.0.1 指向自身，故默认走 host-gateway（ONTOWEB server 在本机宿主机）。
+      - ONTOWEB_KG_ENABLED=${ONTOWEB_KG_ENABLED:-true}
+      - ONTOWEB_KG_BASE_URL=${ONTOWEB_KG_BASE_URL:-http://host.docker.internal:8089}
     depends_on:
       - intellect-rag
     # Linux 宿主默认不解析 host.docker.internal(Docker Desktop 专属),

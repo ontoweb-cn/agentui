@@ -74,6 +74,19 @@ const routeConfigOptions = [
     layout: false,
   },
   {
+    // P5：旧 ONTOWEB 运行时插件入口下线，深链统一跳到内置模块。
+    // 路由层兜底（nginx 已 302，开发服务器/其他部署走此处）；目标页自带 KgGate，
+    // 能力关闭时落到引导页而非 404。
+    path: '/ontoweb',
+    element: <Navigate to={Routes.KnowledgeKg} replace />,
+    layout: false,
+  },
+  {
+    path: '/ontoweb/*',
+    element: <Navigate to={Routes.KnowledgeKg} replace />,
+    layout: false,
+  },
+  {
     path: '/*',
     Component: () => import('@/pages/404'),
     layout: false,
