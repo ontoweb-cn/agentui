@@ -10,6 +10,7 @@
  */
 
 import { describeKgFeature } from './features';
+import type { KgDisabledReason } from './features';
 
 export type KgLogSink = {
   info: (line: string) => void;
@@ -58,9 +59,9 @@ function emit(sink: KgLogSink, event: string, fields: object = {}): void {
   sink.info(`[kg.metric] ${JSON.stringify({ event, ...fields })}`);
 }
 
-/** kg.gate.blocked：总闸关闭时的 404 计数（reason 区分未启用/配置不完整）。 */
+/** kg.gate.blocked：总闸关闭时的 404 计数（reason 区分未启用/配置不完整/探测失败）。 */
 export function logKgGateBlocked(
-  reason: 'flag_disabled' | 'config_invalid',
+  reason: KgDisabledReason,
   sink: KgLogSink = consoleKgSink,
 ): void {
   emit(sink, 'kg.gate.blocked', { reason });
@@ -72,6 +73,17 @@ export function logKgProxyError(
   sink: KgLogSink = consoleKgSink,
 ): void {
   emit(sink, 'kg.proxy.error', fields);
+}
+
+/** kg.health.probe：上游可达性探测（仅状态翻转时输出）。 */
+export function logKgHealthProbe(
+  fields: { ok: boolean; origin?: string },
+  sink: KgLogSink = consoleKgSink,
+): void {
+  const line = fields.ok
+    ? 'kg upstream reachable'
+    : 'kg upstream unreachable: entry disabled (check ONTOWEB_KG_BASE_URL / host)';
+  emit(sink, 'kg.health.probe', { ok: fields.ok, origin: fields.origin, message: line });
 }
 
 /** BFF 启动时打印一次 kg 解析结果（脱敏），确认部署开关与配置是否生效。 */

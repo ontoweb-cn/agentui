@@ -31,6 +31,7 @@ import { kgGate } from './middleware/kg-gate';
 import { authSessionMiddleware } from './middleware/auth-session';
 import { requireValidImtSession } from './middleware/imt-session-guard';
 import { logKgStartup } from './services/kg-telemetry';
+import { startKgHealthMonitor } from './services/kg-health';
 import { isImtCanvasAgentsEnabled } from './utils/feature-flags';
 import { JSONFileHarnessStore } from './services/harness-store';
 import { JSONFileBackendStore } from './services/backend-store';
@@ -365,6 +366,8 @@ const port = Number(process.env.BFF_PORT) || 9390;
 
 // ONTOWEB-KG 启动诊断（集成方案 §7）：打印一次解析结果与失败原因，baseUrl 仅留 origin。
 logKgStartup();
+// 上游可达性探测（R6-10）：地址填错/跨宿主时 fail-closed 关闭入口，避免「可见但全 503」。
+startKgHealthMonitor();
 
 // 启动 Store 加载(异步,不阻塞 serve 启动;加载完成前 list() 返回空数组)
 harnessStore.load()

@@ -51,15 +51,31 @@ export function resolveFeatures(
 
 let cachedFeatures: Features | undefined;
 
-/** 生产用：进程内缓存的能力结果。 */
+/**
+ * kg 上游探测结果（启动 + 周期探测写入）。
+ * 配置只能保证 baseUrl 语法合法；地址填错/跨宿主时会出现「入口可见但代理全 503」，
+ * 因此探测失败时整体关闭 kg（入口隐藏、代理 404），恢复后自动放开。
+ */
+let kgProbeFailed = false;
+
+export function setKgProbeFailed(failed: boolean): void {
+  kgProbeFailed = failed;
+}
+
+export function isKgProbeFailed(): boolean {
+  return kgProbeFailed;
+}
+
+/** 生产用：进程内缓存的能力结果（叠加运行时探测结果）。 */
 export function getFeatures(): Features {
   cachedFeatures ??= resolveFeatures();
-  return cachedFeatures;
+  return kgProbeFailed ? { ...cachedFeatures, kg: false } : cachedFeatures;
 }
 
 /** 测试用：清除进程内缓存。 */
 export function resetFeaturesCacheForTests(): void {
   cachedFeatures = undefined;
+  kgProbeFailed = false;
 }
 
 /** 总闸判定：false 时 hiedu 代理与内置页面同时不可用。 */
@@ -78,7 +94,10 @@ export function isKgEnabled(): boolean {
 }
 
 /** kg 关闭原因（仅用于埋点/启动诊断，不对外暴露）。 */
-export type KgDisabledReason = 'flag_disabled' | 'config_invalid';
+export type KgDisabledReason =
+  | 'flag_disabled'
+  | 'config_invalid'
+  | 'probe_failed';
 
 export interface KgFeatureDiagnostics {
   enabled: boolean;
@@ -87,7 +106,7 @@ export interface KgFeatureDiagnostics {
 
 /**
  * kg 解析结果 + 失败原因（集成方案 §7：启动日志需打印原因）。
- * 与 `resolveFeatures` 同一判定口径：先看开关，再看配置完整性（fail-closed）。
+ * 与 `resolveFeatures` 同一判定口径：先看开关，再看配置完整性，最后看运行时探测。
  */
 export function describeKgFeature(
   env: NodeJS.ProcessEnv = process.env,
@@ -96,7 +115,10 @@ export function describeKgFeature(
   if (!isEnabledFlag(env.ONTOWEB_KG_ENABLED)) {
     return { enabled: false, reason: 'flag_disabled' };
   }
-  return kgLoader(env).ok
-    ? { enabled: true }
-    : { enabled: false, reason: 'config_invalid' };
+  if (!kgLoader(env).ok) {
+    return { enabled: false, reason: 'config_invalid' };
+  }
+  return kgProbeFailed
+    ? { enabled: false, reason: 'probe_failed' }
+    : { enabled: true };
 }

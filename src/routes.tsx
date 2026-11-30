@@ -6,6 +6,7 @@ import {
   type RouteObject,
 } from 'react-router';
 import FallbackComponent from './components/fallback-component';
+import { LegacyOntowebRedirect } from './ee/features/kg/legacy-redirect';
 import { collectRoutes } from './features/_registry';
 import type { LazyRouteConfig } from './features/_types';
 import { IS_ENTERPRISE } from './pages/admin/utils';
@@ -78,12 +79,12 @@ const routeConfigOptions = [
     // 路由层兜底（nginx 已 302，开发服务器/其他部署走此处）；目标页自带 KgGate，
     // 能力关闭时落到引导页而非 404。
     path: '/ontoweb',
-    element: <Navigate to={Routes.KnowledgeKg} replace />,
+    element: <LegacyOntowebRedirect />,
     layout: false,
   },
   {
     path: '/ontoweb/*',
-    element: <Navigate to={Routes.KnowledgeKg} replace />,
+    element: <LegacyOntowebRedirect />,
     layout: false,
   },
   {
