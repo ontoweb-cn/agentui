@@ -15,8 +15,9 @@ data:
   BFF_OAUTH_FRONTEND_HOME: "/"
   CORS_ALLOWED_ORIGINS: "https://ai.wust.edu.cn"
   # ONTOWEB-KG 内置模块（P5）：旧 /ontoweb 运行时插件已下线。
-  # BASE_URL 与旧插件 backend.target 同口径（BFF 与 ONTOWEB server 同宿主）。
-  # 发布确认项：若 BFF 与 ONTOWEB server 不同宿主/命名空间，必须改为实际可达地址；
-  # 填错时启动探测会置 kg=false（入口隐藏、代理 404），日志见 [kg.metric] kg.health.probe。
+  # 发布确认项（未解除）：AgentUI 在 k8s，ONTOWEB server 以 compose 部署且仅绑 127.0.0.1，
+  # Pod 内 127.0.0.1:8089 不可达。故暂注释 BASE_URL → 配置不完整时 kg=false（入口不出现、代理 404）。
+  # 待运维提供集群内 Service/NodePort 后恢复下一行并重启，确认 [kg.metric] kg.health.probe ok:true。
+  # 依据：ontoweb-kg tests/e2e-tests/results/agentui-kg-p4-p5-preflight-20261130.md
   ONTOWEB_KG_ENABLED: "true"
-  ONTOWEB_KG_BASE_URL: "http://127.0.0.1:8089"
+  # ONTOWEB_KG_BASE_URL: "http://<kg-service>.<namespace>:8089"
