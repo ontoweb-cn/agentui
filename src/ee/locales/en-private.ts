@@ -22,6 +22,8 @@ export default {
           empty: 'No tasks. Adjust filters and try again.',
           emptyAfterError: 'Failed to load. Please retry.',
           loadMore: 'Load more',
+          truncated:
+            'Result truncated: only part of the tasks are shown. Narrow the filters to see the rest.',
           filter: {
             all: 'All',
             status: 'Status',
@@ -96,6 +98,8 @@ export default {
             paused: 'Task paused',
             resumed: 'Task resumed',
             retried: 'Retry submitted',
+            degraded: 'MCP is unavailable. Showing the mirrored snapshot.',
+            dataAsOf: 'Data as of',
           },
           confirmCancel: {
             title: 'Cancel task',

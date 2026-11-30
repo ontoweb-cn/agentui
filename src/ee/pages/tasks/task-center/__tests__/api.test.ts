@@ -26,6 +26,10 @@ describe('task-center api', () => {
     (globalThis as { fetch?: unknown }).fetch = jest.fn();
   });
 
+  it('基址固定为宿主 kg 代理', () => {
+    expect(API_BASE).toBe('/api/bff/kg');
+  });
+
   it('listTasks 拼装筛选参数并解包 data', async () => {
     const payload = { items: [], nextCursor: null, hasMore: false, warnings: [] };
     (globalThis.fetch as jest.Mock).mockResolvedValue(mockResponse(envelope(payload)));

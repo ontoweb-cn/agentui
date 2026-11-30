@@ -64,7 +64,11 @@ describe('TaskCenterPage', () => {
       hasMore: false,
       warnings: [],
     });
-    api.getTaskEvents.mockResolvedValue({ items: [], nextAfterId: 0, note: null });
+    api.getTaskEvents.mockResolvedValue({
+      items: [],
+      nextAfterId: 0,
+      note: null,
+    });
   });
 
   it('渲染任务行、状态徽标与创建时间', async () => {
@@ -91,11 +95,15 @@ describe('TaskCenterPage', () => {
   });
 
   it('加载失败展示业务错误文案与重试入口', async () => {
-    api.listTasks.mockRejectedValue(new TaskCenterApiError('x', 'FORBIDDEN_TASK', 403));
+    api.listTasks.mockRejectedValue(
+      new TaskCenterApiError('x', 'FORBIDDEN_TASK', 403),
+    );
 
     render(<TaskCenterPage />);
 
-    expect(await screen.findByText('You cannot operate this task')).toBeInTheDocument();
+    expect(
+      await screen.findByText('You cannot operate this task'),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
   });
 
@@ -112,24 +120,41 @@ describe('TaskCenterPage', () => {
     expect(await screen.findByText('部分任务读取失败')).toBeInTheDocument();
   });
 
-  it('打开详情按 capabilities 展示取消按钮并加载事件', async () => {
+  it('打开详情按 capabilities 放行取消，其余操作置灰', async () => {
     api.getTask.mockResolvedValue(makeDetail());
 
     render(<TaskCenterPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'Details' }));
 
     expect(await screen.findByText('Task details')).toBeInTheDocument();
-    await waitFor(() => expect(api.getTask).toHaveBeenCalledWith('kg:ontoweb:extract:1'));
+    await waitFor(() =>
+      expect(api.getTask).toHaveBeenCalledWith('kg:ontoweb:extract:1'),
+    );
     expect(api.getTaskEvents).toHaveBeenCalledWith('kg:ontoweb:extract:1');
-    expect(screen.getByRole('button', { name: 'Cancel task' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Pause' })).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Cancel task' }),
+    ).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Resume' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeDisabled();
     expect(screen.getByText('No events')).toBeInTheDocument();
   });
 
-  it('详情能力全关时不展示任何操作按钮', async () => {
+  it('详情能力全关时四个操作全部置灰并展示不可用原因', async () => {
     api.getTask.mockResolvedValue(
       makeDetail({
-        capabilities: { cancel: false, pause: false, resume: false, retry: false },
+        capabilities: {
+          cancel: false,
+          pause: false,
+          resume: false,
+          retry: false,
+        },
+        denyReasons: {
+          cancel: '任务已结束',
+          pause: '任务未运行',
+          resume: '任务未暂停',
+          retry: '结果不可重试',
+        },
       }),
     );
 
@@ -137,11 +162,15 @@ describe('TaskCenterPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Details' }));
 
     expect(await screen.findByText('Task details')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Cancel task' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    const cancel = await screen.findByRole('button', { name: 'Cancel task' });
+    expect(cancel).toBeDisabled();
+    expect(cancel).toHaveAttribute('title', '任务已结束');
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Resume' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeDisabled();
   });
 
-  it('MCP 暂停态按能力展示恢复按钮且不展示重试', async () => {
+  it('MCP 暂停态放行恢复，暂停/重试置灰', async () => {
     api.getTask.mockResolvedValue(
       makeDetail({
         source: 'mcp',
@@ -149,7 +178,12 @@ describe('TaskCenterPage', () => {
         status: 'running',
         paused: true,
         displayStatus: 'paused',
-        capabilities: { cancel: true, pause: false, resume: true, retry: false },
+        capabilities: {
+          cancel: true,
+          pause: false,
+          resume: true,
+          retry: false,
+        },
       }),
     );
 
@@ -157,9 +191,42 @@ describe('TaskCenterPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Details' }));
 
     expect(await screen.findByText('Task details')).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: 'Resume' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Pause' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Resume' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeDisabled();
+  });
+
+  it('列表 truncated=true 展示截断提示', async () => {
+    api.listTasks.mockResolvedValue({
+      items: [makeItem()],
+      nextCursor: null,
+      hasMore: false,
+      warnings: [],
+      truncated: true,
+      poolLimit: 500,
+    });
+
+    render(<TaskCenterPage />);
+
+    expect(
+      await screen.findByTestId('task-center-truncated'),
+    ).toHaveTextContent('Result truncated');
+  });
+
+  it('详情 degraded=true 展示降级条与数据时间', async () => {
+    api.getTask.mockResolvedValue(
+      makeDetail({
+        degraded: true,
+        dataAsOf: '2026-11-29T09:00:00',
+      }),
+    );
+
+    render(<TaskCenterPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Details' }));
+
+    const banner = await screen.findByTestId('task-detail-degraded');
+    expect(banner).toHaveTextContent('Showing the mirrored snapshot');
+    expect(banner).toHaveTextContent('2026-11-29 09:00');
   });
 
   it('取消需二次确认，确认后调用取消接口并刷新', async () => {
@@ -176,13 +243,20 @@ describe('TaskCenterPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Details' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel task' }));
 
-    expect(await screen.findByText('Cancellation cannot be undone. Cancel this task?')).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'Cancellation cannot be undone. Cancel this task?',
+      ),
+    ).toBeInTheDocument();
     expect(api.operateTask).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Confirm cancel' }));
 
     await waitFor(() =>
-      expect(api.operateTask).toHaveBeenCalledWith('kg:ontoweb:extract:1', 'cancel'),
+      expect(api.operateTask).toHaveBeenCalledWith(
+        'kg:ontoweb:extract:1',
+        'cancel',
+      ),
     );
     expect(await screen.findByText('Task cancelled')).toBeInTheDocument();
   });

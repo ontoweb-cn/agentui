@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 
-import { KgApiError, requestKg } from '../api/client';
+import { KgApiError } from '../api/client';
 
 interface LoadState {
   loading: boolean;
@@ -15,8 +15,8 @@ interface LoadState {
 interface KgResourcePanelProps {
   /** 面板标题 i18n key */
   titleKey: string;
-  /** 代理内路径（如 `/api/kgmcp/status`） */
-  path: string;
+  /** 数据加载器（如 `getServiceStatus`），由页面注入以便复用同一 API 客户端 */
+  load: (signal: AbortSignal) => Promise<unknown>;
   testId: string;
 }
 
@@ -33,7 +33,7 @@ function isUnavailable(error: Error | null): boolean {
  */
 export function KgResourcePanel({
   titleKey,
-  path,
+  load,
   testId,
 }: KgResourcePanelProps) {
   const { t } = useTranslation();
@@ -44,15 +44,13 @@ export function KgResourcePanel({
   });
   const abortRef = useRef<AbortController | null>(null);
 
-  const load = useCallback(async () => {
+  const fetchData = useCallback(async () => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
     setState({ loading: true, error: null, data: null });
     try {
-      const data = await requestKg<unknown>(path, {
-        signal: controller.signal,
-      });
+      const data = await load(controller.signal);
       if (!controller.signal.aborted) {
         setState({ loading: false, error: null, data });
       }
@@ -62,12 +60,12 @@ export function KgResourcePanel({
       }
       setState({ loading: false, error: error as Error, data: null });
     }
-  }, [path]);
+  }, [load]);
 
   useEffect(() => {
-    void load();
+    void fetchData();
     return () => abortRef.current?.abort();
-  }, [load]);
+  }, [fetchData]);
 
   return (
     <section
@@ -80,7 +78,7 @@ export function KgResourcePanel({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => void load()}
+            onClick={() => void fetchData()}
             aria-label={t('kg.resource.retry')}
           >
             <LucideRefreshCw className="size-4" />
@@ -105,7 +103,7 @@ export function KgResourcePanel({
               ? t('kg.degraded.description')
               : `${t('kg.resource.error')}: ${state.error.message}`}
           </p>
-          <Button variant="outline" size="sm" onClick={() => void load()}>
+          <Button variant="outline" size="sm" onClick={() => void fetchData()}>
             {t('kg.resource.retry')}
           </Button>
         </div>

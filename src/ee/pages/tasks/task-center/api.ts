@@ -1,14 +1,14 @@
 /**
  * ONTOWEB 统一任务中心客户端（宿主页 A3）。
  *
- * - 基址默认 `/sy`（设计 §7.3 网关前缀），可用 `VITE_ONTOWEB_API_BASE` 覆盖；
+ * - 基址固定 `/api/bff/kg`（P3）：统一走宿主代理，由 BFF 注入租户/用户头并隔离宿主凭据；
+ *   不再读取 `VITE_ONTOWEB_API_BASE`，避免与旧 `/sy` 通道口径不一；
  * - 同源 + credentials:'include'（cookie 会话），回退 localStorage Authorization；
  * - 统一解包 Result{success,code,message,data}，失败抛 TaskCenterApiError；
  * - 契约见 docs/taskcenter-host-manual.md §4/§5 与后端 TaskCenterDtos。
  */
 
-export const API_BASE: string =
-  (import.meta.env.VITE_ONTOWEB_API_BASE as string | undefined) ?? '/sy';
+export const API_BASE = '/api/bff/kg';
 
 export const REQUEST_TIMEOUT_MS = 20000;
 
@@ -41,7 +41,14 @@ export interface TaskDetail extends TaskItem {
   resultRef?: string | null;
   idemKey?: string | null;
   retryOf?: string | null;
+  counters?: Record<string, number> | null;
   capabilities: TaskCapabilities;
+  /** 能力为 false 的原因（RK-05，仅回传不可用键） */
+  denyReasons?: Partial<Record<TaskCapabilityKey, string>> | null;
+  /** true=详情读自镜像快照（MCP 不可用降级，RK-04） */
+  degraded?: boolean;
+  /** 镜像快照同步时间（降级时提示数据新鲜度） */
+  dataAsOf?: string | null;
 }
 
 export interface TaskListResult {
@@ -49,6 +56,10 @@ export interface TaskListResult {
   nextCursor: string | null;
   hasMore: boolean;
   warnings: string[];
+  /** true=本次结果非全集（本地池/MCP 触顶，RK-03） */
+  truncated?: boolean;
+  /** 本次生效的单表池上限 */
+  poolLimit?: number;
 }
 
 export interface TaskEvent {
@@ -123,7 +134,9 @@ function withBearer(token: string): string {
   return token.split('.').length === 3 ? `Bearer ${token}` : token;
 }
 
-function buildSearch(params: Record<string, string | number | undefined | null>): string {
+function buildSearch(
+  params: Record<string, string | number | undefined | null>,
+): string {
   const search = new URLSearchParams();
   Object.entries(params).forEach(([key, value]) => {
     if (value !== undefined && value !== null && value !== '') {
@@ -215,7 +228,9 @@ export function listTasks(
 }
 
 export function getTask(taskUid: string): Promise<TaskDetail> {
-  return request<TaskDetail>(`/api/taskcenter/tasks/${encodeURIComponent(taskUid)}`);
+  return request<TaskDetail>(
+    `/api/taskcenter/tasks/${encodeURIComponent(taskUid)}`,
+  );
 }
 
 export function getTaskEvents(

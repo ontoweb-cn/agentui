@@ -91,6 +91,7 @@ export default function TaskCenterPage() {
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [warnings, setWarnings] = useState<string[]>([]);
+  const [truncated, setTruncated] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -115,11 +116,13 @@ export default function TaskCenterPage() {
       setNextCursor(result.nextCursor ?? null);
       setHasMore(Boolean(result.hasMore));
       setWarnings(result.warnings ?? []);
+      setTruncated(Boolean(result.truncated));
     } catch (err) {
       setItems([]);
       setNextCursor(null);
       setHasMore(false);
       setWarnings([]);
+      setTruncated(false);
       setError(describeTaskCenterError(err, t));
     } finally {
       setLoading(false);
@@ -140,6 +143,7 @@ export default function TaskCenterPage() {
       setItems((prev) => mergeTaskItems(prev, result.items ?? []));
       setNextCursor(result.nextCursor ?? null);
       setHasMore(Boolean(result.hasMore));
+      setTruncated((prev) => prev || Boolean(result.truncated));
     } catch (err) {
       setError(describeTaskCenterError(err, t));
     } finally {
@@ -207,6 +211,15 @@ export default function TaskCenterPage() {
       {warnings.length > 0 && (
         <div className="mb-2 rounded-md bg-state-warning/10 px-3 py-2 text-xs text-state-warning">
           {warnings.join('; ')}
+        </div>
+      )}
+
+      {truncated && (
+        <div
+          className="mb-2 rounded-md bg-state-warning/10 px-3 py-2 text-xs text-state-warning"
+          data-testid="task-center-truncated"
+        >
+          {t('tasksCenter.truncated')}
         </div>
       )}
 

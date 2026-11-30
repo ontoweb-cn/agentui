@@ -1,12 +1,6 @@
 import dayjs from 'dayjs';
 
-import {
-  TaskCenterApiError,
-  type TaskCapabilities,
-  type TaskCapabilityKey,
-  type TaskItem,
-  type TaskListQuery,
-} from './api';
+import { TaskCenterApiError, type TaskItem, type TaskListQuery } from './api';
 
 export interface TaskCenterFilters {
   status: string;
@@ -166,18 +160,6 @@ export function formatDateTime(value?: string | null): string {
   }
   const parsed = dayjs(value);
   return parsed.isValid() ? parsed.format('YYYY-MM-DD HH:mm') : '—';
-}
-
-/** 能力矩阵 → 需要展示的按钮顺序（取消/暂停/恢复/重试）。 */
-export function availableOperations(
-  capabilities?: TaskCapabilities | null,
-): TaskCapabilityKey[] {
-  if (!capabilities) {
-    return [];
-  }
-  return (['cancel', 'pause', 'resume', 'retry'] as TaskCapabilityKey[]).filter(
-    (key) => capabilities[key] === true,
-  );
 }
 
 /** 统一错误 → 用户可读文案；未知错误使用兜底 key。 */

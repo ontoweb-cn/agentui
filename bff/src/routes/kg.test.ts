@@ -19,15 +19,24 @@ const SESSION_HEADERS = { Cookie: 'imt_token=test-token' };
 
 function buildApp(
   deps: Parameters<typeof createKgRoutes>[0] = {},
-  memberId: string | undefined = 'member-1',
+  memberId: string | null = 'member-1',
+  backendStore?: { getBackend: (id: string) => unknown },
 ) {
   const app = new Hono();
+  if (backendStore) {
+    app.use('*', async (c, next) => {
+      (
+        c as unknown as { set: (key: string, value: unknown) => void }
+      ).set('backendStore', backendStore);
+      await next();
+    });
+  }
   app.use('*', authSessionMiddleware);
   app.route(
     '/',
     createKgRoutes({
       configLoader: () => okConfig,
-      resolveMemberId: async () => memberId,
+      resolveMemberId: async () => memberId ?? undefined,
       ...deps,
     }),
   );
@@ -137,7 +146,7 @@ describe('kg proxy', () => {
         ...SESSION_HEADERS,
         Authorization: 'Bearer host-jwt',
         'X-Backend-Id': '7',
-        'X-Kg-Space': 'space-1',
+        'X-Kg-Space': 'TEAM:team-01',
         'X-User-Id': 'spoofed',
         Accept: 'application/json',
       },
@@ -150,10 +159,83 @@ describe('kg proxy', () => {
     const headers = init.headers as Headers;
     expect(headers.get('X-Tenant-Id')).toBe('7');
     expect(headers.get('X-User-Id')).toBe('member-9');
-    expect(headers.get('X-Kg-Space')).toBe('space-1');
+    expect(headers.get('X-Kg-Space')).toBe('TEAM:team-01');
     expect(headers.get('Cookie')).toBeNull();
     // 宿主 RAG JWT 不得泄露给 ONTOWEB。
     expect(headers.get('Authorization')).toBeNull();
+  });
+
+  it('rejects an unregistered tenant instead of forwarding it upstream', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({ ok: true }));
+    const app = buildApp({ fetchImpl }, 'member-1', {
+      getBackend: () => undefined,
+    });
+    const res = await app.request('/kg/api/taskcenter/tasks', {
+      headers: { ...SESSION_HEADERS, 'X-Backend-Id': 'ghost-tenant' },
+    });
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toBe('KG_TENANT_INVALID');
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('does not fabricate X-User-Id when member cannot be resolved', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({ ok: true }));
+    const app = buildApp({ fetchImpl }, null);
+    const res = await app.request('/kg/api/taskcenter/tasks', {
+      headers: SESSION_HEADERS,
+    });
+    expect(res.status).toBe(200);
+    const headers = (fetchImpl.mock.calls[0] as unknown as [string, RequestInit])[1]
+      .headers as Headers;
+    expect(headers.get('X-User-Id')).toBeNull();
+  });
+
+  it('requires a resolvable member for enterprise tenants', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({ ok: true }));
+    const app = buildApp(
+      { fetchImpl, resolveMemberId: async () => undefined },
+      null,
+      { getBackend: (id) => ({ id, authMode: 'intellect-enterprise' }) },
+    );
+    const res = await app.request('/kg/api/taskcenter/tasks', {
+      headers: { ...SESSION_HEADERS, 'X-Backend-Id': 'ent-1' },
+    });
+    expect(res.status).toBe(401);
+    expect((await res.json()).error).toBe('KG_SESSION_INVALID');
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('rejects a malformed X-Kg-Space instead of silently dropping it', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({ ok: true }));
+    const app = buildApp({ fetchImpl });
+    const res = await app.request('/kg/api/taskcenter/tasks', {
+      headers: { ...SESSION_HEADERS, 'X-Kg-Space': 'space-1' },
+    });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe('KG_INVALID_SPACE');
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('rejects an oversized chunked body before calling the upstream', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({ ok: true }));
+    const app = buildApp({ fetchImpl });
+    const chunk = new Uint8Array(600 * 1024);
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(chunk);
+        controller.enqueue(chunk);
+        controller.close();
+      },
+    });
+    const res = await app.request('/kg/api/taskcenter/tasks/abc/cancel', {
+      method: 'POST',
+      headers: SESSION_HEADERS,
+      body,
+      duplex: 'half',
+    } as RequestInit);
+    expect(res.status).toBe(413);
+    expect((await res.json()).error).toBe('PAYLOAD_TOO_LARGE');
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it('forwards request query string', async () => {

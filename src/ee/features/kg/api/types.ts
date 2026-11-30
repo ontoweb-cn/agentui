@@ -9,14 +9,3 @@ export type KgJsonObject = Record<string, unknown>;
 
 /** `/api/kgmcp/status`：sy-kg-mcp 运行状态（结构由上游决定，页面只展示）。 */
 export type KgServiceStatus = KgJsonObject;
-
-/** `/api/kgmcp/system/schema`：库结构迁移状态。 */
-export type KgSystemSchema = KgJsonObject;
-
-/** `/api/taskcenter/tasks/stats`：任务统计（P3 任务中心切换时启用）。 */
-export interface KgTaskStats extends KgJsonObject {
-  window?: string;
-  generatedAt?: string;
-  truncated?: boolean;
-  warnings?: string[];
-}

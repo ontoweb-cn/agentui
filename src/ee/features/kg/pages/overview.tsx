@@ -1,6 +1,7 @@
 import { LucideNetwork } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+import { getServiceStatus } from '../api/client';
 import { KgResourcePanel } from '../components/resource-panel';
 
 /**
@@ -26,7 +27,7 @@ const KgOverview = () => {
       </div>
       <KgResourcePanel
         titleKey="kg.overview.service"
-        path="/api/kgmcp/status"
+        load={getServiceStatus}
         testId="kg-service-status"
       />
     </section>

@@ -1,6 +1,5 @@
-import { TaskCenterApiError, type TaskCapabilities, type TaskItem } from '../api';
+import { TaskCenterApiError, type TaskItem } from '../api';
 import {
-  availableOperations,
   bizTypeLabelKey,
   describeTaskCenterError,
   formatDateTime,
@@ -85,21 +84,6 @@ describe('task-center utils', () => {
     expect(formatDateTime('2026-11-29T08:30:00')).toBe('2026-11-29 08:30');
     expect(formatDateTime(null)).toBe('—');
     expect(formatDateTime('not-a-date')).toBe('—');
-  });
-
-  it('能力矩阵只放行 true 的操作并固定顺序', () => {
-    const caps: TaskCapabilities = {
-      cancel: true,
-      pause: false,
-      resume: true,
-      retry: true,
-    };
-    expect(availableOperations(caps)).toEqual(['cancel', 'resume', 'retry']);
-    expect(availableOperations(null)).toEqual([]);
-    expect(availableOperations(undefined)).toEqual([]);
-    expect(
-      availableOperations({ cancel: false, pause: false, resume: false, retry: false }),
-    ).toEqual([]);
   });
 
   it('错误码映射到用户文案，未知错误用兜底', () => {

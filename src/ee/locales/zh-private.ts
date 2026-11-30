@@ -21,6 +21,7 @@ export default {
           empty: '暂无任务，可调整筛选条件后重试',
           emptyAfterError: '加载失败，请重试',
           loadMore: '加载更多',
+          truncated: '结果已截断：当前仅展示部分任务，请缩小筛选范围以查看其余数据。',
           filter: {
             all: '全部',
             status: '状态',
@@ -95,6 +96,8 @@ export default {
             paused: '任务已暂停',
             resumed: '任务已恢复',
             retried: '已提交重试',
+            degraded: 'MCP 暂不可用，当前展示镜像快照数据。',
+            dataAsOf: '数据时间',
           },
           confirmCancel: {
             title: '取消任务',

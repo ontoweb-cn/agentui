@@ -31,7 +31,6 @@ import {
   type TaskEvent,
 } from './api';
 import {
-  availableOperations,
   bizTypeLabelKey,
   describeTaskCenterError,
   formatDateTime,
@@ -61,6 +60,9 @@ const OPERATION_SUCCESS_KEYS: Record<TaskCapabilityKey, string> = {
   resume: 'tasksCenter.detail.resumed',
   retry: 'tasksCenter.detail.retried',
 };
+
+/** 固定展示顺序：不可用能力置灰，原因取后端 denyReasons（RK-05）。 */
+const OPERATIONS: TaskCapabilityKey[] = ['cancel', 'pause', 'resume', 'retry'];
 
 /**
  * 任务详情弹窗：字段 + 能力按钮 + 事件时间线。
@@ -140,7 +142,8 @@ export default function TaskDetailDialog({
     }
   };
 
-  const operations = useMemo(() => availableOperations(detail?.capabilities), [detail]);
+  const isOperationDisabled = (operation: TaskCapabilityKey) =>
+    Boolean(busy) || detail?.capabilities?.[operation] !== true;
 
   const fields = useMemo(() => {
     if (!detail) {
@@ -204,6 +207,21 @@ export default function TaskDetailDialog({
 
           {!loading && !error && detail && (
             <div className="space-y-4">
+              {detail.degraded && (
+                <div
+                  className="rounded-md bg-state-warning/10 px-3 py-2 text-sm text-state-warning"
+                  data-testid="task-detail-degraded"
+                >
+                  <p>{t('tasksCenter.detail.degraded')}</p>
+                  {detail.dataAsOf && (
+                    <p className="mt-1 text-xs">
+                      {t('tasksCenter.detail.dataAsOf')}:{' '}
+                      {formatDateTime(detail.dataAsOf)}
+                    </p>
+                  )}
+                </div>
+              )}
+
               <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
                 {fields.map((field) => (
                   <div
@@ -268,28 +286,33 @@ export default function TaskDetailDialog({
             <Button variant="secondary" onClick={onClose}>
               {t('tasksCenter.detail.close')}
             </Button>
-            {operations.map((operation) =>
-              operation === 'cancel' ? (
-                <Button
-                  key={operation}
-                  variant="destructive"
-                  loading={busy === operation}
-                  disabled={Boolean(busy)}
-                  onClick={() => setConfirmCancel(true)}
-                >
-                  {t(OPERATION_LABEL_KEYS[operation])}
-                </Button>
-              ) : (
-                <Button
-                  key={operation}
-                  loading={busy === operation}
-                  disabled={Boolean(busy)}
-                  onClick={() => void runOperation(operation)}
-                >
-                  {t(OPERATION_LABEL_KEYS[operation])}
-                </Button>
-              ),
-            )}
+            {detail &&
+              OPERATIONS.map((operation) => {
+                const disabled = isOperationDisabled(operation);
+                const denyReason = detail.denyReasons?.[operation];
+                return operation === 'cancel' ? (
+                  <Button
+                    key={operation}
+                    variant="destructive"
+                    loading={busy === operation}
+                    disabled={disabled}
+                    title={denyReason}
+                    onClick={() => setConfirmCancel(true)}
+                  >
+                    {t(OPERATION_LABEL_KEYS[operation])}
+                  </Button>
+                ) : (
+                  <Button
+                    key={operation}
+                    loading={busy === operation}
+                    disabled={disabled}
+                    title={denyReason}
+                    onClick={() => void runOperation(operation)}
+                  >
+                    {t(OPERATION_LABEL_KEYS[operation])}
+                  </Button>
+                );
+              })}
           </DialogFooter>
         </DialogContent>
       </Dialog>

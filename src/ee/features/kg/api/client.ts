@@ -14,7 +14,11 @@
 import type { KgJsonObject } from './types';
 
 export const KG_API_BASE = '/api/bff/kg';
-export const KG_REQUEST_TIMEOUT_MS = 20_000;
+/**
+ * 前端预算必须大于 BFF 的读超时（bff/src/routes/kg.ts: READ_TIMEOUT_MS = 30s），
+ * 否则长请求总是先由浏览器放弃，BFF 侧的 503/504 语义永远看不到。
+ */
+export const KG_REQUEST_TIMEOUT_MS = 35_000;
 
 export class KgApiError extends Error {
   readonly code: string;
@@ -63,6 +67,7 @@ function parseEnvelope(text: string): ResultEnvelope | null {
 export async function requestKg<T>(
   path: string,
   init: RequestInit = {},
+  allowRetry = true,
 ): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set('Accept', 'application/json');
@@ -94,6 +99,11 @@ export async function requestKg<T>(
       signal: controller.signal,
     });
 
+    // 与任务中心客户端同口径：会话过期时重试一次（401 未产生副作用）。
+    if (response.status === 401 && allowRetry) {
+      return await requestKg<T>(path, init, false);
+    }
+
     const text = await response.text();
     const envelope = parseEnvelope(text);
 
@@ -122,9 +132,4 @@ export async function requestKg<T>(
 /** sy-kg-mcp 运行状态（登录即可读）。 */
 export function getServiceStatus(signal?: AbortSignal): Promise<KgJsonObject> {
   return requestKg<KgJsonObject>('/api/kgmcp/status', { signal });
-}
-
-/** 库结构迁移状态（ADMIN；非管理员返回 403，由页面降级展示）。 */
-export function getSystemSchema(signal?: AbortSignal): Promise<KgJsonObject> {
-  return requestKg<KgJsonObject>('/api/kgmcp/system/schema', { signal });
 }

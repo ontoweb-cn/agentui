@@ -6,8 +6,13 @@
  * 安全与稳定性约束（集成方案 §3.5/§6）：
  * - 前缀白名单：仅 `/api/taskcenter/**`、`/api/kgmcp/**`（查询类）、`/api/auth/**`、
  *   `/api/spaces/**`，其余一律 404；拒绝 `..`/`\`/绝对 URL；
- * - 不转发浏览器 Cookie；身份由 BFF 注入 `X-Tenant-Id` / `X-User-Id`；
- * - 连接 2s、读 30s；连续失败 3 次后 30s 内快速失败（503 + Retry-After）。
+ * - 不转发浏览器 Cookie；身份由 BFF 注入 `X-Tenant-Id` / `X-User-Id`：
+ *   `X-Backend-Id` 只作「租户选择」，必须是已注册租户（未注册 403），不得据其
+ *   越权；企业版必须能解析出 member，否则 401，绝不伪造 `X-User-Id`；
+ * - `X-Kg-Space` 必须是 `TYPE:id` 形态，否则 400（静默丢弃会让调用方误以为已限定
+ *   作用域）；空间归属由 ONTOWEB 侧的 TaskAccessGuard 按 `X-User-Id` 判定；
+ * - 连接 2s、读 30s；连续失败 3 次后 30s 内快速失败（503 + Retry-After），
+ *   熔断按租户隔离，避免单租户故障放大到全部租户。
  *
  * 上游鉴权：ONTOWEB 生产形态由网关完成认证；BFF 只注入租户/用户头，
  * 不转发宿主 Cookie，也不把宿主 Authorization（RAG JWT / imt_token）泄露给上游。
@@ -33,14 +38,15 @@ const UPSTREAM_WHITELIST = [
   '/api/spaces/',
 ] as const;
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
-const SPACE_PATTERN = /^[A-Za-z0-9._:-]{1,64}$/;
+// ONTOWEB 契约：`X-Kg-Space: TYPE:id`（如 TEAM:team-01 / PERSONAL:<login>）。
+// 无冒号的头会被上游忽略并退回默认空间，因此必须显式拒绝，不能静默丢弃。
+const SPACE_PATTERN = /^[A-Za-z]{1,16}:[A-Za-z0-9._:-]{1,64}$/;
 const CONNECT_TIMEOUT_MS = 2_000;
 const READ_TIMEOUT_MS = 30_000;
 const BREAKER_THRESHOLD = 3;
 const BREAKER_COOLDOWN_MS = 30_000;
 const RETRY_AFTER_SECONDS = '30';
 const MAX_PROXY_BODY_BYTES = 1024 * 1024;
-const BODY_TOO_LARGE = 'KG_PAYLOAD_TOO_LARGE';
 
 /** `/api/bff/kg/api/taskcenter/tasks` → `/api/taskcenter/tasks`。 */
 export function resolveKgUpstreamPath(path: string): string | undefined {
@@ -69,33 +75,48 @@ function isMethodAllowed(method: string, upstreamPath: string): boolean {
   return method === 'POST' && upstreamPath.startsWith(TASK_CENTER_PREFIX);
 }
 
-/** 流式计数：超过上限即中断，避免 chunked 请求绕过 Content-Length 检查。 */
-function guardBodySize(
-  body: ReadableStream<Uint8Array>,
-  maxBytes: number,
-): ReadableStream<Uint8Array> {
-  let total = 0;
-  return body.pipeThrough(
-    new TransformStream<Uint8Array, Uint8Array>({
-      transform(chunk, controller) {
-        total += chunk.byteLength;
-        if (total > maxBytes) {
-          controller.error(new Error(BODY_TOO_LARGE));
-          return;
-        }
-        controller.enqueue(chunk);
-      },
-    }),
-  );
+/** 请求体超限（在访问上游之前抛出，413 可确定性返回）。 */
+class BodyTooLargeError extends Error {
+  constructor() {
+    super('request body exceeds limit');
+    this.name = 'BodyTooLargeError';
+  }
 }
 
-function isBodyTooLargeError(err: unknown): boolean {
-  const message = err instanceof Error ? err.message : '';
-  const cause = (err as { cause?: unknown } | null)?.cause;
-  const causeMessage = cause instanceof Error ? cause.message : '';
-  return (
-    message.includes(BODY_TOO_LARGE) || causeMessage.includes(BODY_TOO_LARGE)
-  );
+/**
+ * 带上限读取请求体：超限立即中断并在**调用上游之前**抛错，使 413 可确定性返回。
+ * 上限 1MB，整段缓冲的内存占用有界；流式转发在上游已返回响应头后无法补发 413。
+ */
+async function readBodyWithLimit(
+  request: Request,
+  maxBytes: number,
+): Promise<Uint8Array | undefined> {
+  const body = request.body;
+  if (!body) {
+    return undefined;
+  }
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) {
+      break;
+    }
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => undefined);
+      throw new BodyTooLargeError();
+    }
+    chunks.push(value);
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return merged;
 }
 
 /**
@@ -146,6 +167,8 @@ function streamWithCleanup(
 export interface KgRouteDeps {
   configLoader?: () => KgConfigResult;
   resolveMemberId?: (c: Context) => Promise<string | undefined>;
+  /** 租户是否已在 BackendStore 注册（默认为读取 context 中的 backendStore）。 */
+  isTenantRegistered?: (tenantId: string) => boolean;
   fetchImpl?: typeof fetch;
   now?: () => number;
   requestIdFactory?: () => string;
@@ -156,6 +179,11 @@ let cachedConfig: KgConfigResult | undefined;
 function defaultConfigLoader(): KgConfigResult {
   cachedConfig ??= loadKgConfig();
   return cachedConfig;
+}
+
+interface BreakerState {
+  failures: number;
+  openUntil: number;
 }
 
 export function createKgRoutes(deps: KgRouteDeps = {}): Hono {
@@ -169,18 +197,43 @@ export function createKgRoutes(deps: KgRouteDeps = {}): Hono {
   const routes = new Hono();
 
   // 进程内熔断：连续失败达阈值后在冷却窗口内快速失败，避免放大上游故障。
-  let failures = 0;
-  let openUntil = 0;
-  const recordFailure = () => {
-    failures += 1;
-    if (failures >= BREAKER_THRESHOLD) {
-      failures = 0;
-      openUntil = now() + BREAKER_COOLDOWN_MS;
+  // 按租户隔离，避免单租户（或单个调用方）的故障扩散为全局不可用。
+  const breakers = new Map<string, BreakerState>();
+  const breakerFor = (tenantId: string): BreakerState => {
+    let state = breakers.get(tenantId);
+    if (!state) {
+      state = { failures: 0, openUntil: 0 };
+      breakers.set(tenantId, state);
+    }
+    return state;
+  };
+  const recordFailure = (tenantId: string) => {
+    const state = breakerFor(tenantId);
+    state.failures += 1;
+    if (state.failures >= BREAKER_THRESHOLD) {
+      state.failures = 0;
+      state.openUntil = now() + BREAKER_COOLDOWN_MS;
     }
   };
-  const recordSuccess = () => {
-    failures = 0;
-    openUntil = 0;
+  const recordSuccess = (tenantId: string) => {
+    const state = breakerFor(tenantId);
+    state.failures = 0;
+    state.openUntil = 0;
+  };
+
+  const defaultTenantCheck = (c: Context, tenantId: string): boolean => {
+    const backendStore = (
+      c as unknown as {
+        get: (key: string) => unknown;
+      }
+    ).get('backendStore') as
+      | { getBackend?: (id: string) => unknown }
+      | undefined;
+    // 无 BackendStore（单测/精简部署）时不阻塞，保持与既有代理一致。
+    if (!backendStore?.getBackend) {
+      return true;
+    }
+    return Boolean(backendStore.getBackend(tenantId));
   };
 
   const unavailable = (c: Context, message: string) =>
@@ -251,7 +304,38 @@ export function createKgRoutes(deps: KgRouteDeps = {}): Hono {
       );
     }
 
-    if (openUntil > now()) {
+    // 租户：`X-Backend-Id` 只是「租户选择」，必须是已注册租户才可作为权威头下发，
+    // 否则等于让浏览器指定任意租户访问上游（与 kb-connection 的口径一致）。
+    const requestedTenant = c.req.header('X-Backend-Id')?.trim();
+    const isTenantRegistered =
+      deps.isTenantRegistered ?? ((id: string) => defaultTenantCheck(c, id));
+    const tenantId = requestedTenant || session?.backendId || '0';
+    if (requestedTenant && !isTenantRegistered(requestedTenant)) {
+      return c.json(
+        {
+          code: 403,
+          error: 'KG_TENANT_INVALID',
+          message: `Tenant is not available: ${requestedTenant}`,
+        },
+        403,
+      );
+    }
+
+    // 空间：必须是 `TYPE:id`，非法值显式 400，避免静默丢弃后退回默认空间。
+    const space = c.req.header('X-Kg-Space')?.trim();
+    if (space && !SPACE_PATTERN.test(space)) {
+      return c.json(
+        {
+          code: 400,
+          error: 'KG_INVALID_SPACE',
+          message: 'X-Kg-Space must look like TYPE:id',
+        },
+        400,
+      );
+    }
+
+    const breaker = breakerFor(tenantId);
+    if (breaker.openUntil > now()) {
       return unavailable(
         c,
         'kg upstream is cooling down after repeated failures',
@@ -285,15 +369,53 @@ export function createKgRoutes(deps: KgRouteDeps = {}): Hono {
       );
     }
 
+    let bufferedBody: Uint8Array | undefined;
+    if (!READ_METHODS.has(c.req.method)) {
+      try {
+        bufferedBody = await readBodyWithLimit(
+          c.req.raw,
+          MAX_PROXY_BODY_BYTES,
+        );
+      } catch (err) {
+        if (err instanceof BodyTooLargeError) {
+          return c.json(
+            {
+              code: 413,
+              error: 'PAYLOAD_TOO_LARGE',
+              message: 'Request body exceeds 1MB limit',
+            },
+            413,
+          );
+        }
+        console.error(
+          `[kg] failed to read request body ${c.req.method} ${upstreamPath}: ${(err as Error).message}`,
+        );
+        return c.json(
+          { code: 400, error: 'INVALID_BODY', message: 'Unreadable body' },
+          400,
+        );
+      }
+    }
+
     const clientRequestId = c.req.header('X-Request-Id')?.trim();
     const requestId =
       clientRequestId && REQUEST_ID_PATTERN.test(clientRequestId)
         ? clientRequestId
         : requestIdFactory();
 
-    const memberId = (await resolveMemberId(c))?.trim() || 'bff-default';
-    const tenantId =
-      c.req.header('X-Backend-Id')?.trim() || session?.backendId || '0';
+    // 企业版必须能解析出 member（token 在上游校验）：解析不到即 401，绝不伪造身份；
+    // 社区版/RAG 版本就无 member 概念，此时不下发 X-User-Id。
+    const memberId = (await resolveMemberId(c))?.trim() || undefined;
+    if (session?.authMode === 'intellect-enterprise' && !memberId) {
+      return c.json(
+        {
+          code: 401,
+          error: 'KG_SESSION_INVALID',
+          message: 'Unauthorized: member cannot be resolved',
+        },
+        401,
+      );
+    }
 
     const headers = new Headers();
     const contentType = c.req.header('Content-Type');
@@ -301,12 +423,13 @@ export function createKgRoutes(deps: KgRouteDeps = {}): Hono {
     const accept = c.req.header('Accept');
     if (accept) headers.set('Accept', accept);
     // 宿主身份（Cookie / Authorization）一律不透传：ONTOWEB 只信任 BFF 注入的头。
-    const space = c.req.header('X-Kg-Space')?.trim();
-    if (space && SPACE_PATTERN.test(space)) {
+    if (space) {
       headers.set('X-Kg-Space', space);
     }
     headers.set('X-Tenant-Id', tenantId);
-    headers.set('X-User-Id', memberId);
+    if (memberId) {
+      headers.set('X-User-Id', memberId);
+    }
     headers.set('X-Request-Id', requestId);
 
     const query = c.req.url.includes('?') ? `?${c.req.url.split('?')[1]}` : '';
@@ -337,18 +460,13 @@ export function createKgRoutes(deps: KgRouteDeps = {}): Hono {
       c.req.raw.signal.removeEventListener('abort', onClientAbort);
     };
 
-    const init: RequestInit & { duplex?: 'half' } = {
+    const init: RequestInit = {
       method: c.req.method,
       headers,
       signal: controller.signal,
     };
-    if (!READ_METHODS.has(c.req.method)) {
-      const body = c.req.raw.body;
-      if (body) {
-        init.body = guardBodySize(body, MAX_PROXY_BODY_BYTES);
-        // Node fetch 转发请求流时必需，避免整体缓冲到内存。
-        init.duplex = 'half';
-      }
+    if (bufferedBody) {
+      init.body = bufferedBody as BodyInit;
     }
 
     let upstream: Response;
@@ -356,16 +474,6 @@ export function createKgRoutes(deps: KgRouteDeps = {}): Hono {
       upstream = await fetchImpl(targetUrl, init);
     } catch (err) {
       cleanup();
-      if (isBodyTooLargeError(err)) {
-        return c.json(
-          {
-            code: 413,
-            error: 'PAYLOAD_TOO_LARGE',
-            message: 'Request body exceeds 1MB limit',
-          },
-          413,
-        );
-      }
       if (clientAborted) {
         return new Response(null, { status: 499 });
       }
@@ -374,16 +482,16 @@ export function createKgRoutes(deps: KgRouteDeps = {}): Hono {
           `[kg] upstream error ${c.req.method} ${upstreamPath}: ${(err as Error).message}`,
         );
       }
-      recordFailure();
+      recordFailure(tenantId);
       return unavailable(c, 'kg upstream is unreachable');
     } finally {
       clearTimeout(connectTimer);
     }
 
     if (upstream.status >= 500) {
-      recordFailure();
+      recordFailure(tenantId);
     } else {
-      recordSuccess();
+      recordSuccess(tenantId);
     }
     return streamWithCleanup(upstream, controller, cleanup);
   };
