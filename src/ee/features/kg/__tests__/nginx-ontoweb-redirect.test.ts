@@ -7,6 +7,10 @@ import { resolve } from 'node:path';
  * 语法级校验仍由容器启动（nginx 配置错误会 fail-fast）承担。
  */
 const conf = readFileSync(resolve(process.cwd(), 'nginx/default.conf'), 'utf8');
+const subpathConf = readFileSync(
+  resolve(process.cwd(), 'deploy/subpath/default.conf'),
+  'utf8',
+);
 
 describe('nginx /ontoweb 302', () => {
   it('redirects the exact legacy path', () => {
@@ -24,6 +28,26 @@ describe('nginx /ontoweb 302', () => {
   it('keeps braces balanced', () => {
     const open = (conf.match(/{/g) ?? []).length;
     const close = (conf.match(/}/g) ?? []).length;
+    expect(open).toBe(close);
+  });
+});
+
+describe('nginx /${SUBPATH}/ontoweb 302', () => {
+  it('redirects the exact subpath legacy path', () => {
+    expect(subpathConf).toMatch(
+      /location = \/\$\{SUBPATH\}\/ontoweb \{\s*return 302 \/\$\{SUBPATH\}\/knowledge\/kg;/,
+    );
+  });
+
+  it('redirects nested subpath legacy paths', () => {
+    expect(subpathConf).toMatch(
+      /location \^~ \/\$\{SUBPATH\}\/ontoweb\/ \{\s*return 302 \/\$\{SUBPATH\}\/knowledge\/kg;/,
+    );
+  });
+
+  it('keeps braces balanced', () => {
+    const open = (subpathConf.match(/{/g) ?? []).length;
+    const close = (subpathConf.match(/}/g) ?? []).length;
     expect(open).toBe(close);
   });
 });
