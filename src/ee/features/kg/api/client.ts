@@ -12,8 +12,9 @@
  */
 
 import type { KgJsonObject } from './types';
+import { bffPath } from '@/utils/bff-base';
 
-export const KG_API_BASE = '/api/bff/kg';
+export const KG_API_BASE = bffPath('/kg');
 /**
  * 前端预算必须大于 BFF 的读超时（bff/src/routes/kg.ts: READ_TIMEOUT_MS = 30s），
  * 否则长请求总是先由浏览器放弃，BFF 侧的 503/504 语义永远看不到。

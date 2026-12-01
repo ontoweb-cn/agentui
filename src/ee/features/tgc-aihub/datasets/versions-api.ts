@@ -1,3 +1,4 @@
+import { bffPath } from '@/utils/bff-base';
 /**
  * 数据集版本客户端（#50/#52，D28-A 单源=tgc 后端）。
  *
@@ -8,7 +9,7 @@
  * 与「文件列表」不同：版本是数据集级历史快照记录，不依赖 kb-app。
  */
 
-export const TGC_DATASET_API_BASE = '/api/bff/tgc-aihub';
+export const TGC_DATASET_API_BASE = bffPath('/tgc-aihub');
 
 export interface DatasetVersion {
   id: number;

@@ -1,3 +1,4 @@
+import { bffPath } from '@/utils/bff-base';
 /**
  * 资源成员客户端（D34-A：通用资源成员模型）。
  *
@@ -13,7 +14,7 @@
  * ontology 待 ontoweb-kg 资源级 ACL）。
  */
 
-export const TGC_RESOURCE_API_BASE = '/api/bff/tgc-aihub';
+export const TGC_RESOURCE_API_BASE = bffPath('/tgc-aihub');
 
 /** 可授权的资源类型（写入白名单，与后端一致）。 */
 export type ResourceType = 'application' | 'dataset';

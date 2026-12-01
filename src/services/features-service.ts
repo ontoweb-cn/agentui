@@ -6,6 +6,7 @@
  */
 
 import request from '@/utils/next-request';
+import { bffPath } from '@/utils/bff-base';
 
 export interface Features {
   /**
@@ -33,4 +34,4 @@ interface ApiEnvelope<T> {
  * 仅要求宿主会话，不携带 X-Backend-Id / X-User-Id。
  */
 export const fetchFeatures = () =>
-  request.get<ApiEnvelope<FeaturesResponse>>('/api/bff/features');
+  request.get<ApiEnvelope<FeaturesResponse>>(bffPath('/features'));

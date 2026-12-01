@@ -1,6 +1,7 @@
 import request from '@/utils/next-request';
+import { bffPath } from '@/utils/bff-base';
 
-const bffPlatform = '/api/bff/platform';
+const bffPlatform = bffPath('/platform');
 
 export interface PlatformV2Envelope<T = unknown> {
   code: number;

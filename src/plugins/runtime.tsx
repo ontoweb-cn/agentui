@@ -38,6 +38,7 @@ import { installAgentUIHostGlobal, HOST_API_VERSION } from './host-global';
 import { installAgentUISharedHost } from './host-externals';
 import { loadHostPluginBundle, loadPluginApp } from './loader';
 import type { PluginAppMetadata } from './types';
+import { bffPath } from '@/utils/bff-base';
 
 const PLUGINS_LIST_CACHE_KEY = 'agentui.runtimePlugins';
 /**
@@ -418,7 +419,7 @@ async function fetchPluginList(): Promise<PluginAppMetadata[]> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    const response = await fetch('/api/bff/plugins', {
+    const response = await fetch(bffPath('/plugins'), {
       signal: controller.signal,
     });
     if (!response.ok) {

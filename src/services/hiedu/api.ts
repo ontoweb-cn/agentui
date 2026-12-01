@@ -7,11 +7,12 @@
 // 门户侧对应适配层:intellect-auth hiedu/web/src/api.ts(同源 + X-Backend-Id)。
 
 import { createHieduClient, createResources } from './shared';
+import { bffPath } from '@/utils/bff-base';
 
 export * from './shared';
 
 const client = createHieduClient({
-  basePath: '/api/bff/hiedu',
+  basePath: bffPath('/hiedu'),
 });
 
 export const api = createResources(client);

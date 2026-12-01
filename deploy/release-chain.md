@@ -115,3 +115,59 @@ Jenkins 发版参数 `SMOKE_URL` 非空时自动执行同一脚本。
 - Jenkins/ArgoCD/外部网关均无法从仓库验证，配置项需平台侧核对；
 - 首次 ArgoCD 同步建议先关闭 `automated`，确认 PVC/NodePort/镜像拉取无误后再开启；
 - Harbor 机器人证书 365 天轮换，轮换后更新 Jenkins 凭据与 `agentui-pull-secret`。
+
+---
+
+## 6. tgc 子路径实例（ai.wust.edu.cn/tgc）
+
+**与根路径实例并存的第二套部署**，完整手册见
+`tgc-aihub-backend/deploy/k8s/README.md`。
+
+### 6.1 关键约束：BFF 基址
+
+同域共存时，浏览器请求根 `/api/bff/*` 会打到**根路径实例**的 BFF。
+tgc 实例必须把基址换到自己的前缀：
+
+| 层 | 值 |
+|---|---|
+| 构建参数 | `SUBPATH=tgc`、`VITE_BFF_BASE=/tgc/api/bff` |
+| 镜像 | `hub.wust.edu.cn/intellect/agentui-tgc:<tag>`（带 `-tgc` 后缀，不覆盖根路径镜像） |
+| 容器内 nginx | `deploy/subpath/default.conf` 的 `location ^~ /${SUBPATH}/api/bff/` |
+| 前端代码 | `src/utils/bff-base.ts`（`VITE_BFF_BASE` 缺省 `/api/bff`，现有构建不变） |
+
+### 6.2 构建
+
+Jenkins 任务勾 `RELEASE`，并填：
+
+```
+SUBPATH=tgc
+VITE_BFF_BASE=/tgc/api/bff
+IMAGE_TAG=<与后端同批次的版本>
+```
+
+子路径形态下 Jenkinsfile 自动：
+- 用 `deploy/subpath/Dockerfile`
+- 透传两个 build-arg
+- 推送到 `${IMAGE_REPO}-${SUBPATH}:${TAG}`
+
+### 6.3 本地验证（无 Harbor）
+
+```bash
+docker build -f deploy/subpath/Dockerfile \
+  --build-arg SUBPATH=tgc --build-arg VITE_BFF_BASE=/tgc/api/bff \
+  -t agentui-tgc:local .
+docker run -d --name tgc-web-test -p 18080:80 agentui-tgc:local
+# 前端
+curl -sI http://127.0.0.1:18080/tgc/ | head -1          # 期望 200
+# 子路径 BFF（未配后端时应非 404）
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:18080/tgc/api/bff/features
+```
+
+### 6.4 回滚
+
+`tgc-web` 与 `tgc-aihub-backend` 独立回滚，互不影响：
+
+```bash
+# 在 tgc-aihub-backend 仓
+bash deploy/scripts/rollback.sh --to-web <上一版 tag>
+```

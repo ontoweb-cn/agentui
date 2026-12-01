@@ -13,6 +13,7 @@ import type { ComponentType } from 'react';
 
 import { getPluginRegistration } from './host-global';
 import type { PluginAppMetadata, PluginAppRegistration } from './types';
+import { bffPath } from '@/utils/bff-base';
 
 const loadCache = new Map<string, Promise<PluginAppRegistration>>();
 
@@ -47,7 +48,7 @@ export function pluginEntryUrl(meta: PluginAppMetadata): string {
   if (devPort) {
     return `http://localhost:${devPort}/src/index.tsx`;
   }
-  return `/api/bff/plugins/${meta.id}/files/${meta.entry}`;
+  return bffPath(`/plugins/${meta.id}/files/${meta.entry}`);
 }
 
 export function loadPluginApp(
@@ -112,7 +113,7 @@ function injectPluginStyle(meta: PluginAppMetadata): void {
   const link = document.createElement('link');
   link.id = styleId;
   link.rel = 'stylesheet';
-  link.href = `/api/bff/plugins/${meta.id}/files/${meta.style}`;
+  link.href = bffPath(`/plugins/${meta.id}/files/${meta.style}`);
   document.head.appendChild(link);
 }
 

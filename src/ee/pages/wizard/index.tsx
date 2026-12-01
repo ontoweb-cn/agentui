@@ -61,6 +61,7 @@ import {
   type WizardProbeResponse,
   type WizardSetupResponse,
 } from '@/services/wizard-service';
+import { bffPath } from '@/utils/bff-base';
 
 // ---------------------------------------------------------------------------
 // Local types & constants
@@ -105,7 +106,7 @@ const INITIAL_DRAFT: WizardDraft = {
 };
 
 /** §14:SSO 回调地址固定路径(与 BFF SSO_CALLBACK_PATH 一致) */
-const SSO_CALLBACK_PATH = '/api/bff/auth/oauth/callback';
+const SSO_CALLBACK_PATH = bffPath('/auth/oauth/callback');
 
 /** §14:publicOrigin 必须是 http(s) 绝对 URL */
 function isHttpUrl(value: string): boolean {

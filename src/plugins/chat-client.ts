@@ -17,9 +17,10 @@ import type {
   ChatFrame,
   ChatStreamOptions,
 } from './types';
+import { bffPath } from '@/utils/bff-base';
 
 function chatUrl(pluginId: string, path: string): string {
-  return `/api/bff/plugins/${encodeURIComponent(pluginId)}/chat/${path}`;
+  return bffPath(`/plugins/${encodeURIComponent(pluginId)}/chat/${path}`);
 }
 
 /** createSession 超时兜底(评审 P3):普通请求不至因 gateway 挂起而永久悬挂。 */

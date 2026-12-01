@@ -5,6 +5,7 @@
  */
 
 import request from '@/utils/next-request';
+import { bffPath } from '@/utils/bff-base';
 
 export interface AihubMeta {
   service: string;
@@ -128,13 +129,13 @@ export interface MarketQueryParams {
 
 /** `GET /api/bff/aihub/meta`（原始 JSON，无 code/data 信封）。 */
 export const fetchAihubMeta = () =>
-  request.get<AihubMeta>('/api/bff/aihub/meta');
+  request.get<AihubMeta>(bffPath('/aihub/meta'));
 
 export const fetchMarkets = () =>
-  request.get<{ items: MarketType[] }>('/api/bff/aihub/markets');
+  request.get<{ items: MarketType[] }>(bffPath('/aihub/markets'));
 
 export const fetchTaxonomies = (assetType: string, field?: string) =>
-  request.get<Taxonomies>('/api/bff/aihub/taxonomies', {
+  request.get<Taxonomies>(bffPath('/aihub/taxonomies'), {
     params: { asset_type: assetType, field },
   });
 
@@ -155,9 +156,9 @@ export const fetchMarketPage = ({
   const domainPath = selectedDomains.length > 0 ? 'all' : domain;
 
   return request.get<MarketPage>(
-    `/api/bff/aihub/markets/${encodeURIComponent(assetType)}/${encodeURIComponent(
-      field,
-    )}/${encodeURIComponent(domainPath)}`,
+    bffPath(
+      `/aihub/markets/${encodeURIComponent(assetType)}/${encodeURIComponent(field)}/${encodeURIComponent(domainPath)}`,
+    ),
     {
       params: {
         q: q || undefined,
@@ -177,7 +178,7 @@ export const fetchMarketPage = ({
 };
 
 export const fetchAsset = (id: string) =>
-  request.get<MarketAsset>(`/api/bff/aihub/assets/${encodeURIComponent(id)}`);
+  request.get<MarketAsset>(bffPath(`/aihub/assets/${encodeURIComponent(id)}`));
 
 export interface FavoriteToggleResult {
   asset_id: string;
@@ -187,7 +188,7 @@ export interface FavoriteToggleResult {
 /** 收藏/取消（幂等 toggle）。 */
 export const toggleFavorite = (id: string) =>
   request.post<FavoriteToggleResult>(
-    `/api/bff/aihub/assets/${encodeURIComponent(id)}/favorite`,
+    bffPath(`/aihub/assets/${encodeURIComponent(id)}/favorite`),
   );
 
 export interface Installation {
@@ -203,22 +204,22 @@ export interface Installation {
 
 export const fetchInstallations = () =>
   request.get<{ items: Installation[]; total: number }>(
-    '/api/bff/aihub/installations',
+    bffPath('/aihub/installations'),
   );
 
 export const installAsset = (id: string) =>
   request.post<Installation>(
-    `/api/bff/aihub/assets/${encodeURIComponent(id)}/install`,
+    bffPath(`/aihub/assets/${encodeURIComponent(id)}/install`),
   );
 
 export const openInstallation = (id: string) =>
   request.post<Installation>(
-    `/api/bff/aihub/installations/${encodeURIComponent(id)}/open`,
+    bffPath(`/aihub/installations/${encodeURIComponent(id)}/open`),
   );
 
 export const removeInstallation = (id: string) =>
   request.delete<{ id: string; status: string }>(
-    `/api/bff/aihub/installations/${encodeURIComponent(id)}`,
+    bffPath(`/aihub/installations/${encodeURIComponent(id)}`),
   );
 
 export interface DownloadResult {
@@ -229,7 +230,7 @@ export interface DownloadResult {
 
 export const downloadAsset = (id: string) =>
   request.post<DownloadResult>(
-    `/api/bff/aihub/assets/${encodeURIComponent(id)}/actions/download`,
+    bffPath(`/aihub/assets/${encodeURIComponent(id)}/actions/download`),
   );
 
 export interface PublishDatasetInput {
@@ -247,7 +248,7 @@ export interface PublishDatasetInput {
 
 /** 发布本地 dataset（M2）；体积单位字节。 */
 export const publishDataset = (input: PublishDatasetInput) =>
-  request.post<MarketAsset>('/api/bff/aihub/assets', {
+  request.post<MarketAsset>(bffPath('/aihub/assets'), {
     asset_type: 'dataset',
     name: input.name,
     label: input.label ?? input.name,
@@ -268,7 +269,7 @@ export interface ChatModel {
 }
 
 export const fetchChatModels = () =>
-  request.get<{ items: ChatModel[] }>('/api/bff/aihub/chat/models');
+  request.get<{ items: ChatModel[] }>(bffPath('/aihub/chat/models'));
 
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
@@ -286,7 +287,7 @@ export async function streamChat(params: {
   signal?: AbortSignal;
   onDelta: (text: string) => void;
 }): Promise<void> {
-  const response = await fetch('/api/bff/aihub/chat/completions', {
+  const response = await fetch(bffPath('/aihub/chat/completions'), {
     method: 'POST',
     credentials: 'include',
     headers: {

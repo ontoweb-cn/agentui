@@ -6,6 +6,7 @@
  */
 
 import { getAuthorization } from '@/utils/authorization-util';
+import { bffPath } from '@/utils/bff-base';
 
 // ── Response types（与原 IntellectLlmAdapter 保持兼容）──────────────────
 
@@ -66,7 +67,7 @@ interface BffEnvelope<T> {
   message: string;
 }
 
-const BASE = '/api/bff/proxy/v1';
+const BASE = bffPath('/proxy/v1');
 
 async function request<T>(
   method: string,

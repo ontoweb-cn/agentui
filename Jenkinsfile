@@ -43,6 +43,10 @@ pipeline {
       description: '发版后冒烟基址(如 https://agentui.wust.edu.cn);留空跳过冒烟')
     booleanParam(name: 'BOOTSTRAP_BASE_IMAGE', defaultValue: false,
       description: '首次使用 Harbor 基础镜像时勾选:从 1ms.run 拉取 node:20-alpine 并推送到 Harbor')
+    string(name: 'SUBPATH', defaultValue: '',
+      description: '子路径部署名(如 tgc)。留空=根路径形态,用根 Dockerfile;填了=用 deploy/subpath/Dockerfile 构建到该子路径')
+    string(name: 'VITE_BFF_BASE', defaultValue: '',
+      description: 'BFF 基址(子路径形态必填,如 /tgc/api/bff)。留空=构建缺省 /api/bff;同域已有根路径门户时必须改')
   }
 
   environment {
@@ -57,6 +61,18 @@ pipeline {
           if (params.PLUGIN_BUNDLE_IMAGE?.trim() &&
               !(params.PLUGIN_BUNDLE_IMAGE.trim() =~ '^hub\\.wust\\.edu\\.cn/[A-Za-z0-9._/-]+:[A-Za-z0-9._-]+$')) {
             error("PLUGIN_BUNDLE_IMAGE 非法(仅允许 hub.wust.edu.cn/<repo>:<tag> 形态): '${params.PLUGIN_BUNDLE_IMAGE}'")
+          }
+          // 子路径形态：SUBPATH 与 VITE_BFF_BASE 必须成对出现，且前缀一致
+          def sub = params.SUBPATH?.trim() ?: ''
+          def bff = params.VITE_BFF_BASE?.trim() ?: ''
+          if (sub && !(sub ==~ /^[a-z0-9][a-z0-9-]{0,30}$/)) {
+            error("SUBPATH 非法(仅小写字母数字与连字符): '${sub}'")
+          }
+          if (bff && !(bff ==~ /^\/[A-Za-z0-9._\/-]+$/)) {
+            error("VITE_BFF_BASE 非法(必须以 / 开头): '${bff}'")
+          }
+          if (sub && !bff) {
+            error('子路径形态必须同时填 VITE_BFF_BASE(如 /tgc/api/bff);否则前端会打到根路径实例的 BFF')
           }
           // D2 载体切换(2026-10-21):tarball artifact 模式
           if (params.PLUGIN_BUNDLE_ARTIFACT_URL?.trim()) {
@@ -219,7 +235,18 @@ pipeline {
             passwordVariable: 'HARBOR_SECRET')]) {
           // 基础镜像来自私有 Harbor，构建前必须先登录
           sh 'echo "$HARBOR_SECRET" | docker login hub.wust.edu.cn -u "$HARBOR_USER" --password-stdin'
-          sh 'docker build -t "$IMAGE_REPO:$EFFECTIVE_TAG" .'
+          def sub = params.SUBPATH?.trim() ?: ''
+          if (sub) {
+            // 子路径形态：镜像仓库也带后缀，避免覆盖根路径镜像
+            def bffBase = params.VITE_BFF_BASE.trim()
+            echo "子路径构建：SUBPATH=${sub} VITE_BFF_BASE=${bffBase}"
+            sh """docker build -f deploy/subpath/Dockerfile \\
+              --build-arg SUBPATH=${sub} \\
+              --build-arg VITE_BFF_BASE=${bffBase} \\
+              -t "${env.IMAGE_REPO}-${sub}:${env.EFFECTIVE_TAG}" ."""
+          } else {
+            sh 'docker build -t "$IMAGE_REPO:$EFFECTIVE_TAG" .'
+          }
         }
       }
     }
@@ -232,9 +259,14 @@ pipeline {
             usernameVariable: 'HARBOR_USER',
             passwordVariable: 'HARBOR_SECRET')]) {
           sh 'echo "$HARBOR_SECRET" | docker login hub.wust.edu.cn -u "$HARBOR_USER" --password-stdin'
+          // 子路径形态推送带后缀的仓库（与构建阶段一致）
+          def sub = params.SUBPATH?.trim() ?: ''
+          def repoName = sub ? "${env.IMAGE_REPO}-${sub}" : env.IMAGE_REPO
+          def pushRef = "${repoName}:${env.EFFECTIVE_TAG}"
           // Harbor 偶发 EOF(2026-10-13 本机实测),自动重试一次(评审 Q3)
           retry(2) {
-            sh 'docker push "$IMAGE_REPO:$EFFECTIVE_TAG"'
+            sh "docker push ${pushRef}"
+            sh "docker manifest inspect ${pushRef} >/dev/null"
           }
         }
       }

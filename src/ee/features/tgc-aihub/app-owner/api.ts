@@ -9,8 +9,9 @@
 
 import request from '@/utils/next-request';
 import type { AxiosRequestConfig } from 'axios';
+import { bffPath } from '@/utils/bff-base';
 
-const BASE = '/api/bff/tgc-aihub/api/v1/admin/app-owner';
+const BASE = bffPath('/tgc-aihub/api/v1/admin/app-owner');
 
 export type SettingSource = 'ui' | 'env' | 'none';
 

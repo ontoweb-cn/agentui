@@ -29,6 +29,12 @@ ARG SUBPATH=agentui
 # VITE_BASE_URL 必须以 / 开头并以 / 结尾
 ENV VITE_BASE_URL=/${SUBPATH}/
 
+# BFF 基址(构建期常量)。缺省 /api/bff —— 与子路径前的历史行为一致。
+# 同域存在「根路径门户」时必须改成本实例专属前缀(如 /tgc/api/bff),
+# 否则浏览器请求会打到根路径那个实例的 BFF。
+ARG VITE_BFF_BASE=/api/bff
+ENV VITE_BFF_BASE=${VITE_BFF_BASE}
+
 RUN NODE_OPTIONS="--max-old-space-size=8192" \
     VITE_BUILD_SOURCEMAP=false VITE_MINIFY=esbuild \
     npm run build

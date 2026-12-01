@@ -1,3 +1,4 @@
+import { bffPath } from '@/utils/bff-base';
 /**
  * tgc-aihub 统一任务中心客户端（B6c）。
  *
@@ -10,7 +11,7 @@
  * EventView / OpView）与 `internal/annotations/taskcenter.go`（G4 同库源投影）。
  */
 
-export const TGC_TASK_API_BASE = '/api/bff/tgc-aihub';
+export const TGC_TASK_API_BASE = bffPath('/tgc-aihub');
 
 /** 前端预算需大于 BFF 读超时（60s 上游读），否则看不到 BFF 的降级语义。 */
 export const TGC_TASK_TIMEOUT_MS = 35_000;

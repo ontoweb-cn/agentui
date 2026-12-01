@@ -1,3 +1,4 @@
+import { bffPath } from '@/utils/bff-base';
 /**
  * ONTOWEB 统一任务中心客户端（宿主页 A3）。
  *
@@ -8,7 +9,7 @@
  * - 契约见 docs/taskcenter-host-manual.md §4/§5 与后端 TaskCenterDtos。
  */
 
-export const API_BASE = '/api/bff/kg';
+export const API_BASE = bffPath('/kg');
 
 export const REQUEST_TIMEOUT_MS = 20000;
 
