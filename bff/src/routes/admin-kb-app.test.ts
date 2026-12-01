@@ -146,25 +146,23 @@ describe('admin kb-app ownership (P2-7 / P2-8)', () => {
     }
   });
 
-  it('P7.4 a 501 from kb-app falls back to Flask (DELETE /users/{email})', async () => {
-    setEnv('');
-    const upstreamFetch = vi.fn<typeof fetch>(async (input: RequestInfo | URL) => {
-      const url = String(input);
-      if (url.startsWith(GO)) {
-        return jsonResponse(501, { code: 100, message: 'Admin service is not configured', data: null });
-      }
-      return jsonResponse(200, { code: 0, message: 'User deleted successfully', data: null });
-    });
+  it('P7.4 a 501 from kb-app passes through without Flask fallback (DELETE /users/{email})', async () => {
+    // 9b77b54 (D-ADM-15)：单用户级联删除改由 KB_PLATFORM_RAG_URL 承接；
+    // 未配置该变量时问 kb-app，501 表示部署缺依赖，如实透传、不再回落 Flask。
+    setEnv('', { KB_PLATFORM_RAG_URL: '' });
+    delete process.env.KB_PLATFORM_RAG_URL;
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(501, { code: 100, message: 'Admin service is not configured', data: null }),
+    );
     const res = await appWithFetch(upstreamFetch as typeof fetch).request(
       '/api/v1/admin/users/gone%40example.com',
       { method: 'DELETE' },
     );
 
-    expect(upstreamFetch).toHaveBeenCalledTimes(2);
+    expect(upstreamFetch).toHaveBeenCalledTimes(1);
     expect(String(upstreamFetch.mock.calls[0][0])).toBe(`${GO}/api/v1/admin/users/gone%40example.com`);
-    expect(String(upstreamFetch.mock.calls[1][0])).toBe(`${FLASK}/api/v1/admin/users/gone%40example.com`);
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ code: 0, message: 'User deleted successfully', data: null });
+    expect(res.status).toBe(501);
+    expect(await res.json()).toEqual({ code: 100, message: 'Admin service is not configured', data: null });
   });
 
   it('P7.5 platform endpoints (version / log_levels) always use KB_PLATFORM_SELF_URL', async () => {
