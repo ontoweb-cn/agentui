@@ -2,7 +2,7 @@
 //
 // 需求来源:《3.9软件开发（AI中台）-自评.xlsx》五大中心
 // (开发中心/应用中心/组件中心/知识中心/模型中心),对照矩阵见
-// docs/tgc-aihub/requirement-mapping.md。
+// 对照矩阵：tgc-aihub-web 仓 docs/requirement-mapping.md。
 //
 // 职责:
 // - global-navbar 顶栏五中心项(替代原 collectNav 聚合的存量导航,

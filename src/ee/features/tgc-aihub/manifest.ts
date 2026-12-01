@@ -4,7 +4,7 @@
 // P1(门户骨架+存量重组):五中心二级菜单=nav.ts entries;
 // dev/apps 中心内嵌存量页面组件(仿 tasks hub 复用 @/pages/agents 等),
 // 其余入口跳转存量页面。独立入口 aihub.html(src/aihub/)复用同一 pages 树。
-// 需求对照:docs/tgc-aihub/requirement-mapping.md。
+// 需求对照：tgc-aihub-web 仓 docs/requirement-mapping.md（唯一事实源，经 sync 脚本发布）。
 
 import { redirect } from 'react-router';
 

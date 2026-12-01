@@ -140,9 +140,9 @@ cognitive-wargame@998c6af,冒烟全绿(列表/JS 5.2MB/深链/安装面 fail-clo
   dev 由 vite 插件在 httpServer 层把无扩展名 `/aihub*` 重写到 aihub.html,生产由
   nginx `location /aihub { try_files … /aihub.html }` 兜底);
 - 顶栏五中心(开发/应用/组件/知识/模型)菜单真源:`src/ee/features/tgc-aihub/nav.ts`,
-  需求对照台账:`docs/tgc-aihub/requirement-mapping.md`;
+  需求对照台账：tgc-aihub-web 仓 `docs/requirement-mapping.md`;
 - BFF 新增 `TGC_AIHUB_ENABLED`/`TGC_AIHUB_BASE_URL`(缺省 false,代理 404 fail-closed,
   上游为 tgc-aihub-backend Go 工程,P2b 起建设);
 - BFF 新增 `AISTACK_ENABLED`/`AISTACK_BASE_URL`/`AISTACK_API_KEY`(缺省 false,
   模型管理域对接 intellect-aistack,能力映射与鉴权模型见
-  `docs/tgc-aihub/aistack-integration.md`)。
+  tgc-aihub-web 仓 `docs/aistack-integration.md`)。

@@ -39,7 +39,7 @@ const RETRY_AFTER_SECONDS = '30';
 const DEFAULT_MAX_BODY_BYTES = 10 * 1024 * 1024;
 
 /**
- * 模型管理域白名单（需求对照：docs/tgc-aihub/aistack-integration.md §3）。
+ * 模型管理域白名单（需求对照：tgc-aihub-web 仓 docs/aistack-integration.md §3）。
  * 资源面/身份面/api-keys 不开放（服务账号模式下 api-keys 透传=泄露服务账号）。
  */
 const UPSTREAM_WHITELIST = [

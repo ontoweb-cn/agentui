@@ -8,7 +8,6 @@
 #   aihub.html
 #   src/aihub/**
 #   src/ee/features/tgc-aihub/**
-#   docs/tgc-aihub/**        （方案文档跟门户走）
 #
 # 纪律：单一事实源在 agentui——开发在 agentui 完成，本脚本发布到镜像仓；
 # 镜像仓侧的修改（如 gitee issue 驱动的文档微调）需手工搬回 agentui 后再次发布。
@@ -26,11 +25,10 @@ fi
 SRC_HASH="$(git -C "$AGENTUI" rev-parse --short HEAD)"
 echo "[sync] agentui@$SRC_HASH → $MIRROR"
 
-mkdir -p "$MIRROR/src/ee/features" "$MIRROR/docs"
+mkdir -p "$MIRROR/src/ee/features"
 rsync -a --delete "$AGENTUI/aihub.html"                          "$MIRROR/aihub.html"
 rsync -a --delete "$AGENTUI/src/aihub/"                          "$MIRROR/src/aihub/"
 rsync -a --delete "$AGENTUI/src/ee/features/tgc-aihub/"          "$MIRROR/src/ee/features/tgc-aihub/"
-rsync -a --delete "$AGENTUI/docs/tgc-aihub/"                     "$MIRROR/docs/tgc-aihub/"
 
 cd "$MIRROR"
 if git diff --quiet && git diff --cached --quiet && [ -z "$(git ls-files --others --exclude-standard)" ]; then
