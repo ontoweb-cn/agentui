@@ -67,6 +67,8 @@ BFF 管道三件（均缺省关闭、fail-closed 404）：`/api/bff/tgc-aihub/*`
 
 | 仓库 | 本地路径 | 说明 |
 |---|---|---|
+| **tgc-aihub-backend** | `~/workspace/tgc-aihub-backend` | 本项目缺口后端（Go，独立仓；gitee.com/wustbd/tgc-aihub-backend 待建） |
+| **tgc-aihub-web** | `~/workspace/tgc-aihub-web` | 门户**发布镜像仓**（gitee.com/wustbd/tgc-aihub-web 待建）；单一事实源在 agentui，经 `scripts/sync-tgc-aihub-web.sh` 单向同步 |
 | intellect-aidevops | `~/workspace/intellect-aidevops` | Cube Studio fork，全量历史（802 commits）；G1 执行底座 |
 | intellect-aistack / -ui | `~/workspace/intellect-aistack{,-ui}` | GPUStack fork 快照；模型管理域上游 |
 | ontoweb-kg / sy-kg-mcp | `~/workspace/ontoweb-kg`、`~/workspace/sy-kg-mcp` | KG 平台（已集成）/ 知识工程 MCP |
