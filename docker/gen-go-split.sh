@@ -1,12 +1,21 @@
 #!/bin/sh
 # D10 路径级灰度分流生成器(spec 2026-11-27-go-migration-w1b §5.2)。
 #
-# 读 RAG_GO_PREFIXES / RAG_GO_UPSTREAM / RAG_GO_API_KEY,向 stdout 打印
-# nginx `location ^~ <prefix> { ... }` 块。RAG_GO_PREFIXES 为空/空白时
-# 打印空内容并退出 0 —— 重定向即得到空文件,nginx 行为零变化。
+# 读 RAG_GO_PREFIXES(+可选 RAG_GO_UPSTREAM / RAG_GO_API_KEY / BFF_PORT),
+# 向 stdout 打印 nginx `location ^~ <prefix> { ... }` 块。RAG_GO_PREFIXES 为空/
+# 空白时打印空内容并退出 0 —— 重定向即得到空文件,nginx 行为零变化。
+#
+# D10 收口(2026-12-02):生成块改写为「回环到 BFF」——业务前缀流量
+# rewrite 到 /proxy/v1/* 交给 BFF(authSession + requireValidImtSession 校验
+# imt_token 后由 intellect-rag-client 注入 X-Intellect-* 五头并按同一
+# RAG_GO_PREFIXES 在 resolveRagBaseUrl 选 Go 上游)。原先「直连 Go + 清空身份头」
+# 的形态会让浏览器流量必 401(withIdentity 要求 User/Tenant 非空)。
+#
+# RAG_GO_UPSTREAM / RAG_GO_API_KEY 自本版起**不再被生成块使用**(上游选择与
+# 鉴权移到 BFF);给出时打 WARN 提示,保持向后兼容不报错。
 #
 # 生成的是「已展开」的静态配置(nginx 不对该文件做 envsubst),
-# 因此 proxy_pass / Authorization 写真实值,不能写 ${VAR} 字面量。
+# 因此 proxy_pass 写真实值(BFF_PORT 在生成时解析,默认 9390),不能写 ${VAR} 字面量。
 #
 # 用法:
 #   RAG_GO_PREFIXES='/api/v1/datasets' RAG_GO_UPSTREAM='http://127.0.0.1:9382' \
@@ -35,10 +44,9 @@ if [ -z "$(printf '%s' "$list" | tr -d ' ')" ]; then
 fi
 
 if [ -z "$upstream" ]; then
-  err "RAG_GO_PREFIXES 非空但 RAG_GO_UPSTREAM 为空,无法生成分流块"
-  exit 1
-fi
-case "$upstream" in
+  : # D10 起上游选择移到 BFF(resolveRagBaseUrl),不再要求本变量
+else
+  case "$upstream" in
   http://* | https://*) ;;
   *)
     err "RAG_GO_UPSTREAM 必须以 http:// 或 https:// 开头: $upstream"
@@ -50,17 +58,22 @@ case "$upstream" in
     err "RAG_GO_UPSTREAM 含非法字符: $upstream"
     exit 1
     ;;
-esac
-
-# 密钥直接落进配置文件,拒绝会破坏 nginx 引号/换行的字符
-if [ -n "$api_key" ]; then
-  case "$api_key" in
-    *'"'* | *\\* | *'$'* | *';'* | *[[:space:]]*)
-      err "RAG_GO_API_KEY 含非法字符(引号/反斜杠/\$/分号/空白)"
-      exit 1
-      ;;
   esac
+  echo "gen-go-split: WARN RAG_GO_UPSTREAM 已忽略——上游选择由 BFF resolveRagBaseUrl 完成(D10)" >&2
 fi
+
+# D10 起生成块不再写 Authorization(BFF 统一鉴权);给出时 WARN 提示。
+if [ -n "$api_key" ]; then
+  echo "gen-go-split: WARN RAG_GO_API_KEY 已忽略——鉴权由 BFF 统一处理(D10)" >&2
+fi
+
+BFF_PORT="${BFF_PORT:-9390}"
+case "$BFF_PORT" in
+  '' | *[!0-9]*)
+    err "BFF_PORT 必须为纯数字端口(默认 9390): $BFF_PORT"
+    exit 1
+    ;;
+esac
 
 for prefix in $list; do
   # 归一化:去掉尾部斜杠(保留根 /),与 BFF 侧匹配规则保持一致
@@ -113,16 +126,10 @@ for prefix in $list; do
   done
 
   echo "    location ^~ ${prefix} {"
-  echo "        proxy_pass ${upstream}\$request_uri;"
-  # 清空客户端可伪造的身份头:Go 入口只认网关注入的身份 + 网关密钥
-  echo '        proxy_set_header X-Intellect-User "";'
-  echo '        proxy_set_header X-Intellect-Tenant "";'
-  echo '        proxy_set_header X-Intellect-Team "";'
-  echo '        proxy_set_header X-Intellect-Project "";'
-  echo '        proxy_set_header X-Intellect-Role "";'
-  if [ -n "$api_key" ]; then
-    echo "        proxy_set_header Authorization \"Bearer ${api_key}\";"
-  fi
-  echo '        include /etc/nginx/proxy-gateway.conf;'
+  # D10:回环 BFF —— /proxy/v1/* 链路校验 imt_token 并注入 X-Intellect-* 五头,
+  # 再按同一 RAG_GO_PREFIXES 在 resolveRagBaseUrl 选 Go 上游。
+  echo '        rewrite ^/api/v1/(.*)$ /proxy/v1/$1 break;'
+  echo "        proxy_pass http://127.0.0.1:${BFF_PORT};"
+  echo '        include /etc/nginx/proxy.conf;'
   echo "    }"
 done

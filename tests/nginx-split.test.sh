@@ -93,18 +93,29 @@ expect_stdout_empty "纯空白列表不输出任何 location 块"
 run "/api/v1/datasets" "http://127.0.0.1:9382"
 expect_rc 0 "单前缀"
 expect_stdout_contains "    location ^~ /api/v1/datasets {" "单前缀生成 location 块"
-expect_stdout_contains "        proxy_pass http://127.0.0.1:9382\$request_uri;" "proxy_pass 使用真实上游地址"
-expect_stdout_contains '        proxy_set_header X-Intellect-User "";' "清空 X-Intellect-User"
-expect_stdout_contains '        include /etc/nginx/proxy-gateway.conf;' "include 网关参数"
+expect_stdout_contains "        rewrite ^/api/v1/(.*)\$ /proxy/v1/\$1 break;" "D10 回环 rewrite 到 BFF"
+expect_stdout_contains "        proxy_pass http://127.0.0.1:9390;" "proxy_pass 指向 BFF 默认端口"
+expect_stdout_contains '        include /etc/nginx/proxy.conf;' "include proxy 参数"
+expect_stdout_lacks 'proxy_set_header X-Intellect-User' "D10 起不再由 nginx 清身份头(BFF 注入)"
 expect_stdout_lacks 'proxy_set_header Authorization' "未配置密钥时不注入 Authorization"
 expect_no_literal_env "单前缀值已展开"
+
+# BFF_PORT 显式指定 → proxy_pass 跟随
+BFF_PORT=9393 run "/api/v1/datasets" "http://127.0.0.1:9382"
+expect_rc 0 "BFF_PORT 显式指定"
+expect_stdout_contains "        proxy_pass http://127.0.0.1:9393;" "proxy_pass 使用显式 BFF_PORT"
+
+# BFF_PORT 非法 → exit 1
+BFF_PORT=abc run "/api/v1/datasets" "http://127.0.0.1:9382"
+expect_rc 1 "BFF_PORT 非数字拒绝"
 
 # --- 3. 两个前缀(逗号分隔)+ 密钥 ------------------------------------
 run "/api/v1/datasets,/api/v1/documents" "http://127.0.0.1:9382/" "go-secret"
 expect_rc 0 "逗号分隔双前缀"
 expect_stdout_contains "    location ^~ /api/v1/datasets {" "双前缀第 1 块"
 expect_stdout_contains "    location ^~ /api/v1/documents {" "双前缀第 2 块"
-expect_stdout_contains '        proxy_set_header Authorization "Bearer go-secret";' "密钥写真实值"
+expect_stdout_lacks 'proxy_set_header Authorization' "D10 起密钥不再写入生成块(BFF 鉴权)"
+if grep -Fq "RAG_GO_API_KEY 已忽略" "$TMP_DIR/err"; then ok "api_key WARN 提示"; else fail "api_key WARN 提示: stderr 缺少忽略提示"; fi
 expect_no_literal_env "双前缀值已展开"
 
 # 混合分隔符(空格 + 逗号)也应识别
@@ -151,7 +162,7 @@ expect_rc 1 "非法前缀(含 ?)"
 
 # --- 6. 上游缺失/非法 → exit 1 --------------------------------------
 run "/api/v1/datasets" ""
-expect_rc 1 "前缀非空但上游为空"
+expect_rc 0 "D10 起上游可缺省(选择移到 BFF)"
 
 run "/api/v1/datasets" "127.0.0.1:9382"
 expect_rc 1 "上游缺少 scheme"
@@ -163,6 +174,10 @@ expect_rc 1 "上游含非法字符"
 run "/api/v1/adminx" "http://127.0.0.1:9382"
 expect_rc 0 "非禁用面形近前缀 /api/v1/adminx"
 expect_stdout_contains "    location ^~ /api/v1/adminx {" "形近前缀正常生成"
+
+# 提供上游时 WARN 提示(仍生成,只是不用)
+run "/api/v1/adminx" "http://127.0.0.1:9382"
+if grep -Fq "RAG_GO_UPSTREAM 已忽略" "$TMP_DIR/err"; then ok "上游 WARN 提示"; else fail "上游 WARN 提示: stderr 缺少忽略提示"; fi
 
 echo ""
 echo "nginx-split: $PASS passed, $FAIL failed"
