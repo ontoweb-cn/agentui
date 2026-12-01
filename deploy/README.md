@@ -119,9 +119,30 @@ cognitive-wargame@998c6af,冒烟全绿(列表/JS 5.2MB/深链/安装面 fail-clo
 ```
 浏览器 ─ nginx :80
   ├─ 静态资源 /                  → 本地 dist
+  ├─ /aihub*                     → aihub.html(tgc-aihub 门户独立入口,SPA 回退)
   ├─ REST /api/v1/wargame/*      → ${WARGAME_HOST}:${WARGAME_PORT}(9385)
   ├─ /api/bff/plugins/*          → 容器内 BFF :9390(文件/列表/代理)
   │    └─ 插件代理 /plugins/<id>/proxy/* → app.json backend.target
   │       (install 时经 BFF_PLUGIN_BACKEND_OVERRIDES 覆盖为 WARGAME_HOST)
+  ├─ /api/bff/tgc-aihub/*        → 容器内 BFF :9390 → ${TGC_AIHUB_BASE_URL}
+  │    (AI 中台管道:默认关闭 404,上游 tgc-aihub-backend Go 工程未部署即此形态)
+  ├─ /api/bff/aistack/*          → 容器内 BFF :9390 → ${AISTACK_BASE_URL}/v2/*
+  │    (AIStack/GPUStack 模型管理域:默认关闭 404;服务账号 API Key 由 BFF 代持,
+  │     白名单仅模型管理域,资源/身份/api-keys 面不开放)
+  ├─ /api/bff/kg/*               → 容器内 BFF :9390 → ${ONTOWEB_KG_BASE_URL}
+  │    (ONTOWEB 知识图谱:白名单 taskcenter/kgmcp/auth/spaces;探测熔断 fail-closed)
   └─ 其余 /api /v1               → intellect-rag
 ```
+
+### tgc-aihub 门户（AI 中台,2026-12 起）
+
+- 双入口 MPA:`index.html`(主 SPA)+ `aihub.html`(门户,vite rollupOptions.input 双入口,
+  dev 由 vite 插件在 httpServer 层把无扩展名 `/aihub*` 重写到 aihub.html,生产由
+  nginx `location /aihub { try_files … /aihub.html }` 兜底);
+- 顶栏五中心(开发/应用/组件/知识/模型)菜单真源:`src/ee/features/tgc-aihub/nav.ts`,
+  需求对照台账:`docs/tgc-aihub/requirement-mapping.md`;
+- BFF 新增 `TGC_AIHUB_ENABLED`/`TGC_AIHUB_BASE_URL`(缺省 false,代理 404 fail-closed,
+  上游为 tgc-aihub-backend Go 工程,P2b 起建设);
+- BFF 新增 `AISTACK_ENABLED`/`AISTACK_BASE_URL`/`AISTACK_API_KEY`(缺省 false,
+  模型管理域对接 intellect-aistack,能力映射与鉴权模型见
+  `docs/tgc-aihub/aistack-integration.md`)。
