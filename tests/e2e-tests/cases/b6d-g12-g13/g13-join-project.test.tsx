@@ -47,7 +47,7 @@ function renderDialog(overrides: Partial<Parameters<typeof JoinProjectDialog>[0]
 describe('TC-G13 加入项目', () => {
   it('TC-G13-01 无数据集时显示空态', () => {
     renderDialog({ resources: {} });
-    expect(screen.getByTestId('join-project-empty')).toHaveTextContent('没有可加入的数据集');
+    expect(screen.getByTestId('join-project-empty')).toHaveTextContent('没有可加入的资源');
   });
 
   it('TC-G13-02 多选后提交，按选中项调用一次', async () => {
@@ -56,7 +56,10 @@ describe('TC-G13 加入项目', () => {
     await userEvent.click(screen.getByTestId('join-project-check-e2e-ds-3'));
     await userEvent.click(screen.getByTestId('join-project-submit'));
     await waitFor(() =>
-      expect(onJoin).toHaveBeenCalledWith(['e2e-ds-1', 'e2e-ds-3']),
+      expect(onJoin).toHaveBeenCalledWith([
+        { type: 'dataset', id: 'e2e-ds-1' },
+        { type: 'dataset', id: 'e2e-ds-3' },
+      ]),
     );
   });
 
@@ -97,16 +100,45 @@ describe('TC-G13 加入项目', () => {
   it('TC-G13-06 不可用资源类型明确标注「暂不支持」', () => {
     renderDialog();
     const unsupported = RESOURCE_KINDS.filter((k) => !SUPPORTED_KINDS.includes(k));
-    expect(unsupported).toEqual(['system', 'application', 'knowledge']);
+    // D34-A：application 已支持；system/knowledge 仍为不可用
+    expect(unsupported).toEqual(['system', 'knowledge']);
     for (const k of unsupported) {
       expect(screen.getByTestId(`join-project-kind-${k}-disabled`)).toHaveTextContent('暂不支持');
     }
-    expect(SUPPORTED_KINDS).toEqual(['dataset']);
+    expect(SUPPORTED_KINDS).toEqual(['application', 'dataset']);
   });
 
-  it('TC-G13-07 splitSelected 只保留数据集类型', () => {
-    const out = splitSelected(['e2e-ds-1', 'e2e-not-a-resource'], resources);
+  it('TC-G13-07 splitSelected 按类型拆分且过滤未知项', () => {
+    const out = splitSelected(
+      [
+        { type: 'dataset', id: 'e2e-ds-1' },
+        { type: 'dataset', id: 'e2e-not-a-resource' },
+        { type: 'application', id: 'e2e-app-1' },
+      ],
+      { ...resources, application: [{ id: 'e2e-app-1', name: '客服应用' }] },
+    );
     expect(out.dataset).toEqual(['e2e-ds-1']);
+    expect(out.application).toEqual(['e2e-app-1']);
+  });
+
+  it('TC-G13-09 应用候选项可勾选并进入提交', async () => {
+    const onJoin = jest.fn().mockResolvedValue({ ok: [], failed: [] });
+    const onOpenChange = jest.fn();
+    render(
+      <JoinProjectDialog
+        open
+        memberName="e2e-member-1"
+        resources={{ ...resources, application: [{ id: 'e2e-app-1', name: '客服应用' }] }}
+        onJoin={onJoin}
+        onOpenChange={onOpenChange}
+      />,
+    );
+    expect(screen.getByTestId('join-project-group-application')).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('join-project-check-e2e-app-1'));
+    await userEvent.click(screen.getByTestId('join-project-submit'));
+    await waitFor(() =>
+      expect(onJoin).toHaveBeenCalledWith([{ type: 'application', id: 'e2e-app-1' }]),
+    );
   });
 
   it('TC-G13-08 提交抛错展示错误且不关闭', async () => {

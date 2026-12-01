@@ -1,37 +1,43 @@
 /**
- * 数据集成员客户端（G13 加入项目用）。
+ * 资源成员客户端（D34-A：通用资源成员模型）。
  *
- * 打 `tgc-aihub-backend` 的 `/api/v1/datasets/:id/members`（经 BFF 代理）：
+ * 打 `tgc-aihub-backend` 的 `/api/v1/resources/{type}/{id}/members`（经 BFF 代理）：
  * - BFF 注入 `X-Tenant-Id` / `X-User-Id` / `X-User-Role`（X8 已实施）
  * - 后端 `dataset_member` 为 `(tenant_id,dataset_id,member_id)` 唯一 → upsert 幂等，
  *   重复加入不会报错（可安全重试）
  *
- * 为什么单独一个文件：数据集**列表**来自 kb-app（`knowledge-service.listDataset`），
- * 而**成员关系**在 tgc-aihub-backend —— 两者上游不同，不能放同一个 service（见
- * outline/b6d-g12-g13-research.md §2.3）。
+ * 为什么单独一个文件：资源**列表**来自 kb-app / canvas（各自上游），
+ * 而**成员关系**在 tgc-aihub-backend —— 两者上游不同，不能放同一个 service。
+ *
+ * 资源类型只支持 `application | dataset`（knowledge=dataset 同实体、system 无实体、
+ * ontology 待 ontoweb-kg 资源级 ACL）。
  */
 
-export const TGC_DATASET_API_BASE = '/api/bff/tgc-aihub';
+export const TGC_RESOURCE_API_BASE = '/api/bff/tgc-aihub';
+
+/** 可授权的资源类型（写入白名单，与后端一致）。 */
+export type ResourceType = 'application' | 'dataset';
 
 /** 成员角色（与后端 `internal/datasets` 三档一致）。 */
-export type DatasetMemberRole = 'viewer' | 'editor' | 'owner';
+export type ResourceMemberRole = 'viewer' | 'editor' | 'owner';
 
-export interface DatasetMember {
+export interface ResourceMember {
   id: number;
-  datasetId: string;
+  resourceType: ResourceType;
+  resourceId: string;
   memberId: string;
-  role: DatasetMemberRole;
+  role: ResourceMemberRole;
   grantedBy: string;
   createdAt: string;
 }
 
-export class DatasetMemberApiError extends Error {
+export class ResourceMemberApiError extends Error {
   readonly code: string;
   readonly status: number;
 
   constructor(message: string, code: string, status: number) {
     super(message);
-    this.name = 'DatasetMemberApiError';
+    this.name = 'ResourceMemberApiError';
     this.code = code;
     this.status = status;
   }
@@ -62,7 +68,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers.set('Authorization', token.startsWith('Bearer ') ? token : token);
   }
 
-  const response = await fetch(`${TGC_DATASET_API_BASE}${path}`, {
+  const response = await fetch(`${TGC_RESOURCE_API_BASE}${path}`, {
     ...init,
     headers,
     credentials: 'include',
@@ -75,7 +81,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     env = null;
   }
   if (!response.ok || (env?.code && env.code !== 'OK')) {
-    throw new DatasetMemberApiError(
+    throw new ResourceMemberApiError(
       env?.message ?? response.statusText ?? '请求失败',
       env?.code ?? String(response.status),
       response.status,
@@ -84,47 +90,58 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return (env?.data ?? ({} as T)) as T;
 }
 
-/** 列出某数据集的成员。 */
-export async function listDatasetMembers(datasetId: string): Promise<DatasetMember[]> {
-  const data = await request<{ items?: DatasetMember[] }>(
-    `/api/v1/datasets/${encodeURIComponent(datasetId)}/members`,
+/** 列出某资源的成员（只返回生效中）。 */
+export async function listResourceMembers(
+  type: ResourceType,
+  resourceId: string,
+): Promise<ResourceMember[]> {
+  const data = await request<{ items?: ResourceMember[] }>(
+    `/api/v1/resources/${type}/${encodeURIComponent(resourceId)}/members`,
   );
   return data.items ?? [];
 }
 
-/** 添加/更新成员（后端为 upsert，重复调用幂等）。 */
-export async function upsertDatasetMember(
-  datasetId: string,
+/** 添加/更新成员（后端 upsert 幂等；撤销后重授权会复用同一行）。 */
+export async function upsertResourceMember(
+  type: ResourceType,
+  resourceId: string,
   memberId: string,
-  role: DatasetMemberRole = 'viewer',
-): Promise<DatasetMember> {
-  return request<DatasetMember>(
-    `/api/v1/datasets/${encodeURIComponent(datasetId)}/members`,
-    {
-      method: 'POST',
-      body: JSON.stringify({ memberId, role }),
-    },
+  role: ResourceMemberRole = 'viewer',
+): Promise<ResourceMember> {
+  return request<ResourceMember>(
+    `/api/v1/resources/${type}/${encodeURIComponent(resourceId)}/members`,
+    { method: 'POST', body: JSON.stringify({ memberId, role }) },
   );
 }
 
-/** 批量加入：逐个 upsert，返回成功/失败分类（不因个别失败整体抛错）。 */
-export async function joinDatasets(
-  datasetIds: string[],
+/** 撤销成员（软撤销）。 */
+export async function revokeResourceMember(
+  type: ResourceType,
+  resourceId: string,
   memberId: string,
-  role: DatasetMemberRole = 'viewer',
-): Promise<{
-  ok: string[];
-  failed: { id: string; name: string; error: string }[];
-}> {
-  const ok: string[] = [];
-  const failed: { id: string; name: string; error: string }[] = [];
-  for (const id of datasetIds) {
-    try {
-      await upsertDatasetMember(id, memberId, role);
-      ok.push(id);
-    } catch (e) {
-      failed.push({ id, name: id, error: (e as Error).message || String(e) });
-    }
-  }
-  return { ok, failed };
+): Promise<void> {
+  await request<unknown>(
+    `/api/v1/resources/${type}/${encodeURIComponent(resourceId)}/members/${encodeURIComponent(memberId)}`,
+    { method: 'DELETE' },
+  );
+}
+
+/** 我参与的资源 id 列表（D34-A：「已加入」态一次拉取，避免 N 次请求）。 */
+export async function listMyResources(type: ResourceType): Promise<string[]> {
+  const data = await request<{ items?: string[] }>(
+    `/api/v1/resources/members/me?type=${type}`,
+  );
+  return data.items ?? [];
+}
+
+/** 批量加入（仅管理员；替他人加成员的 G13 场景）。 */
+export async function batchJoinResources(
+  memberIds: string[],
+  items: { type: ResourceType; id: string }[],
+  role: ResourceMemberRole = 'viewer',
+): Promise<{ ok: string[]; skipped: string[]; failed: { resourceId: string; memberId: string; error: string }[] }> {
+  return request(
+    '/api/v1/resources/members/batch',
+    { method: 'POST', body: JSON.stringify({ memberIds, items, role }) },
+  );
 }

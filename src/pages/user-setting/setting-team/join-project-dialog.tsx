@@ -34,7 +34,7 @@ export const RESOURCE_KINDS = ['system', 'application', 'knowledge', 'dataset'] 
 export type ResourceKind = (typeof RESOURCE_KINDS)[number];
 
 /** 本批实际支持的资源类型。 */
-export const SUPPORTED_KINDS: readonly ResourceKind[] = ['dataset'];
+export const SUPPORTED_KINDS: readonly ResourceKind[] = ['application', 'dataset'];
 
 /** 资源项。 */
 export interface ResourceOption {
@@ -46,6 +46,12 @@ export interface ResourceOption {
 
 /** 各类型资源候选（由调用方按可用类型提供）。 */
 export type ResourceMap = Partial<Record<ResourceKind, ResourceOption[]>>;
+
+/** 选中项：跨类型需要带上 type（D34-A）。 */
+export interface SelectedItem {
+  type: 'application' | 'dataset';
+  id: string;
+}
 
 /** 加入结果（部分失败要用）。 */
 export interface JoinResult {
@@ -61,7 +67,7 @@ export interface JoinProjectDialogProps {
   memberName: string;
   resources: ResourceMap;
   /** 提交：对每个选中资源调用一次成员授予。抛错表示失败。 */
-  onJoin: (resourceIds: string[]) => Promise<JoinResult>;
+  onJoin: (selected: SelectedItem[]) => Promise<JoinResult>;
   onOpenChange: (open: boolean) => void;
   testIdPrefix?: string;
 }
@@ -85,21 +91,29 @@ export function JoinProjectDialog({
   testIdPrefix = 'join-project',
 }: JoinProjectDialogProps) {
   const { t } = useTranslation();
-  const [selected, setSelected] = useState<string[]>([]);
+  const [selected, setSelected] = useState<SelectedItem[]>([]);
   const [keyword, setKeyword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<JoinResult | null>(null);
 
-  const datasetOptions = useMemo(() => resources.dataset ?? [], [resources.dataset]);
-  const filtered = useMemo(() => {
+  // 可选资源按类型分组（应用 / 数据集），各自搜索过滤
+  const groups = useMemo(() => {
     const k = keyword.trim().toLowerCase();
-    if (!k) return datasetOptions;
-    return datasetOptions.filter((o) => o.name.toLowerCase().includes(k));
-  }, [datasetOptions, keyword]);
+    const pick = (kind: 'application' | 'dataset') =>
+      (resources[kind] ?? [])
+        .filter((o) => !k || o.name.toLowerCase().includes(k))
+        .map((o) => ({ ...o, type: kind as 'application' | 'dataset' }));
+    return { application: pick('application'), dataset: pick('dataset') };
+  }, [resources, keyword]);
 
-  const toggle = useCallback((id: string) => {
-    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const toggle = useCallback((item: SelectedItem) => {
+    setSelected((prev) => {
+      const key = `${item.type}:${item.id}`;
+      return prev.some((x) => `${x.type}:${x.id}` === key)
+        ? prev.filter((x) => `${x.type}:${x.id}` !== key)
+        : [...prev, item];
+    });
   }, []);
 
   const close = useCallback(() => {
@@ -163,50 +177,67 @@ export function JoinProjectDialog({
 
           <SearchInput
             className="w-64"
-            placeholder={t('joinProject.search', { defaultValue: '搜索数据集' })}
+            placeholder={t('joinProject.search', { defaultValue: '搜索资源' })}
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             data-testid={`${testIdPrefix}-search`}
           />
 
-          {datasetOptions.length === 0 ? (
+          {groups.application.length === 0 && groups.dataset.length === 0 ? (
             <p className="py-8 text-center text-sm text-text-secondary" data-testid={`${testIdPrefix}-empty`}>
-              {t('joinProject.noResources', { defaultValue: '没有可加入的数据集' })}
-            </p>
-          ) : filtered.length === 0 ? (
-            <p className="py-8 text-center text-sm text-text-secondary">
-              {t('joinProject.noMatch', { defaultValue: '没有匹配的数据集' })}
+              {t('joinProject.noResources', { defaultValue: '没有可加入的资源' })}
             </p>
           ) : (
-            <ul className="max-h-72 overflow-auto rounded-md border border-border-button">
-              {filtered.map((o) => {
-                const checked = selected.includes(o.id);
-                return (
-                  <li
-                    key={o.id}
-                    className={cn(
-                      'flex items-center gap-3 border-b border-border-button px-3 py-2 last:border-b-0',
-                      o.joined && 'opacity-60',
-                    )}
-                    data-testid={`${testIdPrefix}-item-${o.id}`}
-                  >
-                    <Checkbox
-                      checked={o.joined ? false : checked}
-                      disabled={Boolean(o.joined)}
-                      onCheckedChange={() => toggle(o.id)}
-                      aria-label={o.name}
-                      data-testid={`${testIdPrefix}-check-${o.id}`}
-                    />
-                    <span className="flex-1 truncate text-sm">{o.name}</span>
-                    {o.joined && (
-                      <Badge variant="secondary" data-testid={`${testIdPrefix}-joined-${o.id}`}>
-                        {t('joinProject.joined', { defaultValue: '已加入' })}
-                      </Badge>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+            <div className="max-h-72 overflow-auto rounded-md border border-border-button">
+              {(
+                [
+                  ['application', t('joinProject.kind.application', { defaultValue: '我的应用' })],
+                  ['dataset', t('joinProject.kind.dataset', { defaultValue: '我的数据' })],
+                ] as const
+              ).map(([kind, label]) =>
+                groups[kind].length === 0 ? null : (
+                  <div key={kind}>
+                    <p
+                      className="sticky top-0 z-[1] border-b border-border-button bg-bg-title px-3 py-1.5 text-xs font-medium text-text-secondary"
+                      data-testid={`${testIdPrefix}-group-${kind}`}
+                    >
+                      {label}（{groups[kind].length}）
+                    </p>
+                    <ul>
+                      {groups[kind].map((o) => {
+                        const checked = selected.some(
+                          (x) => x.type === kind && x.id === o.id,
+                        );
+                        return (
+                          <li
+                            key={`${kind}:${o.id}`}
+                            className={cn(
+                              'flex items-center gap-3 border-b border-border-button px-3 py-2 last:border-b-0',
+                              o.joined && 'opacity-60',
+                            )}
+                            data-testid={`${testIdPrefix}-item-${o.id}`}
+                          >
+                            <Checkbox
+                              checked={o.joined ? false : checked}
+                              disabled={Boolean(o.joined)}
+                              onCheckedChange={() => toggle({ type: kind, id: o.id })}
+                              aria-label={o.name}
+                              data-testid={`${testIdPrefix}-check-${o.id}`}
+                            />
+                            <span className="flex-1 truncate text-sm">{o.name}</span>
+                            {o.joined && (
+                              <Badge variant="secondary" data-testid={`${testIdPrefix}-joined-${o.id}`}>
+                                {t('joinProject.joined', { defaultValue: '已加入' })}
+                              </Badge>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ),
+              )}
+            </div>
           )}
 
           {error && (
@@ -254,11 +285,15 @@ export function JoinProjectDialog({
   );
 }
 
-/** 把选中项按资源类型拆分为「可提交 / 忽略」两组（供调用方拼请求）。 */
+/** 把选中项按资源类型拆分（只保留候选列表里存在的项），供调用方拼批量请求。 */
 export function splitSelected(
-  selected: string[],
+  selected: SelectedItem[],
   resources: ResourceMap,
-): { dataset: string[] } {
-  const datasetIds = new Set((resources.dataset ?? []).map((o) => o.id));
-  return { dataset: selected.filter((id) => datasetIds.has(id)) };
+): { application: string[]; dataset: string[] } {
+  const out = { application: [] as string[], dataset: [] as string[] };
+  for (const s of selected) {
+    const pool = resources[s.type] ?? [];
+    if (pool.some((o) => o.id === s.id)) out[s.type].push(s.id);
+  }
+  return out;
 }

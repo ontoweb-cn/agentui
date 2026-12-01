@@ -24,9 +24,11 @@ import { useHandleDeleteUser } from './hooks';
 import { FolderPlus } from 'lucide-react';
 import { JoinProjectDialog, type ResourceMap } from './join-project-dialog';
 import {
-  joinDatasets,
-  listDatasetMembers,
+  batchJoinResources,
+  listMyResources,
 } from '@/ee/features/tgc-aihub/datasets/members-api';
+import { useFetchAllAgentList } from '@/hooks/use-agent-request';
+import { toFlowCandidates } from '@/pages/next-chats/chat/app-settings/related-flow-selector';
 import { listDataset } from '@/services/knowledge-service';
 
 const ColorMap: Record<string, string> = {
@@ -39,22 +41,29 @@ const UserTable = ({ searchUser }: { searchUser: string }) => {
   const { data, loading } = useListTenantUser();
   const { deleteTenantUser } = useHandleDeleteUser();
 
-  // G13 加入项目：目标成员 + 可选数据集（来自 kb-app 列表）
+  // G13 加入项目（D34-A）：目标成员 + 两类资源候选（应用 / 数据集）+ 已加入态
   const [joinTarget, setJoinTarget] = useState<{ id: string; name: string } | null>(null);
   const [datasets, setDatasets] = useState<{ id: string; name: string }[]>([]);
+  const [joinedDatasets, setJoinedDatasets] = useState<string[]>([]);
+  const [joinedApps, setJoinedApps] = useState<string[]>([]);
+
+  // 应用候选来自 canvas（对话型 + 数据流）；数据集候选来自 kb-app 列表。
+  const { data: flowRows } = useFetchAllAgentList();
+  const applications = useMemo(
+    () => toFlowCandidates((flowRows ?? []) as Parameters<typeof toFlowCandidates>[0])
+      .map((a) => ({ id: a.id, name: a.title })),
+    [flowRows],
+  );
 
   useEffect(() => {
     if (!joinTarget) return;
     let cancelled = false;
     void (async () => {
       try {
-        // listDataset 返回 { data: { code, data: kb[] } } —— 数据集数组在 data.data，
-        // 不是 data.data.kbs（此前误读导致弹窗永远空态，用例因 mock 数据绕过而未暴露）。
+        // listDataset 返回 { data: { code, data: kb[] } } —— 数据集数组在 data.data
         const res = await listDataset({ page: 1, page_size: 200 } as never);
         const raw = (res?.data as { data?: unknown } | undefined)?.data;
-        const rows = Array.isArray(raw)
-          ? (raw as { id: string; name: string }[])
-          : [];
+        const rows = Array.isArray(raw) ? (raw as { id: string; name: string }[]) : [];
         if (!cancelled) {
           setDatasets(
             rows
@@ -71,55 +80,60 @@ const UserTable = ({ searchUser }: { searchUser: string }) => {
     };
   }, [joinTarget]);
 
-  // 已加入态：逐个数据集查成员（数据量小：弹窗内按需加载）。
-  // 失败时降级为「全部未加入」，不阻塞加入操作（服务端 upsert 幂等，重复加入无害）。
-  const [joinedIds, setJoinedIds] = useState<string[]>([]);
+  // 已加入态：两类各一次请求（/resources/members/me），不再按资源逐个查。
   useEffect(() => {
-    if (!joinTarget || datasets.length === 0) return;
+    if (!joinTarget) return;
     let cancelled = false;
     void (async () => {
-      const hits = await Promise.all(
-        datasets.map(async (d) => {
-          try {
-            const members = await listDatasetMembers(d.id);
-            return members.some((m) => m.memberId === joinTarget.id) ? d.id : null;
-          } catch {
-            return null;
-          }
-        }),
-      );
-      if (!cancelled) setJoinedIds(hits.filter((v): v is string => Boolean(v)));
+      const [ds, app] = await Promise.all([
+        listMyResources('dataset').catch(() => []),
+        listMyResources('application').catch(() => []),
+      ]);
+      if (!cancelled) {
+        setJoinedDatasets(ds);
+        setJoinedApps(app);
+      }
     })();
     return () => {
       cancelled = true;
     };
-  }, [joinTarget, datasets]);
+  }, [joinTarget]);
 
   const joinResources: ResourceMap = useMemo(
     () => ({
+      application: applications.map((a) => ({
+        id: a.id,
+        name: a.name,
+        joined: joinedApps.includes(a.id),
+      })),
       dataset: datasets.map((d) => ({
         id: d.id,
         name: d.name,
-        joined: joinedIds.includes(d.id),
+        joined: joinedDatasets.includes(d.id),
       })),
     }),
-    [datasets, joinedIds],
+    [applications, datasets, joinedApps, joinedDatasets],
   );
 
   const handleJoin = useCallback(
-    async (ids: string[]) => {
-      if (!joinTarget) return { ok: [], failed: [] };
-      const res = await joinDatasets(ids, joinTarget.id, 'viewer');
-      // 失败项用数据集名称（而非 id）展示，便于用户理解
+    async (selected: { type: 'application' | 'dataset'; id: string }[]) => {
+      if (!joinTarget || selected.length === 0) return { ok: [], failed: [] };
+      const res = await batchJoinResources([joinTarget.id], selected, 'viewer');
+      const nameOf = (type: string, id: string) =>
+        (type === 'application' ? applications : datasets).find((x) => x.id === id)?.name ?? id;
       return {
         ok: res.ok,
         failed: res.failed.map((f) => ({
-          ...f,
-          name: datasets.find((d) => d.id === f.id)?.name ?? f.name,
+          id: f.resourceId,
+          name: nameOf(
+            f.resourceId.startsWith('e2e-app') ? 'application' : 'dataset',
+            f.resourceId,
+          ),
+          error: f.error,
         })),
       };
     },
-    [joinTarget, datasets],
+    [joinTarget, applications, datasets],
   );
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc' | null>(null);
   const { t } = useTranslation();
