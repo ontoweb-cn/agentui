@@ -14,6 +14,10 @@ import { loadAihubConfig } from './aihub-assertion';
 import type { AihubConfigResult } from './aihub-assertion';
 import { loadKgConfig } from './kg-config';
 import type { KgConfigResult } from './kg-config';
+import { loadTgcAihubConfig } from './tgc-aihub-config';
+import type { TgcAihubConfigResult } from './tgc-aihub-config';
+import { loadAistackConfig } from './aistack-config';
+import type { AistackConfigResult } from './aistack-config';
 import type { Features } from '../types/features';
 
 export type HieduConfigLoader = (
@@ -25,6 +29,14 @@ export type AihubConfigLoader = (
 ) => AihubConfigResult;
 
 export type KgConfigLoader = (env: NodeJS.ProcessEnv) => KgConfigResult;
+
+export type TgcAihubConfigLoader = (
+  env: NodeJS.ProcessEnv,
+) => TgcAihubConfigResult;
+
+export type AistackConfigLoader = (
+  env: NodeJS.ProcessEnv,
+) => AistackConfigResult;
 
 function isEnabledFlag(value: string | undefined): boolean {
   return (value ?? '').trim().toLowerCase() === 'true';
@@ -38,14 +50,20 @@ export function resolveFeatures(
   configLoader: HieduConfigLoader = loadHieduConfig,
   aihubLoader: AihubConfigLoader = loadAihubConfig,
   kgLoader: KgConfigLoader = loadKgConfig,
+  tgcAihubLoader: TgcAihubConfigLoader = loadTgcAihubConfig,
+  aistackLoader: AistackConfigLoader = loadAistackConfig,
 ): Features {
   const enabled = isEnabledFlag(env.INTELLECT_AUTH_ENABLED);
   const aihubEnabled = isEnabledFlag(env.AIHUB_ENABLED);
   const kgEnabled = isEnabledFlag(env.ONTOWEB_KG_ENABLED);
+  const tgcAihubEnabled = isEnabledFlag(env.TGC_AIHUB_ENABLED);
+  const aistackEnabled = isEnabledFlag(env.AISTACK_ENABLED);
   return {
     'intellect-auth': enabled && configLoader(env).ok,
     aihub: aihubEnabled && aihubLoader(env).ok,
     kg: kgEnabled && kgLoader(env).ok,
+    tgcAihub: tgcAihubEnabled && tgcAihubLoader(env).ok,
+    aistack: aistackEnabled && aistackLoader(env).ok,
   };
 }
 
@@ -91,6 +109,66 @@ export function isAihubEnabled(): boolean {
 /** kg 总闸判定：false 时「知识图谱」入口与 `/api/bff/kg/*` 代理同时不可用。 */
 export function isKgEnabled(): boolean {
   return getFeatures().kg;
+}
+
+/** tgc-aihub 总闸判定：false 时 `/api/bff/tgc-aihub/*` 代理整段不可用。 */
+export function isTgcAihubEnabled(): boolean {
+  return getFeatures().tgcAihub;
+}
+
+/** tgc-aihub 关闭原因（仅用于埋点/启动诊断，不对外暴露）。 */
+export type TgcAihubDisabledReason = 'flag_disabled' | 'config_invalid';
+
+export interface TgcAihubFeatureDiagnostics {
+  enabled: boolean;
+  reason?: TgcAihubDisabledReason;
+}
+
+/**
+ * tgc-aihub 解析结果 + 失败原因。与 `resolveFeatures` 同一判定口径：
+ * 先看开关，再看配置完整性。
+ */
+export function describeTgcAihubFeature(
+  env: NodeJS.ProcessEnv = process.env,
+  tgcAihubLoader: TgcAihubConfigLoader = loadTgcAihubConfig,
+): TgcAihubFeatureDiagnostics {
+  if (!isEnabledFlag(env.TGC_AIHUB_ENABLED)) {
+    return { enabled: false, reason: 'flag_disabled' };
+  }
+  if (!tgcAihubLoader(env).ok) {
+    return { enabled: false, reason: 'config_invalid' };
+  }
+  return { enabled: true };
+}
+
+/** aistack 总闸判定：false 时 `/api/bff/aistack/*` 代理整段不可用。 */
+export function isAistackEnabled(): boolean {
+  return getFeatures().aistack;
+}
+
+/** aistack 关闭原因（仅用于埋点/启动诊断，不对外暴露）。 */
+export type AistackDisabledReason = 'flag_disabled' | 'config_invalid';
+
+export interface AistackFeatureDiagnostics {
+  enabled: boolean;
+  reason?: AistackDisabledReason;
+}
+
+/**
+ * aistack 解析结果 + 失败原因。与 `resolveFeatures` 同一判定口径：
+ * 先看开关，再看配置完整性（baseUrl + 服务账号 API Key）。
+ */
+export function describeAistackFeature(
+  env: NodeJS.ProcessEnv = process.env,
+  aistackLoader: AistackConfigLoader = loadAistackConfig,
+): AistackFeatureDiagnostics {
+  if (!isEnabledFlag(env.AISTACK_ENABLED)) {
+    return { enabled: false, reason: 'flag_disabled' };
+  }
+  if (!aistackLoader(env).ok) {
+    return { enabled: false, reason: 'config_invalid' };
+  }
+  return { enabled: true };
 }
 
 /** kg 关闭原因（仅用于埋点/启动诊断，不对外暴露）。 */

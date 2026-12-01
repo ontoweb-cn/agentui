@@ -20,6 +20,18 @@ export interface Features {
    * 控制「知识」hub 的「知识图谱」子菜单与 `/api/bff/kg/*` 代理总闸（内置模块，非运行时插件）。
    */
   kg: boolean;
+  /**
+   * tgc-aihub（AI 中台）能力。仅当 TGC_AIHUB_ENABLED=true 且 TGC_AIHUB_BASE_URL
+   * 合法时为 true。控制 `/api/bff/tgc-aihub/*` 代理总闸（P1 管道先行，
+   * 上游为 tgc-aihub-backend Go 工程，未部署时保持关闭）。
+   */
+  tgcAihub: boolean;
+  /**
+   * AIStack（GPUStack 内部 fork，模型服务 MaaS）能力。仅当 AISTACK_ENABLED=true
+   * 且 AISTACK_BASE_URL / AISTACK_API_KEY 配置完整时为 true。
+   * 控制 `/api/bff/aistack/*` 代理总闸（模型管理域：部署/目录/路由/实例/提供商）。
+   */
+  aistack: boolean;
 }
 
 export interface FeaturesResponse {

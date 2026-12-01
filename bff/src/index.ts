@@ -25,9 +25,13 @@ import { tenantBindingRoutes } from './routes/tenant-bindings';
 import { hieduRoutes } from './routes/hiedu';
 import { aihubRoutes } from './routes/aihub';
 import { kgRoutes } from './routes/kg';
+import { tgcAihubRoutes } from './routes/tgc-aihub';
+import { aistackRoutes } from './routes/aistack';
 import { platformRoutes } from './routes/platform';
 import { aihubGate } from './middleware/aihub-gate';
 import { kgGate } from './middleware/kg-gate';
+import { tgcAihubGate } from './middleware/tgc-aihub-gate';
+import { aistackGate } from './middleware/aistack-gate';
 import { authSessionMiddleware } from './middleware/auth-session';
 import { requireValidImtSession } from './middleware/imt-session-guard';
 import { logKgStartup } from './services/kg-telemetry';
@@ -178,6 +182,29 @@ app.use('/api/bff/kg/*', authMiddleware);
 app.use('/kg/*', authSessionMiddleware);
 app.use('/api/bff/kg/*', authSessionMiddleware);
 app.route('/', kgRoutes);
+
+// tgc-aihub（AI 中台）代理（P1 管道）：/api/bff/tgc-aihub/* → ${TGC_AIHUB_BASE_URL}/*。
+// 与 kg 同层级挂载：能力总闸（关闭时 404，默认关闭）→ 宿主鉴权 → 会话注入
+// → 路由内白名单/租户头注入。上游 tgc-aihub-backend（Go）P2b 起建设。
+app.use('/tgc-aihub/*', tgcAihubGate);
+app.use('/api/bff/tgc-aihub/*', tgcAihubGate);
+app.use('/tgc-aihub/*', authMiddleware);
+app.use('/api/bff/tgc-aihub/*', authMiddleware);
+app.use('/tgc-aihub/*', authSessionMiddleware);
+app.use('/api/bff/tgc-aihub/*', authSessionMiddleware);
+app.route('/', tgcAihubRoutes);
+
+// AIStack（GPUStack fork）代理：/api/bff/aistack/* → ${AISTACK_BASE_URL}/v2/*。
+// 模型管理域（部署/目录/路由/实例/提供商/用量），服务账号 API Key 由 BFF 代持，
+// 白名单内透传。与 kg/tgc-aihub 同层级挂载：能力总闸（关闭时 404，默认关闭）
+// → 宿主鉴权 → 会话注入 → 路由内白名单/鉴权头注入。
+app.use('/aistack/*', aistackGate);
+app.use('/api/bff/aistack/*', aistackGate);
+app.use('/aistack/*', authMiddleware);
+app.use('/api/bff/aistack/*', authMiddleware);
+app.use('/aistack/*', authSessionMiddleware);
+app.use('/api/bff/aistack/*', authSessionMiddleware);
+app.route('/', aistackRoutes);
 
 // kb-platform 1a: catalog / status 代理（与 RAG /proxy/v1 分离）。
 // 前端 /api/bff/platform/* → Vite rewrite 后 /platform/* → Go :9381。
