@@ -40,6 +40,10 @@ export default {
         label: '应用管理',
         description: '应用清单、上下架、体验与详情配置',
       },
+      idpApps: {
+        label: '应用纳管（IdP）',
+        description: 'IdP 应用纳管、权限目录与项目/团队映射（管理员）',
+      },
       market: {
         label: '资源市场',
         description: '组织级 AI 资产市场（应用/组件/数据集/模型）',

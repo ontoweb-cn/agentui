@@ -25,6 +25,7 @@ import {
   LucideLibrary,
   LucideMessageCircle,
   LucidePuzzle,
+  LucideShieldCheck,
   LucideSlidersHorizontal,
   LucideUsers,
   LucideWebhook,
@@ -32,6 +33,7 @@ import {
 } from 'lucide-react';
 
 import { Routes } from '@/constants/routes';
+import type { Features } from '@/services/features-service';
 
 /** 二级功能入口:route(门户内嵌子路由)与 path(跳转存量页面)二选一。 */
 export interface AihubCenterEntry {
@@ -43,6 +45,11 @@ export interface AihubCenterEntry {
   labelKey: string;
   descriptionKey: string;
   icon: LucideIcon;
+  /**
+   * 能力开关门控(可选):仅当 features[feature] === true 时展示。
+   * 缺省不展示(fail-closed),与 useFeatureFlags 的语义一致。
+   */
+  feature?: keyof Features;
 }
 
 export interface AihubCenter {
@@ -114,7 +121,14 @@ export const AIHUB_CENTERS: AihubCenter[] = [
     labelKey: 'header.appCenter',
     subtitleKey: 'tgcAihub.centers.apps.subtitle',
     icon: LucideLayoutGrid,
-    pathMap: [Routes.AihubAppsCenter, Routes.Applications, Routes.Hub],
+    pathMap: [
+      Routes.AihubAppsCenter,
+      Routes.Applications,
+      Routes.Hub,
+      // 应用纳管（IdP）深链落点：进入 hiedu 应用管理后顶栏仍高亮应用中心。
+      // 详情页 /user-setting/intellect-auth/apps/:code 由前缀匹配覆盖。
+      `${Routes.UserSetting}${Routes.IntellectAuthApps}`,
+    ],
     entries: [
       {
         key: 'appManagement',
@@ -122,6 +136,17 @@ export const AIHUB_CENTERS: AihubCenter[] = [
         labelKey: 'tgcAihub.entries.appManagement.label',
         descriptionKey: 'tgcAihub.entries.appManagement.description',
         icon: LucideLayoutGrid,
+      },
+      {
+        // D30-A：HIEDU 应用纳管（注册/注销/purge、权限目录、项目/团队映射）
+        // 不属于 229 需求「应用管理」（我的应用），故与 appManagement 分列，
+        // 命名显式带「纳管」；角色与校级范围门在目标页内（role:admin+校级）。
+        key: 'idpApps',
+        path: `${Routes.UserSetting}${Routes.IntellectAuthApps}`,
+        labelKey: 'tgcAihub.entries.idpApps.label',
+        descriptionKey: 'tgcAihub.entries.idpApps.description',
+        icon: LucideShieldCheck,
+        feature: 'intellect-auth',
       },
       {
         key: 'market',
@@ -219,3 +244,13 @@ export const AIHUB_DEFAULT_CENTER = Routes.AihubDevCenter;
 
 export const getAihubCenter = (key?: string | null): AihubCenter | undefined =>
   AIHUB_CENTERS.find((center) => center.key === key);
+
+/**
+ * 按能力开关过滤二级入口(纯函数,便于单测)。
+ * feature 未声明 → 展示;声明了但 features 缺失/非 true → 隐藏(fail-closed)。
+ */
+export const visibleCenterEntries = (
+  entries: AihubCenterEntry[],
+  features?: Partial<Features>,
+): AihubCenterEntry[] =>
+  entries.filter((entry) => !entry.feature || features?.[entry.feature] === true);

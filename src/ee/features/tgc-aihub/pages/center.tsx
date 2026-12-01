@@ -4,10 +4,16 @@
 
 import type { HubMenuItem } from '@/layouts/components/hub-layout';
 import { HubLayout } from '@/layouts/components/hub-layout';
+import { useFeatureFlags } from '@/hooks/use-feature-flags';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Outlet, useLocation } from 'react-router';
 
-import { getAihubCenter, AIHUB_DEFAULT_CENTER, type AihubCenter } from '../nav';
+import {
+  getAihubCenter,
+  AIHUB_DEFAULT_CENTER,
+  visibleCenterEntries,
+  type AihubCenter,
+} from '../nav';
 
 /**
  * 从 pathname 解析中心键:路由表用静态路径(/aihub/dev,便于给各中心挂不同的
@@ -21,6 +27,7 @@ export const resolveCenterFromPathname = (pathname: string): AihubCenter | undef
 const CenterPage = () => {
   const { t } = useTranslation();
   const { pathname } = useLocation();
+  const { features } = useFeatureFlags();
 
   // 未知中心:回退开发中心(防御手工输入 URL)
   const center = resolveCenterFromPathname(pathname);
@@ -28,14 +35,16 @@ const CenterPage = () => {
     return <Navigate to={AIHUB_DEFAULT_CENTER} replace />;
   }
 
-  const items: HubMenuItem[] = center.entries.map((entry) => ({
-    key: entry.route
-      ? `${center.path}/${entry.route}`
-      : (entry.path ?? center.path),
-    label: t(entry.labelKey),
-    icon: <entry.icon className="size-[1em]" />,
-    testId: `aihub-${center.key}-submenu-${entry.key}`,
-  }));
+  const items: HubMenuItem[] = visibleCenterEntries(center.entries, features).map(
+    (entry) => ({
+      key: entry.route
+        ? `${center.path}/${entry.route}`
+        : (entry.path ?? center.path),
+      label: t(entry.labelKey),
+      icon: <entry.icon className="size-[1em]" />,
+      testId: `aihub-${center.key}-submenu-${entry.key}`,
+    }),
+  );
 
   const Icon = center.icon;
 

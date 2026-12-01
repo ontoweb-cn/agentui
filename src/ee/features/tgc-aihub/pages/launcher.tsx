@@ -4,22 +4,26 @@
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useFeatureFlags } from '@/hooks/use-feature-flags';
 import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 
-import { AIHUB_DEFAULT_CENTER } from '../nav';
+import { AIHUB_DEFAULT_CENTER, visibleCenterEntries } from '../nav';
 import { resolveCenterFromPathname } from './center';
 
 const Launcher = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const { features } = useFeatureFlags();
 
   const center = resolveCenterFromPathname(pathname);
   if (!center) {
     return <Navigate to={AIHUB_DEFAULT_CENTER} replace />;
   }
+
+  const entries = visibleCenterEntries(center.entries, features);
 
   return (
     <div className="flex flex-col gap-4 p-4 md:p-6">
@@ -29,7 +33,7 @@ const Launcher = () => {
       </header>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {center.entries.map((entry) => {
+        {entries.map((entry) => {
           const Icon = entry.icon;
           const target = entry.route
             ? `${center.path}/${entry.route}`
@@ -63,7 +67,7 @@ const Launcher = () => {
         })}
       </div>
 
-      {center.entries.length === 0 && (
+      {entries.length === 0 && (
         <p className="text-sm text-text-secondary">
           {t('tgcAihub.portal.empty')}
         </p>

@@ -40,6 +40,10 @@ export default {
         label: 'App Management',
         description: 'App catalog, publish/offline, preview and details',
       },
+      idpApps: {
+        label: 'App Onboarding (IdP)',
+        description: 'IdP app onboarding, permission catalog and project/team mapping (admin)',
+      },
       market: {
         label: 'Resource Market',
         description: 'Organizational AI asset market (apps/components/datasets/models)',
