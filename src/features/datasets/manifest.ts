@@ -45,6 +45,11 @@ const definition: ModuleDefinition = {
               path: `${DatasetRoutes.DatasetBase}${DatasetRoutes.DataSetSetting}/:id`,
               Component: () => import('@/pages/dataset/dataset-setting'),
             },
+            {
+              // #50/#52 历史版本：数据源是 tgc-aihub-backend（D28-A 单源）
+              path: `${DatasetRoutes.DatasetBase}${DatasetRoutes.DatasetVersions}/:id`,
+              Component: () => import('@/pages/dataset/versions'),
+            },
           ],
         },
       ],

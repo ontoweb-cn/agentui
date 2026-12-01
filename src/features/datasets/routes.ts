@@ -7,4 +7,5 @@ export const DatasetRoutes = {
   KnowledgeGraph: '/knowledge-graph',
   DataSetOverview: '/logs',
   DataSetSetting: '/configuration',
+  DatasetVersions: '/versions',
 } as const;

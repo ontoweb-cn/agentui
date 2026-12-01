@@ -98,6 +98,7 @@ export enum Routes {
   Applications = '/applications',
   DataSetOverview = '/logs',
   DataSetSetting = '/configuration',
+  DatasetVersions = '/versions',
   DataflowResult = '/dataflow-result',
   Admin = '/admin',
   // AIHub 能力：顶部「资源」入口（M0 为静态资源类型，M1 起由 taxonomy 驱动）。

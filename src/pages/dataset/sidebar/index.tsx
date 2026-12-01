@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import {
   LucideFolderOpen,
+  LucideHistory,
   LucideLogs,
   LucideSettings,
   LucideTextSearch,
@@ -54,6 +55,12 @@ export function SideBar({ dataset: data }: PropType) {
         icon: <LucideSettings className="size-[1em]" />,
         label: t(`knowledgeDetails.configuration`),
         key: Routes.DataSetSetting,
+      },
+      {
+        // #50/#52 历史版本（tgc-aihub-backend 单源）
+        icon: <LucideHistory className="size-[1em]" />,
+        label: t(`knowledgeDetails.versions`),
+        key: Routes.DatasetVersions,
       },
     ];
 
