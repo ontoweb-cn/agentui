@@ -139,6 +139,10 @@ beforeEach(() => {
   scrollIntoViewMock.mockClear();
 });
 
+jest.mock('@/hooks/use-agent-request', () => ({
+  useFetchAllAgentList: () => ({ data: [], loading: false }),
+}));
+
 describe('ChatSettings invalid-submit reveal (T2.8)', () => {
   it('keeps the advanced panel collapsed before an invalid submit', () => {
     const { container } = render(

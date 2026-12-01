@@ -114,7 +114,19 @@ export const useUploadDocument = () => {
   return { uploadDocument: upload, loading, data };
 };
 
-export const useFetchDocumentList = (loop = true) => {
+/** 高级搜索附加条件（G10 #176/#201），由页面在查询时传入。 */
+export interface DocumentListExtraQuery {
+  keywords?: string;
+  run_status?: string[];
+  suffix?: string[];
+  create_time_from?: number;
+  create_time_to?: number;
+}
+
+export const useFetchDocumentList = (
+  loop = true,
+  extra: DocumentListExtraQuery = {},
+) => {
   const { knowledgeId } = useGetKnowledgeSearchParams();
   const { searchString, handleInputChange } = useHandleSearchChange();
   const { pagination, setPagination } = useGetPaginationWithRouter();
@@ -138,6 +150,7 @@ export const useFetchDocumentList = (loop = true) => {
       debouncedSearchString,
       pagination,
       filterValue,
+      extra,
     ],
     initialData: { docs: [], total: 0 },
     refetchInterval: isLoop ? 5000 : false,
@@ -157,16 +170,23 @@ export const useFetchDocumentList = (loop = true) => {
       } else {
         run = filterValue.run;
       }
+      // 高级搜索条件与页面筛选合并：高级条件优先（用户显式在面板中选了就以面板为准）
       const ret = await listDocument(
         {
           id: knowledgeId || id,
-          ext: { keywords: debouncedSearchString },
+          ext: { keywords: extra.keywords ?? debouncedSearchString },
           page_size: pagination.pageSize,
           page: pagination.current,
+          ...(extra.create_time_from !== undefined
+            ? { create_time_from: extra.create_time_from }
+            : {}),
+          ...(extra.create_time_to !== undefined
+            ? { create_time_to: extra.create_time_to }
+            : {}),
         },
         {
-          suffix: filterValue.type as string[],
-          run_status: run as string[],
+          suffix: (extra.suffix?.length ? extra.suffix : (filterValue.type as string[])) ?? [],
+          run_status: (extra.run_status?.length ? extra.run_status : (run as string[])) ?? [],
           return_empty_metadata: returnEmptyMetadata,
           metadata: filterValue.metadata as Record<string, string[]>,
         },

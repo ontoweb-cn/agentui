@@ -17,10 +17,14 @@ import { useListTenantUser } from '@/hooks/use-user-setting-request';
 import { formatDate } from '@/utils/date';
 import { upperFirst } from 'lodash';
 import { ArrowDown, ArrowUp, ArrowUpDown, Trash2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TenantRole } from '../constants';
 import { useHandleDeleteUser } from './hooks';
+import { FolderPlus } from 'lucide-react';
+import { JoinProjectDialog, type ResourceMap } from './join-project-dialog';
+import { joinDatasets } from '@/ee/features/tgc-aihub/datasets/members-api';
+import { listDataset } from '@/services/knowledge-service';
 
 const ColorMap: Record<string, string> = {
   [TenantRole.Normal]: 'bg-transparent text-white',
@@ -31,6 +35,49 @@ const ColorMap: Record<string, string> = {
 const UserTable = ({ searchUser }: { searchUser: string }) => {
   const { data, loading } = useListTenantUser();
   const { deleteTenantUser } = useHandleDeleteUser();
+
+  // G13 加入项目：目标成员 + 可选数据集（来自 kb-app 列表）
+  const [joinTarget, setJoinTarget] = useState<{ id: string; name: string } | null>(null);
+  const [datasets, setDatasets] = useState<{ id: string; name: string }[]>([]);
+
+  useEffect(() => {
+    if (!joinTarget) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await listDataset({ page: 1, page_size: 200 } as never);
+        const rows =
+          (res?.data?.data as { kbs?: { id: string; name: string }[] } | undefined)?.kbs ?? [];
+        if (!cancelled) setDatasets(rows.map((r) => ({ id: r.id, name: r.name })));
+      } catch {
+        if (!cancelled) setDatasets([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [joinTarget]);
+
+  const joinResources: ResourceMap = useMemo(
+    () => ({ dataset: datasets.map((d) => ({ id: d.id, name: d.name })) }),
+    [datasets],
+  );
+
+  const handleJoin = useCallback(
+    async (ids: string[]) => {
+      if (!joinTarget) return { ok: [], failed: [] };
+      const res = await joinDatasets(ids, joinTarget.id, 'viewer');
+      // 失败项用数据集名称（而非 id）展示，便于用户理解
+      return {
+        ok: res.ok,
+        failed: res.failed.map((f) => ({
+          ...f,
+          name: datasets.find((d) => d.id === f.id)?.name ?? f.name,
+        })),
+      };
+    },
+    [joinTarget, datasets],
+  );
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc' | null>(null);
   const { t } = useTranslation();
   const sortedData = useMemo(() => {
@@ -141,6 +188,19 @@ const UserTable = ({ searchUser }: { searchUser: string }) => {
                   )}
                 </TableCell>
                 <TableCell className="p-4">
+                  <div className="flex items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 p-0"
+                    title={t('joinProject.title', { defaultValue: '加入项目' })}
+                    onClick={() =>
+                      setJoinTarget({ id: record.user_id, name: record.nickname })
+                    }
+                    data-testid={`join-project-trigger-${record.user_id}`}
+                  >
+                    <FolderPlus className="h-4 w-4" />
+                  </Button>
                   <ConfirmDeleteDialog
                     title={t('deleteModal.delMember')}
                     onOk={async () => {
@@ -170,6 +230,7 @@ const UserTable = ({ searchUser }: { searchUser: string }) => {
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </ConfirmDeleteDialog>
+                  </div>
                 </TableCell>
               </TableRow>
             ))
@@ -182,6 +243,17 @@ const UserTable = ({ searchUser }: { searchUser: string }) => {
           )}
         </TableBody>
       </Table>
+
+      {/* G13 加入项目：把成员加入所选数据集的成员列表（多选） */}
+      <JoinProjectDialog
+        open={Boolean(joinTarget)}
+        memberName={joinTarget?.name ?? ''}
+        resources={joinResources}
+        onJoin={handleJoin}
+        onOpenChange={(open) => {
+          if (!open) setJoinTarget(null);
+        }}
+      />
     </div>
   );
 };

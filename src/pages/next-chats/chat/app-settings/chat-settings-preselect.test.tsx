@@ -207,6 +207,10 @@ async function openAdvancedPanel(container: HTMLElement) {
   });
 }
 
+jest.mock('@/hooks/use-agent-request', () => ({
+  useFetchAllAgentList: () => ({ data: [], loading: false }),
+}));
+
 describe('ChatSettings legacy provider preselect (T2.1)', () => {
   it('preselects Tavily with its key field for a legacy dialog', async () => {
     const { container } = renderSettings();

@@ -19,9 +19,16 @@ import {
   useSelectedIds,
 } from '@/hooks/logic-hooks/use-row-selection';
 import { useFetchDocumentList } from '@/hooks/use-document-request';
+import {
+  AdvancedSearchPanel,
+  buildAdvancedSearch,
+  EMPTY_ADVANCED_SEARCH,
+  type AdvancedSearchState,
+} from './advanced-search';
+import { downloadDocumentTemplate, downloadFaqTemplate } from './download-template';
 import { useFetchKnowledgeBaseConfiguration } from '@/hooks/use-knowledge-request';
 import { LucidePlus } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MetadataType } from '../components/metedata/constant';
 import { useManageMetadata } from '../components/metedata/hooks/use-manage-modal';
@@ -45,6 +52,10 @@ export default function Dataset() {
     documentUploadLoading,
   } = useHandleUploadDocument();
   const { knowledgeBase } = useKnowledgeBaseContext();
+  // G10 高级搜索（#176/#201）：条件在本地维护，查询时并入列表请求。
+  const [advanced, setAdvanced] = useState<AdvancedSearchState>(EMPTY_ADVANCED_SEARCH);
+  const advancedQuery = useMemo(() => buildAdvancedSearch(advanced), [advanced]);
+
   const {
     searchString,
     documents,
@@ -55,7 +66,7 @@ export default function Dataset() {
     handleFilterSubmit,
     loading,
     checkValue,
-  } = useFetchDocumentList();
+  } = useFetchDocumentList(true, advancedQuery);
 
   const { data: dataSetData } = useFetchKnowledgeBaseConfiguration();
 
@@ -212,9 +223,47 @@ export default function Dataset() {
               <DropdownMenuItem onClick={showCreateModal}>
                 {t('knowledgeDetails.emptyFiles')}
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              {/* G10 #180/#205：导入模板下载（纯前端生成 CSV） */}
+              <DropdownMenuItem
+                onClick={downloadFaqTemplate}
+                data-testid="download-faq-template"
+              >
+                {t('advancedSearch.downloadFaqTemplate', {
+                  defaultValue: '下载 FAQ 模板',
+                })}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={downloadDocumentTemplate}
+                data-testid="download-document-template"
+              >
+                {t('advancedSearch.downloadDocumentTemplate', {
+                  defaultValue: '下载文档模板',
+                })}
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </ListFilterBar>
+
+        {/* G10 高级搜索面板（条件组合） */}
+        <div className="mt-3">
+          <AdvancedSearchPanel
+            value={advanced}
+            onSearch={(next) => {
+              setAdvanced(next);
+              setPagination({ page: 1 });
+            }}
+            testIdPrefix="dataset-advanced-search"
+          />
+          {Object.keys(advancedQuery).length > 0 && (
+            <p className="mt-1 text-xs text-text-secondary" data-testid="dataset-advanced-summary">
+              {t('advancedSearch.applied').replace(
+                '{count}',
+                String(Object.keys(advancedQuery).length),
+              )}
+            </p>
+          )}
+        </div>
 
         {rowSelectionIsEmpty || (
           <BulkOperateBar

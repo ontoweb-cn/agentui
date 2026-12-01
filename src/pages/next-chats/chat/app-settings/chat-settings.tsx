@@ -12,13 +12,15 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { isEmpty, omit } from 'lodash';
 import { LucidePanelRightClose } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { z } from 'zod';
 import { getWebSearchProvider } from '../web-search-api-key';
 import ChatBasicSetting from './chat-basic-settings';
+import { RelatedFlowSelector, toFlowCandidates } from './related-flow-selector';
+import { useFetchAllAgentList } from '@/hooks/use-agent-request';
 import { ChatPromptEngine } from './chat-prompt-engine';
 import { SavingButton } from './saving-button';
 import { useChatSettingSchema } from './use-chat-setting-schema';
@@ -85,11 +87,38 @@ export function ChatSettings({
     },
   });
 
+  // G12 关联对话流（#144）：候选 = 对话型应用。
+  //
+  // 为什么不放进 react-hook-form：prompt_config 的 zod schema 会 strip 未声明键，
+  // 放进去会在提交时被丢弃；且 form.watch 会在每次渲染订阅全表单，易与 setValue 形成回环。
+  // 这里用本地 state，提交时显式并入 patch（见 onSubmit）。
+  const { data: flowRows, loading: flowLoading } = useFetchAllAgentList();
+  const flowCandidates = useMemo(
+    () => toFlowCandidates((flowRows ?? []) as Parameters<typeof toFlowCandidates>[0]),
+    [flowRows],
+  );
+  const [relatedFlowId, setRelatedFlowId] = useState('');
+  // 初次载入时从已有 prompt_config 回填（编辑已有应用的场景）
+  const hydratedRef = useRef(false);
+  useEffect(() => {
+    if (hydratedRef.current) return;
+    const pc = (data as { prompt_config?: { relatedFlowId?: string } } | undefined)
+      ?.prompt_config;
+    if (pc) {
+      hydratedRef.current = true;
+      if (pc.relatedFlowId) setRelatedFlowId(pc.relatedFlowId);
+    }
+  }, [data]);
+
   async function onSubmit(values: FormSchemaType) {
     const nextValues: Record<string, any> = removeUselessFieldsFromValues(
       values,
       'llm_setting.',
     );
+    // G12：把关联对话流并入提交载荷（空串表示清除关联）
+    if (nextValues?.prompt_config) {
+      nextValues.prompt_config.relatedFlowId = relatedFlowId || undefined;
+    }
     const referenceMetadata = nextValues?.prompt_config?.reference_metadata;
     if (
       referenceMetadata &&
@@ -198,6 +227,14 @@ export function ChatSettings({
                 <div ref={formContainerRef}>
                   <section className="p-5 space-y-6 overflow-auto flex-1 min-h-0">
                     <ChatBasicSetting></ChatBasicSetting>
+                    {/* G12 #144：关联对话流（卡片单选，存 prompt_config.relatedFlowId） */}
+                    <RelatedFlowSelector
+                      value={relatedFlowId}
+                      candidates={flowCandidates}
+                      loading={flowLoading}
+                      onSelect={setRelatedFlowId}
+                      onClear={() => setRelatedFlowId('')}
+                    />
                     <ChatPromptEngine
                       advancedSettingOpen={advancedSettingOpen}
                       onAdvancedSettingOpenChange={
