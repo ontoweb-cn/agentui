@@ -134,12 +134,20 @@ export async function listMyResources(type: ResourceType): Promise<string[]> {
   return data.items ?? [];
 }
 
+/** 批量加入的失败项（对应后端 FailedItem：`type` 是资源类型，`resourceId` 是资源 id）。 */
+export interface BatchJoinFailedItem {
+  type: ResourceType;
+  resourceId: string;
+  memberId: string;
+  error: string;
+}
+
 /** 批量加入（仅管理员；替他人加成员的 G13 场景）。 */
 export async function batchJoinResources(
   memberIds: string[],
   items: { type: ResourceType; id: string }[],
   role: ResourceMemberRole = 'viewer',
-): Promise<{ ok: string[]; skipped: string[]; failed: { resourceId: string; memberId: string; error: string }[] }> {
+): Promise<{ ok: string[]; skipped: string[]; failed: BatchJoinFailedItem[] }> {
   return request(
     '/api/v1/resources/members/batch',
     { method: 'POST', body: JSON.stringify({ memberIds, items, role }) },

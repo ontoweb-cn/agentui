@@ -125,10 +125,8 @@ const UserTable = ({ searchUser }: { searchUser: string }) => {
         ok: res.ok,
         failed: res.failed.map((f) => ({
           id: f.resourceId,
-          name: nameOf(
-            f.resourceId.startsWith('e2e-app') ? 'application' : 'dataset',
-            f.resourceId,
-          ),
+          // 用后端返回的 type 判定，不靠 id 前缀猜（应用 id 与数据集 id 可能重名）。
+          name: nameOf(f.type, f.resourceId),
           error: f.error,
         })),
       };
