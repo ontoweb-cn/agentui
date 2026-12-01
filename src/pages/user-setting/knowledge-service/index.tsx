@@ -19,6 +19,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ProfileSettingWrapperCard } from '../components/user-setting-header';
+import AppOwnerCard from './app-owner-card';
 
 interface RequestError {
   message?: string;
@@ -505,6 +506,11 @@ export default function KnowledgeServicePage() {
             )}
           </div>
         )}
+
+        {/* D37：应用 owner 自动登记（同属「本实例如何连 kb-app」） */}
+        <div className="mt-10 max-w-3xl border-t border-border-button pt-8">
+          <AppOwnerCard />
+        </div>
       </div>
     </ProfileSettingWrapperCard>
   );

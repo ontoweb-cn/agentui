@@ -16,6 +16,12 @@ jest.mock('@/components/spotlight', () => ({
   default: () => null,
 }));
 
+// D37：页面现在同时渲染 AppOwnerCard；本套件只测 kb 连接，卡片整体替换为空。
+jest.mock('../app-owner-card', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+
 type Connection = {
   configured: boolean;
   endpoint: string;
