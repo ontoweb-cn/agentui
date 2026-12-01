@@ -126,6 +126,9 @@ cognitive-wargame@998c6af,冒烟全绿(列表/JS 5.2MB/深链/安装面 fail-clo
   │       (install 时经 BFF_PLUGIN_BACKEND_OVERRIDES 覆盖为 WARGAME_HOST)
   ├─ /api/bff/tgc-aihub/*        → 容器内 BFF :9390 → ${TGC_AIHUB_BASE_URL}
   │    (AI 中台管道:默认关闭 404,上游 tgc-aihub-backend Go 工程未部署即此形态)
+  ├─ /api/bff/aihub/*            → 容器内 BFF :9390 → ${AIHUB_BASE_URL}/api/v1/aihub/* + 断言
+  │    (intellect-aihub 资源市场:开关缺省开启但缺 BASE_URL/断言密钥时能力仍 false,
+  │     代理 503 FEATURE_DISABLED;/hub 显示禁用态)
   ├─ /api/bff/aistack/*          → 容器内 BFF :9390 → ${AISTACK_BASE_URL}/v2/*
   │    (AIStack/GPUStack 模型管理域:默认关闭 404;服务账号 API Key 由 BFF 代持,
   │     白名单仅模型管理域,资源/身份/api-keys 面不开放)
@@ -145,4 +148,8 @@ cognitive-wargame@998c6af,冒烟全绿(列表/JS 5.2MB/深链/安装面 fail-clo
   上游为 tgc-aihub-backend Go 工程,P2b 起建设);
 - BFF 新增 `AISTACK_ENABLED`/`AISTACK_BASE_URL`/`AISTACK_API_KEY`(缺省 false,
   模型管理域对接 intellect-aistack,能力映射与鉴权模型见
-  tgc-aihub-web 仓 `docs/aistack-integration.md`)。
+  tgc-aihub-web 仓 `docs/aistack-integration.md`);
+- BFF 新增 `AIHUB_ENABLED`(**缺省 true**,显式 false 才关闭)/`AIHUB_BASE_URL`/
+  `AIHUB_BFF_ASSERT_KID`/`AIHUB_BFF_ASSERT_PRIVATE_KEY_PEM`(对接 intellect-aihub 资源市场;
+  后三项缺失或非法时能力判定仍为 false,代理 503 fail-closed;承接边界见
+  tgc-aihub-web 仓 `docs/intellect-aihub-integration.md`)。

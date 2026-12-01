@@ -82,12 +82,31 @@ const allDisabled = [
 ] as const;
 
 describe('resolveFeatures', () => {
-  it('缺省（未设置任何开关）五项均为 false', () => {
+  it('缺省（未设置任何开关）：aihub 缺省开启为 true，其余四项 false', () => {
     expect(
       resolveFeatures(
         {},
         () => okConfig,
         () => okAihub,
+        () => okKg,
+        () => disabledTgcAihub,
+        () => disabledAistack,
+      ),
+    ).toEqual({
+      'intellect-auth': false,
+      aihub: true,
+      kg: false,
+      tgcAihub: false,
+      aistack: false,
+    });
+  });
+
+  it('aihub 缺省开启但配置不完整时仍为 false（fail-closed）', () => {
+    expect(
+      resolveFeatures(
+        {},
+        () => okConfig,
+        () => disabledAihub,
         () => okKg,
         () => disabledTgcAihub,
         () => disabledAistack,
@@ -251,7 +270,11 @@ describe('resolveFeatures', () => {
   it('kg 配置完整但开关未开启时不生效（fail-closed）', () => {
     expect(
       resolveFeatures(
-        { ONTOWEB_KG_BASE_URL: 'http://ontoweb.test:8089' },
+        {
+          ONTOWEB_KG_BASE_URL: 'http://ontoweb.test:8089',
+          // aihub 缺省开启，本用例只验证 kg 语义，显式关闭以隔离
+          AIHUB_ENABLED: 'false',
+        },
         () => okConfig,
         () => okAihub,
         () => okKg,

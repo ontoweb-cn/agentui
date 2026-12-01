@@ -6,9 +6,9 @@ export default {
     disabled: {
       title: 'AIHub capability is disabled',
       description:
-        'The aihub capability is not enabled in this deployment, or the proxy/assertion configuration is incomplete. Ask your administrator to set',
-      flag: 'AIHUB_ENABLED',
-      descriptionSuffix: 'and finish the key configuration.',
+        'The aihub proxy/assertion configuration is incomplete in this deployment (AIHUB_ENABLED explicitly false, or AIHUB_BASE_URL / assertion keys missing). Ask your administrator to configure',
+      flag: 'AIHUB_BASE_URL and the assertion keys',
+      descriptionSuffix: '.',
     },
     filter: {
       field: 'Field',

@@ -1,7 +1,8 @@
 /**
  * AIHub 能力总闸中间件。
  *
- * AIHUB_ENABLED 未开启（或代理/断言配置不完整）时直接 503，
+ * AIHUB_ENABLED 显式关闭、或代理/断言配置不完整时直接 503；
+ * 未设置 AIHUB_ENABLED 时缺省开启（但配置不完整仍 fail-closed），
  * 避免"入口隐藏但接口仍可用"。
  */
 

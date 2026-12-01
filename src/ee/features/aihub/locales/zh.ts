@@ -5,9 +5,9 @@ export default {
     disabled: {
       title: 'AIHub 能力未启用',
       description:
-        '当前部署未开启 aihub 能力，或代理/断言配置不完整。请联系部署管理员设置',
-      flag: 'AIHUB_ENABLED',
-      descriptionSuffix: '并完成密钥配置。',
+        '当前部署的 aihub 代理/断言配置不完整（AIHUB_ENABLED 已显式关闭，或缺少 AIHUB_BASE_URL / 断言密钥）。请联系部署管理员补齐',
+      flag: 'AIHUB_BASE_URL 与断言密钥',
+      descriptionSuffix: '。',
     },
     filter: {
       field: '领域',

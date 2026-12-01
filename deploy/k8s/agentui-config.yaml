@@ -21,3 +21,10 @@ data:
   # 依据：ontoweb-kg tests/e2e-tests/results/agentui-kg-p4-p5-preflight-20261130.md
   ONTOWEB_KG_ENABLED: "true"
   # ONTOWEB_KG_BASE_URL: "http://<kg-service>.<namespace>:8089"
+  # AIHub（intellect-aihub 资源市场）内置模块：缺省开启（不设置即为 true，显式 false 才关闭）。
+  # 能力真正可用还要求 AIHUB_BASE_URL 与断言密钥（AIHUB_BFF_ASSERT_*）就绪，否则仍为
+  # false（fail-closed：/hub 禁用态、代理 503）。当前 aihub 后端尚未部署，故只显式声明缺省值。
+  AIHUB_ENABLED: "true"
+  # AIHUB_BASE_URL: "http://<aihub-service>.<namespace>:9396"
+  # AIHUB_BFF_ASSERT_KID: "aihub-2026-11"
+  # AIHUB_BFF_ASSERT_PRIVATE_KEY_PEM 由 Secret 注入，不进 ConfigMap

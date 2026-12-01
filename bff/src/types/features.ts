@@ -2,7 +2,9 @@
  * AgentUI 系统级能力（feature flags）。
  *
  * 与 harness 后端能力（HarnessCapabilities）解耦：这里描述宿主自身集成的
- * 外部领域能力，例如统一认证（intellect-auth）。缺省一律 false。
+ * 外部领域能力，例如统一认证（intellect-auth）。
+ * 缺省口径：除 `aihub` 外一律 false；`aihub` 缺省开启（未设置即视为 true），
+ * 但配置不完整时仍为 false（fail-closed）。
  */
 export interface Features {
   /**
@@ -11,7 +13,8 @@ export interface Features {
    */
   'intellect-auth': boolean;
   /**
-   * AIHub 能力。仅当 AIHUB_ENABLED=true 且 aihub 代理/断言配置完整时为 true。
+   * AIHub 能力。未设置 AIHUB_ENABLED 时缺省开启（显式 false 关闭），
+   * 且 aihub 代理/断言配置完整时才为 true（配置缺失 fail-closed）。
    * 控制 AgentUI 顶部「资源」入口与 `/api/bff/aihub/*` 代理总闸。
    */
   aihub: boolean;
