@@ -279,7 +279,13 @@ export default function AppOwnerCard() {
             value={baseUrl}
             placeholder="http://kb-app:9380"
             disabled={busy}
-            onChange={(e) => setBaseUrl(e.target.value)}
+            onChange={(e) => {
+              setBaseUrl(e.target.value);
+              // 地址变了，之前的探测结果对新地址无效，必须清空（否则可能
+              // 用旧结果去开新配置；服务端虽会重跑，界面也不该误导）。
+              setSlotA(emptySlot());
+              setSlotB(emptySlot());
+            }}
             data-testid="app-owner-base-url-input"
           />
           <Button type="button" variant="outline" disabled={busy} onClick={() => void handleSaveBaseUrl()}>
