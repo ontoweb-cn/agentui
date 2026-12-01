@@ -15,13 +15,27 @@ import {
 } from '@/hooks/logic-hooks/navigate-hooks';
 import { Routes } from '@/routes';
 import { EllipsisVertical, Save } from 'lucide-react';
-import { useMemo } from 'react';
-import { Outlet, useLocation } from 'react-router';
+import { useMemo, useState } from 'react';
+import { Outlet, useLocation, useSearchParams } from 'react-router';
+import { ReparseEntryButton } from '@/pages/dataset/dataset/advanced-search';
+import { ReparseDialog } from '@/pages/dataset/dataset/reparse-dialog';
+import { useHandleRunDocumentByIds } from '@/pages/dataset/dataset/use-run-document';
 
 export default function ChunkPage() {
   const { navigateToDataset, getQueryString, navigateToChunk } =
     useNavigatePage();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+
+  // G10 #211：文档查看界面提供「解析设置」入口（复用文档列表页的 ReparseDialog）。
+  const datasetId = searchParams.get(QueryStringMap.KnowledgeId) ?? '';
+  const documentId = searchParams.get(QueryStringMap.id) ?? '';
+  const [reparseTarget, setReparseTarget] = useState<{
+    documentId: string;
+    datasetId: string;
+  } | null>(null);
+  // 解析/重新解析（hook 需当前文档 id）
+  const { handleRunDocumentByIds } = useHandleRunDocumentByIds(documentId);
 
   const options = useMemo(() => {
     return [
@@ -72,6 +86,12 @@ export default function ChunkPage() {
           ></Segmented>
         </div>
         <div className="flex items-center gap-2">
+          {/* G10 #211 解析设置：无文档上下文时按钮自带禁用与提示 */}
+          <ReparseEntryButton
+            documentId={documentId}
+            datasetId={datasetId}
+            onOpen={setReparseTarget}
+          />
           <Button variant={'ghost'} size={'icon'}>
             <EllipsisVertical />
           </Button>
@@ -82,6 +102,23 @@ export default function ChunkPage() {
         </div>
       </PageHeader>
       <Outlet />
+
+      {reparseTarget && (
+        <ReparseDialog
+          visible
+          chunk_num={0}
+          hideModal={() => setReparseTarget(null)}
+          handleOperationIconClick={(opts) => {
+            // 重新解析：opts.delete 表示先删旧片段（apply_kb 保持默认）
+            void handleRunDocumentByIds(
+              reparseTarget.documentId,
+              true,
+              { delete: Boolean(opts?.delete), apply_kb: Boolean(opts?.apply_kb) },
+            );
+            setReparseTarget(null);
+          }}
+        />
+      )}
     </section>
   );
 }

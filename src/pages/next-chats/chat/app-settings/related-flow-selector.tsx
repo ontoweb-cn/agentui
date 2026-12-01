@@ -28,7 +28,12 @@ export interface FlowCandidate {
   updateDate?: string | null;
 }
 
-/** `ext` 中承载关联关系的键。 */
+/**
+ * `ext` 中承载关联关系的键。
+ *
+ * 当前主路径是表单字段 → `prompt_config.relatedFlowId`（见 chat-settings.tsx）；
+ * 以下 encode/decode 保留给「改为存 canvas ext」的演进方案，暂未被生产代码调用。
+ */
 export const RELATED_FLOW_EXT_KEY = 'relatedFlowId';
 
 /**

@@ -12,7 +12,7 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { isEmpty, omit } from 'lodash';
 import { LucidePanelRightClose } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
@@ -59,6 +59,7 @@ export function ChatSettings({
       name: '',
       icon: '',
       description: '',
+      relatedFlowId: '',
       dataset_ids: [],
       prompt_config: {
         quote: true,
@@ -87,18 +88,15 @@ export function ChatSettings({
     },
   });
 
-  // G12 关联对话流（#144）：候选 = 对话型应用。
-  //
-  // 为什么不放进 react-hook-form：prompt_config 的 zod schema 会 strip 未声明键，
-  // 放进去会在提交时被丢弃；且 form.watch 会在每次渲染订阅全表单，易与 setValue 形成回环。
-  // 这里用本地 state，提交时显式并入 patch（见 onSubmit）。
+  // G12 关联对话流（#144）：候选 = 对话型应用；值由表单顶层字段 relatedFlowId 承载
+  // （schema 已声明该键，不会被 strip）。提交时并入 prompt_config.relatedFlowId。
   const { data: flowRows, loading: flowLoading } = useFetchAllAgentList();
   const flowCandidates = useMemo(
     () => toFlowCandidates((flowRows ?? []) as Parameters<typeof toFlowCandidates>[0]),
     [flowRows],
   );
-  const [relatedFlowId, setRelatedFlowId] = useState('');
-  // 初次载入时从已有 prompt_config 回填（编辑已有应用的场景）
+  const relatedFlowId = form.watch('relatedFlowId') ?? '';
+  // 编辑已有应用时回填
   const hydratedRef = useRef(false);
   useEffect(() => {
     if (hydratedRef.current) return;
@@ -106,9 +104,11 @@ export function ChatSettings({
       ?.prompt_config;
     if (pc) {
       hydratedRef.current = true;
-      if (pc.relatedFlowId) setRelatedFlowId(pc.relatedFlowId);
+      if (pc.relatedFlowId) {
+        form.setValue('relatedFlowId', pc.relatedFlowId, { shouldDirty: false });
+      }
     }
-  }, [data]);
+  }, [data, form]);
 
   async function onSubmit(values: FormSchemaType) {
     const nextValues: Record<string, any> = removeUselessFieldsFromValues(
@@ -117,8 +117,10 @@ export function ChatSettings({
     );
     // G12：把关联对话流并入提交载荷（空串表示清除关联）
     if (nextValues?.prompt_config) {
-      nextValues.prompt_config.relatedFlowId = relatedFlowId || undefined;
+      nextValues.prompt_config.relatedFlowId = values.relatedFlowId || undefined;
     }
+    // 顶层字段不属于后端契约，剔除（已并入 prompt_config）
+    delete nextValues.relatedFlowId;
     const referenceMetadata = nextValues?.prompt_config?.reference_metadata;
     if (
       referenceMetadata &&
@@ -232,8 +234,12 @@ export function ChatSettings({
                       value={relatedFlowId}
                       candidates={flowCandidates}
                       loading={flowLoading}
-                      onSelect={setRelatedFlowId}
-                      onClear={() => setRelatedFlowId('')}
+                      onSelect={(v) =>
+                        form.setValue('relatedFlowId', v, { shouldDirty: true })
+                      }
+                      onClear={() =>
+                        form.setValue('relatedFlowId', '', { shouldDirty: true })
+                      }
                     />
                     <ChatPromptEngine
                       advancedSettingOpen={advancedSettingOpen}

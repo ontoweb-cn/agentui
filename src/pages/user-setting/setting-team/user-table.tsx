@@ -23,7 +23,10 @@ import { TenantRole } from '../constants';
 import { useHandleDeleteUser } from './hooks';
 import { FolderPlus } from 'lucide-react';
 import { JoinProjectDialog, type ResourceMap } from './join-project-dialog';
-import { joinDatasets } from '@/ee/features/tgc-aihub/datasets/members-api';
+import {
+  joinDatasets,
+  listDatasetMembers,
+} from '@/ee/features/tgc-aihub/datasets/members-api';
 import { listDataset } from '@/services/knowledge-service';
 
 const ColorMap: Record<string, string> = {
@@ -45,10 +48,20 @@ const UserTable = ({ searchUser }: { searchUser: string }) => {
     let cancelled = false;
     void (async () => {
       try {
+        // listDataset 返回 { data: { code, data: kb[] } } —— 数据集数组在 data.data，
+        // 不是 data.data.kbs（此前误读导致弹窗永远空态，用例因 mock 数据绕过而未暴露）。
         const res = await listDataset({ page: 1, page_size: 200 } as never);
-        const rows =
-          (res?.data?.data as { kbs?: { id: string; name: string }[] } | undefined)?.kbs ?? [];
-        if (!cancelled) setDatasets(rows.map((r) => ({ id: r.id, name: r.name })));
+        const raw = (res?.data as { data?: unknown } | undefined)?.data;
+        const rows = Array.isArray(raw)
+          ? (raw as { id: string; name: string }[])
+          : [];
+        if (!cancelled) {
+          setDatasets(
+            rows
+              .filter((r) => r && r.id && r.name)
+              .map((r) => ({ id: String(r.id), name: String(r.name) })),
+          );
+        }
       } catch {
         if (!cancelled) setDatasets([]);
       }
@@ -58,9 +71,39 @@ const UserTable = ({ searchUser }: { searchUser: string }) => {
     };
   }, [joinTarget]);
 
+  // 已加入态：逐个数据集查成员（数据量小：弹窗内按需加载）。
+  // 失败时降级为「全部未加入」，不阻塞加入操作（服务端 upsert 幂等，重复加入无害）。
+  const [joinedIds, setJoinedIds] = useState<string[]>([]);
+  useEffect(() => {
+    if (!joinTarget || datasets.length === 0) return;
+    let cancelled = false;
+    void (async () => {
+      const hits = await Promise.all(
+        datasets.map(async (d) => {
+          try {
+            const members = await listDatasetMembers(d.id);
+            return members.some((m) => m.memberId === joinTarget.id) ? d.id : null;
+          } catch {
+            return null;
+          }
+        }),
+      );
+      if (!cancelled) setJoinedIds(hits.filter((v): v is string => Boolean(v)));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [joinTarget, datasets]);
+
   const joinResources: ResourceMap = useMemo(
-    () => ({ dataset: datasets.map((d) => ({ id: d.id, name: d.name })) }),
-    [datasets],
+    () => ({
+      dataset: datasets.map((d) => ({
+        id: d.id,
+        name: d.name,
+        joined: joinedIds.includes(d.id),
+      })),
+    }),
+    [datasets, joinedIds],
   );
 
   const handleJoin = useCallback(

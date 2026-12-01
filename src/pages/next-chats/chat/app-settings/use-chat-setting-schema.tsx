@@ -90,7 +90,10 @@ export function buildChatSettingFormSchema(
       name: z.string().min(1, { message: t('assistantNameMessage') }),
       icon: z.string(),
       description: z.string().optional(),
-      dataset_ids: z.array(z.string()).min(0, {
+      // G12：关联对话流 id（可选）。作为表单顶层字段承载；
+      // 不放进 prompt_config —— 该对象有独立 schema，未声明键会被 strip。
+      relatedFlowId: z.string().optional(),
+    dataset_ids: z.array(z.string()).min(0, {
         message: t('knowledgeBasesMessage'),
       }),
       prompt_config: promptConfigSchema,
