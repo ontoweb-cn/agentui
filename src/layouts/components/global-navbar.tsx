@@ -4,17 +4,12 @@ import { Link, useLocation } from 'react-router';
 
 import { LucideHouse } from 'lucide-react';
 
-import { collectNav } from '@/features/_registry';
-import {
-  CapabilityName,
-  useIsCapabilityEnabled,
-} from '@/hooks/use-harness-capabilities';
-import {
-  useFeatureFlags,
-  type FeatureName,
-} from '@/hooks/use-feature-flags';
+import { Routes } from '@/constants/routes';
+// tgc-aihub 五中心:顶栏菜单单一真源(需求《3.9软件开发（AI中台）》五大中心)。
+// 原 collectNav 聚合的存量 feature 导航停用(各 manifest nav[] 保留不再消费),
+// 存量页面经 centers[].pathMap 归入对应中心保持顶栏高亮。
+import { AIHUB_CENTERS } from '@/ee/features/tgc-aihub/nav';
 import { cn } from '@/lib/utils';
-import { Routes } from '@/routes';
 import { supportsCssAnchor } from '@/utils/css-support';
 
 // Match on path-segment boundaries, not a loose substring, so e.g.
@@ -26,53 +21,33 @@ const staticMenuItems = [
   { path: Routes.Root, name: 'header.home', icon: LucideHouse },
 ];
 
-// 菜单项 → 能力映射:能力为 false 时隐藏对应入口。
-// 知识库/文件管理已并入"知识"hub,入口隐藏在 hub 页内按能力处理,无需在此映射。
-const navCapabilityMap: Record<string, CapabilityName> = {
-  [Routes.Memories]: 'memory',
-};
-
 /**
- * 组装导航菜单(静态首页项 + 各 feature 模块 nav),并按能力过滤。
- * 必须在组件内调用(依赖能力的 useIsCapabilityEnabled),
- * 不能像旧实现那样在模块加载时求值一次——那会固化空能力下的菜单。
+ * 组装导航菜单(静态首页项 + 五中心)。菜单为静态配置,但保留 useMemo 结构
+ * 与旧实现一致,便于后续按能力/feature 门控扩展。
  */
 function useNavMenu() {
-  const knowledgeBase = useIsCapabilityEnabled('knowledgeBase');
-  const memory = useIsCapabilityEnabled('memory');
-  const { features } = useFeatureFlags();
-  const capabilityValues: Partial<Record<CapabilityName, boolean>> = {
-    knowledgeBase,
-    memory,
-  };
-
-  const menuItems = useMemo(() => {
-    const featureNavItems = collectNav().map((item) => ({
-      path: item.path,
-      name: item.labelKey,
-      ...(item.icon ? { icon: item.icon } : {}),
-      ...(item.testId ? { 'data-testid': item.testId } : {}),
-      ...(item.feature ? { feature: item.feature } : {}),
-    }));
-    return [...staticMenuItems, ...featureNavItems].filter((item) => {
-      // 系统级 feature 门控（如 aihub「资源」）；缺省 false。
-      if ('feature' in item && item.feature) {
-        return features?.[item.feature as FeatureName] === true;
-      }
-      const cap = navCapabilityMap[item.path];
-      return !cap || capabilityValues[cap] === true;
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [knowledgeBase, memory, features]);
+  const menuItems = useMemo(
+    () => [
+      ...staticMenuItems,
+      ...AIHUB_CENTERS.map((center) => ({
+        path: center.path,
+        name: center.labelKey,
+        icon: center.icon,
+        testId: `nav-aihub-${center.key}`,
+      })),
+    ],
+    [],
+  );
 
   const pathMap = useMemo(() => {
-    const featureItems = collectNav();
-    return menuItems.reduce<Record<string, string[]>>((acc, item) => {
-      const featureItem = featureItems.find((f) => f.path === item.path);
-      acc[item.path] = featureItem?.pathMap ?? [item.path];
-      return acc;
-    }, {});
-  }, [menuItems]);
+    const map: Record<string, string[]> = {
+      [Routes.Root]: [Routes.Root],
+    };
+    for (const center of AIHUB_CENTERS) {
+      map[center.path] = center.pathMap;
+    }
+    return map;
+  }, []);
 
   return { menuItems, pathMap };
 }
@@ -92,7 +67,7 @@ const GlobalNavbar = supportsCssAnchor
         );
       }, [pathname, pathMap]);
 
-      const activePathAnchorName = `--${navbarAnchorNamePrefix}${activePath === Routes.Root ? '-root' : activePath.replace('/', '-')}`;
+      const activePathAnchorName = `--${navbarAnchorNamePrefix}${activePath === Routes.Root ? '-root' : activePath.replace(/\//g, '-')}`;
 
       const hasAnyActive = useMemo(
         () => menuItems.some(({ path }) => path === activePath),
@@ -104,7 +79,7 @@ const GlobalNavbar = supportsCssAnchor
           <ul className="relative flex items-center p-1 rounded-full">
             {menuItems.map(({ path, name, icon: Icon, ...props }) => {
               const isActive = path === activePath;
-              const anchorName = `--${navbarAnchorNamePrefix}${path === Routes.Root ? '-root' : path.replace('/', '-')}`;
+              const anchorName = `--${navbarAnchorNamePrefix}${path === Routes.Root ? '-root' : path.replace(/\//g, '-')}`;
 
               return (
                 <li key={path} className="relative" style={{ anchorName }}>

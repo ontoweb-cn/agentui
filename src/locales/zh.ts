@@ -141,6 +141,10 @@ export default {
       memories: '记忆',
       applications: '应用',
       kg: '知识图谱',
+      devCenter: '开发中心',
+      appCenter: '应用中心',
+      componentCenter: '组件中心',
+      modelCenter: '模型中心',
     },
     kg: {
       title: '知识图谱',

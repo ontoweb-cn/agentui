@@ -1,0 +1,221 @@
+// tgc-aihub(AI 中台门户)五中心菜单单一真源。
+//
+// 需求来源:《3.9软件开发（AI中台）-自评.xlsx》五大中心
+// (开发中心/应用中心/组件中心/知识中心/模型中心),对照矩阵见
+// docs/tgc-aihub/requirement-mapping.md。
+//
+// 职责:
+// - global-navbar 顶栏五中心项(替代原 collectNav 聚合的存量导航,
+//   存量 feature manifest 的 nav[] 保留但不再被顶栏消费);
+// - /aihub/<center> 门户页的二级菜单与入口卡片(组件化读取 entries)。
+//
+// 约束:
+// - 数组顺序 = 顶栏顺序 = pathMap 匹配优先级(navbar 按键序 find,
+//   组件中心须排在知识中心之前,'/files/skills' 才不会被 '/files' 抢走高亮);
+// - pathMap 覆盖「门户自身 + 既有存量路由」,保证从门户跳到存量页面后
+//   顶栏中心高亮不丢。
+
+import {
+  LucideBot,
+  LucideBookOpen,
+  LucideCpu,
+  LucideDatabase,
+  LucideHammer,
+  LucideLayoutGrid,
+  LucideLibrary,
+  LucideMessageCircle,
+  LucidePuzzle,
+  LucideSlidersHorizontal,
+  LucideUsers,
+  LucideWebhook,
+  type LucideIcon,
+} from 'lucide-react';
+
+import { Routes } from '@/constants/routes';
+
+/** 二级功能入口:route(门户内嵌子路由)与 path(跳转存量页面)二选一。 */
+export interface AihubCenterEntry {
+  key: string;
+  /** 门户内子路由(相对 /aihub/<center>,如 'chats');提供时点击进入内嵌页 */
+  route?: string;
+  /** 存量页面目标路由(离开门户页,顶栏经 pathMap 保持中心高亮) */
+  path?: string;
+  labelKey: string;
+  descriptionKey: string;
+  icon: LucideIcon;
+}
+
+export interface AihubCenter {
+  key: 'dev' | 'apps' | 'components' | 'knowledge' | 'models';
+  /** 顶栏落地路由(知识中心直接复用既有 /knowledge hub,无门户页) */
+  path: string;
+  labelKey: string;
+  subtitleKey: string;
+  icon: LucideIcon;
+  /** 顶栏高亮匹配的路径前缀;须按「长前缀在前」防误配 */
+  pathMap: string[];
+  /** 二级功能入口(需求表二级功能);知识中心为空(既有 hub 自带侧栏) */
+  entries: AihubCenterEntry[];
+}
+
+export const AIHUB_CENTERS: AihubCenter[] = [
+  {
+    key: 'dev',
+    path: Routes.AihubDevCenter,
+    labelKey: 'header.devCenter',
+    subtitleKey: 'tgcAihub.centers.dev.subtitle',
+    icon: LucideHammer,
+    pathMap: [
+      Routes.AihubDevCenter,
+      Routes.Tasks,
+      Routes.TasksChat,
+      Routes.TasksAgent,
+      Routes.Chat,
+      Routes.Agent,
+      Routes.Agents,
+      Routes.AgentList,
+      Routes.AgentTemplates,
+      Routes.DataflowResult,
+    ],
+    entries: [
+      {
+        key: 'myApps',
+        route: 'apps',
+        labelKey: 'tgcAihub.entries.myApps.label',
+        descriptionKey: 'tgcAihub.entries.myApps.description',
+        icon: LucideBot,
+      },
+      {
+        key: 'chatApps',
+        route: 'chats',
+        labelKey: 'tgcAihub.entries.chatApps.label',
+        descriptionKey: 'tgcAihub.entries.chatApps.description',
+        icon: LucideMessageCircle,
+      },
+      {
+        key: 'datasets',
+        path: Routes.KnowledgeDataset,
+        labelKey: 'tgcAihub.entries.datasets.label',
+        descriptionKey: 'tgcAihub.entries.datasets.description',
+        icon: LucideDatabase,
+      },
+      {
+        key: 'team',
+        path: `${Routes.UserSetting}/team`,
+        labelKey: 'tgcAihub.entries.team.label',
+        descriptionKey: 'tgcAihub.entries.team.description',
+        icon: LucideUsers,
+      },
+    ],
+  },
+  {
+    key: 'apps',
+    path: Routes.AihubAppsCenter,
+    labelKey: 'header.appCenter',
+    subtitleKey: 'tgcAihub.centers.apps.subtitle',
+    icon: LucideLayoutGrid,
+    pathMap: [Routes.AihubAppsCenter, Routes.Applications, Routes.Hub],
+    entries: [
+      {
+        key: 'appManagement',
+        route: 'management',
+        labelKey: 'tgcAihub.entries.appManagement.label',
+        descriptionKey: 'tgcAihub.entries.appManagement.description',
+        icon: LucideLayoutGrid,
+      },
+      {
+        key: 'market',
+        path: Routes.Hub,
+        labelKey: 'tgcAihub.entries.market.label',
+        descriptionKey: 'tgcAihub.entries.market.description',
+        icon: LucideLibrary,
+      },
+    ],
+  },
+  {
+    key: 'components',
+    path: Routes.AihubComponentsCenter,
+    labelKey: 'header.componentCenter',
+    subtitleKey: 'tgcAihub.centers.components.subtitle',
+    icon: LucidePuzzle,
+    // 注意顺序:'/files/skills' 必须先于知识中心的 '/files' 参与匹配
+    pathMap: [Routes.AihubComponentsCenter, Routes.Skills],
+    entries: [
+      {
+        key: 'skills',
+        path: Routes.Skills,
+        labelKey: 'tgcAihub.entries.skills.label',
+        descriptionKey: 'tgcAihub.entries.skills.description',
+        icon: LucidePuzzle,
+      },
+      {
+        key: 'mcp',
+        path: `${Routes.UserSetting}${Routes.Mcp}`,
+        labelKey: 'tgcAihub.entries.mcp.label',
+        descriptionKey: 'tgcAihub.entries.mcp.description',
+        icon: LucideWebhook,
+      },
+      {
+        key: 'market',
+        path: Routes.Hub,
+        labelKey: 'tgcAihub.entries.market.label',
+        descriptionKey: 'tgcAihub.entries.market.description',
+        icon: LucideLibrary,
+      },
+    ],
+  },
+  {
+    key: 'knowledge',
+    path: Routes.Knowledge,
+    labelKey: 'header.knowledge',
+    subtitleKey: 'tgcAihub.centers.knowledge.subtitle',
+    icon: LucideBookOpen,
+    pathMap: [
+      Routes.Knowledge,
+      Routes.KnowledgeGraph,
+      Routes.Files,
+      Routes.Searches,
+      Routes.Search,
+      Routes.Chunk,
+      Routes.Parsed,
+      Routes.Result,
+      Routes.MemoryMessage,
+      Routes.MemorySetting,
+      Routes.DatasetTesting,
+    ],
+    entries: [],
+  },
+  {
+    key: 'models',
+    path: Routes.AihubModelsCenter,
+    labelKey: 'header.modelCenter',
+    subtitleKey: 'tgcAihub.centers.models.subtitle',
+    icon: LucideCpu,
+    pathMap: [
+      Routes.AihubModelsCenter,
+      Routes.Model,
+      `${Routes.UserSetting}/model`,
+    ],
+    entries: [
+      {
+        key: 'modelManagement',
+        path: Routes.Model,
+        labelKey: 'tgcAihub.entries.modelManagement.label',
+        descriptionKey: 'tgcAihub.entries.modelManagement.description',
+        icon: LucideCpu,
+      },
+      {
+        key: 'modelPreference',
+        path: `${Routes.UserSetting}/model`,
+        labelKey: 'tgcAihub.entries.modelPreference.label',
+        descriptionKey: 'tgcAihub.entries.modelPreference.description',
+        icon: LucideSlidersHorizontal,
+      },
+    ],
+  },
+];
+
+export const AIHUB_DEFAULT_CENTER = Routes.AihubDevCenter;
+
+export const getAihubCenter = (key?: string | null): AihubCenter | undefined =>
+  AIHUB_CENTERS.find((center) => center.key === key);

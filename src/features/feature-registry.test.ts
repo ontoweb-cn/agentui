@@ -1,25 +1,35 @@
-import { collectApps, collectNav, enabledModules } from './_registry';
+import { collectApps, enabledModules } from './_registry';
 import mainEn from '@/locales/en';
 import mainZh from '@/locales/zh';
 import appEn from '@/ee/features/applications/locales/en';
 import appZh from '@/ee/features/applications/locales/zh';
+import aihubPortalEn from '@/ee/features/tgc-aihub/locales/en';
+import aihubPortalZh from '@/ee/features/tgc-aihub/locales/zh';
+import { AIHUB_CENTERS } from '@/ee/features/tgc-aihub/nav';
 
-// 菜单需求(首页为导航栏静态项,不在 collectNav 范围内):
-// 任务(聊天/智能体)、知识(知识库/记忆/文件管理/搜索)→应用→资源。
-// order 定义在各模块 manifest,此测试防止 order 调整或新模块加入悄悄改变菜单顺序。
+// 菜单需求(2026-12 起顶栏替换为 tgc-aihub 五中心,需求《3.9软件开发(AI中台)》):
+// 首页(静态项)+ 开发中心→应用中心→组件中心→知识中心→模型中心。
+// 顶栏不再消费 collectNav(存量 feature manifest nav[] 保留但不渲染),
+// 菜单真源为 src/ee/features/tgc-aihub/nav.ts,此测试锁中心顺序与高亮映射。
 //
 // cognitive-wargame 已迁出为运行时插件(cognitive-wargame 仓库 web/agentui,
 // 经 BFF /plugins 元数据 + src/plugins 装载,见 docs/cognitive-wargame-plugin-migration-design.md):
 // 编译期不再有 wargame 模块,应用卡片与路由由运行时 registry 注入,
 // 其词条/断言随插件仓库测试维护。
 describe('feature registry:顶部导航与应用插件', () => {
-  it('导航项顺序符合菜单需求', () => {
-    expect(collectNav().map((n) => n.path)).toEqual([
-      '/tasks',
+  it('顶栏五中心顺序符合 AI 中台菜单需求', () => {
+    expect(AIHUB_CENTERS.map((c) => c.path)).toEqual([
+      '/aihub/dev',
+      '/aihub/apps',
+      '/aihub/components',
       '/knowledge',
-      '/applications',
-      '/hub',
+      '/aihub/models',
     ]);
+  });
+
+  it('组件中心 pathMap 须先于知识中心匹配(/files/skills 不被 /files 抢走高亮)', () => {
+    const keys = AIHUB_CENTERS.map((c) => c.key);
+    expect(keys.indexOf('components')).toBeLessThan(keys.indexOf('knowledge'));
   });
 
   it('聊天/智能体/知识库/文件管理/搜索已并入 hub,不再占用顶部导航', () => {
@@ -66,6 +76,42 @@ describe('feature registry:顶部导航与应用插件', () => {
   it('header.resources(AIHub「资源」导航项)在主词条 zh/en 中存在', () => {
     expect(mainZh.translation.header.resources).toBeTruthy();
     expect(mainEn.translation.header.resources).toBeTruthy();
+  });
+
+  it('五中心导航标签在主词条 zh/en 中存在', () => {
+    for (const key of [
+      'devCenter',
+      'appCenter',
+      'componentCenter',
+      'knowledge',
+      'modelCenter',
+    ] as const) {
+      expect(mainZh.translation.header[key]).toBeTruthy();
+      expect(mainEn.translation.header[key]).toBeTruthy();
+    }
+  });
+
+  it('tgc-aihub 门户词条 zh/en 与 nav.ts labelKey 对齐', () => {
+    for (const bundle of [aihubPortalZh, aihubPortalEn]) {
+      const entries = bundle.tgcAihub.entries as Record<
+        string,
+        { label: string; description: string }
+      >;
+      for (const center of AIHUB_CENTERS) {
+        // subtitleKey 形如 tgcAihub.centers.<key>.subtitle
+        expect(bundle.tgcAihub.centers[center.key]?.subtitle).toBeTruthy();
+        for (const entry of center.entries) {
+          // labelKey/descriptionKey 形如 tgcAihub.entries.<key>.<field>
+          const match = entry.labelKey.match(
+            /^tgcAihub\.entries\.([^.]+)\.label$/,
+          );
+          expect(match).toBeTruthy();
+          const entryKey = match![1];
+          expect(entries[entryKey]?.label).toBeTruthy();
+          expect(entries[entryKey]?.description).toBeTruthy();
+        }
+      }
+    }
   });
 
     it('应用页文案在模块词条 zh/en 中存在', () => {

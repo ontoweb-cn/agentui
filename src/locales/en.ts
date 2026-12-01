@@ -163,6 +163,10 @@ export default {
       memories: 'Memory',
       applications: 'Apps',
       kg: 'Knowledge Graph',
+      devCenter: 'Dev Center',
+      appCenter: 'App Center',
+      componentCenter: 'Component Center',
+      modelCenter: 'Model Center',
     },
     kg: {
       title: 'Knowledge Graph',

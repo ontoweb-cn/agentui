@@ -130,4 +130,11 @@ export enum Routes {
   AdminTenantBindings = `${Routes.Admin}/tenant-bindings`,
   // spec-010 v8 B-6: 首次安装向导页面(不经过 AuthWrapper)。
   Wizard = '/wizard',
+  // tgc-aihub(AI 中台门户):五大中心(开发/应用/组件/知识/模型)一级菜单,
+  // 详见 src/ee/features/tgc-aihub/nav.ts(菜单单一真源)。
+  AihubPortal = '/aihub',
+  AihubDevCenter = '/aihub/dev',
+  AihubAppsCenter = '/aihub/apps',
+  AihubComponentsCenter = '/aihub/components',
+  AihubModelsCenter = '/aihub/models',
 }

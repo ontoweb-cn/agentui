@@ -198,6 +198,29 @@ export default defineConfig(({ mode }) => {
       __API_PROXY_SCHEME__: JSON.stringify('python'),
     },
     plugins: [
+      // tgc-aihub 独立入口:dev server 下 /aihub* 路径重写到 aihub.html,
+      // 生产由 nginx try_files 兜底(见 nginx/default.conf),构建产物双 html 共存。
+      // 用 httpServer 原始请求事件改写:vite 内置 htmlFallback(appType=spa,
+      // 无扩展名 → /index.html)注册在 connect 栈内、先于所有插件中间件,
+      // 中间件层抢不到原始 URL;prependListener 保证最先执行。
+      {
+        name: 'aihub-entry-html-rewrite',
+        configureServer(server) {
+          server.httpServer?.prependListener(
+            'request',
+            (req, _res, next) => {
+              const url = req.url ?? '';
+              const q = url.indexOf('?');
+              const path = q === -1 ? url : url.slice(0, q);
+              // 无扩展名的 /aihub* 页面路由 → aihub.html;静态资源与 API 不受影响
+              if (path.startsWith('/aihub') && !path.includes('.')) {
+                req.url = '/aihub.html';
+              }
+              next?.();
+            },
+          );
+        },
+      },
       inspectorBabelPlugin(),
       react(),
       viteStaticCopy({
@@ -288,6 +311,12 @@ export default defineConfig(({ mode }) => {
       experimentalMinChunkSize: 30 * 1024,
       chunkSizeWarningLimit: 1000,
       rollupOptions: {
+        // 双入口 MPA:主 SPA(index.html)+ tgc-aihub 门户(aihub.html),
+        // 共享 chunk 天然复用(chunkFileNames 全局唯一)。
+        input: {
+          main: path.resolve(__dirname, 'index.html'),
+          aihub: path.resolve(__dirname, 'aihub.html'),
+        },
         onwarn(warning, warn) {
           if (warning.code === 'EMPTY_BUNDLE') {
             return;

@@ -21,7 +21,7 @@ import {
 import type { IUserInfo } from '@/interfaces/database/user-setting';
 import { cn } from '@/lib/utils';
 import { TenantRole } from '@/pages/user-setting/constants';
-import { Routes } from '@/routes';
+import { Routes } from '@/constants/routes';
 import { LucideChevronDown } from 'lucide-react';
 import React, { useMemo } from 'react';
 import { Link, useLocation } from 'react-router';

@@ -1,0 +1,96 @@
+// tgc-aihub(AI 中台门户)编译期 feature。
+// 由 features/_registry 双 glob 挂载;共享层不得内联门户专有逻辑。
+//
+// P1(门户骨架+存量重组):五中心二级菜单=nav.ts entries;
+// dev/apps 中心内嵌存量页面组件(仿 tasks hub 复用 @/pages/agents 等),
+// 其余入口跳转存量页面。独立入口 aihub.html(src/aihub/)复用同一 pages 树。
+// 需求对照:docs/tgc-aihub/requirement-mapping.md。
+
+import { redirect } from 'react-router';
+
+import { Routes } from '@/constants/routes';
+
+import type { ModuleDefinition } from '@/features/_types';
+
+const definition: ModuleDefinition = {
+  name: 'tgc-aihub',
+  order: 60,
+  enabled: () => true,
+  routes: [
+    {
+      path: '/',
+      Component: () => import('@/layouts/root-layout'),
+      children: [
+        {
+          path: Routes.AihubPortal,
+          loader: () => redirect(Routes.AihubDevCenter),
+        },
+        {
+          path: Routes.AihubDevCenter,
+          Component: () => import('./pages/center'),
+          children: [
+            {
+              index: true,
+              Component: () => import('./pages/launcher'),
+            },
+            {
+              // 需求「开发中心/我的应用」:内嵌智能体列表页(复用 tasks hub 同款组件)
+              path: 'apps',
+              Component: () => import('@/pages/agents'),
+            },
+            {
+              // 需求「开发中心/我的应用(对话类)」:内嵌会话列表页
+              path: 'chats',
+              Component: () => import('@/pages/next-chats'),
+            },
+          ],
+        },
+        {
+          path: Routes.AihubAppsCenter,
+          Component: () => import('./pages/center'),
+          children: [
+            {
+              index: true,
+              Component: () => import('./pages/launcher'),
+            },
+            {
+              // 需求「应用中心/应用管理」:内嵌应用列表页
+              path: 'management',
+              Component: () =>
+                import('@/ee/features/applications/pages/application-list'),
+            },
+          ],
+        },
+        {
+          path: Routes.AihubComponentsCenter,
+          Component: () => import('./pages/center'),
+          children: [
+            {
+              index: true,
+              Component: () => import('./pages/launcher'),
+            },
+          ],
+        },
+        {
+          path: Routes.AihubModelsCenter,
+          Component: () => import('./pages/center'),
+          children: [
+            {
+              index: true,
+              Component: () => import('./pages/launcher'),
+            },
+          ],
+        },
+      ],
+    },
+  ],
+  i18n: {
+    namespaces: ['tgcAihub'],
+    lazy: {
+      zh: () => import('./locales/zh'),
+      en: () => import('./locales/en'),
+    },
+  },
+};
+
+export default definition;

@@ -1,0 +1,102 @@
+// tgc-aihub 门户路由树(aihub.html 独立入口专用)。
+//
+// 与主 SPA 的关系:主 SPA 经 ee/features/tgc-aihub/manifest.ts 注册同一批
+// /aihub/* 路由(页内导航无需换 html);本文件供独立入口直访 /aihub* 使用。
+// 两处路由声明需保持同步——增删中心路由时同时改 manifest.ts 与本文件。
+//
+// 守卫与主入口 routes.tsx 同款:WizardGuard > AuthWrapper 包住中心页,
+// 子路由(内嵌存量页)在父守卫内渲染,不重复包裹(与 wrapRoutes 语义一致)。
+
+import { lazy, Suspense } from 'react';
+import {
+  createBrowserRouter,
+  Navigate,
+  redirect,
+} from 'react-router';
+
+import FallbackComponent from '@/components/fallback-component';
+import { Routes } from '@/constants/routes';
+import RootLayout from '@/layouts/root-layout';
+import AuthWrapper from '@/wrappers/auth';
+import WizardGuard from '@/wrappers/wizard-guard';
+
+const LazyCenter = lazy(
+  () => import('@/ee/features/tgc-aihub/pages/center'),
+);
+const LazyLauncher = lazy(
+  () => import('@/ee/features/tgc-aihub/pages/launcher'),
+);
+const LazyAgents = lazy(() => import('@/pages/agents'));
+const LazyChats = lazy(() => import('@/pages/next-chats'));
+const LazyApplicationList = lazy(
+  () => import('@/ee/features/applications/pages/application-list'),
+);
+
+// 组件在守卫(element 方式)中挂起时需 Suspense 兜底,与 routes.tsx withLazyRoute 一致
+const withSuspense = (node: React.ReactNode) => (
+  <Suspense fallback={<FallbackComponent />}>{node}</Suspense>
+);
+
+/** 守卫 + 懒加载组合(仅用于带 children 的中心页父路由) */
+const guarded = (node: React.ReactNode) => (
+  <WizardGuard>
+    <AuthWrapper>{withSuspense(node)}</AuthWrapper>
+  </WizardGuard>
+);
+
+const leaf = (node: React.ReactNode) => withSuspense(node);
+
+export const portalRouters = createBrowserRouter(
+  [
+    {
+      path: '/',
+      Component: RootLayout,
+      errorElement: <FallbackComponent />,
+      children: [
+        {
+          path: Routes.AihubPortal,
+          loader: () => redirect(Routes.AihubDevCenter),
+        },
+        {
+          path: Routes.AihubDevCenter,
+          element: guarded(<LazyCenter />),
+          children: [
+            { index: true, element: leaf(<LazyLauncher />) },
+            { path: 'apps', element: leaf(<LazyAgents />) },
+            { path: 'chats', element: leaf(<LazyChats />) },
+          ],
+        },
+        {
+          path: Routes.AihubAppsCenter,
+          element: guarded(<LazyCenter />),
+          children: [
+            { index: true, element: leaf(<LazyLauncher />) },
+            { path: 'management', element: leaf(<LazyApplicationList />) },
+          ],
+        },
+        {
+          path: Routes.AihubComponentsCenter,
+          element: guarded(<LazyCenter />),
+          children: [
+            { index: true, element: leaf(<LazyLauncher />) },
+          ],
+        },
+        {
+          path: Routes.AihubModelsCenter,
+          element: guarded(<LazyCenter />),
+          children: [
+            { index: true, element: leaf(<LazyLauncher />) },
+          ],
+        },
+        // 独立入口不承载主 SPA 功能页:其余路径一律回门户
+        {
+          path: '*',
+          element: <Navigate to={Routes.AihubDevCenter} replace />,
+        },
+      ],
+    },
+  ],
+  {
+    basename: import.meta.env.VITE_BASE_URL || '/',
+  },
+);
