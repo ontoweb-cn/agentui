@@ -43,6 +43,11 @@ const definition: ModuleDefinition = {
               path: 'chats',
               Component: () => import('@/pages/next-chats'),
             },
+            {
+              // D12/B6c：统一任务中心（消费 tgc-aihub-backend /api/v1/tasks）
+              path: 'tasks',
+              Component: () => import('./tasks'),
+            },
           ],
         },
         {

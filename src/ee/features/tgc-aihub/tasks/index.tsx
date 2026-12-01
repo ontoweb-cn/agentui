@@ -1,0 +1,393 @@
+/**
+ * B6c 任务中心页：消费 tgc-aihub-backend `/api/v1/tasks`（镜像读模型 + 操作网关）。
+ *
+ * 与既有 `/tasks/center`（消费 ONTOWEB 直连）的区别：
+ * - 本页是**门户侧聚合视图**：ontoweb-kg（含 sy-kg-mcp）+ aidevops + G4 标注任务；
+ * - 操作仅 cancel/pause/resume/retry，按 `capabilities` 决定按钮可用性；
+ * - D11：v1 租户内全可见（只读），操作仅管理员（后端强制，前端只做提示）。
+ */
+
+import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { SearchInput } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { cn } from '@/lib/utils';
+
+import {
+  getTgcTask,
+  getTgcTaskEvents,
+  listTgcTasks,
+  operateTgcTask,
+  TgcTaskApiError,
+  type TgcTask,
+  type TgcTaskDetail,
+  type TgcTaskEvent,
+  type TaskCapabilityKey,
+} from './api';
+
+const ALL = 'all';
+const PAGE_SIZE = 20;
+
+const STATUS_OPTIONS = [
+  { value: '', labelKey: 'tgcAihub.tasks.filter.allStatus' },
+  { value: 'queued', labelKey: 'tgcAihub.tasks.status.queued' },
+  { value: 'running', labelKey: 'tgcAihub.tasks.status.running' },
+  { value: 'succeeded', labelKey: 'tgcAihub.tasks.status.succeeded' },
+  { value: 'failed', labelKey: 'tgcAihub.tasks.status.failed' },
+  { value: 'cancelled', labelKey: 'tgcAihub.tasks.status.cancelled' },
+  { value: 'paused', labelKey: 'tgcAihub.tasks.status.paused' },
+];
+
+const SOURCE_OPTIONS = [
+  { value: '', labelKey: 'tgcAihub.tasks.filter.allSource' },
+  { value: 'ontoweb', labelKey: 'tgcAihub.tasks.source.ontoweb' },
+  { value: 'aidevops', labelKey: 'tgcAihub.tasks.source.aidevops' },
+  { value: 'aihub', labelKey: 'tgcAihub.tasks.source.aihub' },
+];
+
+const DOMAIN_OPTIONS = [
+  { value: '', labelKey: 'tgcAihub.tasks.filter.allDomain' },
+  { value: 'kg', labelKey: 'tgcAihub.tasks.domain.kg' },
+  { value: 'training', labelKey: 'tgcAihub.tasks.domain.training' },
+  { value: 'annotation', labelKey: 'tgcAihub.tasks.domain.annotation' },
+];
+
+const STATUS_BADGE: Record<string, string> = {
+  queued: 'bg-bg-secondary text-text-secondary',
+  running: 'bg-accent-primary/10 text-accent-primary',
+  succeeded: 'bg-state-success/10 text-state-success',
+  failed: 'bg-state-error/10 text-state-error',
+  cancelled: 'bg-bg-secondary text-text-secondary',
+  paused: 'bg-state-warning/10 text-state-warning',
+  unknown: 'bg-bg-secondary text-text-secondary',
+};
+
+/** 操作按钮的可用键序（与后端 capability 同名）。 */
+const OPS: { key: TaskCapabilityKey; labelKey: string }[] = [
+  { key: 'cancel', labelKey: 'tgcAihub.tasks.op.cancel' },
+  { key: 'pause', labelKey: 'tgcAihub.tasks.op.pause' },
+  { key: 'resume', labelKey: 'tgcAihub.tasks.op.resume' },
+  { key: 'retry', labelKey: 'tgcAihub.tasks.op.retry' },
+];
+
+function statusClass(status: string): string {
+  return STATUS_BADGE[status] ?? STATUS_BADGE.unknown;
+}
+
+function formatTime(v?: string | null): string {
+  if (!v) return '—';
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? v : d.toLocaleString();
+}
+
+function FilterSelect({
+  value,
+  options,
+  onChange,
+  testId,
+}: {
+  value: string;
+  options: { value: string; labelKey: string }[];
+  onChange: (v: string) => void;
+  testId: string;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Select value={value || ALL} onValueChange={(v) => onChange(v === ALL ? '' : v)}>
+      <SelectTrigger className="h-8 w-[9.5rem]" data-testid={testId}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((o) => (
+          <SelectItem key={o.value || ALL} value={o.value || ALL}>
+            {t(o.labelKey)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+export default function TgcTaskCenterPage() {
+  const { t } = useTranslation();
+  const [items, setItems] = useState<TgcTask[]>([]);
+  const [nextCursor, setNextCursor] = useState('');
+  const [hasMore, setHasMore] = useState(false);
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const [status, setStatus] = useState('');
+  const [source, setSource] = useState('');
+  const [domain, setDomain] = useState('');
+  const [keyword, setKeyword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [detail, setDetail] = useState<TgcTaskDetail | null>(null);
+  const [events, setEvents] = useState<TgcTaskEvent[]>([]);
+  const [opBusy, setOpBusy] = useState('');
+
+  const load = useCallback(
+    async (cursor = '') => {
+      setLoading(true);
+      setError('');
+      try {
+        const res = await listTgcTasks({
+          status,
+          source,
+          domain,
+          keyword: keyword.trim(),
+          cursor,
+          limit: PAGE_SIZE,
+        });
+        setItems((prev) => (cursor ? [...prev, ...res.items] : res.items));
+        setNextCursor(res.nextCursor ?? '');
+        setHasMore(Boolean(res.hasMore));
+        setWarnings(res.warnings ?? []);
+      } catch (e) {
+        const err = e as TgcTaskApiError;
+        setError(err.message || String(e));
+        if (!cursor) setItems([]);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [status, source, domain, keyword],
+  );
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const openDetail = useCallback(async (uid: string) => {
+    setDetail(null);
+    setEvents([]);
+    try {
+      const [d, ev] = await Promise.all([getTgcTask(uid), getTgcTaskEvents(uid)]);
+      setDetail(d);
+      setEvents(ev.items ?? []);
+    } catch (e) {
+      setError((e as TgcTaskApiError).message || String(e));
+    }
+  }, []);
+
+  const runOp = useCallback(
+    async (uid: string, op: TaskCapabilityKey) => {
+      setOpBusy(`${uid}:${op}`);
+      try {
+        await operateTgcTask(uid, op);
+        await load();
+        if (detail?.task.taskUid === uid) await openDetail(uid);
+      } catch (e) {
+        setError((e as TgcTaskApiError).message || String(e));
+      } finally {
+        setOpBusy('');
+      }
+    },
+    [load, detail?.task.taskUid, openDetail],
+  );
+
+  const empty = !loading && items.length === 0 && !error;
+
+  return (
+    <div className="flex flex-col gap-4 p-4 md:p-6">
+      <header className="flex flex-col gap-1">
+        <h2 className="text-lg font-medium">{t('tgcAihub.tasks.title')}</h2>
+        <p className="text-sm text-text-secondary">{t('tgcAihub.tasks.subtitle')}</p>
+      </header>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <SearchInput
+          className="w-56"
+          placeholder={t('tgcAihub.tasks.filter.keyword')}
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+          data-testid="tgc-task-keyword"
+        />
+        <FilterSelect value={status} options={STATUS_OPTIONS} onChange={setStatus} testId="tgc-task-status" />
+        <FilterSelect value={source} options={SOURCE_OPTIONS} onChange={setSource} testId="tgc-task-source" />
+        <FilterSelect value={domain} options={DOMAIN_OPTIONS} onChange={setDomain} testId="tgc-task-domain" />
+        <Button variant="outline" size="sm" onClick={() => void load()} data-testid="tgc-task-refresh">
+          {t('tgcAihub.tasks.refresh')}
+        </Button>
+      </div>
+
+      {warnings.length > 0 && (
+        <div className="rounded-md border border-state-warning/40 bg-state-warning/5 px-3 py-2 text-sm text-state-warning">
+          {warnings.map((w) => (
+            <div key={w}>{t(`tgcAihub.tasks.warning.${w}`, { defaultValue: w })}</div>
+          ))}
+        </div>
+      )}
+
+      {error && (
+        <div className="rounded-md border border-state-error/40 bg-state-error/5 px-3 py-2 text-sm text-state-error">
+          {error}
+        </div>
+      )}
+
+      <div className="rounded-lg border border-border-button">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('tgcAihub.tasks.col.title')}</TableHead>
+              <TableHead className="w-24">{t('tgcAihub.tasks.col.source')}</TableHead>
+              <TableHead className="w-28">{t('tgcAihub.tasks.col.type')}</TableHead>
+              <TableHead className="w-24">{t('tgcAihub.tasks.col.status')}</TableHead>
+              <TableHead className="w-24">{t('tgcAihub.tasks.col.progress')}</TableHead>
+              <TableHead className="w-40">{t('tgcAihub.tasks.col.createdAt')}</TableHead>
+              <TableHead className="w-44">{t('tgcAihub.tasks.col.actions')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {items.map((task) => (
+              <TableRow key={task.taskUid} data-testid={`tgc-task-row-${task.taskUid}`}>
+                <TableCell className="max-w-[28rem] truncate" title={task.title}>
+                  {task.title || task.taskUid}
+                </TableCell>
+                <TableCell>
+                  <Badge variant="secondary">{task.source}</Badge>
+                </TableCell>
+                <TableCell className="truncate text-text-secondary" title={task.bizType}>
+                  {task.bizType}
+                </TableCell>
+                <TableCell>
+                  <span className={cn('rounded px-1.5 py-0.5 text-xs', statusClass(task.displayStatus || task.status))}>
+                    {t(`tgcAihub.tasks.status.${task.status}`, { defaultValue: task.status })}
+                  </span>
+                </TableCell>
+                <TableCell>{task.progress ?? '—'}{task.progress != null ? '%' : ''}</TableCell>
+                <TableCell className="text-text-secondary">{formatTime(task.createdAt)}</TableCell>
+                <TableCell>
+                  <div className="flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void openDetail(task.taskUid)}
+                      data-testid={`tgc-task-detail-${task.taskUid}`}
+                    >
+                      {t('tgcAihub.tasks.action.detail')}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void runOp(task.taskUid, 'cancel')}
+                      disabled={opBusy === `${task.taskUid}:cancel`}
+                      data-testid={`tgc-task-cancel-${task.taskUid}`}
+                    >
+                      {t('tgcAihub.tasks.op.cancel')}
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+
+        {empty && (
+          <div className="px-4 py-10 text-center text-sm text-text-secondary">
+            {t('tgcAihub.tasks.empty')}
+          </div>
+        )}
+        {loading && (
+          <div className="px-4 py-6 text-center text-sm text-text-secondary">
+            {t('tgcAihub.tasks.loading')}
+          </div>
+        )}
+        {hasMore && (
+          <div className="border-t border-border-button px-4 py-3 text-center">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={loading}
+              onClick={() => void load(nextCursor)}
+              data-testid="tgc-task-more"
+            >
+              {t('tgcAihub.tasks.loadMore')}
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {detail && (
+        <section
+          className="flex flex-col gap-3 rounded-lg border border-border-button bg-bg-card p-4"
+          data-testid="tgc-task-detail-panel"
+        >
+          <header className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h3 className="truncate text-base font-medium">{detail.task.title}</h3>
+              <p className="text-xs text-text-secondary">
+                {detail.task.source} · {detail.task.bizType} · {detail.task.taskUid}
+              </p>
+            </div>
+            <Button variant="ghost" size="sm" onClick={() => setDetail(null)}>
+              {t('tgcAihub.tasks.action.close')}
+            </Button>
+          </header>
+
+          {detail.degraded && (
+            <p className="rounded border border-state-warning/40 bg-state-warning/5 px-2 py-1 text-xs text-state-warning">
+              {t('tgcAihub.tasks.degraded')}
+              {detail.dataAsOf ? ` (${formatTime(detail.dataAsOf)})` : ''}
+            </p>
+          )}
+
+          <div className="flex flex-wrap gap-2">
+            {OPS.map((op) => {
+              const enabled = detail.capabilities?.[op.key] === true;
+              return (
+                <Button
+                  key={op.key}
+                  variant="outline"
+                  size="sm"
+                  disabled={!enabled || opBusy === `${detail.task.taskUid}:${op.key}`}
+                  title={!enabled ? detail.denyReasons?.[op.key] : undefined}
+                  onClick={() => void runOp(detail.task.taskUid, op.key)}
+                  data-testid={`tgc-task-op-${op.key}`}
+                >
+                  {t(op.labelKey)}
+                </Button>
+              );
+            })}
+          </div>
+
+          <div>
+            <p className="mb-1 text-xs font-medium text-text-secondary">
+              {t('tgcAihub.tasks.events')}
+            </p>
+            {events.length === 0 ? (
+              <p className="text-xs text-text-secondary">{t('tgcAihub.tasks.eventsEmpty')}</p>
+            ) : (
+              <ul className="flex flex-col gap-1 text-xs">
+                {events.map((ev) => (
+                  <li key={ev.id} className="flex gap-2">
+                    <span className="shrink-0 text-text-secondary">{formatTime(ev.ts)}</span>
+                    <span className="shrink-0 text-text-secondary">[{ev.level}]</span>
+                    <span className="min-w-0 break-words">{ev.message || ev.event}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+export { statusClass as __statusClassForTest, formatTime as __formatTimeForTest };

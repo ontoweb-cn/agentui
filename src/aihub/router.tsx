@@ -31,6 +31,8 @@ const LazyChats = lazy(() => import('@/pages/next-chats'));
 const LazyApplicationList = lazy(
   () => import('@/ee/features/applications/pages/application-list'),
 );
+// B6c：统一任务中心（与主 SPA manifest 的路由声明保持同步）
+const LazyTgcTasks = lazy(() => import('@/ee/features/tgc-aihub/tasks'));
 
 // 组件在守卫(element 方式)中挂起时需 Suspense 兜底,与 routes.tsx withLazyRoute 一致
 const withSuspense = (node: React.ReactNode) => (
@@ -64,6 +66,7 @@ export const portalRouters = createBrowserRouter(
             { index: true, element: leaf(<LazyLauncher />) },
             { path: 'apps', element: leaf(<LazyAgents />) },
             { path: 'chats', element: leaf(<LazyChats />) },
+            { path: 'tasks', element: leaf(<LazyTgcTasks />) },
           ],
         },
         {

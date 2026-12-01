@@ -23,6 +23,7 @@ import {
   LucideHammer,
   LucideLayoutGrid,
   LucideLibrary,
+  LucideListChecks,
   LucideMessageCircle,
   LucidePuzzle,
   LucideShieldCheck,
@@ -98,6 +99,14 @@ export const AIHUB_CENTERS: AihubCenter[] = [
         labelKey: 'tgcAihub.entries.chatApps.label',
         descriptionKey: 'tgcAihub.entries.chatApps.description',
         icon: LucideMessageCircle,
+      },
+      {
+        // D12：任务中心入口 = 开发中心二级入口 /aihub/dev/tasks（B6c）
+        key: 'tasks',
+        route: 'tasks',
+        labelKey: 'tgcAihub.entries.tasks.label',
+        descriptionKey: 'tgcAihub.entries.tasks.description',
+        icon: LucideListChecks,
       },
       {
         key: 'datasets',

@@ -55,6 +55,14 @@ describe('feature registry:顶部导航与应用插件', () => {
       expect(keys.indexOf('appManagement')).not.toBe(keys.indexOf('idpApps'));
     });
 
+    it('开发中心含任务中心入口且指向门户内 /aihub/dev/tasks（D12/B6c）', () => {
+      const dev = AIHUB_CENTERS.find((c) => c.key === 'dev');
+      const entry = dev?.entries.find((e) => e.key === 'tasks');
+      expect(entry).toBeDefined();
+      expect(entry?.route).toBe('tasks');
+      expect(entry?.path).toBeUndefined();
+    });
+
     it('visibleCenterEntries：能力未开启/缺失时隐藏，开启时展示', () => {
       const entries = appsCenter?.entries ?? [];
       const shown = visibleCenterEntries(entries, { 'intellect-auth': true });

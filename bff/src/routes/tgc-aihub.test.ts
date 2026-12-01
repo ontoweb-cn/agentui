@@ -164,6 +164,8 @@ describe('createTgcAihubRoutes', () => {
     expect(headers.get('X-Tenant-Id')).toBe('0');
     expect(headers.get('X-User-Id')).toBe('member-1');
     expect(headers.get('X-Request-Id')).toBeTruthy();
+    // X8：未注入 resolveMemberRole 时不下发 X-User-Role（后端按普通用户处理）
+    expect(headers.get('X-User-Role')).toBeNull();
     // 宿主身份不得外发
     expect(headers.get('Authorization')).toBeNull();
     expect(headers.get('Cookie')).toBeNull();
@@ -290,5 +292,66 @@ describe('createTgcAihubGate', () => {
       headers: { Authorization: 'Bearer community-token' },
     });
     expect(res.status).toBe(200);
+  });
+});
+
+describe('X8: X-User-Role 注入', () => {
+  async function capturedHeaders(
+    role: string | undefined | null,
+  ): Promise<Headers> {
+    const seen: Array<{ url: string; init: RequestInit }> = [];
+    const app = buildApp({
+      fetchImpl: async (url, init) => {
+        seen.push({ url: String(url), init: init ?? {} });
+        return new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      },
+      resolveMemberRole: async () => role ?? undefined,
+    });
+    const res = await app.request('/api/bff/tgc-aihub/api/v1/tasks', {
+      headers: SESSION_HEADERS,
+    });
+    expect(res.status).toBe(200);
+    return new Headers(seen[0].init.headers);
+  }
+
+  it('owner/admin/member 均在白名单内，原样下发', async () => {
+    for (const r of ['owner', 'admin', 'member']) {
+      const h = await capturedHeaders(r);
+      expect(h.get('X-User-Role')).toBe(r);
+    }
+  });
+
+  it('大小写归一（OWNER → owner）', async () => {
+    const h = await capturedHeaders('ADMIN');
+    expect(h.get('X-User-Role')).toBe('admin');
+  });
+
+  it('非白名单值不下发（防上游任意字符串透传）', async () => {
+    const h = await capturedHeaders('superuser');
+    expect(h.get('X-User-Role')).toBeNull();
+  });
+
+  it('解析不到角色时不下发（fail-closed：后端按普通用户）', async () => {
+    const h = await capturedHeaders(null);
+    expect(h.get('X-User-Role')).toBeNull();
+  });
+
+  it('客户端自带的 X-User-Role 不被透传', async () => {
+    const seen: Array<{ url: string; init: RequestInit }> = [];
+    const app = buildApp({
+      fetchImpl: async (url, init) => {
+        seen.push({ url: String(url), init: init ?? {} });
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      },
+      resolveMemberRole: async () => undefined,
+    });
+    await app.request('/api/bff/tgc-aihub/api/v1/tasks', {
+      headers: { ...SESSION_HEADERS, 'X-User-Role': 'admin' },
+    });
+    const h = new Headers(seen[0].init.headers);
+    expect(h.get('X-User-Role')).toBeNull();
   });
 });

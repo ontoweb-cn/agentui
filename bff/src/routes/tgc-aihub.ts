@@ -155,6 +155,11 @@ function streamWithCleanup(
 export interface TgcAihubRouteDeps {
   configLoader?: () => TgcAihubConfigResult;
   resolveMemberId?: (c: Context) => Promise<string | undefined>;
+  /**
+   * 解析当前 member 的 role（owner|admin|member），用于注入 X-User-Role。
+   * X8：tgc-aihub-backend 的管理员判定依赖该头；缺失即视为普通用户（fail-closed）。
+   */
+  resolveMemberRole?: (c: Context) => Promise<string | undefined>;
   /** 租户是否已在 BackendStore 注册（默认为读取 context 中的 backendStore）。 */
   isTenantRegistered?: (tenantId: string) => boolean;
   fetchImpl?: typeof fetch;
@@ -162,6 +167,9 @@ export interface TgcAihubRouteDeps {
   requestIdFactory?: () => string;
   maxBodyBytes?: number;
 }
+
+/** intellect-team member role 白名单（与后端 middleware 的 admin/owner 判定对齐）。 */
+const VALID_MEMBER_ROLES = new Set(['owner', 'admin', 'member', 'viewer']);
 
 let cachedConfig: TgcAihubConfigResult | undefined;
 
@@ -180,6 +188,10 @@ export function createTgcAihubRoutes(deps: TgcAihubRouteDeps = {}): Hono {
   const resolveMemberId =
     deps.resolveMemberId ??
     (async (c) => (await resolveMemberInfoFromContext(c))?.memberId);
+  // X8：同一个 /api/members/me 调用（共享 60s 缓存）已带 role，无需额外请求。
+  const resolveMemberRole =
+    deps.resolveMemberRole ??
+    (async (c) => (await resolveMemberInfoFromContext(c))?.role);
   const fetchImpl = deps.fetchImpl ?? fetch;
   const now = deps.now ?? Date.now;
   const requestIdFactory = deps.requestIdFactory ?? randomUUID;
@@ -390,6 +402,12 @@ export function createTgcAihubRoutes(deps: TgcAihubRouteDeps = {}): Hono {
     headers.set('X-Tenant-Id', tenantId);
     if (memberId) {
       headers.set('X-User-Id', memberId);
+    }
+    // X8：管理员判定依赖该头。仅透传白名单值，避免把上游任意字符串带进后端；
+    // 解析不到即不下发（后端按普通用户处理），绝不从客户端取。
+    const memberRole = (await resolveMemberRole(c))?.trim().toLowerCase();
+    if (memberRole && VALID_MEMBER_ROLES.has(memberRole)) {
+      headers.set('X-User-Role', memberRole);
     }
     headers.set('X-Request-Id', requestId);
 
