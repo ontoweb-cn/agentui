@@ -13,6 +13,14 @@ services:
       - KB_PLATFORM_URL=${KB_PLATFORM_URL:-http://intellect-rag:9381}
       - INTELLECT_ADMIN_URL=${INTELLECT_ADMIN_URL:-http://intellect-rag:9381}
       - BFF_PORT=9390
+      # D10 路径级灰度（默认空=零变化）。启用示例（首批轻前缀，评审 R3-2：
+      # 上传/长任务类前缀经 BFF 有缓冲面差异，从查询类起步）：
+      #   RAG_GO_PREFIXES=/api/v1/retrieval
+      # 可选 RAG_GO_UPSTREAM/RAG_GO_API_KEY 自 2026-12-02 起被生成器忽略
+      # （上游选择与鉴权移到 BFF resolveRagUrl/unified auth），给出仅 WARN。
+      # 社区版（authMode=intellect-community，无 imt cookie）默认**不启用**
+      # ——切 Go 后身份头无来源必 401（D10 裁定：社区版留空）。
+      - RAG_GO_PREFIXES=${RAG_GO_PREFIXES:-}
       # 同容器 nginx 反代 BFF 且已设 X-Forwarded-For(proxy.conf),wizard 限流可用转发头;
       # 直连形态(无反代)必须保持不设/false,否则客户端可伪造头轮换限流桶
       - BFF_TRUST_PROXY=true

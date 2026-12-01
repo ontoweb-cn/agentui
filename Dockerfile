@@ -21,6 +21,10 @@ RUN npx esbuild src/index.ts --bundle --platform=node --format=esm --banner:js="
 
 # ===== Stage 3: Production runtime =====
 FROM hub.wust.edu.cn/intellect/node:20-alpine AS production
+# APK 镜像开关（评审轮新增，F-A1-05 同类）：APK_MIRROR 非空时切源，
+# 解决本机 daemon 无代理时 dl-cdn.alpinelinux.org 不可达。
+ARG APK_MIRROR=
+RUN if [ -n "$APK_MIRROR" ]; then sed -i "s|https://dl-cdn.alpinelinux.org|$APK_MIRROR|" /etc/apk/repositories; fi
 RUN apk add --no-cache nginx gettext
 WORKDIR /app
 
