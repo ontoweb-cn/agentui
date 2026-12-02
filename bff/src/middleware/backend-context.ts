@@ -66,7 +66,10 @@ export const backendContextMiddleware: MiddlewareHandler = async (c, next) => {
     if (info?.role) {
       ctx.intellectRole = info.role;
     }
-  } catch (_err) {
+  } catch (err) {
+    // D10-IDENTITY-01（2026-12-02）：原为静默 catch，使「身份头缺失 → Go 401」
+    // 整条链不可诊断。仍不阻塞（单租户不需要 member_id），但必须留日志。
+    console.error('[backend-context] member resolve failed:', (err as Error).message);
     // member-id-resolver 不可用时静默跳过(intellect-rag 单租户场景)
   }
 

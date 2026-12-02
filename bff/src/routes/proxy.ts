@@ -75,8 +75,11 @@ proxyRoutes.all('/proxy/v1/*', async (c) => {
     const info = await resolveMemberInfoFromContext(c);
     intellectUserId = info?.memberId;
     intellectRole = info?.role;
-  } catch (_err) {
-    // 解析失败静默跳过(intellect-rag 单租户场景不需要 member_id)
+  } catch (err) {
+    // D10-IDENTITY-01（2026-12-02 走查）：原先这里静默吞异常，导致「身份头没注入
+    // → Go 401 identity required → 上游 401 又被改写成 data:null」整条链完全不可诊断。
+    // 解析失败仍不阻塞（单租户场景不需要 member_id），但必须留下日志。
+    console.error('[proxy] member resolve failed:', (err as Error).message);
   }
 
   // D1.2 B (identity-model-migration): 从 BackendStore 读取 team/project 绑定。

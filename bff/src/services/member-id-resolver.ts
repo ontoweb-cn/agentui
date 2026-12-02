@@ -142,6 +142,7 @@ export async function resolveMemberInfoFromContext(c: {
 }): Promise<MemberInfo | undefined> {
   const session = getAuthSession(c);
   if (!session) {
+    console.warn('[member-id-resolver] no session in context');
     return undefined;
   }
 
@@ -150,16 +151,19 @@ export async function resolveMemberInfoFromContext(c: {
   const backendStore = c.get('backendStore') as BackendStore | undefined;
   const harnessStore = c.get('harnessStore') as HarnessStore | undefined;
   if (!backendStore || !harnessStore) {
+    console.warn('[member-id-resolver] stores missing in context');
     return undefined;
   }
 
   const backendConfig = backendStore.getBackend(session.backendId);
   if (!backendConfig) {
+    console.warn('[member-id-resolver] tenant not found for backendId=', session.backendId);
     return undefined;
   }
 
   const backend = harnessStore.get(backendConfig.intellectBackendId);
   if (!backend) {
+    console.warn('[member-id-resolver] harness backend not found:', backendConfig.intellectBackendId);
     return undefined;
   }
 
