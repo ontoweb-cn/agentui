@@ -201,7 +201,13 @@ describe('proxy 占位租户过滤 (P1-a)', () => {
     vi.restoreAllMocks();
   });
 
-  it('全 0 占位 tenantId 不注入 X-Intellect-Tenant', async () => {
+  // G2 / D10-IDENTITY-02 (2026-12-02 裁定): the all-zero tenant IS this
+  // deployment's default tenant, not a wizard placeholder. Dropping the header
+  // made every proxied call answer 401 "identity required", which proxy.ts then
+  // masked as {code:0,data:null} — a silent empty list that hid the missing
+  // identity for weeks. The startup validator still proves the configured value
+  // equals the live team tenant, so injecting it is safe.
+  it('全 0 tenantId 仍然注入 X-Intellect-Tenant（它是默认租户，不是占位）', async () => {
     fetchMock.mockResolvedValue(upstream200());
     const stores = createStores({
       intellectTenantId: '00000000000000000000000000000000',
@@ -211,7 +217,7 @@ describe('proxy 占位租户过滤 (P1-a)', () => {
     await app.request('/proxy/v1/models');
 
     const headers = new Headers(fetchMock.mock.calls[0][1].headers);
-    expect(headers.get('X-Intellect-Tenant')).toBeNull();
+    expect(headers.get('X-Intellect-Tenant')).toBe('00000000000000000000000000000000');
   });
 
   it('正常 tenantId 注入 X-Intellect-Tenant', async () => {

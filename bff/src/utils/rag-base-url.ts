@@ -113,39 +113,106 @@ export function resolveRagBaseUrl(pathname: string, fallbackBaseUrl?: string): s
   const pythonBase =
     (fallbackBaseUrl ?? '').trim().replace(/\/+$/, '') || getRagBaseUrl();
 
-  const rawPrefixes = process.env.RAG_GO_PREFIXES?.trim() ?? '';
-  const rawUpstream = process.env.RAG_GO_UPSTREAM?.trim() ?? '';
-  if (rawPrefixes === '' || rawUpstream === '') {
+  const rules = loadRules();
+  if (rules.error !== undefined) {
+    warnInvalidConfig(rules.raw, rules.error);
     return pythonBase;
   }
-
-  const { prefixes, error } = parseGoPrefixes(rawPrefixes);
-  if (error) {
-    warnInvalidConfig(rawPrefixes, error);
-    return pythonBase;
-  }
-  if (prefixes.length === 0) {
-    return pythonBase;
-  }
-
-  const upstream = rawUpstream.replace(/\/+$/, '');
-  if (!/^https?:\/\//.test(upstream)) {
-    warnInvalidConfig(rawUpstream, `RAG_GO_UPSTREAM 必须以 http:// 或 https:// 开头`);
+  if (rules.rules.length === 0) {
     return pythonBase;
   }
 
   const path = pathname.split(/[?#]/)[0] || '/';
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  let matched: string | null = null;
-  for (const prefix of prefixes) {
+  let matched: GoRule | null = null;
+  for (const rule of rules.rules) {
     const hit =
-      prefix === '/'
+      rule.prefix === '/'
         ? normalizedPath.startsWith('/')
-        : normalizedPath === prefix || normalizedPath.startsWith(`${prefix}/`);
-    if (hit && (matched === null || prefix.length > matched.length)) {
-      matched = prefix;
+        : normalizedPath === rule.prefix || normalizedPath.startsWith(`${rule.prefix}/`);
+    if (hit && (matched === null || rule.prefix.length > matched.prefix.length)) {
+      matched = rule;
     }
   }
 
-  return matched === null ? pythonBase : upstream;
+  return matched === null ? pythonBase : matched.upstream;
+}
+
+// ---------------------------------------------------------------------------
+// 多上游规则(G5 切流, 2026-12-02)
+// ---------------------------------------------------------------------------
+// 迁移后的路由分布在两个 Go 进程上(rag-server 的数据面/系统面、kb-platform 的
+// 身份与记忆面),单一 RAG_GO_UPSTREAM 表达不了。RAG_GO_RULES 用 `前缀=上游`
+// 的清单补上这一维:
+//
+//   RAG_GO_RULES="/api/v1/system=http://127.0.0.1:9382,/api/v1/tenants=http://127.0.0.1:9381"
+//
+// 语义与 RAG_GO_PREFIXES 完全一致:最长前缀胜出、任一条非法则整体回退 Python
+// (绝不部分切换)、禁用前缀拒绝。RAG_GO_RULES 为空时回落到旧的
+// RAG_GO_PREFIXES + RAG_GO_UPSTREAM,因此既有部署零变化。
+
+interface GoRule {
+  prefix: string;
+  upstream: string;
+}
+
+interface GoRulesResult {
+  rules: GoRule[];
+  raw: string;
+  error?: string;
+}
+
+function parseUpstream(raw: string): string | null {
+  const upstream = raw.trim().replace(/\/+$/, '');
+  if (!/^https?:\/\//.test(upstream)) {
+    return null;
+  }
+  return upstream;
+}
+
+function parseRules(raw: string): GoRulesResult {
+  const entries = raw.split(/[\s,]+/).filter((entry) => entry !== '');
+  const rules: GoRule[] = [];
+  for (const entry of entries) {
+    const split = entry.indexOf('=');
+    if (split <= 0) {
+      return { rules: [], raw, error: `规则必须形如 前缀=上游: ${entry}` };
+    }
+    const prefix = normalizePrefix(entry.slice(0, split));
+    const prefixError = validatePrefix(prefix);
+    if (prefixError) {
+      return { rules: [], raw, error: prefixError };
+    }
+    const upstream = parseUpstream(entry.slice(split + 1));
+    if (upstream === null) {
+      return { rules: [], raw, error: `上游必须以 http:// 或 https:// 开头: ${entry}` };
+    }
+    rules.push({ prefix, upstream });
+  }
+  return { rules, raw };
+}
+
+function loadRules(): GoRulesResult {
+  const rawRules = process.env.RAG_GO_RULES?.trim() ?? '';
+  if (rawRules !== '') {
+    return parseRules(rawRules);
+  }
+  // 旧配置:一组前缀 + 一个上游,等价于 N 条同上游规则。
+  const rawPrefixes = process.env.RAG_GO_PREFIXES?.trim() ?? '';
+  const rawUpstream = process.env.RAG_GO_UPSTREAM?.trim() ?? '';
+  if (rawPrefixes === '' || rawUpstream === '') {
+    return { rules: [], raw: '' };
+  }
+  const { prefixes, error } = parseGoPrefixes(rawPrefixes);
+  if (error) {
+    return { rules: [], raw: rawPrefixes, error };
+  }
+  const upstream = parseUpstream(rawUpstream);
+  if (upstream === null) {
+    return { rules: [], raw: rawUpstream, error: 'RAG_GO_UPSTREAM 必须以 http:// 或 https:// 开头' };
+  }
+  return {
+    rules: prefixes.map((prefix) => ({ prefix, upstream })),
+    raw: rawPrefixes,
+  };
 }

@@ -106,12 +106,16 @@ proxyRoutes.all('/proxy/v1/*', async (c) => {
       }
     }
   }
-  // 全 0 是向导的占位租户值,注入只会误导 RAG 的租户解析。
-  // 与 backend-context 对缺省值 "0" 的过滤语义对齐(设计文档 §4.3)。
-  const injectableTenantId =
-    intellectTenantId && !/^0+$/.test(intellectTenantId)
-      ? intellectTenantId
-      : undefined;
+  // G2 / D10-IDENTITY-02 (2026-12-02 裁定): the all-zero tenant IS this
+  // deployment's default tenant, not a wizard placeholder.
+  //   * intellect-team's real tenant is 0000…0000 (GET /api/tenant/info)
+  //   * rag-server accepts it (direct request returns 200 + real data)
+  //   * dropping the header made every proxied call answer 401 "identity
+  //     required", which proxy.ts then masked as {code:0,data:null} — a silent
+  //     empty list. That masked the missing identity for weeks.
+  // The startup validator (index.ts) still ensures the configured value equals
+  // the live team tenant, so tenant/rag split is still detected.
+  const injectableTenantId = intellectTenantId || undefined;
 
   // R5.1: chat 路由已迁移到 Rust Gateway。前端 use-chat-request.ts 已全部转向
   // gatewayChatService(BFF /agents/* 路由),不再调用 /proxy/v1/chats。

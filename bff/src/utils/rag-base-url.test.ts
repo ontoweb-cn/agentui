@@ -144,3 +144,67 @@ describe('resolveRagBaseUrl', () => {
     expect(resolveRagBaseUrl('/api/v1/adminx')).toBe('http://127.0.0.1:9382');
   });
 });
+
+// G5 多上游规则(2026-12-02):迁移后的路由分属两个 Go 进程。
+describe('resolveRagBaseUrl with RAG_GO_RULES', () => {
+  afterEach(() => {
+    delete process.env.INTELLECT_RAG_URL;
+    delete process.env.RAG_GO_PREFIXES;
+    delete process.env.RAG_GO_UPSTREAM;
+    delete process.env.RAG_GO_RULES;
+    vi.restoreAllMocks();
+  });
+
+  it('同一清单里两个前缀分别指向两个上游', () => {
+    process.env.INTELLECT_RAG_URL = 'http://python:9380';
+    process.env.RAG_GO_RULES = [
+      '/api/v1/system=http://127.0.0.1:9382',
+      '/api/v1/tenants=http://127.0.0.1:9381',
+    ].join(',');
+    expect(resolveRagBaseUrl('/api/v1/system/version')).toBe('http://127.0.0.1:9382');
+    expect(resolveRagBaseUrl('/api/v1/tenants/abc/users')).toBe('http://127.0.0.1:9381');
+    expect(resolveRagBaseUrl('/api/v1/agents')).toBe('http://python:9380');
+  });
+
+  it('最长前缀胜出,跨上游也一样', () => {
+    process.env.RAG_GO_RULES = [
+      '/api/v1/datasets=http://127.0.0.1:9382',
+      '/api/v1/datasets/special=http://127.0.0.1:9381',
+    ].join(' ');
+    expect(resolveRagBaseUrl('/api/v1/datasets/kb-1')).toBe('http://127.0.0.1:9382');
+    expect(resolveRagBaseUrl('/api/v1/datasets/special/x')).toBe('http://127.0.0.1:9381');
+  });
+
+  it('RAG_GO_RULES 优先于旧的 RAG_GO_PREFIXES', () => {
+    process.env.RAG_GO_PREFIXES = '/api/v1/system';
+    process.env.RAG_GO_UPSTREAM = 'http://old:9382';
+    process.env.RAG_GO_RULES = '/api/v1/system=http://new:9382';
+    expect(resolveRagBaseUrl('/api/v1/system/version')).toBe('http://new:9382');
+  });
+
+  it('任一条规则非法 → 整体回退 Python(不部分切换)', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    process.env.INTELLECT_RAG_URL = 'http://python:9380';
+    process.env.RAG_GO_RULES = '/api/v1/system=http://127.0.0.1:9382,/api/bff=http://x:1';
+    expect(resolveRagBaseUrl('/api/v1/system/version')).toBe('http://python:9380');
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['/api/v1/system'],                       // 没有上游
+    ['/api/v1/system=ftp://x'],               // 非 http(s)
+    ['=http://127.0.0.1:9382'],               // 空前缀
+  ])('非法规则 %s → 回退 Python', (rule) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    process.env.INTELLECT_RAG_URL = 'http://python:9380';
+    process.env.RAG_GO_RULES = rule;
+    expect(resolveRagBaseUrl('/api/v1/system/version')).toBe('http://python:9380');
+  });
+
+  it('旧配置未动时行为不变(向后兼容)', () => {
+    process.env.RAG_GO_PREFIXES = '/api/v1/datasets';
+    process.env.RAG_GO_UPSTREAM = 'http://127.0.0.1:9382';
+    delete process.env.RAG_GO_RULES;
+    expect(resolveRagBaseUrl('/api/v1/datasets/x')).toBe('http://127.0.0.1:9382');
+  });
+});
