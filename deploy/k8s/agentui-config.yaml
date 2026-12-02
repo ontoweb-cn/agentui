@@ -28,3 +28,8 @@ data:
   # AIHUB_BASE_URL: "http://<aihub-service>.<namespace>:9396"
   # AIHUB_BFF_ASSERT_KID: "aihub-2026-11"
   # AIHUB_BFF_ASSERT_PRIVATE_KEY_PEM 由 Secret 注入，不进 ConfigMap
+  # tgc-aihub 门户（https://ai.wust.edu.cn/tgc）：BFF 同源代理 /api/bff/tgc-aihub/*
+  # → 内网 tgc-aihub-backend（Go，ClusterIP :9490，仅 BFF 可达）。
+  TGC_AIHUB_ENABLED: "true"
+  TGC_AIHUB_BASE_URL: "http://tgc-aihub-backend.intellect.svc.cluster.local:9490"
+  TGC_AIHUB_MAX_BODY_BYTES: "10485760"
