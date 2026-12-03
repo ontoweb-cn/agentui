@@ -28,8 +28,25 @@ data:
   # AIHUB_BASE_URL: "http://<aihub-service>.<namespace>:9396"
   # AIHUB_BFF_ASSERT_KID: "aihub-2026-11"
   # AIHUB_BFF_ASSERT_PRIVATE_KEY_PEM 由 Secret 注入，不进 ConfigMap
-  # tgc-aihub 门户（https://ai.wust.edu.cn/tgc）：BFF 同源代理 /api/bff/tgc-aihub/*
-  # → 内网 tgc-aihub-backend（Go，ClusterIP :9490，仅 BFF 可达）。
-  TGC_AIHUB_ENABLED: "true"
-  TGC_AIHUB_BASE_URL: "http://tgc-aihub-backend.intellect.svc.cluster.local:9490"
-  TGC_AIHUB_MAX_BODY_BYTES: "10485760"
+
+  # --- tgc-aihub 代理：本实例（根路径 /）不启用 ---
+  #
+  # 2026-12-03 清理。此前这里配了 TGC_AIHUB_* 三项指向
+  # `tgc-aihub-backend.intellect.svc.cluster.local:9490`，两处不对：
+  #
+  # 1. **命名空间错**：tgc 后端部署在 `tgc-aihub` 命名空间，不在 `intellect`。
+  #    跨命名空间短名解析不到 → 代理必然 503（连接超时/ENOTFOUND）。
+  # 2. **职责错**：`https://ai.wust.edu.cn/tgc` 由**独立实例**承载
+  #    （命名空间 `tgc-aihub` 的 tgc-web Deployment），它的 BFF 自己配了
+  #    TGC_AIHUB_BASE_URL 指向同命名空间的 backend。本实例（根路径门户）
+  #    不承载 /tgc，加这个代理没有任何调用方。
+  #
+  # 独立实例的对应配置在 tgc-aihub-backend 仓：
+  #   deploy/k8s/web.yaml → TGC_AIHUB_BASE_URL
+  #                        = http://tgc-aihub-backend.tgc-aihub.svc.cluster.local:9490
+  #
+  # 若将来确实要让根路径门户也代理 tgc 后端（例如 /aihub 内嵌），
+  # 再按下面形式加回，并把命名空间改成 tgc-aihub：
+  #   TGC_AIHUB_ENABLED: "true"
+  #   TGC_AIHUB_BASE_URL: "http://tgc-aihub-backend.tgc-aihub.svc.cluster.local:9490"
+  #   TGC_AIHUB_MAX_BODY_BYTES: "10485760"
