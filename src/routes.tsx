@@ -56,11 +56,16 @@ const routeConfigOptions = [
     path: '/login',
     Component: () => import('@/pages/login-next'),
     layout: false,
+    // 首次安装（needsSetup=true）时必须停在 /wizard，不能落到邮箱登录页。
+    // 只挂 WizardGuard、不挂 AuthWrapper —— 登录页本身就是未登录态入口，
+    // 再包一层认证守卫会被弹回自己。
+    wizardGuard: true,
   },
   {
     path: '/login-next',
     Component: () => import('@/pages/login-next'),
     layout: false,
+    wizardGuard: true,
   },
   {
     // spec-010 v8 B-6: Wizard 首次安装向导(不经过 AuthWrapper,首次安装无 admin token)。
@@ -398,7 +403,7 @@ const wrapRoutes = (
   parentHasAuthWrapper = false,
 ): RouteObject[] =>
   routes.map((item) => {
-    const { Component, children, authRequired, ...rest } = item;
+    const { Component, children, authRequired, wizardGuard, ...rest } = item;
     const next: RouteObject = { ...rest, errorElement: <FallbackComponent /> };
     // 子路由继承父路由的 authRequired(除非显式覆盖)
     const needAuth = authRequired ?? parentAuthRequired;
@@ -415,6 +420,14 @@ const wrapRoutes = (
             <AuthWrapper>
               <LazyComp />
             </AuthWrapper>
+          </WizardGuard>
+        );
+      } else if (wizardGuard) {
+        // 只需防「首次安装掉进登录页」的公开路由（/login、/login-next）：
+        // 挂 WizardGuard 但不挂 AuthWrapper。二者正交，见 LazyRouteConfig.wizardGuard。
+        next.element = (
+          <WizardGuard>
+            <LazyComp />
           </WizardGuard>
         );
       } else {

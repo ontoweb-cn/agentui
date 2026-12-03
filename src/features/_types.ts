@@ -56,6 +56,16 @@ export type LazyRouteConfig = Omit<RouteObject, 'Component' | 'children'> & {
    * - undefined: 继承父路由的 authRequired(顶层路由默认不添加)
    */
   authRequired?: boolean;
+  /**
+   * 是否需要 WizardGuard（首次安装守卫）。与 `authRequired` **正交**：
+   * - `authRequired` 管「未登录是否跳登录页」
+   * - `wizardGuard`  管「后端尚未配置时是否强制留在 /wizard」
+   *
+   * 典型组合：`/login` 不需要 AuthWrapper（否则未登录也会被弹回自己），
+   * 但**需要** WizardGuard —— 否则首次安装时用户会先看到邮箱登录页，
+   * 而不是安装向导（2026-12-03 修复）。
+   */
+  wizardGuard?: boolean;
 };
 
 export interface ModuleDefinition {
