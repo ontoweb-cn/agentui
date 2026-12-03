@@ -17,6 +17,11 @@ data:
   BFF_SSO_EXCHANGE_TIMEOUT_MS: "10000"
   BFF_SSO_PROVIDER_CACHE_MS: "30000"
   BFF_OAUTH_FRONTEND_HOME: "/"
+  # 会话 Cookie 的 Secure 标记（评审 N1，2026-12-04）：镜像未设 NODE_ENV，
+  # 旧实现 `NODE_ENV === 'production'` 在生产也为 false。BFF 现改为
+  # 「BFF_COOKIE_SECURE → BFF_OAUTH_REDIRECT_URI 是否 https → NODE_ENV」三级取值，
+  # 这里显式声明根门户意图。本地/演练要 http 调试时改 false。
+  BFF_COOKIE_SECURE: "true"
   CORS_ALLOWED_ORIGINS: "https://ai.wust.edu.cn"
   # ONTOWEB-KG 内置模块（P5）：旧 /ontoweb 运行时插件已下线。
   # 发布确认项（未解除）：AgentUI 在 k8s，ONTOWEB server 以 compose 部署且仅绑 127.0.0.1，

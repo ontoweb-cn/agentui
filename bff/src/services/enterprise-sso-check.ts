@@ -13,7 +13,8 @@
 import { safeFetch } from './ssrf-guard';
 import { loadSsoConfig } from './sso-config';
 import { getLoginProviders } from './sso-providers';
-import { fetchTenantInfo, type TenantInfoResponse } from './tenant-validator';
+import type { TenantInfoResponse } from './tenant-validator';
+import { resolveBffPublicBase } from './frontend-base';
 import type { WizardProbeResponse, WizardProbeSso, WizardSetupCheck } from '../types/wizard';
 
 /** 企业版实例级租户 ID(Rust 版网关要求 32 位 hex) */
@@ -149,7 +150,7 @@ async function probeChannels(
 ): Promise<{ check: WizardSetupCheck; channel?: string }> {
   const id = 'channels';
   try {
-    const resp = await safeFetch(`${base}/api/bff/auth/login/channels`, {
+    const resp = await safeFetch(`${base}/auth/login/channels`, {
       headers: { Accept: 'application/json' },
       timeoutMs: SSO_PARALLEL_TIMEOUT_MS,
       allowPrivateIP: false,
@@ -220,7 +221,7 @@ async function probeChannels(
 async function probeCallback(base: string): Promise<WizardSetupCheck> {
   const id = 'callback_reachable';
   try {
-    const resp = await safeFetch(`${base}/api/bff/auth/oauth/callback`, {
+    const resp = await safeFetch(`${base}/auth/oauth/callback`, {
       timeoutMs: SSO_PARALLEL_TIMEOUT_MS,
       redirect: 'manual',
       allowPrivateIP: false,
@@ -260,7 +261,7 @@ async function probeLoginRedirect(
     // M2:带 probe=1,要求 BFF/网关只构建授权 URL、不写 OAuth state
     //(联检不应在网关侧留下 pending state)
     const resp = await safeFetch(
-      `${base}/api/bff/auth/login/${encodeURIComponent(channel)}?probe=1`,
+      `${base}/auth/login/${encodeURIComponent(channel)}?probe=1`,
       { timeoutMs, redirect: 'manual', allowPrivateIP: false },
     );
     if (resp.status >= 500) {
@@ -306,7 +307,11 @@ export async function verifySsoLoginFlow(
   publicOrigin: string,
   channel: string,
 ): Promise<WizardSetupCheck[]> {
-  const base = publicOrigin.replace(/\/+$/, '');
+  // N3(2026-12-04):联检打的是**本 BFF 自己的**端点，必须带子路径前缀。
+  // 原先直接用 publicOrigin，子路径实例(/tgc)会打到根门户 BFF：
+  // 渠道恒空→误判 fail；根门户的 sso_disabled 302→误判 pass。
+  // 基址统一由 resolveBffPublicBase 给出（origin + 子路径 + /api/bff）。
+  const base = resolveBffPublicBase(publicOrigin);
   let resolvedChannel = channel.trim();
 
   // M1:先做 URL 与 scheme 预校验;非法直接全部 skip,避免对任意地址发起探测

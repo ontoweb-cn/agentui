@@ -33,6 +33,24 @@ import {
 } from '../services/imt-session-map';
 import { verifyLogoutToken } from '../services/backchannel-logout';
 import { loadSsoConfig } from '../services/sso-config';
+import {
+  BFF_OAUTH_CALLBACK_PATH,
+  resolveFrontendBasePath,
+  resolveFrontendBaseUrl,
+  resolveFrontendHomePath,
+  resolvePublicOrigin,
+  resolveRouterHomePath,
+  shouldUseSecureCookie,
+} from '../services/frontend-base';
+
+// 兼容：历史上这些 helper 定义在本文件并被外部 import；现真源在 services/frontend-base。
+export {
+  resolveFrontendBasePath,
+  resolveFrontendBaseUrl,
+  resolveFrontendHomePath,
+  resolvePublicOrigin,
+  resolveRouterHomePath,
+};
 import { clearSsoProviderCookie } from '../services/sso-state';
 import { getLoginProviders } from '../services/sso-providers';
 
@@ -167,8 +185,9 @@ export function getEnterpriseBackend(
   };
 }
 
-/** BFF 公开 OAuth 回调路径(F-CB-01;与 IdP redirectUris 白名单登记值一一对应) */
-export const BFF_OAUTH_CALLBACK_PATH = '/api/bff/auth/oauth/callback';
+// BFF_OAUTH_CALLBACK_PATH 由 services/frontend-base.ts 定义并在此 re-export，
+// 保持既有 import 路径（routes/auth）不破坏；唯一真源在共享模块。
+export { BFF_OAUTH_CALLBACK_PATH };
 
 /** 配置告警只发一次(env 读取发生在每请求,避免刷屏;测试可经 resetOAuthConfigWarning 重置) */
 let oauthConfigWarned = false;
@@ -176,28 +195,6 @@ let oauthConfigWarned = false;
 /** 重置配置告警状态(单测用) */
 export function resetOAuthConfigWarning(): void {
   oauthConfigWarned = false;
-}
-
-/**
- * 解析本 BFF 的公开 origin（SSO 登出回跳/错误回跳共用；多级代理取第一跳）。
- *
- * 信任边界:X-Forwarded-Host 不在 nginx proxy.conf 的注入清单内,客户端可注入
- * 任意值 —— 伪造回调会被 IdP 应用 redirectUris 白名单拒绝(fail-closed),不会产生
- * 授权码。
- */
-export function resolvePublicOrigin(c: {
-  req: { header(name: string): string | undefined; url: string };
-}): string {
-  // 多级代理链:X-Forwarded-* 形如 "a,b" — 取第一跳,避免拼出 "https,http://..." 非法 URL
-  const firstForwarded = (v: string | undefined) => v?.split(',')[0]?.trim() || undefined;
-  const proto =
-    firstForwarded(c.req.header('X-Forwarded-Proto')) ||
-    new URL(c.req.url).protocol.replace(/:$/, '');
-  const host =
-    firstForwarded(c.req.header('X-Forwarded-Host')) ||
-    c.req.header('Host') ||
-    new URL(c.req.url).host;
-  return `${proto}://${host}`;
 }
 
 /**
@@ -234,80 +231,6 @@ export function resolveOAuthRedirectUri(c: {
 const getIdpLogoutUrl = () => process.env.BFF_OAUTH_IDP_LOGOUT_URL?.trim() || '';
 const getIdpIssuer = () => process.env.BFF_OAUTH_IDP_ISSUER?.trim() || '';
 const getExpectedAud = () => process.env.BFF_OAUTH_EXPECTED_AUD?.trim() || 'ia-intellect-team';
-
-/**
- * 子路径部署的前端基址前缀（如 `/tgc`），来自 `BFF_FRONTEND_BASE_PATH`。
- * 未设置时尝试从 `BFF_OAUTH_REDIRECT_URI` 去掉回调路径推导；都为根路径时返回空串。
- */
-function resolveFrontendBasePath(): string {
-  const raw = (process.env.BFF_FRONTEND_BASE_PATH ?? '').trim();
-  if (raw && raw !== '/' && raw.startsWith('/') && !raw.includes('\n') && !raw.includes('\r')) {
-    return raw.replace(/\/+$/, '');
-  }
-  const configuredCallback = process.env.BFF_OAUTH_REDIRECT_URI?.trim();
-  if (configuredCallback) {
-    try {
-      const parsed = new URL(configuredCallback);
-      if (parsed.pathname.endsWith(BFF_OAUTH_CALLBACK_PATH)) {
-        const prefix = parsed.pathname.slice(0, -BFF_OAUTH_CALLBACK_PATH.length);
-        return prefix.replace(/\/+$/, '');
-      }
-    } catch {
-      // 非法 URL 忽略，按根路径处理（启动期另有配置告警）
-    }
-  }
-  return '';
-}
-
-/**
- * 前端基址 = origin + 子路径前缀。SSO 错误回跳与登出回跳共用。
- *
- * origin 优先取 `BFF_OAUTH_REDIRECT_URI`（dev 代理链下请求 Host 是 BFF 端口
- * 9390，与浏览器可达的 9391 不一致）；否则按请求头推导。
- *
- * 修复（gap-audit P0-5）：原实现拼 `origin + /login-next`，子路径实例会跳到
- * 根门户的登录页，所以这里必须带上前缀。
- */
-export function resolveFrontendBaseUrl(c: {
-  req: { header(name: string): string | undefined; url: string };
-}): string {
-  const configuredCallback = process.env.BFF_OAUTH_REDIRECT_URI?.trim();
-  if (configuredCallback) {
-    try {
-      return new URL(configuredCallback).origin + resolveFrontendBasePath();
-    } catch {
-      // 非法 URL 继续走请求头推导（启动期另有配置告警）
-    }
-  }
-  return `${resolvePublicOrigin(c)}${resolveFrontendBasePath()}`;
-}
-
-/**
- * 登录成功后的浏览器落点（绝对 URL 路径，含子路径前缀）。SSO 回调 302 用它。
- * 缺省 `<base>/`；子路径实例可配 `BFF_OAUTH_FRONTEND_HOME=/tgc/aihub/dev`。
- */
-export function resolveFrontendHomePath(): string {
-  const raw = (process.env.BFF_OAUTH_FRONTEND_HOME ?? '').trim();
-  if (!raw || !raw.startsWith('/') || raw.includes('\n') || raw.includes('\r')) {
-    return `${resolveFrontendBasePath()}/`.replace(/\/{2,}/g, '/');
-  }
-  return raw;
-}
-
-/**
- * 登录成功后的前端**路由内**落点（去掉子路径前缀，供 react-router navigate 使用）。
- *
- * 前端配了 basename（`VITE_BASE_URL=/tgc/`），`navigate('/tgc/aihub/dev')` 会变成
- * `/tgc/tgc/aihub/dev`。所以 `/auth/config` 下发的是去掉前缀的相对路由。
- */
-export function resolveRouterHomePath(): string {
-  const home = resolveFrontendHomePath();
-  const base = resolveFrontendBasePath();
-  if (!base) return home;
-  if (home === base) return '/';
-  if (home.startsWith(`${base}/`)) return home.slice(base.length);
-  return home;
-}
 
 /**
  * 登录流程失败回登录页+错误参数（B1）：浏览器导航 302，前端 login-next 读取
@@ -434,7 +357,7 @@ authRoutes.post('/auth/login', async (c) => {
       sameSite: 'Lax',
       path: AUTH_COOKIE_PATH,
       maxAge: AUTH_COOKIE_MAX_AGE,
-      secure: process.env.NODE_ENV === 'production',
+      secure: shouldUseSecureCookie(),
     });
 
     // 返回不含 token 的 body(token 只在 cookie)
@@ -1057,7 +980,7 @@ authRoutes.get('/auth/login/:channel', async (c) => {
           sameSite: 'Lax',
           path: '/',
           maxAge: OAUTH_STATE_COOKIE_MAX_AGE,
-          secure: process.env.NODE_ENV === 'production',
+          secure: shouldUseSecureCookie(),
         });
       }
 
@@ -1173,7 +1096,7 @@ authRoutes.get('/auth/oauth/callback', async (c) => {
       sameSite: 'Lax',
       path: AUTH_COOKIE_PATH,
       maxAge: AUTH_COOKIE_MAX_AGE,
-      secure: process.env.NODE_ENV === 'production',
+      secure: shouldUseSecureCookie(),
     });
 
     // agentui-sso-logout-loop(A1+A4)：记录 idpSub → imt_token 映射，
