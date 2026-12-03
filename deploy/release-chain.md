@@ -2,6 +2,21 @@
 
 拓扑：**ai.wust.edu.cn 根路径 `/`**（原 `/frontend` 门户下线）。
 
+> ⚠️ **两个实例的品牌必须不同（2026-12-04 事故）**
+>
+> | 实例 | 形态 | 品牌 | 浏览器标题 |
+> |---|---|---|---|
+> | `ai.wust.edu.cn/` | 根路径（本 runbook） | **缺省，禁止传 `VITE_BRAND`** | `INTELLECT` |
+> | `ai.wust.edu.cn/tgc` | 子路径 `SUBPATH=tgc`（§6） | **必须 `VITE_BRAND=tgc`** | `AI中台` |
+>
+> 品牌是**构建期**注入（`vite.config.ts` 的 `htmlInjectData` + `src/utils/brand.ts`），
+> 运行时改不了。0.5.3 曾在根路径构建里误传 `VITE_BRAND=tgc`，导致两个实例渲染出
+> 同一套 UI（标题/校徽/登录页大标题全同）。现在三重拦截：
+> ① Jenkins `参数校验` 阶段直接 error（根路径+tgc、子路径缺 tgc 都拒）；
+> ② `品牌形态校验` 阶段在推送前检查镜像内 `index.html`；
+> ③ 手工构建后用 `scripts/verify-image-brand.sh <image> default|tgc` 自检。
+
+
 ## 1. 发版（Gitee tag，2026-11-22 起自动触发）
 
 ```bash
@@ -162,8 +177,21 @@ IMAGE_TAG=<与后端同批次的版本>
 
 子路径形态下 Jenkinsfile 自动：
 - 用 `deploy/subpath/Dockerfile`
-- 透传两个 build-arg
+- 透传三个 build-arg（`SUBPATH`/`VITE_BFF_BASE`/`VITE_BRAND=tgc`，缺一会校验失败）
 - 推送到 `${IMAGE_REPO}-${SUBPATH}:${TAG}`
+
+### 品牌形态自检
+
+```bash
+# 根路径镜像：必须是缺省品牌
+scripts/verify-image-brand.sh hub.wust.edu.cn/intellect/agentui:0.5.4 default
+# 子路径镜像：必须是 tgc 品牌
+scripts/verify-image-brand.sh hub.wust.edu.cn/intellect/agentui-tgc:0.2.0 tgc
+```
+
+判定依据是镜像内 `/usr/share/nginx/html/index.html` 的 `<title>` 与是否引用
+`brand/tgc/` 资源——这两项正是本次事故的表现面。Jenkins 的 `品牌形态校验`
+阶段在**推送前**跑同一脚本，失败即中断发版（不会产生「镜像已进 Harbor 才发现品牌错」）。
 
 > ⚠️ **两条镜像线共用同一个 `package.json` 版本**（自 v0.2.4 起）。
 > `package.json` 的 `version` 跟随 **tgc 产线**（与 tgc-aihub 产品对齐），

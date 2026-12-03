@@ -76,6 +76,22 @@ pipeline {
           if (sub && !bff) {
             error('子路径形态必须同时填 VITE_BFF_BASE(如 /tgc/api/bff);否则前端会打到根路径实例的 BFF')
           }
+          // 品牌与形态必须成对：根路径=缺省品牌，子路径=tgc 品牌。
+          // 2026-12-04 事故：根路径镜像误传 VITE_BRAND=tgc，使 ai.wust.edu.cn 与
+          // ai.wust.edu.cn/tgc 渲染出同一套 UI（浏览器标题/校徽/登录页大标题全同）。
+          // 品牌是构建期注入（vite.config.ts htmlInjectData + src/utils/brand.ts），
+          // 运行时无法纠正，只能重出镜像——所以必须在此拦截。
+          def brand = params.VITE_BRAND?.trim() ?: ''
+          if (brand && !(brand in ['default', 'tgc'])) {
+            error("VITE_BRAND 非法(只能是 default 或 tgc): '${brand}'")
+          }
+          if (!sub && brand == 'tgc') {
+            error('根路径形态禁止 VITE_BRAND=tgc:根门户应保持缺省 Intellect 品牌,'
+                + 'tgc 品牌只用于 SUBPATH=tgc 的子路径实例')
+          }
+          if (sub && brand != 'tgc') {
+            error("子路径形态必须传 VITE_BRAND=tgc:否则 /${sub} 会渲染成根门户的缺省品牌,两实例 UI 无法区分")
+          }
           // D2 载体切换(2026-10-21):tarball artifact 模式
           if (params.PLUGIN_BUNDLE_ARTIFACT_URL?.trim()) {
             if (!(params.PLUGIN_BUNDLE_ARTIFACT_URL.trim() ==~ /^https:\/\/[^\s'"]+$/)) {
@@ -257,6 +273,20 @@ pipeline {
               sh 'docker build -t "$IMAGE_REPO:$EFFECTIVE_TAG" .'
             }
           }
+        }
+      }
+    }
+
+    stage('品牌形态校验') {
+      // 构建后、推送前拦截「根路径镜像带 tgc 品牌」这类只能靠重出镜像修复的错误。
+      // 判定依据是镜像内 index.html（title + brand/tgc/ 资源），见脚本头注释。
+      when { expression { env.IS_RELEASE == 'true' } }
+      steps {
+        script {
+          def sub = params.SUBPATH?.trim() ?: ''
+          def expect = sub ? 'tgc' : 'default'
+          def repoName = sub ? "${env.IMAGE_REPO}-${sub}" : env.IMAGE_REPO
+          sh "bash scripts/verify-image-brand.sh '${repoName}:${env.EFFECTIVE_TAG}' ${expect}"
         }
       }
     }
