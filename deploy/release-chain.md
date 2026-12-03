@@ -165,6 +165,15 @@ IMAGE_TAG=<与后端同批次的版本>
 - 透传两个 build-arg
 - 推送到 `${IMAGE_REPO}-${SUBPATH}:${TAG}`
 
+> ⚠️ **两条镜像线共用同一个 `package.json` 版本**（自 v0.2.4 起）。
+> `package.json` 的 `version` 跟随 **tgc 产线**（与 tgc-aihub 产品对齐），
+> 而根路径门户线仍在 `0.5.x`（镜像 `intellect/agentui:0.5.x`）。
+> 因此**发布根路径镜像时必须显式填 `IMAGE_TAG`**（不填会取 `package.json`，
+> 打出 `intellect/agentui:0.2.4` 这种串线的 tag）。
+> 历史上 `v0.2.0-tgc` 曾 Revert 过「把 0.5.2 改成 0.2.0」——那次是只改版本号、
+> 两线又都靠 `package.json` 取 tag 导致串线；现在 tag 触发时 `TAG_NAME` 优先，
+> 风险已收敛到「手工构建不填 IMAGE_TAG」。
+
 ### 6.3 本地验证（无 Harbor）
 
 ```bash
