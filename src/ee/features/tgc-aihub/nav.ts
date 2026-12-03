@@ -102,11 +102,14 @@ export const AIHUB_CENTERS: AihubCenter[] = [
       },
       {
         // D12：任务中心入口 = 开发中心二级入口 /aihub/dev/tasks（B6c）
+        // gap-audit P1-6：按 TGC_AIHUB_ENABLED 门控——能力未开时后端代理 404，
+        // 入口留着只会把用户带到空页。
         key: 'tasks',
         route: 'tasks',
         labelKey: 'tgcAihub.entries.tasks.label',
         descriptionKey: 'tgcAihub.entries.tasks.description',
         icon: LucideListChecks,
+        feature: 'tgcAihub',
       },
       {
         key: 'datasets',
@@ -158,11 +161,13 @@ export const AIHUB_CENTERS: AihubCenter[] = [
         feature: 'intellect-auth',
       },
       {
+        // gap-audit P1-6：/hub 由 AIHUB_ENABLED 门控，未开时是禁用态空页。
         key: 'market',
         path: Routes.Hub,
         labelKey: 'tgcAihub.entries.market.label',
         descriptionKey: 'tgcAihub.entries.market.description',
         icon: LucideLibrary,
+        feature: 'aihub',
       },
     ],
   },
@@ -190,11 +195,13 @@ export const AIHUB_CENTERS: AihubCenter[] = [
         icon: LucideWebhook,
       },
       {
+        // gap-audit P1-6：/hub 由 AIHUB_ENABLED 门控，未开时是禁用态空页。
         key: 'market',
         path: Routes.Hub,
         labelKey: 'tgcAihub.entries.market.label',
         descriptionKey: 'tgcAihub.entries.market.description',
         icon: LucideLibrary,
+        feature: 'aihub',
       },
     ],
   },
@@ -232,11 +239,15 @@ export const AIHUB_CENTERS: AihubCenter[] = [
     ],
     entries: [
       {
-        key: 'modelManagement',
-        path: Routes.Model,
-        labelKey: 'tgcAihub.entries.modelManagement.label',
-        descriptionKey: 'tgcAihub.entries.modelManagement.description',
+        // D29-A「模型中心补模型市场入口」：/hub 索引会重定向到 /hub/models。
+        // 2026-12-03 修复：原 modelManagement 指向 Routes.Model('/model')，
+        // 但该路由从未注册（只有 /user-setting/model），点开是 404。
+        key: 'modelMarket',
+        path: `${Routes.Hub}/models`,
+        labelKey: 'tgcAihub.entries.modelMarket.label',
+        descriptionKey: 'tgcAihub.entries.modelMarket.description',
         icon: LucideCpu,
+        feature: 'aihub',
       },
       {
         key: 'modelPreference',

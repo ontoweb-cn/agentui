@@ -40,10 +40,38 @@ export interface TgcTask {
   startedAt?: string | null;
   doneAt?: string | null;
   sourceUrl?: string | null;
+  /**
+   * 列表行的能力快照。后端镜像表把它存成 JSON 列，列表接口原样返回**字符串**；
+   * 详情接口才解析成对象。用 `parseRowCapabilities()` 归一化后再判断，避免
+   * 行内「停止」按钮在不支持的任务上仍然可点（点了必 403）。
+   */
+  capabilities?: string | Partial<Record<TaskCapabilityKey, boolean>>;
+}
+
+/** 把列表行的 capabilities（JSON 字符串或对象）归一化成布尔表。 */
+export function parseRowCapabilities(
+  task: Pick<TgcTask, 'capabilities'>,
+): Partial<Record<TaskCapabilityKey, boolean>> {
+  const raw = task.capabilities;
+  if (!raw) return {};
+  if (typeof raw === 'object') return raw;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === 'object'
+      ? (parsed as Partial<Record<TaskCapabilityKey, boolean>>)
+      : {};
+  } catch {
+    return {};
+  }
 }
 
 export interface TgcTaskSource {
   name: string;
+  /**
+   * 部署侧开关（ONTOWEB_SYNC_ENABLED 等）。false 时该源不会同步任何任务，
+   * 前端显示「未启用」而不是「空列表」，避免把配置缺失误判为无数据。
+   */
+  enabled?: boolean;
   healthy: boolean;
   degraded: boolean;
   lastDiscoverAt?: string | null;

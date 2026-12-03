@@ -325,7 +325,7 @@ const Login = () => {
   const { channels, loading: channelsLoading } = useLoginChannels();
   const { login: loginWithChannel, loading: loginWithChannelLoading } =
     useLoginWithChannel();
-  const { authMode, loading: authModeLoading } = useAuthMode();
+  const { authMode, postLoginPath, loading: authModeLoading } = useAuthMode();
   const { t, i18n } = useTranslation('translation', { keyPrefix: 'login' });
   const { t: tSetting } = useTranslation('translation', {
     keyPrefix: 'setting',
@@ -345,9 +345,10 @@ const Login = () => {
   const { isLogin } = useAuth();
   useEffect(() => {
     if (isLogin) {
-      navigate('/');
+      // gap-audit P0-6：子路径部署落点由 BFF 下发（/auth/config.postLoginPath）
+      navigate(postLoginPath);
     }
-  }, [isLogin, navigate]);
+  }, [isLogin, navigate, postLoginPath]);
 
   // agentui-sso-logout-loop(B1)：SSO 发起失败由 BFF 302 回登录页并携带 ssoError，
   // 此处展示一次性提示并清理地址栏参数。
@@ -468,7 +469,7 @@ const Login = () => {
           password,
         });
         if (code === 0) {
-          navigate('/');
+          navigate(postLoginPath);
         }
       } else {
         if (isEnterprise) {

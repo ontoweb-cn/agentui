@@ -7,6 +7,16 @@ jest.mock('../api', () => ({
   getTgcTask: jest.fn(),
   getTgcTaskEvents: jest.fn(),
   operateTgcTask: jest.fn(),
+  // 与真实实现的归一化口径一致：列表行的 capabilities 是 JSON 字符串。
+  parseRowCapabilities: (task: { capabilities?: string | object }) => {
+    if (!task.capabilities) return {};
+    if (typeof task.capabilities === 'object') return task.capabilities;
+    try {
+      return JSON.parse(task.capabilities);
+    } catch {
+      return {};
+    }
+  },
 }));
 
 jest.mock('react-i18next', () => ({
@@ -38,11 +48,18 @@ const task = {
   displayStatus: 'running',
   progress: 40,
   createdAt: '2026-12-01T10:00:00Z',
+  // 后端列表把 capabilities 作为 JSON 字符串返回
+  capabilities: JSON.stringify({ cancel: true }),
 };
 
 function emptyList() {
   return { items: [], nextCursor: '', hasMore: false, warnings: [] };
 }
+
+const sourcesFixture = [
+  { name: 'aidevops', enabled: false, healthy: false, degraded: false },
+  { name: 'ontoweb', enabled: true, healthy: true, degraded: false },
+];
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -122,5 +139,21 @@ describe('B6c 任务中心页', () => {
     await userEvent.click(await screen.findByTestId('tgc-task-more'));
     expect(await screen.findByText('第二页任务')).toBeInTheDocument();
     expect(screen.getByText('知识抽取 #1')).toBeInTheDocument();
+  });
+
+  // 2026-12-03：两源全关时此前只有空表格，管理员无法判断是"没配"还是"关着"。
+  it('展示数据源状态，区分未启用与正常', async () => {
+    mockList.mockResolvedValue({
+      items: [],
+      nextCursor: '',
+      hasMore: false,
+      warnings: [],
+      sources: sourcesFixture,
+    });
+    render(<TgcTaskCenterPage />);
+
+    expect(await screen.findByTestId('tgc-task-sources')).toBeInTheDocument();
+    expect(screen.getByTestId('tgc-task-source-state-aidevops')).toHaveTextContent('未启用');
+    expect(screen.getByTestId('tgc-task-source-state-ontoweb')).toHaveTextContent('正常');
   });
 });

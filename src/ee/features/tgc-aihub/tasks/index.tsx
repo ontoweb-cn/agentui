@@ -35,9 +35,11 @@ import {
   getTgcTaskEvents,
   listTgcTasks,
   operateTgcTask,
+  parseRowCapabilities,
   TgcTaskApiError,
   type TgcTask,
   type TgcTaskDetail,
+  type TgcTaskSource,
   type TgcTaskEvent,
   type TaskCapabilityKey,
 } from './api';
@@ -140,6 +142,12 @@ export default function TgcTaskCenterPage() {
   const [detail, setDetail] = useState<TgcTaskDetail | null>(null);
   const [events, setEvents] = useState<TgcTaskEvent[]>([]);
   const [opBusy, setOpBusy] = useState('');
+  // 行内按钮的能力快照（列表接口把 capabilities 作为 JSON 字符串返回）
+  const [rowCaps, setRowCaps] = useState<
+    Record<string, Partial<Record<TaskCapabilityKey, boolean>>>
+  >({});
+  // 数据源状态：用于区分「未启用」与「启用但降级/无数据」
+  const [sources, setSources] = useState<TgcTaskSource[]>([]);
 
   const load = useCallback(
     async (cursor = '') => {
@@ -155,9 +163,15 @@ export default function TgcTaskCenterPage() {
           limit: PAGE_SIZE,
         });
         setItems((prev) => (cursor ? [...prev, ...res.items] : res.items));
+        setRowCaps(() => {
+          const next: Record<string, Partial<Record<TaskCapabilityKey, boolean>>> = {};
+          for (const item of res.items) next[item.taskUid] = parseRowCapabilities(item);
+          return next;
+        });
         setNextCursor(res.nextCursor ?? '');
         setHasMore(Boolean(res.hasMore));
         setWarnings(res.warnings ?? []);
+        if (Array.isArray(res.sources)) setSources(res.sources);
       } catch (e) {
         const err = e as TgcTaskApiError;
         setError(err.message || String(e));
@@ -226,6 +240,41 @@ export default function TgcTaskCenterPage() {
         </Button>
       </div>
 
+      {sources.length > 0 && (
+        <div
+          className="flex flex-wrap items-center gap-2 text-xs"
+          data-testid="tgc-task-sources"
+        >
+          {sources.map((s) => {
+            const disabled = s.enabled === false;
+            const label = disabled
+              ? t('tgcAihub.tasks.sourceState.disabled', { defaultValue: '未启用' })
+              : s.degraded
+                ? t('tgcAihub.tasks.sourceState.degraded', { defaultValue: '降级' })
+                : s.healthy
+                  ? t('tgcAihub.tasks.sourceState.healthy', { defaultValue: '正常' })
+                  : t('tgcAihub.tasks.sourceState.unknown', { defaultValue: '未知' });
+            return (
+              <span
+                key={s.name}
+                title={s.lastError || undefined}
+                data-testid={`tgc-task-source-state-${s.name}`}
+                className={cn(
+                  'rounded-full border px-2 py-0.5',
+                  disabled
+                    ? 'border-border-button text-text-secondary'
+                    : s.degraded
+                      ? 'border-state-warning/40 bg-state-warning/5 text-state-warning'
+                      : 'border-state-success/40 bg-state-success/5 text-state-success',
+                )}
+              >
+                {s.name} · {label}
+              </span>
+            );
+          })}
+        </div>
+      )}
+
       {warnings.length > 0 && (
         <div className="rounded-md border border-state-warning/40 bg-state-warning/5 px-3 py-2 text-sm text-state-warning">
           {warnings.map((w) => (
@@ -286,7 +335,19 @@ export default function TgcTaskCenterPage() {
                       variant="ghost"
                       size="sm"
                       onClick={() => void runOp(task.taskUid, 'cancel')}
-                      disabled={opBusy === `${task.taskUid}:cancel`}
+                      // gap-audit P2：行内停止也要看任务自身能力快照。
+                      // 此前只判 opBusy，对 aidevops 已完成任务/无权限任务点下去必 403。
+                      disabled={
+                        opBusy === `${task.taskUid}:cancel` ||
+                        rowCaps[task.taskUid]?.cancel !== true
+                      }
+                      title={
+                        rowCaps[task.taskUid]?.cancel === true
+                          ? undefined
+                          : t('tgcAihub.tasks.denied.cancel', {
+                              defaultValue: '当前任务不支持停止',
+                            })
+                      }
                       data-testid={`tgc-task-cancel-${task.taskUid}`}
                     >
                       {t('tgcAihub.tasks.op.cancel')}

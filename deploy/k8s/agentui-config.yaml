@@ -8,6 +8,10 @@ metadata:
   name: agentui-config
 data:
   BFF_PUBLIC_ORIGIN: "https://ai.wust.edu.cn"
+  # 显式钉死 OAuth 回调：容器 nginx 位于 TLS 终止代理之后，若只靠请求头推导，
+  # X-Forwarded-Proto 一旦丢失就会降级成 http（2026-12-03 线上实测根门户
+  # SSO 错误回跳为 http://）。该值同时是「前端基址」的第一取值来源。
+  BFF_OAUTH_REDIRECT_URI: "https://ai.wust.edu.cn/api/bff/auth/oauth/callback"
   BFF_FRONTEND_BASE: ""
   BFF_SSO_PROVIDERS: ""
   BFF_SSO_EXCHANGE_TIMEOUT_MS: "10000"

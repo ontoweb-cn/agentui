@@ -60,11 +60,19 @@ const GlobalNavbar = supportsCssAnchor
       const { menuItems, pathMap } = useNavMenu();
 
       const activePath = useMemo(() => {
-        return (
-          Object.keys(pathMap).find((x: string) =>
-            pathMap[x].some((y: string) => matchesPath(pathname, y)),
-          ) || pathname
-        );
+        // 最长前缀优先：同一路径可能被多个中心声明（/hub 属应用中心、
+        // /hub/models 属模型中心）。按中心顺序 find 会让先声明的短前缀抢走
+        // 更具体的长前缀，导致「从模型中心进 /hub/models 却高亮应用中心」。
+        let best: { center: string; length: number } | undefined;
+        for (const center of Object.keys(pathMap)) {
+          for (const candidate of pathMap[center]) {
+            if (!matchesPath(pathname, candidate)) continue;
+            if (!best || candidate.length > best.length) {
+              best = { center, length: candidate.length };
+            }
+          }
+        }
+        return best?.center || pathname;
       }, [pathname, pathMap]);
 
       const activePathAnchorName = `--${navbarAnchorNamePrefix}${activePath === Routes.Root ? '-root' : activePath.replace(/\//g, '-')}`;
@@ -125,11 +133,19 @@ const GlobalNavbar = supportsCssAnchor
       const { menuItems, pathMap } = useNavMenu();
 
       const activePath = useMemo(() => {
-        return (
-          Object.keys(pathMap).find((x: string) =>
-            pathMap[x].some((y: string) => matchesPath(pathname, y)),
-          ) || pathname
-        );
+        // 最长前缀优先：同一路径可能被多个中心声明（/hub 属应用中心、
+        // /hub/models 属模型中心）。按中心顺序 find 会让先声明的短前缀抢走
+        // 更具体的长前缀，导致「从模型中心进 /hub/models 却高亮应用中心」。
+        let best: { center: string; length: number } | undefined;
+        for (const center of Object.keys(pathMap)) {
+          for (const candidate of pathMap[center]) {
+            if (!matchesPath(pathname, candidate)) continue;
+            if (!best || candidate.length > best.length) {
+              best = { center, length: candidate.length };
+            }
+          }
+        }
+        return best?.center || pathname;
       }, [pathname, pathMap]);
 
       return (

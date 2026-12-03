@@ -66,4 +66,67 @@ describe('sso-providers (§9 S1 safeFetch)', () => {
       getLoginProviders('http://127.0.0.1:9091', 't0', baseConfig),
     ).rejects.toThrow(/SSRF blocked/);
   });
+
+  // 2026-12-03 gap-audit P0-1：网关两种 flavor 都不返回 enabled/usage，
+  // 旧镜像还不返回 client_id。端点语义已是「enabled + usage=login」，缺失须视为通过，
+  // 否则 SSO 渠道恒为空（登录页永远没有 SSO 按钮）。
+  it('网关真实形态（无 enabled/usage/client_id）也能产出渠道', async () => {
+    safeFetch.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => [
+        {
+          id: 'wust-sso',
+          name: 'WUST SSO (intellect-auth)',
+          auth_flow: 'oidc_discovery',
+          authorize_url: 'https://ai.wust.edu.cn/auth/login/oauth/authorize',
+          token_url: 'https://ai.wust.edu.cn/auth/api/login/oauth/access_token',
+          userinfo_url: 'https://ai.wust.edu.cn/auth/api/userinfo',
+          scopes: ['["openid","profile","email"]'],
+          pkce: true,
+          has_token: false,
+          credential_fields: [],
+        },
+      ],
+    });
+
+    const sel = await getLoginProviders('http://gateway.example:9091', '0', baseConfig);
+    expect(sel.providers).toHaveLength(1);
+    expect(sel.providers[0]).toMatchObject({
+      id: 'wust-sso',
+      displayName: 'WUST SSO (intellect-auth)',
+      clientId: '',
+      authorizeUrl: 'https://ai.wust.edu.cn/auth/login/oauth/authorize',
+    });
+    // scopes 为数组时不应抛 TypeError，且归一化为空白分隔串
+    expect(sel.providers[0]?.scopes).toBe('["openid","profile","email"]');
+    expect(sel.misconfigured).toEqual([]);
+  });
+
+  it('显式 enabled=false 或显式非 login 用途仍被跳过', async () => {
+    safeFetch.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => [
+        { id: 'off', enabled: false, authorize_url: 'https://x/a', client_id: 'c' },
+        { id: 'model-only', usage: 'model', authorize_url: 'https://x/a', client_id: 'c' },
+        { id: 'ok', usage: 'login', authorize_url: 'https://x/a', client_id: 'c' },
+      ],
+    });
+
+    const sel = await getLoginProviders('http://gateway.example:9091', '0', baseConfig);
+    expect(sel.providers.map((p) => p.id)).toEqual(['ok']);
+  });
+
+  it('缺 authorize_url 的渠道进 misconfigured 而非静默展示', async () => {
+    safeFetch.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => [{ id: 'broken', name: 'Broken' }],
+    });
+
+    const sel = await getLoginProviders('http://gateway.example:9091', '0', baseConfig);
+    expect(sel.providers).toEqual([]);
+    expect(sel.misconfigured).toEqual(['broken']);
+  });
 });

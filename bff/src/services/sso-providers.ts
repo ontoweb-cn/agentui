@@ -18,7 +18,8 @@ export interface PublicOAuthProvider {
   display_order?: number;
   client_id?: string;
   authorize_url?: string;
-  scopes?: string;
+  /** 字符串或字符串数组（Rust flavor 返回数组，Python flavor 返回空白分隔串）。 */
+  scopes?: string | string[];
   /** 兼容 boolean 或字符串（如 'S256'）；缺省视为支持。 */
   pkce?: boolean | string;
 }
@@ -56,6 +57,34 @@ function isPkceSupported(pkce: boolean | string | undefined): boolean {
   if (pkce === undefined) return true;
   if (typeof pkce === 'boolean') return pkce;
   return pkce.toUpperCase().includes('S256');
+}
+
+/**
+ * 网关公开端点两种 flavor 的字段差异归一化（契约见 tgc-aihub-web
+ * docs/wizard-login-modules-gap-audit.md §2.2①）：
+ *
+ * - `enabled` / `usage`：Rust 与 Python 结构体都不返回。该端点的语义本就是
+ *   「已启用 + usage=login 的公开列表」（Rust `list_enabled_login_providers`
+ *   已在 DB 侧过滤），因此**缺失视为通过**；只有显式 `enabled === false` 或
+ *   显式 usage 不含 login 才跳过，避免把上游的过滤结果再过滤一遍导致恒空。
+ * - `client_id`：v0.7.2 起 Rust 才返回，旧镜像缺失；登录跳转不消费它
+ *   （`GET /auth/login/:channel` 由网关按 DB 取 client_id），缺失不拦。
+ * - `scopes`：Rust 返回 string[]，Python 返回空白分隔串，统一成串。
+ * - `authorize_url` 仍为必需：缺失说明 provider 未配完整，暴露到登录页也无意义。
+ */
+function providerIsUsable(item: PublicOAuthProvider): boolean {
+  if (!item?.id) return false;
+  if (item.enabled === false) return false;
+  const usages = (item.usage ?? '').split(/[\s,]+/).map((u) => u.trim()).filter(Boolean);
+  if (usages.length > 0 && !usages.includes('login')) return false;
+  return Boolean(item.authorize_url);
+}
+
+function normalizeScopes(scopes: string | string[] | undefined): string {
+  if (Array.isArray(scopes)) {
+    return scopes.map((s) => String(s).trim()).filter(Boolean).join(' ');
+  }
+  return (scopes ?? '').trim();
 }
 
 function extractArray(body: unknown): PublicOAuthProvider[] | null {
@@ -125,22 +154,19 @@ export async function getLoginProviders(
   const misconfigured: string[] = [];
 
   for (const item of raw) {
-    if (!item?.id || item.enabled !== true) continue;
-    if (!(item.usage ?? '').split(/[\s,]+/).some((usage) => usage.trim() === 'login')) continue;
+    if (!item?.id) continue;
 
-    if (!item.client_id || !item.authorize_url) {
-      const missing: string[] = [];
-      if (!item.client_id) missing.push('client_id');
-      if (!item.authorize_url) missing.push('authorize_url');
+    if (!providerIsUsable(item)) {
+      // 显式禁用 / 显式非 login 用途 → 正常跳过，不算 misconfigured。
+      const usages = (item.usage ?? '').split(/[\s,]+/).map((u) => u.trim()).filter(Boolean);
+      if (item.enabled === false) continue;
+      if (usages.length > 0 && !usages.includes('login')) continue;
       misconfigured.push(item.id);
       console.warn(
-        `[sso-providers] provider ${item.id} missing ${missing.join(',')}; hidden from channels`,
+        `[sso-providers] provider ${item.id} missing authorize_url; hidden from channels`,
       );
       continue;
     }
-
-    const clientId = item.client_id;
-    const authorizeUrl = item.authorize_url;
 
     if (!isPkceSupported(item.pkce)) {
       misconfigured.push(item.id);
@@ -154,9 +180,10 @@ export async function getLoginProviders(
       id: item.id,
       displayName: item.name?.trim() || item.id,
       icon: item.logo_svg || 'sso',
-      clientId,
-      authorizeUrl,
-      scopes: item.scopes?.trim() || DEFAULT_SCOPES,
+      // 旧镜像不返回 client_id；登录链路由网关按 DB 取，这里仅作展示字段保留。
+      clientId: item.client_id ?? '',
+      authorizeUrl: item.authorize_url ?? '',
+      scopes: normalizeScopes(item.scopes) || DEFAULT_SCOPES,
     });
   }
 

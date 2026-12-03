@@ -237,6 +237,9 @@ export type AuthMode = 'intellect-community' | 'intellect-rag' | 'intellect-ente
 /**
  * 获取当前 tenant 的认证模式(公开端点,无需登录)。
  * 登录页根据 authMode 动态切换表单字段(email ↔ login_name)。
+ *
+ * 同时返回 `postLoginPath`：子路径部署（如 /tgc）的落点由 BFF 下发，
+ * 前端不再写死 `/`（gap-audit P0-6）。
  */
 export const useAuthMode = () => {
   const { data, isLoading } = useQuery({
@@ -252,10 +255,17 @@ export const useAuthMode = () => {
       const { data: res = {} } = await request.get(api.authConfig, {
         headers: { 'X-Backend-Id': tenantId },
       });
-      return (res?.data?.authMode as AuthMode) ?? 'intellect-community';
+      return {
+        authMode: (res?.data?.authMode as AuthMode) ?? 'intellect-community',
+        postLoginPath: (res?.data?.postLoginPath as string | undefined) || '/',
+      };
     },
     staleTime: 5 * 60 * 1000, // 5 min
   });
 
-  return { authMode: (data ?? 'intellect-community') as AuthMode, loading: isLoading };
+  return {
+    authMode: (data?.authMode ?? 'intellect-community') as AuthMode,
+    postLoginPath: data?.postLoginPath || '/',
+    loading: isLoading,
+  };
 };

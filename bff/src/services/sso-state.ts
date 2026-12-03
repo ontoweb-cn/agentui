@@ -10,6 +10,8 @@ import type { Context } from 'hono';
 import { deleteCookie, getSignedCookie, setSignedCookie } from 'hono/cookie';
 import { z } from 'zod';
 
+import { AUTH_COOKIE_PATH } from '../types/auth';
+
 export const SSO_STATE_COOKIE_NAME = 'sso_state';
 export const SSO_STATE_COOKIE_MAX_AGE_SECONDS = 600;
 export const SSO_PROVIDER_COOKIE_NAME = 'sso_provider';
@@ -52,7 +54,7 @@ export async function writeSsoStateCookie(
   await setSignedCookie(c, SSO_STATE_COOKIE_NAME, JSON.stringify(payload), secret, {
     httpOnly: true,
     sameSite: 'Lax',
-    path: '/',
+    path: AUTH_COOKIE_PATH,
     maxAge: SSO_STATE_COOKIE_MAX_AGE_SECONDS,
     secure,
   });
@@ -75,7 +77,7 @@ export async function readAndClearSsoStateCookie(
   const raw = await getSignedCookie(c, secret, SSO_STATE_COOKIE_NAME);
   if (raw === undefined) return { status: 'absent' };
 
-  deleteCookie(c, SSO_STATE_COOKIE_NAME, { path: '/' });
+  deleteCookie(c, SSO_STATE_COOKIE_NAME, { path: AUTH_COOKIE_PATH });
 
   if (raw === false || typeof raw !== 'string' || raw.length === 0) {
     return { status: 'invalid' };
@@ -121,7 +123,7 @@ export async function writeSsoProviderCookie(
   await setSignedCookie(c, SSO_PROVIDER_COOKIE_NAME, JSON.stringify(payload), secret, {
     httpOnly: true,
     sameSite: 'Lax',
-    path: '/',
+    path: AUTH_COOKIE_PATH,
     maxAge: SSO_PROVIDER_COOKIE_MAX_AGE_SECONDS,
     secure,
   });
@@ -146,7 +148,7 @@ export async function readSsoProviderCookie(
 }
 
 export function clearSsoProviderCookie(c: Context): void {
-  deleteCookie(c, SSO_PROVIDER_COOKIE_NAME, { path: '/' });
+  deleteCookie(c, SSO_PROVIDER_COOKIE_NAME, { path: AUTH_COOKIE_PATH });
 }
 
 /**

@@ -60,9 +60,9 @@ export default {
         label: 'MCP 服务',
         description: 'MCP 工具服务的接入与管理',
       },
-      modelManagement: {
-        label: '模型管理',
-        description: '模型接入、发布记录与运行状态',
+      modelMarket: {
+        label: '模型市场',
+        description: '模型目录、搜索与详情（intellect-aihub）',
       },
       modelPreference: {
         label: '模型偏好',

@@ -1572,11 +1572,13 @@ const PUBLIC_PROVIDERS = [
     pkce: true,
   },
   {
+    // 2026-12-03 gap-audit P0-1：client_id 不再作为渠道必需字段（登录跳转由网关按
+    // DB 取），这里改为缺 authorize_url —— 那才是真正不可用的 provider。
     id: 'broken-provider',
-    name: '缺客户端',
+    name: '缺授权地址',
     usage: 'login',
     enabled: true,
-    authorize_url: 'https://idp.example.com/auth/login/oauth/authorize',
+    client_id: 'ia-agentui',
     pkce: true,
   },
   {
@@ -1715,5 +1717,81 @@ describe('auth 路由 — SSO 配置面 (spec-014)', () => {
         'production',
       ),
     ).not.toThrow();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 2026-12-03 gap-audit P0-4/P0-5/P0-6：子路径部署的前端基址与落点
+// ---------------------------------------------------------------------------
+
+describe('前端基址与落点（子路径部署）', () => {
+  beforeEach(() => {
+    delete process.env.BFF_OAUTH_REDIRECT_URI;
+    delete process.env.BFF_FRONTEND_BASE_PATH;
+    delete process.env.BFF_OAUTH_FRONTEND_HOME;
+  });
+
+  afterEach(() => {
+    delete process.env.BFF_OAUTH_REDIRECT_URI;
+    delete process.env.BFF_FRONTEND_BASE_PATH;
+    delete process.env.BFF_OAUTH_FRONTEND_HOME;
+  });
+
+  it('SSO 错误回跳带子路径前缀（不再跳到根门户）', async () => {
+    process.env.BFF_OAUTH_REDIRECT_URI =
+      'https://ai.wust.edu.cn/tgc/api/bff/auth/oauth/callback';
+    const app = createApp(createMockBackendStore([enterpriseTenant]));
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: 'provider not found' }), { status: 400 }),
+    );
+
+    const resp = await app.request('/auth/login/github', {
+      method: 'GET',
+      headers: { 'X-Backend-Id': 'tenant-enterprise' },
+    });
+
+    expect(resp.status).toBe(302);
+    // 关键断言是「origin + 子路径前缀」；错误码取决于 SSO 是否启用（sso_disabled / idp_error）
+    const location = resp.headers.get('location') ?? '';
+    expect(location.startsWith('https://ai.wust.edu.cn/tgc/login-next?ssoError=')).toBe(true);
+  });
+
+  it('未配 BFF_OAUTH_REDIRECT_URI 时由 BFF_FRONTEND_BASE_PATH 补前缀', async () => {
+    process.env.BFF_FRONTEND_BASE_PATH = '/tgc';
+    const app = createApp(createMockBackendStore([enterpriseTenant]));
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: 'provider not found' }), { status: 400 }),
+    );
+
+    const resp = await app.request('/auth/login/github', {
+      method: 'GET',
+      headers: { 'X-Backend-Id': 'tenant-enterprise', Host: 'ai.wust.edu.cn' },
+    });
+
+    const location = resp.headers.get('location') ?? '';
+    expect(location.startsWith('http://ai.wust.edu.cn/tgc/login-next?ssoError=')).toBe(true);
+  });
+
+  it('/auth/config 下发去除前缀的 postLoginPath', async () => {
+    process.env.BFF_OAUTH_FRONTEND_HOME = '/tgc/aihub/dev';
+    process.env.BFF_FRONTEND_BASE_PATH = '/tgc';
+    const app = createApp(createMockBackendStore([enterpriseTenant]));
+
+    const resp = await app.request('/auth/config', {
+      headers: { 'X-Backend-Id': 'tenant-enterprise' },
+    });
+
+    const body = (await resp.json()) as { data: { postLoginPath?: string } };
+    // 前端 router 已配 basename=/tgc，navigate 只能用去掉前缀的路由
+    expect(body.data.postLoginPath).toBe('/aihub/dev');
+  });
+
+  it('根路径部署时 postLoginPath 保持 /', async () => {
+    const app = createApp(createMockBackendStore([enterpriseTenant]));
+    const resp = await app.request('/auth/config', {
+      headers: { 'X-Backend-Id': 'tenant-enterprise' },
+    });
+    const body = (await resp.json()) as { data: { postLoginPath?: string } };
+    expect(body.data.postLoginPath).toBe('/');
   });
 });

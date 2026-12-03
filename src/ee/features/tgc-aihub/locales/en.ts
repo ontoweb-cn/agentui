@@ -60,9 +60,9 @@ export default {
         label: 'MCP Services',
         description: 'Register and manage MCP tool services',
       },
-      modelManagement: {
-        label: 'Model Management',
-        description: 'Model onboarding, release records and status',
+      modelMarket: {
+        label: 'Model Market',
+        description: 'Model catalog, search and details (intellect-aihub)',
       },
       modelPreference: {
         label: 'Model Preference',

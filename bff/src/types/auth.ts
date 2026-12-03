@@ -39,8 +39,37 @@ export interface AuthSession {
 // Cookie 契约
 // ---------------------------------------------------------------------------
 
-/** member token 存储的 cookie 名称 */
-export const AUTH_COOKIE_NAME = 'imt_token';
+/**
+ * member token 存储的 cookie 名称。
+ *
+ * 同域多实例（如根路径门户 + `/tgc` 子路径实例）若共用同名 cookie，会互相覆盖
+ * 会话。`BFF_COOKIE_NAME` 用于给各实例取不同名字；缺省保持 `imt_token`
+ * 以兼容既有部署。
+ */
+const DEFAULT_AUTH_COOKIE_NAME = 'imt_token';
+const COOKIE_NAME_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/;
+
+function resolveAuthCookieName(raw: string | undefined): string {
+  const value = (raw ?? '').trim();
+  return COOKIE_NAME_PATTERN.test(value) ? value : DEFAULT_AUTH_COOKIE_NAME;
+}
+
+export const AUTH_COOKIE_NAME = resolveAuthCookieName(process.env.BFF_COOKIE_NAME);
+
+/**
+ * cookie 生效路径。子路径实例设 `BFF_COOKIE_PATH=/tgc`，避免与根路径实例
+ * 的同名 cookie 互相覆盖；缺省 `/`。
+ */
+function resolveCookiePath(raw: string | undefined): string {
+  const value = (raw ?? '').trim();
+  if (!value || !value.startsWith('/')) return '/';
+  if (value.includes('\n') || value.includes('\r')) return '/';
+  // 去掉尾部斜杠（根路径除外）
+  const trimmed = value.replace(/\/+$/, '');
+  return trimmed === '' ? '/' : trimmed;
+}
+
+export const AUTH_COOKIE_PATH = resolveCookiePath(process.env.BFF_COOKIE_PATH);
 
 /** cookie 默认有效期:1 天(86400 秒) */
 export const AUTH_COOKIE_MAX_AGE = 86400;

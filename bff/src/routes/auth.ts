@@ -22,7 +22,7 @@ import type { Context } from 'hono';
 import { setCookie, deleteCookie, getCookie } from 'hono/cookie';
 import type { BackendStore, HarnessStore } from '../types/stores';
 import type { AuthSession } from '../types/auth';
-import { AUTH_COOKIE_NAME, AUTH_COOKIE_MAX_AGE } from '../types/auth';
+import { AUTH_COOKIE_NAME, AUTH_COOKIE_MAX_AGE, AUTH_COOKIE_PATH } from '../types/auth';
 import type { AuthMode } from '../types/tenant';
 import { getAuthSession, AUTH_SESSION_KEY } from '../middleware/auth-session';
 import { getRagBaseUrl } from '../utils/rag-base-url';
@@ -236,6 +236,80 @@ const getIdpIssuer = () => process.env.BFF_OAUTH_IDP_ISSUER?.trim() || '';
 const getExpectedAud = () => process.env.BFF_OAUTH_EXPECTED_AUD?.trim() || 'ia-intellect-team';
 
 /**
+ * 子路径部署的前端基址前缀（如 `/tgc`），来自 `BFF_FRONTEND_BASE_PATH`。
+ * 未设置时尝试从 `BFF_OAUTH_REDIRECT_URI` 去掉回调路径推导；都为根路径时返回空串。
+ */
+function resolveFrontendBasePath(): string {
+  const raw = (process.env.BFF_FRONTEND_BASE_PATH ?? '').trim();
+  if (raw && raw !== '/' && raw.startsWith('/') && !raw.includes('\n') && !raw.includes('\r')) {
+    return raw.replace(/\/+$/, '');
+  }
+  const configuredCallback = process.env.BFF_OAUTH_REDIRECT_URI?.trim();
+  if (configuredCallback) {
+    try {
+      const parsed = new URL(configuredCallback);
+      if (parsed.pathname.endsWith(BFF_OAUTH_CALLBACK_PATH)) {
+        const prefix = parsed.pathname.slice(0, -BFF_OAUTH_CALLBACK_PATH.length);
+        return prefix.replace(/\/+$/, '');
+      }
+    } catch {
+      // 非法 URL 忽略，按根路径处理（启动期另有配置告警）
+    }
+  }
+  return '';
+}
+
+/**
+ * 前端基址 = origin + 子路径前缀。SSO 错误回跳与登出回跳共用。
+ *
+ * origin 优先取 `BFF_OAUTH_REDIRECT_URI`（dev 代理链下请求 Host 是 BFF 端口
+ * 9390，与浏览器可达的 9391 不一致）；否则按请求头推导。
+ *
+ * 修复（gap-audit P0-5）：原实现拼 `origin + /login-next`，子路径实例会跳到
+ * 根门户的登录页，所以这里必须带上前缀。
+ */
+export function resolveFrontendBaseUrl(c: {
+  req: { header(name: string): string | undefined; url: string };
+}): string {
+  const configuredCallback = process.env.BFF_OAUTH_REDIRECT_URI?.trim();
+  if (configuredCallback) {
+    try {
+      return new URL(configuredCallback).origin + resolveFrontendBasePath();
+    } catch {
+      // 非法 URL 继续走请求头推导（启动期另有配置告警）
+    }
+  }
+  return `${resolvePublicOrigin(c)}${resolveFrontendBasePath()}`;
+}
+
+/**
+ * 登录成功后的浏览器落点（绝对 URL 路径，含子路径前缀）。SSO 回调 302 用它。
+ * 缺省 `<base>/`；子路径实例可配 `BFF_OAUTH_FRONTEND_HOME=/tgc/aihub/dev`。
+ */
+export function resolveFrontendHomePath(): string {
+  const raw = (process.env.BFF_OAUTH_FRONTEND_HOME ?? '').trim();
+  if (!raw || !raw.startsWith('/') || raw.includes('\n') || raw.includes('\r')) {
+    return `${resolveFrontendBasePath()}/`.replace(/\/{2,}/g, '/');
+  }
+  return raw;
+}
+
+/**
+ * 登录成功后的前端**路由内**落点（去掉子路径前缀，供 react-router navigate 使用）。
+ *
+ * 前端配了 basename（`VITE_BASE_URL=/tgc/`），`navigate('/tgc/aihub/dev')` 会变成
+ * `/tgc/tgc/aihub/dev`。所以 `/auth/config` 下发的是去掉前缀的相对路由。
+ */
+export function resolveRouterHomePath(): string {
+  const home = resolveFrontendHomePath();
+  const base = resolveFrontendBasePath();
+  if (!base) return home;
+  if (home === base) return '/';
+  if (home.startsWith(`${base}/`)) return home.slice(base.length);
+  return home;
+}
+
+/**
  * 登录流程失败回登录页+错误参数（B1）：浏览器导航 302，前端 login-next 读取
  * ssoError 展示提示——替换原 502 裸 JSON（UX-01）。
  */
@@ -245,7 +319,8 @@ function ssoErrorRedirect(
   c: Context<{ Variables: AuthVariables }>,
   code: string,
 ) {
-  return c.redirect(`${resolvePublicOrigin(c)}/login-next?ssoError=${encodeURIComponent(code)}`, 302);
+  const base = resolveFrontendBaseUrl(c);
+  return c.redirect(`${base}/login-next?ssoError=${encodeURIComponent(code)}`, 302);
 }
 
 /**
@@ -276,7 +351,9 @@ authRoutes.get('/auth/config', (c) => {
   const tenantId = c.req.header('X-Backend-Id') || '0';
   const backendStore = c.get('backendStore');
   const authMode = getAuthMode(backendStore, tenantId);
-  return c.json(ok({ authMode }));
+  // gap-audit P0-6：前端拿到 postLoginPath 后密码登录/已登录跳转不再写死 '/'，
+  // 子路径实例可直接落门户（BFF_OAUTH_FRONTEND_HOME=/tgc/aihub/dev）。
+  return c.json(ok({ authMode, postLoginPath: resolveRouterHomePath() }));
 });
 
 // ---------------------------------------------------------------------------
@@ -355,7 +432,7 @@ authRoutes.post('/auth/login', async (c) => {
     setCookie(c, AUTH_COOKIE_NAME, data.token, {
       httpOnly: true,
       sameSite: 'Lax',
-      path: '/',
+      path: AUTH_COOKIE_PATH,
       maxAge: AUTH_COOKIE_MAX_AGE,
       secure: process.env.NODE_ENV === 'production',
     });
@@ -705,14 +782,14 @@ authRoutes.post('/auth/logout', async (c) => {
   // 企业版模式:用 cookie 中的 token 调 intellect-team POST /api/members/logout
   if (!enterpriseToken) {
     // 无 session 也清 cookie(防御性,允许登出已过期的会话)
-    deleteCookie(c, AUTH_COOKIE_NAME, { path: '/' });
+    deleteCookie(c, AUTH_COOKIE_NAME, { path: AUTH_COOKIE_PATH });
     return respondLogout(c);
   }
 
   const backend = getEnterpriseBackend(backendStore, c.get('harnessStore'), tenantId);
   if (!backend) {
     // backend 未配置也清 cookie(本地登出)
-    deleteCookie(c, AUTH_COOKIE_NAME, { path: '/' });
+    deleteCookie(c, AUTH_COOKIE_NAME, { path: AUTH_COOKIE_PATH });
     return respondLogout(c);
   }
   const { baseUrl } = backend;
@@ -728,13 +805,13 @@ authRoutes.post('/auth/logout', async (c) => {
     });
   } catch (err) {
     // 网络错误仍清 cookie(本地登出,与社区版行为一致:用户视角已登出)
-    deleteCookie(c, AUTH_COOKIE_NAME, { path: '/' });
+    deleteCookie(c, AUTH_COOKIE_NAME, { path: AUTH_COOKIE_PATH });
     console.error('[auth] intellect-team logout fetch error:', (err as Error).message);
     return c.json(ok({ logged_out: true }));
   }
 
   // 无论上游返回什么,都清 cookie(本地登出)
-  deleteCookie(c, AUTH_COOKIE_NAME, { path: '/' });
+  deleteCookie(c, AUTH_COOKIE_NAME, { path: AUTH_COOKIE_PATH });
 
   if (!resp.ok) {
     // 上游登出失败(token 已过期等),但本地 cookie 已清,返回成功(用户视角已登出)
@@ -758,11 +835,8 @@ function respondLogout(c: Context<{ Variables: AuthVariables }>) {
   }
   // 回跳 origin 优先取 BFF_OAUTH_REDIRECT_URI 的 origin（env 显式；dev 代理链下
   // 请求 Host 是 BFF 端口 9390，与浏览器可达的 9391 不一致——评审发现）。
-  const configuredCallback = process.env.BFF_OAUTH_REDIRECT_URI?.trim();
-  const origin = configuredCallback
-    ? new URL(configuredCallback).origin
-    : resolvePublicOrigin(c);
-  const redirectTarget = `${origin}/login-next`;
+  // gap-audit P0-5：子路径实例必须带上前缀，否则会回跳到根门户登录页。
+  const redirectTarget = `${resolveFrontendBaseUrl(c)}/login-next`;
   const sep = idpLogoutUrl.includes('?') ? '&' : '?';
   // §14:client_id 用独立的 BFF_OAUTH_CLIENT_ID(运行时优先),未配置回落 EXPECTED_AUD
   const clientId = ssoConfig.oauthClientId || getExpectedAud();
@@ -1041,7 +1115,8 @@ authRoutes.get('/auth/oauth/callback', async (c) => {
     if (!backend) {
       return c.json(fail(502, 'Enterprise backend not configured for tenant'), 502);
     }
-    const frontendHome = process.env.BFF_OAUTH_FRONTEND_HOME || '/';
+    // gap-audit P0-6：子路径实例的落点由 resolveFrontendHomePath 统一给出（含前缀）
+    const frontendHome = resolveFrontendHomePath();
 
     // Step 1: 调 intellect-team GET /api/oauth/callback?code=&state=
     let cbResp: Response;
@@ -1096,7 +1171,7 @@ authRoutes.get('/auth/oauth/callback', async (c) => {
     setCookie(c, AUTH_COOKIE_NAME, cbData.token, {
       httpOnly: true,
       sameSite: 'Lax',
-      path: '/',
+      path: AUTH_COOKIE_PATH,
       maxAge: AUTH_COOKIE_MAX_AGE,
       secure: process.env.NODE_ENV === 'production',
     });

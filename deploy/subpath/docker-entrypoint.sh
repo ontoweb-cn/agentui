@@ -25,6 +25,16 @@ export WARGAME_PORT="${WARGAME_PORT:-9385}"
 # OAuth 回调默认重定向到子目录首页
 export BFF_OAUTH_FRONTEND_HOME="${BFF_OAUTH_FRONTEND_HOME:-/${SUBPATH}/}"
 
+# 子路径实例的前端基址前缀（SSO 错误回跳/登出回跳都用它拼 URL）。
+# 未设置时若不显式给出，BFF 只按请求头推导 origin，会丢掉 /${SUBPATH} 前缀。
+export BFF_FRONTEND_BASE_PATH="${BFF_FRONTEND_BASE_PATH:-/${SUBPATH}}"
+
+# 同域多实例（根门户 + 子路径实例）必须隔离会话 Cookie：
+# 同名同 path 会互相覆盖，同名不同 path 会让请求带上两份同名 Cookie。
+# 仅子路径镜像改默认值，根路径实例不受影响。
+export BFF_COOKIE_NAME="${BFF_COOKIE_NAME:-imt_token_${SUBPATH}}"
+export BFF_COOKIE_PATH="${BFF_COOKIE_PATH:-/${SUBPATH}}"
+
 # 注入 Nginx 配置
 envsubst '${SUBPATH} ${INTELLECT_RAG_HOST} ${PYTHON_API_PORT} ${PYTHON_ADMIN_PORT} ${BFF_PORT} ${WARGAME_HOST} ${WARGAME_PORT}' \
   < /etc/nginx/http.d/default.conf.template \

@@ -15,7 +15,18 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = resolve(__dirname, '../../data');
+
+/**
+ * 运行时数据目录。缺省 `bff/data`（容器里展开为 /app/data，挂 PVC）。
+ *
+ * `BFF_DATA_DIR` 覆盖用于两类场景：
+ * 1. 测试隔离——wizard 用例会真的写 sso-config.json，之前直接写进仓库工作区，
+ *    污染同一进程里后续的 auth 用例（渠道列表被文件强行打开）；
+ * 2. 部署时把数据目录与 bundle 解耦（只读根文件系统 + 独立挂载点）。
+ */
+const DATA_DIR = process.env.BFF_DATA_DIR?.trim()
+  ? resolve(process.env.BFF_DATA_DIR.trim())
+  : resolve(__dirname, '../../data');
 const CONFIG_FILE = resolve(DATA_DIR, 'sso-config.json');
 
 export const ssoRuntimeConfigSchema = z.object({

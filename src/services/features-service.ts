@@ -17,6 +17,14 @@ export interface Features {
   aihub: boolean;
   /** ONTOWEB-KG 能力：控制知识 hub 的「知识图谱」子菜单与 `/api/bff/kg/*`。 */
   kg: boolean;
+  /**
+   * tgc-aihub-backend 能力（任务中心等）。BFF 侧由
+   * `TGC_AIHUB_ENABLED` + `TGC_AIHUB_BASE_URL` 决策，缺省关闭。
+   * gap-audit P1-6：前端此前未声明该键，导致入口无法按能力隐藏。
+   */
+  tgcAihub: boolean;
+  /** AIStack 模型服务能力（BFF `/api/bff/aistack/*`），缺省关闭。 */
+  aistack: boolean;
 }
 
 export interface FeaturesResponse {
