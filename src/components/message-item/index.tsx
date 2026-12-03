@@ -27,6 +27,7 @@ import { useTheme } from '../theme-provider';
 import { ActivityTree } from './activity-tree';
 import { AssistantGroupButton, UserGroupButton } from './group-button';
 import styles from './index.module.less';
+import { brandLogo } from '@/utils/brand';
 
 interface IProps extends Partial<IRemoveMessageById>, IRegenerateMessage {
   item: IMessage;
@@ -143,7 +144,7 @@ const MessageItem = ({
             (item.role === MessageType.User ? (
               <IntellectAvatar
                 className="size-10"
-                avatar={avatar ?? `${import.meta.env.BASE_URL}logo-96.png`}
+                avatar={avatar ?? brandLogo()}
                 isPerson
                 name={nickname}
               />

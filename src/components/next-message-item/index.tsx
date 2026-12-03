@@ -36,6 +36,7 @@ import { ProviderErrorDetails } from './provider-error-details';
 import { ReferenceDocumentList } from './reference-document-list';
 import { ReferenceImageList } from './reference-image-list';
 import { UploadedMessageFiles } from './uploaded-message-files';
+import { brandLogo } from '@/utils/brand';
 
 interface IProps
   extends Partial<IRemoveMessageById>, IRegenerateMessage, PropsWithChildren {
@@ -202,7 +203,7 @@ function MessageItem({
             !isContinuation &&
             (item.role === MessageType.User ? (
               <IntellectAvatar
-                avatar={avatar ?? `${import.meta.env.BASE_URL}logo-96.png`}
+                avatar={avatar ?? brandLogo()}
                 name={nickname}
                 isPerson
               />

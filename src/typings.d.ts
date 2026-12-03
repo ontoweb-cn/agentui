@@ -12,3 +12,15 @@ declare module '@tanstack/react-table' {
     cellClassName?: string;
   }
 }
+
+// 品牌构建参数（见 src/utils/brand.ts）
+interface ImportMetaEnv {
+  /** 品牌标识：default（缺省）| tgc */
+  readonly VITE_BRAND?: string;
+  /** 覆盖产品名（logo 旁文字） */
+  readonly VITE_BRAND_APP_NAME?: string;
+  /** 覆盖中文标题 */
+  readonly VITE_BRAND_TITLE_ZH?: string;
+  /** 覆盖英文标题 */
+  readonly VITE_BRAND_TITLE_EN?: string;
+}

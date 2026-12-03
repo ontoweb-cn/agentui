@@ -39,6 +39,7 @@ import ThemeSwitch from '../../components/theme-switch';
 import { BgSvg } from '../login-next/bg';
 
 import { CurrentUserInfoContext } from './layouts/root-layout';
+import { brandAppName, brandLogo } from '@/utils/brand';
 
 function AdminLogin() {
   const navigate = useNavigate();
@@ -148,8 +149,8 @@ function AdminLogin() {
 
         <div className="absolute top-3 left-0 w-full">
           <div className="absolute mt-12 ml-12 flex items-center">
-            <img className="size-8 mr-5" src={`${import.meta.env.BASE_URL}logo-96.png`} alt="logo" />
-            <span className="text-xl font-bold">Intellect</span>
+            <img className="size-8 mr-5" src={brandLogo()} alt="logo" />
+            <span className="text-xl font-bold">{brandAppName()}</span>
           </div>
 
           <h1 className="mt-[6.5rem] text-4xl font-medium text-center mb-12">

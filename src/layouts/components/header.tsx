@@ -31,6 +31,7 @@ import GlobalNavbar from './global-navbar';
 import ThemeButton from './theme-button';
 
 import { supportedLanguages } from '@/locales/config';
+import { brandLogo } from '@/utils/brand';
 
 export function Header({
   className,
@@ -80,7 +81,7 @@ export function Header({
           to={Routes.Root}
           aria-current={pathname === Routes.Root ? 'page' : undefined}
         >
-          <img src={`${import.meta.env.BASE_URL}logo-96.png`} alt="Intellect logo" className="size-10" />
+          <img src={brandLogo()} alt="Intellect logo" className="size-10" />
         </Link>
       </div>
 

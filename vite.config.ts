@@ -124,9 +124,48 @@ export default defineConfig(({ mode }) => {
     );
   };
 
+  // 子路径部署调试：VITE_BFF_BASE 非缺省时（如 /tgc/api/bff），
+  // 需要一条同前缀的代理把请求转到本地 BFF，否则 dev 下会 404。
+  // 生产由容器内 nginx 的 location ^~ /${SUBPATH}/api/bff/ 承担同样职责。
+  const bffBase = (env.VITE_BFF_BASE || '/api/bff').replace(/\/+$/, '');
+  const subpathBffProxy =
+    bffBase === '/api/bff'
+      ? {}
+      : {
+          // 用 ^~ 语义无法在 vite 表达，这里靠「更长的键前缀优先」保证先于 /api 匹配
+          [bffBase]: {
+            target: `http://${bffHost}:${bffPort}`,
+            changeOrigin: true,
+            ws: true,
+            rewrite: (path: string) =>
+              path.replace(new RegExp(`^${bffBase}`), ''),
+          },
+        };
+
+  // ---- 品牌化的 HTML 注入数据（构建期）----
+  const brandId = env.VITE_BRAND === 'tgc' ? 'tgc' : 'default';
+  const branded = brandId !== 'default';
+  const htmlInjectData = (() => {
+    const base = (env.VITE_BASE_URL || '/').replace(/\/+$/, '/');
+    const asset = (p: string) => `${base}${p}`;
+    const favicon = (size: number) =>
+      branded
+        ? asset(`brand/${brandId}/favicon-${size}.png`)
+        : asset(`favicon-${size}.png`);
+    return {
+      // 浏览器标签标题：品牌时用产品名（中文品牌名由页面内 brandTitle 承担）
+      title: branded ? env.VITE_BRAND_APP_NAME || 'AI中台' : appName,
+      favicon32: favicon(32),
+      favicon180: favicon(180),
+      favicon512: favicon(512),
+      iconfont: asset('iconfont.js'),
+    };
+  })();
+
   const proxy = {
     // 插件后端代理(含 SSE 事件流,#5 收编 / #6 去硬编码):按已装插件动态生成
     ...buildPluginProxyEntries(),
+    ...subpathBffProxy,
     '/api/bff': {
       target: `http://${bffHost}:${bffPort}`,
       changeOrigin: true,
@@ -236,11 +275,22 @@ export default defineConfig(({ mode }) => {
         ],
       }),
       createHtmlPlugin({
-        inject: {
-          data: {
-            title: appName,
+        // 双入口 MPA：index.html 与 aihub.html 都要注入品牌数据。
+        // 注意 inject.data 只作用于单页模式；用 pages 显式列出两个入口，
+        // 否则 aihub.html 里的 <%- favicon32 %> 等变量不会被替换
+        // （ejs 报 "favicon32 is not defined"）。
+        pages: [
+          {
+            filename: 'index.html',
+            template: 'index.html',
+            injectOptions: { data: htmlInjectData },
           },
-        },
+          {
+            filename: 'aihub.html',
+            template: 'aihub.html',
+            injectOptions: { data: htmlInjectData },
+          },
+        ],
       }),
       inspectorServer(),
     ],

@@ -33,6 +33,7 @@ import { NICKNAME_PATTERN } from '../user-setting/profile/constants';
 import { BgSvg } from './bg';
 import FlipCard3D, { FlipFaceContext } from './card';
 import './index.less';
+import { brandAppName, brandLogo, brandTitle } from '@/utils/brand';
 
 type LoginFormContentProps = {
   isLoginPage: boolean;
@@ -325,7 +326,7 @@ const Login = () => {
   const { login: loginWithChannel, loading: loginWithChannelLoading } =
     useLoginWithChannel();
   const { authMode, loading: authModeLoading } = useAuthMode();
-  const { t } = useTranslation('translation', { keyPrefix: 'login' });
+  const { t, i18n } = useTranslation('translation', { keyPrefix: 'login' });
   const { t: tSetting } = useTranslation('translation', {
     keyPrefix: 'setting',
   });
@@ -520,15 +521,15 @@ const Login = () => {
           <div className="flex items-center mb-4 w-full pl-10 pt-10 ">
             <div className="w-12 h-12 p-2 rounded-lg flex items-center justify-center mr-3">
               <img
-                src={`${import.meta.env.BASE_URL}logo-96.png`}
+                src={brandLogo()}
                 alt="logo"
                 className="size-8 mr-[12] cursor-pointer"
               />
             </div>
-            <div className="text-xl font-bold self-center">Intellect</div>
+            <div className="text-xl font-bold self-center">{brandAppName()}</div>
           </div>
           <h1 className="text-[36px] font-medium  text-center mb-2">
-            {t('title')}
+            {brandTitle(i18n.language)}
           </h1>
         </div>
         <div className="relative z-10 flex flex-col items-center justify-center min-h-[1050px] px-4 sm:px-6 lg:px-8">
