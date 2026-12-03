@@ -142,8 +142,23 @@ Jenkins 任务勾 `RELEASE`，并填：
 ```
 SUBPATH=tgc
 VITE_BFF_BASE=/tgc/api/bff
+VITE_BRAND=tgc
 IMAGE_TAG=<与后端同批次的版本>
 ```
+
+**品牌**（`VITE_BRAND=tgc`）：
+
+| 项 | 缺省（agentui） | tgc |
+|---|---|---|
+| logo | `logo-96.png` | `brand/tgc/logo.png`（三峡职大校徽） |
+| favicon | `favicon-*.png` | `brand/tgc/favicon-*.png` |
+| 登录页大标题（中文） | INTELLECT AGENT HARNESS | 三峡职大AI中台 |
+| 登录页大标题（其余语言） | INTELLECT AGENT HARNESS | Sanxia Vocational AI Platform |
+| logo 旁文字 | Intellect | AI中台 |
+| 浏览器标题 | INTELLECT | AI中台 |
+
+不填 `VITE_BRAND` 时产物与改动前逐字节一致（`brand.test.ts` 与生产构建均已验证）。
+品牌资源位于 `public/brand/tgc/`，可被 `public/` 覆盖层替换而不改代码。
 
 子路径形态下 Jenkinsfile 自动：
 - 用 `deploy/subpath/Dockerfile`
