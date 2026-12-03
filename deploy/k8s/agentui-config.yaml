@@ -13,10 +13,21 @@ data:
   # SSO 错误回跳为 http://）。该值同时是「前端基址」的第一取值来源。
   BFF_OAUTH_REDIRECT_URI: "https://ai.wust.edu.cn/api/bff/auth/oauth/callback"
   BFF_FRONTEND_BASE: ""
-  BFF_SSO_PROVIDERS: ""
+  # 统一认证总开关（2026-12-04）。根门户 0.5.2-tgc.1 的 bundle 只认 env，
+  # 不读运行时 sso-config.json（该能力自 0.2.3 起才有），故必须在此显式开启，
+  # 否则 /auth/login/channels 直接 return ok([])，登录页不渲染 SSO 按钮。
+  BFF_SSO_ENABLED: "true"
+  # 渠道白名单：只暴露 wust-sso。留空(=null)会按网关可用性放开，
+  # 实测会多出 feishu / gitlab 两个与本环境无关的入口。
+  BFF_SSO_PROVIDERS: "wust-sso"
   BFF_SSO_EXCHANGE_TIMEOUT_MS: "10000"
   BFF_SSO_PROVIDER_CACHE_MS: "30000"
   BFF_OAUTH_FRONTEND_HOME: "/"
+  # 登出/back-channel 用的 client_id，须与网关 wust-sso 的 client_id 一致。
+  # 注意：`ia-intellect-team` 是 IdP 应用**名称**，真实 client_id 是下面这个 32 位值
+  # （2026-12-04 核对 IdP DB：application.name='ia-intellect-team' → client_id）。
+  # 旧值 ia-intellect-webui 指向的应用已于 2026-11-23 备份下线。
+  BFF_OAUTH_CLIENT_ID: "f42c9d8c9edd28818e8a"
   # 会话 Cookie 的 Secure 标记（评审 N1，2026-12-04）：镜像未设 NODE_ENV，
   # 旧实现 `NODE_ENV === 'production'` 在生产也为 false。BFF 现改为
   # 「BFF_COOKIE_SECURE → BFF_OAUTH_REDIRECT_URI 是否 https → NODE_ENV」三级取值，
