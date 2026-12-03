@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  三峡职大 AI 中台 · 矢量图标（仅徽标图形，不含环绕文字）
+
+  来源：基于官方几何近似稿裁剪。**正式视觉稿请用 logo.png**
+  （PNG 为官方 2000px 标准色套件导出，矢量版仅用于极少数需要无限缩放的场景）。
+
+  为什么去掉文字：几何稿的环形文字是占位示意（原文件头注明
+  "文字为示意，正式场合请用PNG/AI稿"），保留会与官方字形不符。
+  环绕文字在界面里由标题/产品名承担。
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" role="img" aria-label="校徽">
+  <!-- 外环 -->
+  <circle cx="100" cy="100" r="98" fill="none" stroke="#00773D" stroke-width="6"/>
+  <circle cx="100" cy="100" r="88" fill="none" stroke="#00773D" stroke-width="3"/>
+  <!-- 内实心圆 + 白底 -->
+  <circle cx="100" cy="100" r="78" fill="#00773D"/>
+  <circle cx="100" cy="100" r="62" fill="#ffffff"/>
+  <!-- 斜放「三」字工件 + 钥匙 -->
+  <g fill="#00773D" transform="translate(100 100) rotate(-28)">
+    <rect x="-38" y="-28" width="14" height="56" rx="1"/>
+    <rect x="-10" y="-28" width="14" height="56" rx="1"/>
+    <rect x="18" y="-28" width="14" height="56" rx="1"/>
+    <rect x="8" y="-4" width="36" height="6" rx="1"/>
+    <rect x="38" y="-10" width="14" height="14" fill="none" stroke="#00773D" stroke-width="4"/>
+  </g>
+</svg>
