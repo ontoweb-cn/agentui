@@ -61,3 +61,8 @@ tests/e2e-tests/fixtures/**/backup/
 
 # env 备份文件（含密钥配置，勿入库）
 bff/.env.bak-*
+
+# 运行时数据目录（含 vault 主密钥与 bootstrap token，勿入库）
+# /bff/data/ 已在第 13 行忽略；这里补根目录——BFF 的 DATA_DIR 解析到
+# resolve(__dirname, '../../data')，dev 模式下落在仓库根的 data/
+/data/
