@@ -1,6 +1,14 @@
 // Multi-Harness P0-前置 (Constitution Principle I):前端所有 /api/v1/* 改经 BFF 透明反向代理。
 // 改回 `/api/v1` 可瞬时回滚(FR-006),无需 BFF 配合。
-const restAPIv1 = `/api/bff/proxy/v1`;
+//
+// ⚠️ 2026-12-03：以下所有 BFF 前缀必须经 `bffBase()` 拼接，**不可写死 `/api/bff`**。
+// 子路径部署（tgc 挂 `/tgc`）时构建期注入 VITE_BFF_BASE=/tgc/api/bff；
+// 写死会让请求打到根 `/api/bff` —— 在本实例里落到 SPA 回退返回 HTML。
+// 曾因此令首次安装的 wizard/status 失效：拿到 HTML → 解析失败 → isError →
+// 降级放行 → 用户看到登录页而不是安装向导。
+import { bffBase } from '@/utils/bff-base';
+
+const restAPIv1 = `${bffBase()}/proxy/v1`;
 // 管理端走 /api/v1/admin/*:网关把 Go 归属前缀(users/services/sandbox/configs/
 // environments/version/variables)交给 BFF 再按归属表分给 Go 或 Flask,其余直接给
 // Flask admin。不能复用 restAPIv1:/api/bff/* 会先被 BFF 的会话闸 401 拦掉,
@@ -10,31 +18,31 @@ const adminAPI = `/api/v1/admin`;
 // 仅 Agent CRUD + Session CRUD + chat/completions 路径迁移到 bffAgents,
 // 其余 Agent 子域(components/versions/tags/upload/download)保留 restAPIv1 透传。
 // 改回 `${restAPIv1}/agents` 可瞬时回滚。
-const bffAgents = `/api/bff/agents`;
+const bffAgents = `${bffBase()}/agents`;
 // Multi-Harness P2 (US2, Constitution Principle I + II + V + VIII):
 // 前端经 BFF 原生路由查询当前 tenant 绑定后端的能力,按 tenant 隔离,用于条件渲染。
-const bffCapabilities = `/api/bff/capabilities`;
+const bffCapabilities = `${bffBase()}/capabilities`;
 // BFF-owned admin routes (whitelist, roles, resources). These features were
 // either unimplemented or stubbed in Intellect Admin, and are now served by the
 // BFF layer. Strongly-coupled admin features (users, services, sandbox, system
 // settings) remain on Intellect Admin via /api/v1/admin/*.
-const bffAdmin = `/api/bff/admin`;
+const bffAdmin = `${bffBase()}/admin`;
 // Multi-Harness P2 (US1, Constitution Principle I + V + Token Security):
 // Harness 后端配置 Admin 路由,运维操作(非租户隔离),响应不含 adminToken 明文。
-const bffHarnessAdmin = `/api/bff/admin/harness-backends`;
+const bffHarnessAdmin = `${bffBase()}/admin/harness-backends`;
 // Multi-Harness P4b (US1/US2/US3, Constitution Principle I + V + VIII):
 // BFF 统一认证路由,按 X-Backend-Id 分发企业版(intellect-team)或社区版(intellect-rag)。
 // 前端认证路径统一经 BFF,token 存 HttpOnly cookie,前端不接触。
 // 改回 `${restAPIv1}/auth/*` 可瞬时回滚(FR-006)。
-const bffAuth = `/api/bff/auth`;
+const bffAuth = `${bffBase()}/auth`;
 // spec-008: Canvas routes — 画布脱离 Proxy 路由
 // Constitution Principle I + III: 前端画布操作经 BFF /canvas/*
-const bffCanvas = '/api/bff/canvas';
-const bffKbConnection = '/api/bff/settings/kb-connection';
+const bffCanvas = `${bffBase()}/canvas`;
+const bffKbConnection = `${bffBase()}/settings/kb-connection`;
 // spec-010 v8 B-7: Wizard routes — 首次安装向导
 // Constitution Principle I (BFF-Mediated Frontend): 前端经 BFF Wizard 路由完成首次配置。
 // 不带 X-Backend-Id(运维全局操作),首次安装场景无 admin token。
-const bffWizard = '/api/bff/admin/wizard';
+const bffWizard = `${bffBase()}/admin/wizard`;
 
 export { restAPIv1, bffAgents, bffCapabilities, bffHarnessAdmin, bffAuth, bffCanvas };
 
