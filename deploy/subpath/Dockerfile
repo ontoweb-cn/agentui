@@ -40,7 +40,12 @@ ENV VITE_BFF_BASE=${VITE_BFF_BASE}
 ARG VITE_BRAND=
 ENV VITE_BRAND=${VITE_BRAND}
 
-RUN NODE_OPTIONS="--max-old-space-size=8192" \
+# 堆上限必须是**构建机可用内存的子集**，否则 Node 会一路吃满导致被 OOM kill。
+# 原先写死 8192，而本院 Jenkins/Docker VM 通常只有 8GB 总量 —— 打包到
+# vite transform 阶段就被杀（日志停在 Tailwind warn 后无声退出，无 BUILD_RC）。
+# 4096 仍远高于实际峰值（本仓实测 <2GB），可通过 --build-arg 覆盖。
+ARG NODE_HEAP_MB=4096
+RUN NODE_OPTIONS="--max-old-space-size=${NODE_HEAP_MB}" \
     VITE_BUILD_SOURCEMAP=false VITE_MINIFY=esbuild \
     npm run build
 

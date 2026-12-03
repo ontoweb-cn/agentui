@@ -8,7 +8,10 @@ COPY . .
 ARG VITE_BRAND=
 ENV VITE_BRAND=${VITE_BRAND}
 
-RUN NODE_OPTIONS="--max-old-space-size=8192" \
+# 堆上限须小于构建机可用内存，否则 Node 一路吃满被 OOM kill（见 deploy/subpath/Dockerfile
+# 同处注释）。4096 远高于实际峰值，可用 --build-arg NODE_HEAP_MB=... 覆盖。
+ARG NODE_HEAP_MB=4096
+RUN NODE_OPTIONS="--max-old-space-size=${NODE_HEAP_MB}" \
     VITE_BUILD_SOURCEMAP=false VITE_MINIFY=esbuild \
     npm run build
 # canvas Tier B 插件产物(canvas-stage4 spec §9.2):单例外部化独立构建,
