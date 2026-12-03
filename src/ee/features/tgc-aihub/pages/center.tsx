@@ -4,7 +4,9 @@
 
 import type { HubMenuItem } from '@/layouts/components/hub-layout';
 import { HubLayout } from '@/layouts/components/hub-layout';
+import { Routes } from '@/constants/routes';
 import { useFeatureFlags } from '@/hooks/use-feature-flags';
+import { LucideLoader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Outlet, useLocation } from 'react-router';
 
@@ -27,7 +29,24 @@ export const resolveCenterFromPathname = (pathname: string): AihubCenter | undef
 const CenterPage = () => {
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  const { features } = useFeatureFlags();
+  const { features, isLoading } = useFeatureFlags();
+
+  // 实例分流（2026-12-04）：tgc 门户路由只属于 /tgc 子路径实例。
+  // 根门户（agentui 本体）未开 TGC_AIHUB_ENABLED 时直访 /aihub/* 应回首页，
+  // 而不是渲染出与 /tgc 相同的五中心门户。加载中先占位，避免闪一下门户。
+  if (isLoading && features === undefined) {
+    return (
+      <div
+        className="flex min-h-[50vh] items-center justify-center"
+        data-testid="aihub-loading"
+      >
+        <LucideLoader2 className="size-5 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+  if (features?.tgcAihub !== true) {
+    return <Navigate to={Routes.Root} replace />;
+  }
 
   // 未知中心:回退开发中心(防御手工输入 URL)
   const center = resolveCenterFromPathname(pathname);

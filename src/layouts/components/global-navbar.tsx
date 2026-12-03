@@ -6,9 +6,17 @@ import { LucideHouse } from 'lucide-react';
 
 import { Routes } from '@/constants/routes';
 // tgc-aihub 五中心:顶栏菜单单一真源(需求《3.9软件开发（AI中台）》五大中心)。
-// 原 collectNav 聚合的存量 feature 导航停用(各 manifest nav[] 保留不再消费),
-// 存量页面经 centers[].pathMap 归入对应中心保持顶栏高亮。
+// **仅在 tgc 门户形态启用**（BFF features.tgcAihub === true，即 TGC_AIHUB_ENABLED）。
+// 根门户（ai.wust.edu.cn/，agentui 本体）必须回到各 manifest 声明的 collectNav()，
+// 否则两个实例共用同一套 TGC 信息架构 —— 2026-12-04 实测：根门户自 0.5.2-tgc.1
+// 起顶栏即为「开发/应用/组件/知识/模型中心」，与 /tgc 完全一致。
 import { AIHUB_CENTERS } from '@/ee/features/tgc-aihub/nav';
+import { collectNav } from '@/features/_registry';
+import {
+  CapabilityName,
+  useIsCapabilityEnabled,
+} from '@/hooks/use-harness-capabilities';
+import { useFeatureFlags, type FeatureName } from '@/hooks/use-feature-flags';
 import { cn } from '@/lib/utils';
 import { supportsCssAnchor } from '@/utils/css-support';
 
@@ -21,33 +29,79 @@ const staticMenuItems = [
   { path: Routes.Root, name: 'header.home', icon: LucideHouse },
 ];
 
+// 菜单项 → 能力映射:能力为 false 时隐藏对应入口。
+// 知识库/文件管理已并入"知识"hub,入口隐藏在 hub 页内按能力处理,无需在此映射。
+const navCapabilityMap: Record<string, CapabilityName> = {
+  [Routes.Memories]: 'memory',
+};
+
 /**
- * 组装导航菜单(静态首页项 + 五中心)。菜单为静态配置,但保留 useMemo 结构
- * 与旧实现一致,便于后续按能力/feature 门控扩展。
+ * 组装导航菜单，按实例形态分流：
+ *
+ * - `features.tgcAihub === true`（/tgc 子路径实例）：五中心静态配置；
+ * - 否则（根门户 = agentui 本体）：各 feature manifest 的 `nav`，
+ *   并按 feature / 能力过滤（缺省 false，fail-closed）。
+ *
+ * 必须在组件内调用（依赖能力 hook 与 features 查询结果），
+ * 不能在模块加载时求值一次，否则会固化空能力/未加载态下的空菜单。
  */
 function useNavMenu() {
-  const menuItems = useMemo(
-    () => [
-      ...staticMenuItems,
-      ...AIHUB_CENTERS.map((center) => ({
-        path: center.path,
-        name: center.labelKey,
-        icon: center.icon,
-        testId: `nav-aihub-${center.key}`,
-      })),
-    ],
-    [],
-  );
+  const { features } = useFeatureFlags();
+  const isTgcPortal = features?.tgcAihub === true;
+  const knowledgeBase = useIsCapabilityEnabled('knowledgeBase');
+  const memory = useIsCapabilityEnabled('memory');
+
+  const menuItems = useMemo(() => {
+    if (isTgcPortal) {
+      return [
+        ...staticMenuItems,
+        ...AIHUB_CENTERS.map((center) => ({
+          path: center.path,
+          name: center.labelKey,
+          icon: center.icon,
+          'data-testid': `nav-aihub-${center.key}`,
+        })),
+      ];
+    }
+
+    const capabilityValues: Partial<Record<CapabilityName, boolean>> = {
+      knowledgeBase,
+      memory,
+    };
+    const featureNavItems = collectNav().map((item) => ({
+      path: item.path,
+      name: item.labelKey,
+      ...(item.icon ? { icon: item.icon } : {}),
+      ...(item.testId ? { 'data-testid': item.testId } : {}),
+      ...(item.feature ? { feature: item.feature } : {}),
+    }));
+    return [...staticMenuItems, ...featureNavItems].filter((item) => {
+      // 系统级 feature 门控（如 aihub「资源」）；缺省 false。
+      if ('feature' in item && item.feature) {
+        return features?.[item.feature as FeatureName] === true;
+      }
+      const cap = navCapabilityMap[item.path];
+      return !cap || capabilityValues[cap] === true;
+    });
+  }, [isTgcPortal, knowledgeBase, memory, features]);
 
   const pathMap = useMemo(() => {
     const map: Record<string, string[]> = {
       [Routes.Root]: [Routes.Root],
     };
-    for (const center of AIHUB_CENTERS) {
-      map[center.path] = center.pathMap;
+    if (isTgcPortal) {
+      for (const center of AIHUB_CENTERS) {
+        map[center.path] = center.pathMap;
+      }
+      return map;
+    }
+    const featureItems = collectNav();
+    for (const item of menuItems) {
+      const featureItem = featureItems.find((f) => f.path === item.path);
+      map[item.path] = featureItem?.pathMap ?? [item.path];
     }
     return map;
-  }, []);
+  }, [isTgcPortal, menuItems]);
 
   return { menuItems, pathMap };
 }
