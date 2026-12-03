@@ -4,6 +4,10 @@ WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci --no-audit --no-fund --engine-strict=false
 COPY . .
+# 品牌(构建期)。缺省空=Intellect;tgc=三峡职大 AI 中台。
+ARG VITE_BRAND=
+ENV VITE_BRAND=${VITE_BRAND}
+
 RUN NODE_OPTIONS="--max-old-space-size=8192" \
     VITE_BUILD_SOURCEMAP=false VITE_MINIFY=esbuild \
     npm run build

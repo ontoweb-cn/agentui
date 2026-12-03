@@ -35,6 +35,11 @@ ENV VITE_BASE_URL=/${SUBPATH}/
 ARG VITE_BFF_BASE=/api/bff
 ENV VITE_BFF_BASE=${VITE_BFF_BASE}
 
+# 品牌(构建期)。缺省空=Intellect;tgc=三峡职大 AI 中台。
+# 见 src/utils/brand.ts:缺省完全不改变现有构建产物。
+ARG VITE_BRAND=
+ENV VITE_BRAND=${VITE_BRAND}
+
 RUN NODE_OPTIONS="--max-old-space-size=8192" \
     VITE_BUILD_SOURCEMAP=false VITE_MINIFY=esbuild \
     npm run build

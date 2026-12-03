@@ -47,6 +47,8 @@ pipeline {
       description: '子路径部署名(如 tgc)。留空=根路径形态,用根 Dockerfile;填了=用 deploy/subpath/Dockerfile 构建到该子路径')
     string(name: 'VITE_BFF_BASE', defaultValue: '',
       description: 'BFF 基址(子路径形态必填,如 /tgc/api/bff)。留空=构建缺省 /api/bff;同域已有根路径门户时必须改')
+    string(name: 'VITE_BRAND', defaultValue: '',
+      description: '品牌:留空=Intellect(缺省,现有部署不变);tgc=三峡职大 AI 中台(校徽 + 中英文标题)')
   }
 
   environment {
@@ -240,9 +242,11 @@ pipeline {
             // 子路径形态：镜像仓库也带后缀，避免覆盖根路径镜像
             def bffBase = params.VITE_BFF_BASE.trim()
             echo "子路径构建：SUBPATH=${sub} VITE_BFF_BASE=${bffBase}"
+            def brand = params.VITE_BRAND?.trim() ?: ''
             sh """docker build -f deploy/subpath/Dockerfile \\
               --build-arg SUBPATH=${sub} \\
               --build-arg VITE_BFF_BASE=${bffBase} \\
+              --build-arg VITE_BRAND=${brand} \\
               -t "${env.IMAGE_REPO}-${sub}:${env.EFFECTIVE_TAG}" ."""
           } else {
             sh 'docker build -t "$IMAGE_REPO:$EFFECTIVE_TAG" .'
