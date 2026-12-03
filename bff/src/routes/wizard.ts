@@ -30,6 +30,9 @@ import { BootstrapTokenManager } from '../services/bootstrap-token';
 // wizard-sso(P2):渠道拉取与 SSO 配置加载(仅结构校验用;https 强制仍由 sso-config 启动 fail-fast 裁决)
 import { getLoginProviders } from '../services/sso-providers';
 import { loadSsoConfig } from '../services/sso-config';
+// 2026-12-03：SSO 模式下把配置真正落盘到运行时 sso-config.json，
+// 否则登录页拿不到渠道（详见下方 setup 里的注释）。
+import { writeSsoRuntimeConfig } from '../services/sso-store';
 
 /** §9 S2:写入 envSnippet / 白名单前仅允许安全 provider id(防换行注入 .env) */
 const SSO_PROVIDER_ID_RE = /^[a-zA-Z0-9_-]+$/;
@@ -1085,10 +1088,33 @@ wizardRoutes.post('/admin/wizard/setup', wizardSetupAuth, async (c) => {
         ? `BFF_SSO_PROVIDERS=${providerIds.join(',')}`
         : '# BFF_SSO_PROVIDERS= 渠道白名单(留空=不过滤)',
     );
-    // 配置已写入运行时 sso-config.json,无需再等重启;仅 env 兜底场景需重启。
-    ssoWarnings.push(
-      '统一认证配置已保存;若使用 .env 兜底而非运行时配置,需重启 BFF 后生效。',
-    );
+
+    // 2026-12-03 修复：把 SSO 配置**真正落盘**到运行时 sso-config.json。
+    //
+    // 此前只生成 envSnippet，从未调用 writeSsoRuntimeConfig()，于是：
+    //   用户选「企业版 SSO 模式」→ wizard 成功 → GET /auth/login/channels
+    //   读到 ssoConfig.enabled=false → 直接 return ok([]) → 登录页不渲染 SSO
+    //   按钮，只剩邮箱/密码表单（表现为「登录界面不是 SSO，而是 team 登录 UI」）。
+    //
+    // 落盘后 loadSsoConfig() 立即生效（readSsoRuntimeConfig 每次读文件、无缓存），
+    // 无需重启。写入失败不阻断 setup —— 用户仍可到「系统 → 统一认证设置」手动开启。
+    if (resolvedSetupProfile === 'enterprise-sso' && publicOrigin) {
+      try {
+        writeSsoRuntimeConfig({
+          enabled: true,
+          publicOrigin,
+          providers: providerIds.length > 0 ? providerIds : null,
+          silentRelogin: true,
+        });
+        ssoWarnings.push('统一认证配置已保存并生效，登录页将显示 SSO 登录入口。');
+      } catch (err) {
+        console.error('[wizard] failed to persist sso-config.json:', (err as Error).message);
+        ssoWarnings.push(
+          `统一认证配置写入失败(${(err as Error).message})；` +
+            '请到「系统 → 统一认证设置」手动启用，否则登录页不会显示 SSO 入口。',
+        );
+      }
+    }
   }
   const snippetLines = [...baseSnippetLines, ...ssoSnippetLines];
 

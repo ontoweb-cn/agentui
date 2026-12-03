@@ -1020,6 +1020,23 @@ function StepDone({
           </p>
         </CardContent>
       )}
+      {/*
+        2026-12-03：SSO 模式的补充说明。
+        后端已在 setup 成功时把 sso-config.json 落盘（enabled=true），登录页应直接
+        出现 SSO 入口。但若因权限/磁盘问题落盘失败（setup 响应里有 warning），
+        用户需要知道还能去哪里手动开 —— 所以这里也给一条指引。
+        此前该提示只给「非 SSO 模式」，选 SSO 的人反而没有任何提示（写反了）。
+      */}
+      {isEnterprise && isSsoMode && (
+        <CardContent className="space-y-1">
+          <p className="text-xs text-text-secondary break-words">
+            {t('wizard.done.enterpriseSsoEnabledHint', {
+              defaultValue:
+                'SSO 已配置：登录页将显示统一认证入口。若未出现，请到 系统 → 统一认证设置 检查启用状态与渠道白名单。',
+            })}
+          </p>
+        </CardContent>
+      )}
       <CardFooter>
         <Button onClick={onDone}>
           {t('wizard.done.goHome', { defaultValue: 'Go to Home' })}
