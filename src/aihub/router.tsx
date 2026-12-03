@@ -33,6 +33,15 @@ const LazyApplicationList = lazy(
 );
 // B6c：统一任务中心（与主 SPA manifest 的路由声明保持同步）
 const LazyTgcTasks = lazy(() => import('@/ee/features/tgc-aihub/tasks'));
+// D39-A/F0：标注中心（与主 SPA manifest 的路由声明保持同步）
+const LazyAnnotationHome = lazy(() => import('@/ee/features/tgc-aihub/annotations/home'));
+const LazyAnnotationList = lazy(() => import('@/ee/features/tgc-aihub/annotations/qa-list'));
+const LazyAnnotationNew = lazy(() => import('@/ee/features/tgc-aihub/annotations/qa-new'));
+const LazyAnnotationDetail = lazy(() => import('@/ee/features/tgc-aihub/annotations/qa-detail'));
+const LazyAnnotationAnnotate = lazy(
+  () => import('@/ee/features/tgc-aihub/annotations/qa-annotate'),
+);
+const LazyAnnotationLayout = lazy(() => import('@/ee/features/tgc-aihub/annotations'));
 
 // 组件在守卫(element 方式)中挂起时需 Suspense 兜底,与 routes.tsx withLazyRoute 一致
 const withSuspense = (node: React.ReactNode) => (
@@ -67,6 +76,18 @@ export const portalRouters = createBrowserRouter(
             { path: 'apps', element: leaf(<LazyAgents />) },
             { path: 'chats', element: leaf(<LazyChats />) },
             { path: 'tasks', element: leaf(<LazyTgcTasks />) },
+            {
+              // D39-A/F0：标注中心（QA 轨）
+              path: 'annotations',
+              element: leaf(<LazyAnnotationLayout />),
+              children: [
+                { index: true, element: leaf(<LazyAnnotationHome />) },
+                { path: 'qa', element: leaf(<LazyAnnotationList />) },
+                { path: 'qa/new', element: leaf(<LazyAnnotationNew />) },
+                { path: 'qa/:id', element: leaf(<LazyAnnotationDetail />) },
+                { path: 'qa/:id/annotate', element: leaf(<LazyAnnotationAnnotate />) },
+              ],
+            },
           ],
         },
         {

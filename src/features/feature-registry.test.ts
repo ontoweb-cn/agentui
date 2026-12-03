@@ -63,6 +63,15 @@ describe('feature registry:顶部导航与应用插件', () => {
       expect(entry?.path).toBeUndefined();
     });
 
+    it('开发中心含标注中心入口且指向门户内 /aihub/dev/annotations（D39-A/F0）', () => {
+      const dev = AIHUB_CENTERS.find((c) => c.key === 'dev');
+      const entry = dev?.entries.find((e) => e.key === 'annotations');
+      expect(entry).toBeDefined();
+      expect(entry?.route).toBe('annotations');
+      expect(entry?.path).toBeUndefined();
+      expect(entry?.feature).toBe('tgcAihub');
+    });
+
     it('visibleCenterEntries：能力未开启/缺失时隐藏，开启时展示', () => {
       const entries = appsCenter?.entries ?? [];
       const shown = visibleCenterEntries(entries, { 'intellect-auth': true });

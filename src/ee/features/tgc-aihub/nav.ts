@@ -28,6 +28,7 @@ import {
   LucidePuzzle,
   LucideShieldCheck,
   LucideSlidersHorizontal,
+  LucideTags,
   LucideUsers,
   LucideWebhook,
   type LucideIcon,
@@ -109,6 +110,15 @@ export const AIHUB_CENTERS: AihubCenter[] = [
         labelKey: 'tgcAihub.entries.tasks.label',
         descriptionKey: 'tgcAihub.entries.tasks.description',
         icon: LucideListChecks,
+        feature: 'tgcAihub',
+      },
+      {
+        // D39-A：标注中心（QA 轨 F0）。与任务中心同门控：后端能力未开时入口隐藏。
+        key: 'annotations',
+        route: 'annotations',
+        labelKey: 'tgcAihub.entries.annotations.label',
+        descriptionKey: 'tgcAihub.entries.annotations.description',
+        icon: LucideTags,
         feature: 'tgcAihub',
       },
       {

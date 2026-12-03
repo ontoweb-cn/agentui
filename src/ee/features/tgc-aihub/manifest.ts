@@ -48,6 +48,33 @@ const definition: ModuleDefinition = {
               path: 'tasks',
               Component: () => import('./tasks'),
             },
+            {
+              // D39-A/F0：标注中心（QA 轨；图谱语料轨与多模态轨后续版本接入）
+              path: 'annotations',
+              Component: () => import('./annotations'),
+              children: [
+                {
+                  index: true,
+                  Component: () => import('./annotations/home'),
+                },
+                {
+                  path: 'qa',
+                  Component: () => import('./annotations/qa-list'),
+                },
+                {
+                  path: 'qa/new',
+                  Component: () => import('./annotations/qa-new'),
+                },
+                {
+                  path: 'qa/:id',
+                  Component: () => import('./annotations/qa-detail'),
+                },
+                {
+                  path: 'qa/:id/annotate',
+                  Component: () => import('./annotations/qa-annotate'),
+                },
+              ],
+            },
           ],
         },
         {
