@@ -237,19 +237,25 @@ pipeline {
             passwordVariable: 'HARBOR_SECRET')]) {
           // 基础镜像来自私有 Harbor，构建前必须先登录
           sh 'echo "$HARBOR_SECRET" | docker login hub.wust.edu.cn -u "$HARBOR_USER" --password-stdin'
-          def sub = params.SUBPATH?.trim() ?: ''
-          if (sub) {
-            // 子路径形态：镜像仓库也带后缀，避免覆盖根路径镜像
-            def bffBase = params.VITE_BFF_BASE.trim()
-            echo "子路径构建：SUBPATH=${sub} VITE_BFF_BASE=${bffBase}"
-            def brand = params.VITE_BRAND?.trim() ?: ''
-            sh """docker build -f deploy/subpath/Dockerfile \\
-              --build-arg SUBPATH=${sub} \\
-              --build-arg VITE_BFF_BASE=${bffBase} \\
-              --build-arg VITE_BRAND=${brand} \\
-              -t "${env.IMAGE_REPO}-${sub}:${env.EFFECTIVE_TAG}" ."""
-          } else {
-            sh 'docker build -t "$IMAGE_REPO:$EFFECTIVE_TAG" .'
+          // 声明式 pipeline 的 steps 里不能直接写 Groovy 语句（def/if），
+          // 必须包在 script { } 里 —— 否则整个 Jenkinsfile 编译失败：
+          //   WorkflowScript: 240: Expected a step @ line 240, column 11.
+          // 这曾导致 tag 触发的构建**从未成功过**（v0.2.x 镜像全靠手工构建）。
+          script {
+            def sub = params.SUBPATH?.trim() ?: ''
+            if (sub) {
+              // 子路径形态：镜像仓库也带后缀，避免覆盖根路径镜像
+              def bffBase = params.VITE_BFF_BASE.trim()
+              echo "子路径构建：SUBPATH=${sub} VITE_BFF_BASE=${bffBase}"
+              def brand = params.VITE_BRAND?.trim() ?: ''
+              sh """docker build -f deploy/subpath/Dockerfile \\
+                --build-arg SUBPATH=${sub} \\
+                --build-arg VITE_BFF_BASE=${bffBase} \\
+                --build-arg VITE_BRAND=${brand} \\
+                -t "${env.IMAGE_REPO}-${sub}:${env.EFFECTIVE_TAG}" ."""
+            } else {
+              sh 'docker build -t "$IMAGE_REPO:$EFFECTIVE_TAG" .'
+            }
           }
         }
       }
@@ -263,14 +269,16 @@ pipeline {
             usernameVariable: 'HARBOR_USER',
             passwordVariable: 'HARBOR_SECRET')]) {
           sh 'echo "$HARBOR_SECRET" | docker login hub.wust.edu.cn -u "$HARBOR_USER" --password-stdin'
-          // 子路径形态推送带后缀的仓库（与构建阶段一致）
-          def sub = params.SUBPATH?.trim() ?: ''
-          def repoName = sub ? "${env.IMAGE_REPO}-${sub}" : env.IMAGE_REPO
-          def pushRef = "${repoName}:${env.EFFECTIVE_TAG}"
-          // Harbor 偶发 EOF(2026-10-13 本机实测),自动重试一次(评审 Q3)
-          retry(2) {
-            sh "docker push ${pushRef}"
-            sh "docker manifest inspect ${pushRef} >/dev/null"
+          script {
+            // 子路径形态推送带后缀的仓库（与构建阶段一致）
+            def sub = params.SUBPATH?.trim() ?: ''
+            def repoName = sub ? "${env.IMAGE_REPO}-${sub}" : env.IMAGE_REPO
+            def pushRef = "${repoName}:${env.EFFECTIVE_TAG}"
+            // Harbor 偶发 EOF(2026-10-13 本机实测),自动重试一次(评审 Q3)
+            retry(2) {
+              sh "docker push ${pushRef}"
+              sh "docker manifest inspect ${pushRef} >/dev/null"
+            }
           }
         }
       }
