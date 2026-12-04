@@ -135,7 +135,11 @@ export default defineConfig(({ mode }) => {
           // 用 ^~ 语义无法在 vite 表达，这里靠「更长的键前缀优先」保证先于 /api 匹配
           [bffBase]: {
             target: `http://${bffHost}:${bffPort}`,
-            changeOrigin: true,
+            // 与上面的 '/api/bff' 同口径:不设 changeOrigin,保留浏览器 Host,
+            // 让 BFF 按真实前端来源推导 OAuth redirect_uri / SSO 回跳基址
+            // (bff/src/routes/auth.ts、bff/src/services/frontend-base.ts)。
+            // 注意子路径实例的回调前缀(/tgc 等)无法从 Host 推导,仍需显式配
+            // BFF_OAUTH_REDIRECT_URI 或 BFF_FRONTEND_BASE_PATH。
             ws: true,
             rewrite: (path: string) =>
               path.replace(new RegExp(`^${bffBase}`), ''),
@@ -168,7 +172,13 @@ export default defineConfig(({ mode }) => {
     ...subpathBffProxy,
     '/api/bff': {
       target: `http://${bffHost}:${bffPort}`,
-      changeOrigin: true,
+      // 刻意不设 changeOrigin:后端 BFF 按请求 Host 推导 OAuth redirect_uri 与
+      // SSO 失败/登出回跳的前端基址(bff/src/routes/auth.ts 的
+      // resolveOAuthRedirectUri、bff/src/services/frontend-base.ts)。dev 下前端
+      // 9391 / BFF 9390 端口不同,改写成 BFF Host 会让回跳落到
+      // http://localhost:9390/login-next(BFF 无该路由 → 404),且网关
+      // redirect_uris 白名单也拿不到正确的回调。保留浏览器 Host 后推导为
+      // http://localhost:9391/api/bff/auth/oauth/callback,仍经本代理打到 BFF。
       ws: true,
       rewrite: (path: string) => path.replace(/^\/api\/bff/, ''),
     },
