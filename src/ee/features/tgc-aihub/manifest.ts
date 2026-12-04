@@ -105,11 +105,27 @@ const definition: ModuleDefinition = {
         },
         {
           path: Routes.AihubModelsCenter,
-          Component: () => import('./pages/center'),
+          Component: () => import('./model-center/layout'),
           children: [
             {
               index: true,
-              Component: () => import('./pages/launcher'),
+              loader: () => redirect(Routes.AihubModelsMyModels),
+            },
+            {
+              path: 'my-models',
+              Component: () => import('./model-center/pages/my-models'),
+            },
+            {
+              path: 'fine-tuning',
+              Component: () => import('./model-center/pages/fine-tuning'),
+            },
+            {
+              path: 'management',
+              Component: () => import('./model-center/pages/management'),
+            },
+            {
+              path: 'evaluation',
+              Component: () => import('./model-center/pages/evaluation'),
             },
           ],
         },

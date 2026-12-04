@@ -1,0 +1,192 @@
+import { Button } from '@/components/ui/button';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+
+import {
+  getTgcTask,
+  getTgcTaskEvents,
+  operateTgcTask,
+} from '../../tasks/api';
+import { modelCenterKeys } from '../query-keys';
+import { ModelCenterSectionState } from './section-state';
+import { ModelCenterStatusBadge } from './status-badge';
+import { normalizeTaskStatus } from '../job-utils';
+
+export function JobDetailSheet({
+  taskUid,
+  open,
+  kind,
+  onOpenChange,
+}: {
+  taskUid: string | null;
+  open: boolean;
+  kind: 'fineTuning' | 'evaluation';
+  onOpenChange: (open: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const detailQuery = useQuery({
+    queryKey: modelCenterKeys.jobDetail(taskUid),
+    queryFn: () => getTgcTask(taskUid!),
+    enabled: open && Boolean(taskUid),
+    retry: false,
+    refetchInterval: (query) =>
+      ['queued', 'running', 'paused'].includes(
+        String(query.state.data?.task.status ?? ''),
+      )
+        ? 10_000
+        : false,
+  });
+  const eventsQuery = useQuery({
+    queryKey: modelCenterKeys.jobEvents(taskUid),
+    queryFn: () => getTgcTaskEvents(taskUid!),
+    enabled: open && Boolean(taskUid),
+    retry: false,
+  });
+  const cancelMutation = useMutation({
+    mutationFn: () => operateTgcTask(taskUid!, 'cancel'),
+    onSuccess: async () => {
+      await Promise.all([
+        detailQuery.refetch(),
+        eventsQuery.refetch(),
+        queryClient.invalidateQueries({
+          queryKey: modelCenterKeys.jobLists(kind),
+        }),
+      ]);
+    },
+  });
+  const task = detailQuery.data?.task;
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent className="w-[min(720px,96vw)] max-w-none overflow-y-auto">
+        <SheetHeader>
+          <div className="flex flex-wrap items-center gap-2 pr-8">
+            <SheetTitle className="min-w-0 break-words">
+              {task?.title || t('tgcAihub.modelCenter.jobs.detail')}
+            </SheetTitle>
+            {task ? (
+              <ModelCenterStatusBadge
+                status={normalizeTaskStatus(task.status)}
+              />
+            ) : null}
+          </div>
+          <SheetDescription>
+            {task?.bizType} · {taskUid}
+          </SheetDescription>
+        </SheetHeader>
+
+        {detailQuery.isLoading ? (
+          <ModelCenterSectionState
+            kind="loading"
+            title={t('tgcAihub.modelCenter.common.loading')}
+          />
+        ) : detailQuery.isError ? (
+          <ModelCenterSectionState
+            kind="error"
+            title={t('tgcAihub.modelCenter.jobs.detailLoadFailed')}
+            description={(detailQuery.error as Error).message}
+          />
+        ) : task ? (
+          <div className="mt-5 space-y-5">
+            <dl className="grid grid-cols-2 gap-4 text-sm">
+              <Detail label={t('tgcAihub.modelCenter.jobs.progress')}>
+                {task.progress != null ? `${task.progress}%` : '-'}
+              </Detail>
+              <Detail label={t('tgcAihub.modelCenter.jobs.source')}>
+                {task.source || '-'}
+              </Detail>
+              <Detail label={t('tgcAihub.modelCenter.jobs.createdAt')}>
+                {task.createdAt || '-'}
+              </Detail>
+              <Detail label={t('tgcAihub.modelCenter.jobs.owner')}>
+                {task.ownerName || task.createdBy || '-'}
+              </Detail>
+            </dl>
+
+            <div>
+              <h3 className="mb-2 text-sm font-medium">
+                {t('tgcAihub.modelCenter.jobs.events')}
+              </h3>
+              {(eventsQuery.data?.items ?? []).length === 0 ? (
+                <p className="text-sm text-text-secondary">
+                  {t('tgcAihub.modelCenter.jobs.noEvents')}
+                </p>
+              ) : (
+                <ul className="space-y-1 rounded-lg bg-bg-card p-3 text-xs">
+                  {(eventsQuery.data?.items ?? []).map((event) => (
+                    <li key={event.id} className="flex gap-2">
+                      <span className="shrink-0 text-text-secondary">
+                        {event.ts}
+                      </span>
+                      <span className="min-w-0 break-words">
+                        {event.message || event.event}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="rounded-lg border border-border-button p-4">
+              <h3 className="text-sm font-medium">
+                {t('tgcAihub.modelCenter.jobs.results')}
+              </h3>
+              <p className="mt-1 text-sm text-text-secondary">
+                {kind === 'fineTuning'
+                  ? t('tgcAihub.modelCenter.jobs.resultsPending')
+                  : t('tgcAihub.modelCenter.jobs.evaluationResultsPending')}
+              </p>
+            </div>
+
+            <div className="flex justify-end">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={
+                  cancelMutation.isPending ||
+                  detailQuery.data?.capabilities?.cancel !== true
+                }
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      t('tgcAihub.modelCenter.jobs.cancelConfirm', {
+                        name: task?.title ?? taskUid,
+                      }),
+                    )
+                  ) {
+                    cancelMutation.mutate();
+                  }
+                }}
+              >
+                {t('tgcAihub.modelCenter.jobs.cancel')}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function Detail({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <dt className="text-text-secondary">{label}</dt>
+      <dd className="mt-1 break-words text-text-primary">{children || '-'}</dd>
+    </div>
+  );
+}

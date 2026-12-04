@@ -1,0 +1,138 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+
+const mockUseFeatureFlags = jest.fn();
+
+jest.mock('@/hooks/use-feature-flags', () => ({
+  useFeatureFlags: () => mockUseFeatureFlags(),
+}));
+
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string) => key,
+  }),
+}));
+
+jest.mock('../api', () => ({
+  listMyModels: jest.fn(),
+  listModels: jest.fn(),
+  createModel: jest.fn(),
+  deleteModel: jest.fn(),
+  getModel: jest.fn(),
+  listModelFiles: jest.fn(),
+  listModelReleases: jest.fn(),
+  listModelInstances: jest.fn(),
+  listModelUsage: jest.fn(),
+  testExternalModel: jest.fn(),
+}));
+
+jest.mock('../catalog-api', () => ({
+  listCatalogModels: jest.fn(),
+  getCatalogModel: jest.fn(),
+}));
+
+import { listCatalogModels } from '../catalog-api';
+import { listModels, listMyModels } from '../api';
+import ManagementPage from '../pages/management';
+import MyModelsPage from '../pages/my-models';
+
+const listMyModelsMock = listMyModels as jest.MockedFunction<
+  typeof listMyModels
+>;
+const listModelsMock = listModels as jest.MockedFunction<typeof listModels>;
+const listCatalogModelsMock = listCatalogModels as jest.MockedFunction<
+  typeof listCatalogModels
+>;
+
+function renderPage(page: React.ReactElement) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>{page}</MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+const model = {
+  id: 'm1',
+  name: 'Qwen Test',
+  description: 'A test model',
+  status: 'online' as const,
+  tags: ['llm', 'chat'],
+  version: 'v1',
+  modelType: 'llm',
+  source: 'huggingface',
+  contextLength: 32768,
+};
+
+const modelPage = (items: (typeof model)[]) => ({
+  items,
+  page: 1,
+  pageSize: 24,
+  total: items.length,
+  totalPages: 1,
+});
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockUseFeatureFlags.mockReturnValue({
+    features: { aihub: true, aistack: true },
+    isLoading: false,
+  });
+});
+
+describe('模型中心第二期页面', () => {
+  it('我的模型渲染 AIStack 模型卡片', async () => {
+    listMyModelsMock.mockResolvedValue(modelPage([model]));
+
+    renderPage(<MyModelsPage />);
+
+    expect(await screen.findByText('Qwen Test')).toBeInTheDocument();
+    expect(screen.getByTestId('model-card-m1')).toBeInTheDocument();
+  });
+
+  it('模型管理渲染目录模型卡片', async () => {
+    listCatalogModelsMock.mockResolvedValue({
+      items: [
+        {
+          ...model,
+          catalogId: model.id,
+          label: model.name,
+          field: 'llm',
+          domains: ['nlp'],
+          spec: {},
+          source: 'intellect-aihub',
+          status: 'published',
+        },
+      ],
+      page: 1,
+      pageSize: 24,
+      total: 1,
+      totalPages: 1,
+    });
+
+    renderPage(<ManagementPage />);
+
+    expect(await screen.findByText('Qwen Test')).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('model-card-m1')).getByText('chat'),
+    ).toBeInTheDocument();
+    expect(listCatalogModelsMock).toHaveBeenCalled();
+    expect(listModelsMock).not.toHaveBeenCalled();
+  });
+
+  it('AIStack 能力关闭时显示禁用态', async () => {
+    mockUseFeatureFlags.mockReturnValue({
+      features: { aistack: false },
+      isLoading: false,
+    });
+
+    const { container } = renderPage(<MyModelsPage />);
+
+    expect(container.querySelector('[data-state="disabled"]')).toBeTruthy();
+    expect(listMyModelsMock).not.toHaveBeenCalled();
+  });
+});

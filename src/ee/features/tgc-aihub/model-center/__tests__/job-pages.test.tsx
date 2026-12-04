@@ -1,0 +1,99 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+jest.mock('../../tasks/api', () => ({
+  listTgcTasks: jest.fn(),
+  getTgcTask: jest.fn(),
+  getTgcTaskEvents: jest.fn(),
+  operateTgcTask: jest.fn(),
+  parseRowCapabilities: () => ({}),
+}));
+
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string) => key,
+  }),
+}));
+
+import { listTgcTasks } from '../../tasks/api';
+import { ModelJobPage } from '../components/job-page';
+
+const listTgcTasksMock = listTgcTasks as jest.MockedFunction<
+  typeof listTgcTasks
+>;
+
+function renderPage(page: React.ReactElement) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={client}>{page}</QueryClientProvider>,
+  );
+}
+
+const task = {
+  taskUid: 'aidevops:workflow:1',
+  source: 'aidevops',
+  bizType: 'finetune',
+  title: 'Qwen LoRA Training',
+  status: 'running',
+  paused: false,
+  displayStatus: 'running',
+  progress: 35,
+  createdAt: '2026-12-04T01:00:00Z',
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  listTgcTasksMock.mockResolvedValue({
+    items: [task],
+    nextCursor: '',
+    hasMore: false,
+  });
+});
+
+describe('模型微调与评估页面', () => {
+  it('微调页面查询训练域 finetune 任务并渲染列表', async () => {
+    renderPage(<ModelJobPage kind="fineTuning" />);
+
+    expect(await screen.findByText('Qwen LoRA Training')).toBeInTheDocument();
+    expect(listTgcTasksMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        domain: 'training',
+        bizType: 'finetune',
+      }),
+    );
+  });
+
+  it('评估页面查询 evaluation 任务', async () => {
+    listTgcTasksMock.mockResolvedValue({
+      items: [{ ...task, bizType: 'evaluation', title: 'Qwen Evaluation' }],
+      nextCursor: '',
+      hasMore: false,
+    });
+
+    renderPage(<ModelJobPage kind="evaluation" />);
+
+    expect(await screen.findByText('Qwen Evaluation')).toBeInTheDocument();
+    expect(listTgcTasksMock).toHaveBeenCalledWith(
+      expect.objectContaining({ bizType: 'evaluation' }),
+    );
+  });
+
+  it('上游契约未就绪时创建按钮保持禁用', async () => {
+    renderPage(<ModelJobPage kind="fineTuning" />);
+
+    await userEvent.click(
+      screen.getByText('tgcAihub.modelCenter.jobs.create'),
+    );
+
+    expect(
+      screen.getByText('tgcAihub.modelCenter.jobs.fineTuning.createTitle'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('tgcAihub.modelCenter.jobs.upstreamPending'),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('job-create-submit')).toBeDisabled();
+  });
+});

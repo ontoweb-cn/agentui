@@ -167,6 +167,7 @@ export default {
       appCenter: 'App Center',
       componentCenter: 'Component Center',
       modelCenter: 'Model Center',
+      modelManagement: 'Model Management',
     },
     kg: {
       title: 'Knowledge Graph',

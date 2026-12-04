@@ -138,4 +138,8 @@ export enum Routes {
   AihubAppsCenter = '/aihub/apps',
   AihubComponentsCenter = '/aihub/components',
   AihubModelsCenter = '/aihub/models',
+  AihubModelsMyModels = `${Routes.AihubModelsCenter}/my-models`,
+  AihubModelsFineTuning = `${Routes.AihubModelsCenter}/fine-tuning`,
+  AihubModelsManagement = `${Routes.AihubModelsCenter}/management`,
+  AihubModelsEvaluation = `${Routes.AihubModelsCenter}/evaluation`,
 }

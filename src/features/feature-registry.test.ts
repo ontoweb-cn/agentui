@@ -154,14 +154,30 @@ describe('feature registry:顶部导航与应用插件', () => {
         // subtitleKey 形如 tgcAihub.centers.<key>.subtitle
         expect(bundle.tgcAihub.centers[center.key]?.subtitle).toBeTruthy();
         for (const entry of center.entries) {
-          // labelKey/descriptionKey 形如 tgcAihub.entries.<key>.<field>
+          if (entry.labelKey.startsWith('tgcAihub.entries.')) {
+            // labelKey/descriptionKey 形如 tgcAihub.entries.<key>.<field>
+            const match = entry.labelKey.match(
+              /^tgcAihub\.entries\.([^.]+)\.label$/,
+            );
+            expect(match).toBeTruthy();
+            const entryKey = match![1];
+            expect(entries[entryKey]?.label).toBeTruthy();
+            expect(entries[entryKey]?.description).toBeTruthy();
+            continue;
+          }
+
+          // 模型中心使用专用侧边栏登记：tgcAihub.modelCenter.nav.<key>
+          const modelNav = bundle.tgcAihub.modelCenter.nav as Record<
+            string,
+            string
+          >;
           const match = entry.labelKey.match(
-            /^tgcAihub\.entries\.([^.]+)\.label$/,
+            /^tgcAihub\.modelCenter\.nav\.([^.]+)$/,
           );
           expect(match).toBeTruthy();
           const entryKey = match![1];
-          expect(entries[entryKey]?.label).toBeTruthy();
-          expect(entries[entryKey]?.description).toBeTruthy();
+          expect(modelNav[entryKey]).toBeTruthy();
+          expect(modelNav[`${entryKey}Desc`]).toBeTruthy();
         }
       }
     }

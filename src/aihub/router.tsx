@@ -42,6 +42,21 @@ const LazyAnnotationAnnotate = lazy(
   () => import('@/ee/features/tgc-aihub/annotations/qa-annotate'),
 );
 const LazyAnnotationLayout = lazy(() => import('@/ee/features/tgc-aihub/annotations'));
+const LazyModelCenterLayout = lazy(
+  () => import('@/ee/features/tgc-aihub/model-center/layout'),
+);
+const LazyMyModels = lazy(
+  () => import('@/ee/features/tgc-aihub/model-center/pages/my-models'),
+);
+const LazyFineTuning = lazy(
+  () => import('@/ee/features/tgc-aihub/model-center/pages/fine-tuning'),
+);
+const LazyModelManagement = lazy(
+  () => import('@/ee/features/tgc-aihub/model-center/pages/management'),
+);
+const LazyModelEvaluation = lazy(
+  () => import('@/ee/features/tgc-aihub/model-center/pages/evaluation'),
+);
 
 // 组件在守卫(element 方式)中挂起时需 Suspense 兜底,与 routes.tsx withLazyRoute 一致
 const withSuspense = (node: React.ReactNode) => (
@@ -107,9 +122,16 @@ export const portalRouters = createBrowserRouter(
         },
         {
           path: Routes.AihubModelsCenter,
-          element: guarded(<LazyCenter />),
+          element: guarded(<LazyModelCenterLayout />),
           children: [
-            { index: true, element: leaf(<LazyLauncher />) },
+            {
+              index: true,
+              element: <Navigate to={Routes.AihubModelsMyModels} replace />,
+            },
+            { path: 'my-models', element: leaf(<LazyMyModels />) },
+            { path: 'fine-tuning', element: leaf(<LazyFineTuning />) },
+            { path: 'management', element: leaf(<LazyModelManagement />) },
+            { path: 'evaluation', element: leaf(<LazyModelEvaluation />) },
           ],
         },
         // 独立入口不承载主 SPA 功能页:其余路径一律回门户
