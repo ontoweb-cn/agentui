@@ -101,6 +101,7 @@ export default {
       register: '创建账户',
       continue: '继续',
       title: 'INTELLECT AGENT HARNESS',
+      ssoRedirecting: '正在跳转统一认证…',
       ssoError: {
         sso_state_invalid: '登录请求已过期，请重新登录。',
         sso_code_invalid: '登录失败，请重试。',
@@ -118,6 +119,7 @@ export default {
         idp_unavailable: '认证服务暂时不可用，请稍后重试。',
         idp_invalid_response: '认证服务返回异常，请稍后重试。',
         idp_error: '登录过程中发生错误，请稍后重试。',
+        sso_not_ready: '统一认证暂未就绪，请使用账号密码登录或联系管理员。',
       },
     },
     header: {

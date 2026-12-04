@@ -140,6 +140,8 @@ describe('sso-admin 路由 (A7)', () => {
       publicOrigin: 'https://rt.example.com/',
       providers: ['intellect-auth'],
       silentRelogin: true,
+      autoRedirect: false,
+      defaultProvider: 'wust-sso',
     });
   });
 
@@ -197,7 +199,29 @@ describe('sso-admin 路由 (A7)', () => {
       }),
     });
     const arg = vi.mocked(writeSsoRuntimeConfig).mock.calls[0][0];
-    expect(Object.keys(arg)).toEqual(['enabled', 'publicOrigin', 'providers', 'silentRelogin']);
+    expect(Object.keys(arg)).toEqual([
+      'enabled',
+      'publicOrigin',
+      'providers',
+      'silentRelogin',
+      'autoRedirect',
+      'defaultProvider',
+    ]);
+  });
+
+  it('PUT autoRedirect=true 但缺 SLO 配置 → 400', async () => {
+    const res = await createApp().request('/admin/sso/config', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        enabled: true,
+        publicOrigin: 'https://rt.example.com',
+        autoRedirect: true,
+      }),
+    });
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.message).toContain('登出地址');
   });
 
   it('DELETE → 清除运行时配置并返回 env 生效视图', async () => {

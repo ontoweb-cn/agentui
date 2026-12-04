@@ -35,6 +35,10 @@ export const ssoRuntimeConfigSchema = z.object({
   /** null = 不过滤(以网关 enabled/usage 为准);数组 = 白名单 */
   providers: z.array(z.string().min(1)).nullable(),
   silentRelogin: z.boolean(),
+  /** 自动跳转（可选；旧文件缺省时回落 env）。 */
+  autoRedirect: z.boolean().optional(),
+  /** 自动跳转默认渠道（可选；空串不写入）。 */
+  defaultProvider: z.string().min(1).optional(),
   /** §14 登出三项(可选;旧文件缺省仍可读) */
   oauthClientId: z.string().min(1).optional(),
   idpIssuer: z.string().min(1).optional(),
@@ -99,11 +103,14 @@ export function writeSsoRuntimeConfig(
   const oauthClientId = normalizeOptionalString(input.oauthClientId);
   const idpIssuer = normalizeOptionalString(input.idpIssuer);
   const idpLogoutUrl = normalizeOptionalString(input.idpLogoutUrl);
+  const defaultProvider = normalizeOptionalString(input.defaultProvider);
   const config: SsoRuntimeConfig = {
     enabled: input.enabled,
     publicOrigin: input.publicOrigin.trim().replace(/\/+$/, ''),
     providers: providerList && providerList.length > 0 ? providerList : null,
     silentRelogin: input.silentRelogin,
+    ...(typeof input.autoRedirect === 'boolean' ? { autoRedirect: input.autoRedirect } : {}),
+    ...(defaultProvider ? { defaultProvider } : {}),
     // 空串归一为 undefined(不写入文件)
     ...(oauthClientId ? { oauthClientId } : {}),
     ...(idpIssuer ? { idpIssuer } : {}),

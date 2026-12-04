@@ -9,7 +9,7 @@ import {
 } from '@/hooks/use-login-request';
 import { useSystemConfig } from '@/hooks/use-system-request';
 import { rsaPsw } from '@/utils';
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
@@ -325,7 +325,7 @@ const Login = () => {
   const { channels, loading: channelsLoading } = useLoginChannels();
   const { login: loginWithChannel, loading: loginWithChannelLoading } =
     useLoginWithChannel();
-  const { authMode, postLoginPath, loading: authModeLoading } = useAuthMode();
+  const { authMode, postLoginPath, loading: authModeLoading, sso } = useAuthMode();
   const { t, i18n } = useTranslation('translation', { keyPrefix: 'login' });
   const { t: tSetting } = useTranslation('translation', {
     keyPrefix: 'setting',
@@ -357,9 +357,67 @@ const Login = () => {
   );
   useEffect(() => {
     if (ssoNotice) {
-      window.history.replaceState({}, '', window.location.pathname);
+      // 只清除 ssoError，保留 ssoFallback/local：刷新后仍应停留在本地入口，
+      // 否则失败回跳会在刷新后重新触发自动跳转。
+      const url = new URL(window.location.href);
+      url.searchParams.delete('ssoError');
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
     }
   }, [ssoNotice]);
+
+  // 回调失败回跳标记：强制展示本地入口，且不再自动跳转。
+  const [ssoFallback] = useState(
+    () => new URLSearchParams(window.location.search).get('ssoFallback') === '1',
+  );
+  // 运维应急入口：不展示链接，仅在显式访问时生效。
+  const [ssoLocal] = useState(
+    () => new URLSearchParams(window.location.search).get('local') === '1',
+  );
+
+  const channelsReady = useMemo(
+    () => (channels || []).filter((item) => item.ready !== false),
+    [channels],
+  );
+  const [autoRedirecting, setAutoRedirecting] = useState(false);
+
+  // 自动跳转：只在 SSO 开启、开关打开、渠道就绪且无失败标记时触发。
+  useEffect(() => {
+    if (!isEnterprise || !sso.enabled || !sso.autoRedirect) return;
+    if (isLogin) return;
+    if (ssoNotice || ssoFallback || ssoLocal) return;
+    if (channelsLoading || authModeLoading) return;
+    const ready = channelsReady;
+    const provider =
+      sso.defaultProvider && ready.some((c) => c.channel === sso.defaultProvider)
+        ? sso.defaultProvider
+        : ready.length === 1
+          ? ready[0].channel
+          : '';
+    if (!provider) return;
+    // 30 秒内只自动跳一次（跨标签页共享），防止失败往复。
+    try {
+      const last = Number(localStorage.getItem('sso_auto_redirect_at') || 0);
+      if (Date.now() - last < 30_000) return;
+      localStorage.setItem('sso_auto_redirect_at', String(Date.now()));
+    } catch {
+      /* localStorage 不可用时仍允许一次跳转 */
+    }
+    setAutoRedirecting(true);
+    void loginWithChannel(provider);
+  }, [
+    isEnterprise,
+    sso.enabled,
+    sso.autoRedirect,
+    sso.defaultProvider,
+    isLogin,
+    ssoNotice,
+    ssoFallback,
+    ssoLocal,
+    channelsLoading,
+    authModeLoading,
+    channelsReady,
+    loginWithChannel,
+  ]);
 
   const handleLoginWithChannel = async (channel: string) => {
     await loginWithChannel(channel);
@@ -541,23 +599,40 @@ const Login = () => {
               })}
             </p>
           )}
+          {/* 自动跳转开启但渠道未就绪：不跳转，明确告知并保留本地入口。 */}
+          {!ssoNotice &&
+            !ssoFallback &&
+            isEnterprise &&
+            sso.enabled &&
+            sso.autoRedirect &&
+            !channelsLoading &&
+            channelsReady.length === 0 && (
+              <p className="mb-4 rounded-lg border border-state-warning/20 bg-state-warning/10 px-4 py-2 text-sm text-state-warning">
+                {t('ssoError.sso_not_ready')}
+              </p>
+            )}
+          <div className="text-center text-text-secondary mb-4">
+            {autoRedirecting && <p>{t('ssoRedirecting')}</p>}
+          </div>
           {/* Login Form */}
-          <FlipCard3D isLoginPage={isLoginPage}>
-            <LoginFormContent
-              isLoginPage={isLoginPage}
-              title={title}
-              form={form}
-              loading={loading}
-              onCheck={onCheck}
-              changeTitle={changeTitle}
-              registerEnabled={registerEnabled}
-              channels={channels || []}
-              handleLoginWithChannel={handleLoginWithChannel}
-              t={t}
-              disablePasswordLogin={!!config?.disablePasswordLogin}
-              isEnterprise={isEnterprise}
-            />
-          </FlipCard3D>
+          {!autoRedirecting && (
+            <FlipCard3D isLoginPage={isLoginPage}>
+              <LoginFormContent
+                isLoginPage={isLoginPage}
+                title={title}
+                form={form}
+                loading={loading}
+                onCheck={onCheck}
+                changeTitle={changeTitle}
+                registerEnabled={registerEnabled}
+                channels={channels || []}
+                handleLoginWithChannel={handleLoginWithChannel}
+                t={t}
+                disablePasswordLogin={!!config?.disablePasswordLogin}
+                isEnterprise={isEnterprise}
+              />
+            </FlipCard3D>
+          )}
         </div>
       </div>
     </>
