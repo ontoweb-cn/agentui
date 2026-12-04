@@ -37,6 +37,14 @@ export interface ILoginChannel {
   channel: string;
   display_name: string;
   icon: string;
+  /** 网关是否已注入凭据；旧后端可能不返回（视为就绪）。 */
+  ready?: boolean;
+}
+
+export interface ISsoLoginConfig {
+  enabled: boolean;
+  autoRedirect: boolean;
+  defaultProvider: string;
 }
 
 /** 登录页租户解析：URL `?tenant=` 优先，其次 localStorage；无法确定时返回 undefined，
@@ -258,6 +266,11 @@ export const useAuthMode = () => {
       return {
         authMode: (res?.data?.authMode as AuthMode) ?? 'intellect-community',
         postLoginPath: (res?.data?.postLoginPath as string | undefined) || '/',
+        sso: (res?.data?.sso as ISsoLoginConfig | undefined) ?? {
+          enabled: false,
+          autoRedirect: false,
+          defaultProvider: '',
+        },
       };
     },
     staleTime: 5 * 60 * 1000, // 5 min
@@ -266,6 +279,7 @@ export const useAuthMode = () => {
   return {
     authMode: (data?.authMode ?? 'intellect-community') as AuthMode,
     postLoginPath: data?.postLoginPath || '/',
+    sso: data?.sso ?? { enabled: false, autoRedirect: false, defaultProvider: '' },
     loading: isLoading,
   };
 };

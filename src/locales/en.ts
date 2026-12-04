@@ -115,6 +115,7 @@ export default {
       register: 'Create an account',
       continue: 'Continue',
       title: 'INTELLECT AGENT HARNESS',
+      ssoRedirecting: 'Redirecting to unified sign-in…',
       ssoError: {
         sso_state_invalid: 'Sign-in request expired. Please try again.',
         sso_code_invalid: 'Sign-in failed. Please try again.',
@@ -140,6 +141,8 @@ export default {
           'The authentication service returned an unexpected response. Please try again later.',
         idp_error:
           'Something went wrong during sign-in. Please try again later.',
+        sso_not_ready:
+          'Unified sign-in is not ready yet. Use password sign-in or contact your administrator.',
       },
     },
     header: {

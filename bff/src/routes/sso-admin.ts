@@ -88,6 +88,8 @@ function buildView(c: Context) {
       publicOrigin: effective.publicOrigin,
       providers: effective.providers,
       silentRelogin: effective.silentRelogin,
+      autoRedirect: effective.autoRedirect,
+      defaultProvider: effective.defaultProvider,
       // §14 登出三项(未配置为空串)
       oauthClientId: effective.oauthClientId ?? '',
       idpIssuer: effective.idpIssuer ?? '',
@@ -99,6 +101,8 @@ function buildView(c: Context) {
       publicOrigin: runtime ? 'runtime' : 'env',
       providers: runtime ? 'runtime' : 'env',
       silentRelogin: runtime ? 'runtime' : 'env',
+      autoRedirect: runtime?.autoRedirect !== undefined ? 'runtime' : 'env',
+      defaultProvider: runtime?.defaultProvider ? 'runtime' : 'env',
       // §14 登出三项:运行时文件 > 部署 env > 未配置(三态,避免把空值标成 env)。
       // M6:idpIssuer 以 env 为信任锚——env 已设置时即使 runtime 有值也标记 env。
       oauthClientId: runtime?.oauthClientId
@@ -213,6 +217,11 @@ interface SsoConfigPutBody {
   providers?: unknown;
   silentRelogin?: unknown;
   silent_relogin?: unknown;
+  // 自动跳转（兼容 snake_case）
+  autoRedirect?: unknown;
+  auto_redirect?: unknown;
+  defaultProvider?: unknown;
+  default_provider?: unknown;
   // §14 登出三项(兼容 snake_case)
   oauthClientId?: unknown;
   oauth_client_id?: unknown;
@@ -231,6 +240,23 @@ ssoAdminRoutes.put('/admin/sso/config', async (c) => {
   const enabled = body.enabled;
   const publicOriginRaw = (body.publicOrigin ?? body.public_origin) as unknown;
   const silentReloginRaw = body.silentRelogin ?? body.silent_relogin;
+  // 未显式提交时沿用当前生效值，避免管理页旧表单保存时意外关闭自动跳转。
+  const current = loadSsoConfig();
+  const autoRedirectRaw = body.autoRedirect ?? body.auto_redirect;
+  const autoRedirect = autoRedirectRaw === undefined ? current.autoRedirect : autoRedirectRaw;
+  if (typeof autoRedirect !== 'boolean') {
+    return c.json(fail(400, 'autoRedirect must be a boolean'), 400);
+  }
+  const defaultProviderRaw = body.defaultProvider ?? body.default_provider;
+  const defaultProvider =
+    defaultProviderRaw === undefined
+      ? current.defaultProvider
+      : typeof defaultProviderRaw === 'string'
+        ? defaultProviderRaw.trim()
+        : '';
+  if (!defaultProvider) {
+    return c.json(fail(400, 'defaultProvider 必填'), 400);
+  }
 
   if (typeof enabled !== 'boolean') {
     return c.json(fail(400, 'enabled must be a boolean'), 400);
@@ -303,6 +329,22 @@ ssoAdminRoutes.put('/admin/sso/config', async (c) => {
     }
   }
 
+  // 自动跳转以 SLO 为硬前提：缺登出端点/客户端 ID 时不允许开启。
+  if (autoRedirect) {
+    if (!enabled) {
+      return c.json(fail(400, '开启自动跳转前必须启用统一认证'), 400);
+    }
+    if (!idpLogoutUrl) {
+      return c.json(fail(400, '开启自动跳转前必须配置统一认证登出地址'), 400);
+    }
+    if (!oauthClientId) {
+      return c.json(fail(400, '开启自动跳转前必须配置客户端 ID'), 400);
+    }
+    if (providers && !providers.includes(defaultProvider)) {
+      return c.json(fail(400, `默认登录渠道 ${defaultProvider} 不在可用渠道列表中`), 400);
+    }
+  }
+
   let saved: SsoRuntimeConfig;
   try {
     saved = writeSsoRuntimeConfig({
@@ -310,6 +352,8 @@ ssoAdminRoutes.put('/admin/sso/config', async (c) => {
       publicOrigin,
       providers,
       silentRelogin,
+      autoRedirect,
+      defaultProvider,
       ...(oauthClientId ? { oauthClientId } : {}),
       ...(idpIssuer ? { idpIssuer } : {}),
       ...(idpLogoutUrl ? { idpLogoutUrl } : {}),

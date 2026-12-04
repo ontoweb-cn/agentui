@@ -169,6 +169,35 @@ describe('auth 路由 (P4b US1)', () => {
     expect(body.data.authMode).toBe('intellect-community');
   });
 
+  it('auth config:下发 sso 自动跳转字段(企业版)', async () => {
+    process.env.BFF_SSO_ENABLED = 'true';
+    process.env.BFF_SSO_AUTO_REDIRECT = 'true';
+    process.env.BFF_SSO_PROVIDERS = 'wust-sso';
+    process.env.BFF_SSO_AUTO_PROVIDER = 'wust-sso';
+    process.env.BFF_OAUTH_IDP_LOGOUT_URL = 'https://idp.example.com/logout';
+    process.env.BFF_OAUTH_CLIENT_ID = 'ia-agentui';
+    try {
+      const app = createApp(createMockBackendStore([enterpriseTenant]));
+      const resp = await app.request('/auth/config', {
+        headers: { 'X-Backend-Id': 'tenant-enterprise' },
+      });
+      expect(resp.status).toBe(200);
+      const body = await resp.json();
+      expect(body.data.sso).toEqual({
+        enabled: true,
+        autoRedirect: true,
+        defaultProvider: 'wust-sso',
+      });
+    } finally {
+      delete process.env.BFF_SSO_ENABLED;
+      delete process.env.BFF_SSO_AUTO_REDIRECT;
+      delete process.env.BFF_SSO_PROVIDERS;
+      delete process.env.BFF_SSO_AUTO_PROVIDER;
+      delete process.env.BFF_OAUTH_IDP_LOGOUT_URL;
+      delete process.env.BFF_OAUTH_CLIENT_ID;
+    }
+  });
+
   // -------------------------------------------------------------------------
   // POST /auth/login — 企业版
   // -------------------------------------------------------------------------
@@ -1482,7 +1511,7 @@ describe('auth 路由 (P4b US1)', () => {
     expect(resp.status).toBe(400);
   });
 
-  it('US3:企业版 callback intellect-team callback 返回 ok=false → 502', async () => {
+  it('US3:企业版 callback intellect-team callback 返回 ok=false → 302 降级', async () => {
     const backendStore = createMockBackendStore([enterpriseTenant]);
     const app = createApp(backendStore);
 
@@ -1495,10 +1524,46 @@ describe('auth 路由 (P4b US1)', () => {
       { method: 'GET', headers: { 'X-Backend-Id': 'tenant-enterprise' } },
     );
 
-    expect(resp.status).toBe(502);
+    expect(resp.status).toBe(302);
+    expect(resp.headers.get('location') || '').toContain('ssoFallback=1');
   });
 
-  it('US3:企业版 callback 未返回 token → 502', async () => {
+  it('US3:企业版 callback 403 member_disabled → account_disabled', async () => {
+    const backendStore = createMockBackendStore([enterpriseTenant]);
+    const app = createApp(backendStore);
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: 'member_disabled' }), { status: 403 }),
+    );
+
+    const resp = await app.request(
+      '/auth/oauth/callback?code=x&state=y',
+      { method: 'GET', headers: { 'X-Backend-Id': 'tenant-enterprise' } },
+    );
+
+    expect(resp.status).toBe(302);
+    expect(resp.headers.get('location') || '').toContain('ssoError=account_disabled');
+    expect(resp.headers.get('location') || '').toContain('ssoFallback=1');
+  });
+
+  it('US3:企业版 callback 403 其他错误 → idp_error', async () => {
+    const backendStore = createMockBackendStore([enterpriseTenant]);
+    const app = createApp(backendStore);
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: 'forbidden' }), { status: 403 }),
+    );
+
+    const resp = await app.request(
+      '/auth/oauth/callback?code=x&state=y',
+      { method: 'GET', headers: { 'X-Backend-Id': 'tenant-enterprise' } },
+    );
+
+    expect(resp.status).toBe(302);
+    expect(resp.headers.get('location') || '').toContain('ssoError=idp_error');
+  });
+
+  it('US3:企业版 callback 未返回 token → 302 回登录页(降级)', async () => {
     const backendStore = createMockBackendStore([enterpriseTenant]);
     const app = createApp(backendStore);
 
@@ -1514,12 +1579,13 @@ describe('auth 路由 (P4b US1)', () => {
       { method: 'GET', headers: { 'X-Backend-Id': 'tenant-enterprise' } },
     );
 
-    expect(resp.status).toBe(502);
-    const body = await resp.json();
-    expect(body.message).toContain('GATEWAY_INCOMPATIBLE');
+    expect(resp.status).toBe(302);
+    const location = resp.headers.get('location') || '';
+    expect(location).toContain('ssoError=idp_invalid_response');
+    expect(location).toContain('ssoFallback=1');
   });
 
-  it('US3:企业版 callback 不可达 → 502', async () => {
+  it('US3:企业版 callback 不可达 → 302 回登录页(降级)', async () => {
     const backendStore = createMockBackendStore([enterpriseTenant]);
     const app = createApp(backendStore);
 
@@ -1530,7 +1596,10 @@ describe('auth 路由 (P4b US1)', () => {
       { method: 'GET', headers: { 'X-Backend-Id': 'tenant-enterprise' } },
     );
 
-    expect(resp.status).toBe(502);
+    expect(resp.status).toBe(302);
+    const location = resp.headers.get('location') || '';
+    expect(location).toContain('ssoError=idp_unavailable');
+    expect(location).toContain('ssoFallback=1');
   });
 
   it('US3:社区版 callback 返回 400(社区版 OAuth 直连 intellect-rag,不走 BFF)', async () => {
@@ -1570,6 +1639,7 @@ const PUBLIC_PROVIDERS = [
     authorize_url: 'https://idp.example.com/auth/login/oauth/authorize',
     scopes: 'openid profile email',
     pkce: true,
+    has_token: true,
   },
   {
     // 2026-12-03 gap-audit P0-1：client_id 不再作为渠道必需字段（登录跳转由网关按
@@ -1646,10 +1716,42 @@ describe('auth 路由 — SSO 配置面 (spec-014)', () => {
     expect(resp.status).toBe(200);
     const body = (await resp.json()) as { data: { channel: string }[] };
     expect(body.data.map((item) => item.channel)).toEqual(['intellect-auth']);
+    expect((body.data[0] as { ready?: boolean }).ready).toBe(true);
 
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe('http://mock-enterprise:9381/api/members/oauth/providers');
     expect((init.headers as Record<string, string>).Authorization).toBeUndefined();
+  });
+
+  it('channels：has_token=false → ready=false', async () => {
+    clearProviderCache();
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        JSON.stringify([
+          {
+            id: 'wust-sso',
+            name: 'WUST SSO',
+            usage: 'login',
+            enabled: true,
+            client_id: 'ia-agentui',
+            authorize_url: 'https://idp.example.com/auth/login/oauth/authorize',
+            pkce: true,
+            has_token: false,
+          },
+        ]),
+        { status: 200 },
+      ),
+    );
+    const app = createApp(createMockBackendStore([enterpriseTenant]));
+
+    const resp = await app.request('/auth/login/channels', {
+      headers: { 'X-Backend-Id': 'tenant-enterprise' },
+    });
+
+    expect(resp.status).toBe(200);
+    const body = (await resp.json()) as { data: { channel: string; ready?: boolean }[] };
+    expect(body.data[0].channel).toBe('wust-sso');
+    expect(body.data[0].ready).toBe(false);
   });
 
   it('channels：公开列表不可达 → 502，不影响密码登录', async () => {

@@ -62,6 +62,13 @@ const OAUTH_STATE_COOKIE_NAME = 'oauth_state';
 /** OAuth state cookie 有效期(10 分钟,覆盖 OAuth 跳转时间) */
 const OAUTH_STATE_COOKIE_MAX_AGE = 600;
 
+/** 登出后一次性强制重新认证（prompt=login）标记。 */
+const SSO_FORCE_PROMPT_COOKIE = 'sso_force_prompt';
+const SSO_FORCE_PROMPT_MAX_AGE = 300;
+/** 登录深链回跳，值与 state 绑定，防多标签页串用。 */
+const OAUTH_RETURN_TO_COOKIE = 'oauth_return_to';
+const OAUTH_RETURN_TO_MAX_AGE = 600;
+
 // ---------------------------------------------------------------------------
 // intellect-team API 响应类型(企业版模式用)
 // ---------------------------------------------------------------------------
@@ -247,6 +254,55 @@ function ssoErrorRedirect(
 }
 
 /**
+ * 回调失败回登录页并强制展示本地入口（B1）。`ssoFallback=1` 让前端停止自动跳转，
+ * 避免「失败 → 自动再跳」循环。
+ */
+function ssoFallbackRedirect(
+  c: Context<{ Variables: AuthVariables }>,
+  code: string,
+) {
+  const base = resolveFrontendBaseUrl(c);
+  return c.redirect(
+    `${base}/login-next?ssoError=${encodeURIComponent(code)}&ssoFallback=1`,
+    302,
+  );
+}
+
+/** return_to 只允许同源相对路径；拒绝跳回登录页自身（防开放重定向与循环）。 */
+function sanitizeReturnTo(raw: string | undefined): string {
+  const value = (raw ?? '').trim();
+  if (!value || !value.startsWith('/')) return '';
+  if (value.startsWith('//') || value.startsWith('/\\')) return '';
+  if (/[\x00-\x1f\x7f\\]/.test(value)) return '';
+  const path = value.split('?')[0];
+  if (path === '/login' || path === '/login-next') return '';
+  // 只允许回到页面路径：禁止跳回 API/网关端点，避免登录后被诱导触发同源 GET。
+  if (path === '/api' || path.startsWith('/api/')) return '';
+  if (path === '/intellect-gateway' || path.startsWith('/intellect-gateway/')) return '';
+  return value;
+}
+
+function encodeReturnTo(state: string, returnTo: string): string {
+  return Buffer.from(JSON.stringify({ s: state, r: returnTo }), 'utf-8').toString('base64url');
+}
+
+function decodeReturnTo(raw: string | undefined, state: string): string {
+  if (!raw) return '';
+  try {
+    const parsed = JSON.parse(Buffer.from(raw, 'base64url').toString('utf-8')) as {
+      s?: string;
+      r?: string;
+    };
+    if (parsed.s !== state) return '';
+    return sanitizeReturnTo(parsed.r);
+  } catch {
+    return '';
+  }
+}
+
+const ALLOWED_PROMPTS = new Set(['login', 'none', 'consent', 'select_account']);
+
+/**
  * 向 intellect-team 后端发起请求,自动注入 Authorization header。
  * 消除各路由中重复的 header 构造和 URL 拼接。
  */
@@ -276,7 +332,20 @@ authRoutes.get('/auth/config', (c) => {
   const authMode = getAuthMode(backendStore, tenantId);
   // gap-audit P0-6：前端拿到 postLoginPath 后密码登录/已登录跳转不再写死 '/'，
   // 子路径实例可直接落门户（BFF_OAUTH_FRONTEND_HOME=/tgc/aihub/dev）。
-  return c.json(ok({ authMode, postLoginPath: resolveRouterHomePath() }));
+  const ssoConfig = loadSsoConfig();
+  return c.json(
+    ok({
+      authMode,
+      postLoginPath: resolveRouterHomePath(),
+      // 自动跳转只在企业版且统一认证开启时生效；默认关闭，灰度后开启。
+      sso: {
+        enabled: ssoConfig.enabled,
+        autoRedirect:
+          authMode === 'intellect-enterprise' && ssoConfig.enabled && ssoConfig.autoRedirect,
+        defaultProvider: ssoConfig.defaultProvider,
+      },
+    }),
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -752,6 +821,16 @@ authRoutes.post('/auth/logout', async (c) => {
 function respondLogout(c: Context<{ Variables: AuthVariables }>) {
   // §14:登出三项优先取运行时配置(sso-config.json),否则回落 env 兜底
   const ssoConfig = loadSsoConfig();
+  // 登出后一次性强制重新认证：即使 IdP 会话未清，也不会被静默重登。
+  if (ssoConfig.enabled) {
+    setCookie(c, SSO_FORCE_PROMPT_COOKIE, '1', {
+      httpOnly: true,
+      sameSite: 'Lax',
+      path: '/',
+      maxAge: SSO_FORCE_PROMPT_MAX_AGE,
+      secure: shouldUseSecureCookie(),
+    });
+  }
   const idpLogoutUrl = ssoConfig.idpLogoutUrl || getIdpLogoutUrl();
   if (!idpLogoutUrl) {
     return c.json(ok({ logged_out: true }));
@@ -878,6 +957,8 @@ authRoutes.get('/auth/login/channels', async (c) => {
             channel: provider.id,
             display_name: provider.displayName,
             icon: provider.icon,
+            // has_token=false 的渠道仍展示（人工可点），但自动跳转只选 ready=true。
+            ready: provider.ready,
           })),
         ),
       );
@@ -949,12 +1030,23 @@ authRoutes.get('/auth/login/:channel', async (c) => {
       const inviteCode = (c.req.query('invite_code') || '').trim();
       const inviteQuery = inviteCode ? `&invite_code=${encodeURIComponent(inviteCode)}` : '';
       const probeQuery = isProbe ? '&probe=1' : '';
+      // 登出后的首次登录：读取一次性 Cookie 强制 prompt=login；
+      // 也允许显式传 prompt（仅固定枚举），Cookie 优先。
+      const forcePrompt = getCookie(c, SSO_FORCE_PROMPT_COOKIE) === '1';
+      const requestedPrompt = (c.req.query('prompt') ?? '').trim();
+      const prompt = forcePrompt
+        ? 'login'
+        : ALLOWED_PROMPTS.has(requestedPrompt)
+          ? requestedPrompt
+          : '';
+      if (forcePrompt) deleteCookie(c, SSO_FORCE_PROMPT_COOKIE, { path: '/' });
+      const promptQuery = prompt ? `&prompt=${encodeURIComponent(prompt)}` : '';
       // F-CB-01:显式声明 BFF 公开回调,使 IdP 回调落到本服务
       // (不传时 intellect-team 默认推导自身回调,SSO 无法闭环)。
       const redirectUri = resolveOAuthRedirectUri(c);
       resp = await enterpriseFetch(
         backend,
-        `/api/oauth/login/${encodeURIComponent(channel)}?usage=login${inviteQuery}${probeQuery}&redirect_uri=${encodeURIComponent(redirectUri)}`,
+        `/api/oauth/login/${encodeURIComponent(channel)}?usage=login${inviteQuery}${probeQuery}${promptQuery}&redirect_uri=${encodeURIComponent(redirectUri)}`,
         { method: 'GET', redirect: 'manual' },
       );
     } catch (err) {
@@ -982,6 +1074,17 @@ authRoutes.get('/auth/login/:channel', async (c) => {
           maxAge: OAUTH_STATE_COOKIE_MAX_AGE,
           secure: shouldUseSecureCookie(),
         });
+        // 深链回跳与 state 绑定，回调校验通过后才使用。
+        const returnTo = sanitizeReturnTo(c.req.query('return_to'));
+        if (returnTo) {
+          setCookie(c, OAUTH_RETURN_TO_COOKIE, encodeReturnTo(oauthState, returnTo), {
+            httpOnly: true,
+            sameSite: 'Lax',
+            path: '/',
+            maxAge: OAUTH_RETURN_TO_MAX_AGE,
+            secure: shouldUseSecureCookie(),
+          });
+        }
       }
 
       return c.redirect(location, 302);
@@ -1022,7 +1125,7 @@ authRoutes.get('/auth/oauth/callback', async (c) => {
   // CSRF 防护:校验 state 与 cookie 中保存的一致(仅企业版在 /auth/login/:channel 时写入)
   const savedState = getCookie(c, OAUTH_STATE_COOKIE_NAME);
   if (savedState && state !== savedState) {
-    return c.json(fail(400, 'Invalid OAuth state (possible CSRF attack)'), 400);
+    return ssoFallbackRedirect(c, 'sso_state_invalid');
   }
   // 校验后清除 state cookie(一次性使用)
   if (savedState) {
@@ -1051,15 +1154,26 @@ authRoutes.get('/auth/oauth/callback', async (c) => {
       );
     } catch (err) {
       console.error('[auth] intellect-team callback fetch error:', (err as Error).message);
-      return c.json(fail(502, 'intellect-team unreachable'), 502);
+      return ssoFallbackRedirect(c, 'idp_unavailable');
     }
 
     if (!cbResp.ok) {
       const text = await cbResp.text().catch(() => '');
       console.error(`[auth] intellect-team callback failed: ${cbResp.status}`, text);
-      return c.json(
-        fail(cbResp.status, 'intellect-team callback failed'),
-        cbResp.status as 400 | 401 | 500 | 502,
+      // 403 member_disabled 单独提示，避免被禁用账号看到笼统的认证错误。
+      let gatewayError = '';
+      try {
+        gatewayError = (JSON.parse(text) as { error?: string }).error ?? '';
+      } catch {
+        /* 非 JSON 响应按状态码归类 */
+      }
+      if (cbResp.status === 403 && gatewayError === 'member_disabled') {
+        return ssoFallbackRedirect(c, 'account_disabled');
+      }
+      // 4xx 多为 code/state 失效（可重试登录）；5xx 归为认证服务错误。
+      return ssoFallbackRedirect(
+        c,
+        cbResp.status === 400 || cbResp.status === 401 ? 'sso_code_invalid' : 'idp_error',
       );
     }
 
@@ -1072,7 +1186,7 @@ authRoutes.get('/auth/oauth/callback', async (c) => {
       claims?: Record<string, unknown>;
     };
     if (!cbData.ok || !cbData.member_id) {
-      return c.json(fail(502, 'OAuth callback did not return valid member_id'), 502);
+      return ssoFallbackRedirect(c, 'idp_invalid_response');
     }
     // 直接使用 callback 返回的 token：POST /api/members/{id}/token 要求 Member
     // 身份，API_SERVER_KEY(Profile 模式)会被 401 拒绝，且属多余往返。
@@ -1081,15 +1195,8 @@ authRoutes.get('/auth/oauth/callback', async (c) => {
       console.error(
         '[auth] GATEWAY_INCOMPATIBLE: intellect-team did not return a member token from /api/oauth/callback — upgrade the gateway before agentui',
       );
-      return c.json(
-        fail(
-          502,
-          'GATEWAY_INCOMPATIBLE: intellect-team did not return a member token; upgrade gateway first',
-        ),
-        502,
-      );
+      return ssoFallbackRedirect(c, 'idp_invalid_response');
     }
-
     // Step 2: Set-Cookie + 302 重定向前端首页
     setCookie(c, AUTH_COOKIE_NAME, cbData.token, {
       httpOnly: true,
@@ -1108,7 +1215,13 @@ authRoutes.get('/auth/oauth/callback', async (c) => {
       recordImtSession(idpSub, cbData.token);
     }
 
-    return c.redirect(frontendHome, 302);
+    // 回调成功后优先回到登录前深链（与 state 绑定），否则回门户首页。
+    const returnCookie = getCookie(c, OAUTH_RETURN_TO_COOKIE);
+    const returnTo = decodeReturnTo(returnCookie, state);
+    if (returnCookie) {
+      deleteCookie(c, OAUTH_RETURN_TO_COOKIE, { path: '/' });
+    }
+    return c.redirect(returnTo || frontendHome, 302);
   }
 
   // 社区版 OAuth callback 不走 BFF:

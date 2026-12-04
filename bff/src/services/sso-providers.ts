@@ -22,6 +22,8 @@ export interface PublicOAuthProvider {
   scopes?: string | string[];
   /** 兼容 boolean 或字符串（如 'S256'）；缺省视为支持。 */
   pkce?: boolean | string;
+  /** 网关是否已注入客户端凭据；旧镜像可能不返回。 */
+  has_token?: boolean;
 }
 
 export interface SsoProvider {
@@ -31,6 +33,8 @@ export interface SsoProvider {
   clientId: string;
   authorizeUrl: string;
   scopes: string;
+  /** 是否可发起真实登录；`has_token === false` 时为 false。 */
+  ready?: boolean;
 }
 
 export interface ProviderSelection {
@@ -184,6 +188,8 @@ export async function getLoginProviders(
       clientId: item.client_id ?? '',
       authorizeUrl: item.authorize_url ?? '',
       scopes: normalizeScopes(item.scopes) || DEFAULT_SCOPES,
+      // 旧镜像不返回 has_token：字段缺失按就绪兼容，显式 false 才算未就绪。
+      ready: item.has_token !== false,
     });
   }
 

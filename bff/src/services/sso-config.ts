@@ -20,6 +20,10 @@ export interface SsoConfig {
   /** 全局应急名单；null = 不额外过滤，完全以网关 enabled/usage 为准。 */
   providers: string[] | null;
   silentRelogin: boolean;
+  /** 自动跳转开关（默认关闭；开启时 SLO 必填）。 */
+  autoRedirect: boolean;
+  /** 自动跳转使用的 provider（默认 wust-sso）。 */
+  defaultProvider: string;
   /**
    * §14 登出三项(可选;空串 = 未配置)。
    * oauthClientId/idpLogoutUrl 为 runtime(sso-config.json)优先于 env;
@@ -59,6 +63,8 @@ export function loadSsoConfig(env: NodeJS.ProcessEnv = process.env): SsoConfig {
     // runtime null = 显式"不过滤",覆盖 env 应急名单
     providers: runtime.providers,
     silentRelogin: runtime.silentRelogin,
+    autoRedirect: runtime.autoRedirect ?? envConfig.autoRedirect,
+    defaultProvider: runtime.defaultProvider || envConfig.defaultProvider,
     // §14 登出三项:clientId/logoutUrl runtime 非空优先,否则回落 env
     oauthClientId: runtime.oauthClientId || envConfig.oauthClientId,
     // M6:issuer 是 back-channel 验签的信任锚(决定 JWKS discovery 地址),
@@ -81,6 +87,8 @@ function buildEnvConfig(env: NodeJS.ProcessEnv): SsoConfig {
     publicOrigin: (env.BFF_PUBLIC_ORIGIN ?? '').trim().replace(/\/+$/, ''),
     providers: allowlist.length > 0 ? allowlist : null,
     silentRelogin: readBoolean(env.BFF_SSO_SILENT_RELOGIN, true),
+    autoRedirect: readBoolean(env.BFF_SSO_AUTO_REDIRECT, false),
+    defaultProvider: (env.BFF_SSO_AUTO_PROVIDER ?? 'wust-sso').trim() || 'wust-sso',
     // §14 登出三项 env 兜底(空串=未配置)
     oauthClientId: (env.BFF_OAUTH_CLIENT_ID ?? '').trim(),
     idpIssuer: (env.BFF_OAUTH_IDP_ISSUER ?? '').trim(),
@@ -119,6 +127,9 @@ function assertOptionalHttpUrl(name: string, value: string | undefined): void {
  * 启动校验：启用 SSO 但关键配置缺失时抛错（调用方负责退出进程）。
  */
 export function validateSsoConfig(config: SsoConfig, nodeEnv = process.env.NODE_ENV): void {
+  if (config.autoRedirect && !config.enabled) {
+    throw new Error('BFF_SSO_AUTO_REDIRECT=true requires BFF_SSO_ENABLED=true');
+  }
   if (!config.enabled) return;
 
   // BFF-as-RP 链路已移除，stateSecret 不再参与签名/校验，故不再强制要求。
@@ -141,6 +152,21 @@ export function validateSsoConfig(config: SsoConfig, nodeEnv = process.env.NODE_
   // §14 登出三项:issuer / logoutUrl 非空必须是合法 http(s) URL
   assertOptionalHttpUrl('BFF_OAUTH_IDP_ISSUER', config.idpIssuer);
   assertOptionalHttpUrl('BFF_OAUTH_IDP_LOGOUT_URL', config.idpLogoutUrl);
+
+  // 自动跳转以 SLO 为硬前提：无法真正登出时禁止开启，避免登出后被静默重登。
+  if (config.autoRedirect) {
+    if (!config.idpLogoutUrl) {
+      throw new Error('BFF_OAUTH_IDP_LOGOUT_URL is required when BFF_SSO_AUTO_REDIRECT=true');
+    }
+    if (!config.oauthClientId) {
+      throw new Error('BFF_OAUTH_CLIENT_ID is required when BFF_SSO_AUTO_REDIRECT=true');
+    }
+    if (config.providers && !config.providers.includes(config.defaultProvider)) {
+      throw new Error(
+        `BFF_SSO_AUTO_PROVIDER=${config.defaultProvider} must be included in BFF_SSO_PROVIDERS`,
+      );
+    }
+  }
 }
 
 /**

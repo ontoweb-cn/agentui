@@ -18,6 +18,8 @@ const baseConfig: SsoConfig = {
   publicOrigin: 'https://app.example',
   providers: null,
   silentRelogin: true,
+  autoRedirect: false,
+  defaultProvider: 'wust-sso',
   exchangeTimeoutMs: 5000,
   providerCacheMs: 0,
   allowInsecure: false,
