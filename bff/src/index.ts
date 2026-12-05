@@ -27,6 +27,7 @@ import { aihubRoutes } from './routes/aihub';
 import { kgRoutes } from './routes/kg';
 import { tgcAihubRoutes } from './routes/tgc-aihub';
 import { aistackRoutes } from './routes/aistack';
+import { serviceHealthRoutes } from './routes/service-health';
 import { platformRoutes } from './routes/platform';
 import { aihubGate } from './middleware/aihub-gate';
 import { kgGate } from './middleware/kg-gate';
@@ -205,6 +206,19 @@ app.use('/api/bff/aistack/*', authMiddleware);
 app.use('/aistack/*', authSessionMiddleware);
 app.use('/api/bff/aistack/*', authSessionMiddleware);
 app.route('/', aistackRoutes);
+
+// 服务健康结论（intellect-uid 契约消费）：浏览器只读 BFF，不持有 UID Service Token。
+// 精确路径与子路径都要挂载，批量接口本身不带尾部 `/`。
+for (const path of [
+  '/service-health',
+  '/service-health/*',
+  '/api/bff/service-health',
+  '/api/bff/service-health/*',
+]) {
+  app.use(path, authMiddleware);
+  app.use(path, authSessionMiddleware);
+}
+app.route('/', serviceHealthRoutes);
 
 // kb-platform 1a: catalog / status 代理（与 RAG /proxy/v1 分离）。
 // 前端 /api/bff/platform/* → Vite rewrite 后 /platform/* → Go :9381。

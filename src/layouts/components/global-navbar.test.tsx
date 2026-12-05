@@ -22,6 +22,11 @@ jest.mock('@/hooks/use-feature-flags', () => ({
   useFeatureFlags: () => mockFeatures(),
 }));
 
+const mockServiceHealth = jest.fn();
+jest.mock('@/hooks/use-service-health', () => ({
+  useServiceHealth: () => mockServiceHealth(),
+}));
+
 // collectNav 由 _registry 在模块加载期遍历所有 manifest，jsdom 下会拉起
 // 一堆侧效应；这里直接给出确定性的存量导航集合。
 jest.mock('@/features/_registry', () => ({
@@ -33,6 +38,13 @@ jest.mock('@/features/_registry', () => ({
       labelKey: 'header.resources',
       testId: 'nav-resources',
       feature: 'aihub',
+    },
+    {
+      path: '/models',
+      labelKey: 'header.models',
+      testId: 'nav-models',
+      feature: 'aistack',
+      service: 'aistack',
     },
   ],
 }));
@@ -55,6 +67,16 @@ const renderNavbar = () =>
   );
 
 describe('GlobalNavbar 按实例形态分流', () => {
+  beforeEach(() => {
+    mockServiceHealth.mockReturnValue({
+      snapshot: {
+        services: {
+          aistack: { name: 'aistack', status: 'healthy' },
+        },
+      },
+    });
+  });
+
   it('tgc 门户（tgcAihub=true）：渲染五中心', () => {
     mockFeatures.mockReturnValue({
       features: { tgcAihub: true, aihub: false },
@@ -97,5 +119,35 @@ describe('GlobalNavbar 按实例形态分流', () => {
     expect(screen.queryByTestId('nav-resources')).not.toBeInTheDocument();
     // 未门控的入口仍在
     expect(screen.getByTestId('nav-tasks')).toBeInTheDocument();
+  });
+
+  it('根门户：服务健康时显示「模型」，服务不可用时隐藏', () => {
+    mockFeatures.mockReturnValue({
+      features: { tgcAihub: false, aihub: true, aistack: true },
+      isLoading: false,
+    });
+    const { unmount } = renderNavbar();
+    expect(screen.getByTestId('nav-models')).toBeInTheDocument();
+    unmount();
+
+    mockServiceHealth.mockReturnValue({
+      snapshot: {
+        services: {
+          aistack: { name: 'aistack', status: 'unhealthy' },
+        },
+      },
+    });
+    renderNavbar();
+    expect(screen.queryByTestId('nav-models')).not.toBeInTheDocument();
+  });
+
+  it('tgc 门户：在五中心旁插入服务驱动的「模型」入口', () => {
+    mockFeatures.mockReturnValue({
+      features: { tgcAihub: true, aihub: false, aistack: true },
+      isLoading: false,
+    });
+    renderNavbar();
+    expect(screen.getByTestId('nav-aihub-models')).toBeInTheDocument();
+    expect(screen.getByTestId('nav-models')).toBeInTheDocument();
   });
 });

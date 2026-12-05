@@ -7,10 +7,12 @@ export default {
         subtitle: 'Unified workspace for apps, datasets and teams (Dev Center)',
       },
       apps: {
-        subtitle: 'App management and organizational marketplace entry (App Center)',
+        subtitle:
+          'App management and organizational marketplace entry (App Center)',
       },
       components: {
-        subtitle: 'Unified view of published components and tool services (Component Center)',
+        subtitle:
+          'Unified view of published components and tool services (Component Center)',
       },
       knowledge: {
         subtitle: 'FAQ and document knowledge bases (Knowledge Center)',
@@ -26,7 +28,8 @@ export default {
       },
       myApps: {
         label: 'My Apps',
-        description: 'Develop and manage agent and workflow apps with visual canvas',
+        description:
+          'Develop and manage agent and workflow apps with visual canvas',
       },
       chatApps: {
         label: 'Chat Apps',
@@ -50,11 +53,13 @@ export default {
       },
       idpApps: {
         label: 'App Onboarding (IdP)',
-        description: 'IdP app onboarding, permission catalog and project/team mapping (admin)',
+        description:
+          'IdP app onboarding, permission catalog and project/team mapping (admin)',
       },
       market: {
         label: 'Resource Market',
-        description: 'Organizational AI asset market (apps/components/datasets/models)',
+        description:
+          'Organizational AI asset market (apps/components/datasets/models)',
       },
       skills: {
         label: 'Skill Components',
@@ -76,28 +81,48 @@ export default {
     modelCenter: {
       title: 'Model Center',
       nav: {
+        overview: 'Overview',
+        overviewDesc:
+          'Review cluster resources, system load, model usage and top token consumers.',
+        models: 'Models',
         myModels: 'My Models',
         myModelsDesc: 'Create, deploy and manage models you own',
         fineTuning: 'Fine-tuning',
-        fineTuningDesc: 'Create training jobs, configure parameters and publish results',
+        fineTuningDesc:
+          'Create training jobs, configure parameters and publish results',
         management: 'Model Management',
-        managementDesc: 'Browse published models, service status and release records',
+        managementDesc:
+          'Browse published models, service status and release records',
+        service: 'Model Services',
+        deployments: 'Deployments',
+        routes: 'Routes',
+        providers: 'Providers',
+        inferenceBackends: 'Inference Backends',
+        cacheServices: 'Cache Acceleration',
         evaluation: 'Model Evaluation',
-        evaluationDesc: 'Select test sets, configure metrics and review results',
+        evaluationDesc:
+          'Select test sets, configure metrics and review results',
       },
       permissions: {
-        readOnly: 'Your account can view and try models. Model changes, files, releases and service configuration require an administrator.',
-        adminOnlyTitle: 'Administrator access required',
-        adminOnlyDescription: 'This feature is available only to platform or model administrators.',
+        readOnly:
+          'Your account can view and try models and create training or evaluation jobs. Platform model changes, files, releases and service configuration require an admin or member role.',
+        adminOnlyTitle: 'Platform management access required',
+        adminOnlyDescription:
+          'This feature is available to admin and member roles, but not read-only users.',
         viewerTitle: 'Your account is read-only',
-        viewerDescription: 'Read-only accounts can view platform models and use the playground, but cannot create training or evaluation jobs.',
+        viewerDescription:
+          'Read-only accounts can use the former member surface, including the playground and training or evaluation jobs, but cannot access model management.',
       },
       phase: {
         shellReady: 'Model management shell is ready',
-        myModelsNext: 'Phase 2 will add model lists, details and lifecycle actions.',
-        fineTuningNext: 'Phase 3 will add fine-tuning jobs and parameter forms.',
-        managementNext: 'Phase 2 will add model cards, filtering and release management.',
-        evaluationNext: 'Phase 3 will add test sets, metrics and evaluation results.',
+        myModelsNext:
+          'Phase 2 will add model lists, details and lifecycle actions.',
+        fineTuningNext:
+          'Phase 3 will add fine-tuning jobs and parameter forms.',
+        managementNext:
+          'Phase 2 will add model cards, filtering and release management.',
+        evaluationNext:
+          'Phase 3 will add test sets, metrics and evaluation results.',
       },
       status: {
         draft: 'Draft',
@@ -154,7 +179,8 @@ export default {
       },
       create: {
         title: 'Create Model',
-        description: 'Configure the model source, basic information and context length.',
+        description:
+          'Configure the model source, basic information and context length.',
         modelKind: 'Model type',
         internalModel: 'Internal model',
         externalModel: 'External model',
@@ -164,7 +190,8 @@ export default {
         providerId: 'Model provider',
         baseUrl: 'API base URL',
         apiKey: 'API key',
-        apiKeyPlaceholder: 'Used only for this creation request; never persisted by the frontend',
+        apiKeyPlaceholder:
+          'Used only for this creation request; never persisted by the frontend',
         version: 'Model version',
         contextLength: 'Context length',
         source: 'Model source',
@@ -178,7 +205,8 @@ export default {
         descriptionLabel: 'Model description',
         submit: 'Create model',
         externalTitle: 'Connect external model',
-        externalDescription: 'Connect an external OpenAI-compatible provider. AIStack stores the credential and proxies access.',
+        externalDescription:
+          'Connect an external OpenAI-compatible provider. AIStack stores the credential and proxies access.',
         providerName: 'Provider name',
         modelName: 'Upstream model name',
         category: 'Model category',
@@ -201,7 +229,8 @@ export default {
         worker: 'Worker',
         runRequest: 'Run request',
         publication: 'Publication',
-        publishedHint: 'The model is published and available according to its access policy.',
+        publishedHint:
+          'The model is published and available according to its access policy.',
         publish: 'Publish model',
         unpublish: 'Unpublish model',
         publishVersion: 'Release version',
@@ -214,16 +243,19 @@ export default {
         example: 'Example',
         hardware: 'Hardware and runtime',
         noParameters: 'No model parameters to display',
-        catalogDeployHint: 'Deploy this catalog model to AIStack before sending inference requests.',
+        catalogDeployHint:
+          'Deploy this catalog model to AIStack before sending inference requests.',
         documentation: 'Documentation',
         copyExample: 'Copy example',
-        debugProviderOnly: 'Online debugging is available only for external provider models',
+        debugProviderOnly:
+          'Online debugging is available only for external provider models',
         apiRequests: 'Requests',
         totalTokens: 'Total tokens',
       },
       files: {
         addTitle: 'Add model file',
-        addDescription: 'Register a model file from Hugging Face, ModelScope or a local path. AIStack downloads or links it asynchronously.',
+        addDescription:
+          'Register a model file from Hugging Face, ModelScope or a local path. AIStack downloads or links it asynchronously.',
         add: 'Add file',
         sourceRequired: 'A model file source reference is required',
         localDir: 'Target directory',
@@ -231,21 +263,27 @@ export default {
       edit: {
         open: 'Edit model',
         title: 'Edit model configuration',
-        description: 'Update the model name, version, source, context length and description. AIStack applies the changes after saving.',
+        description:
+          'Update the model name, version, source, context length and description. AIStack applies the changes after saving.',
         submit: 'Save changes',
       },
       featureDisabled: {
         title: 'Model service is disabled',
-        description: 'Configure AISTACK_BASE_URL and AISTACK_API_KEY, then enable AISTACK_ENABLED.',
+        description:
+          'Configure AISTACK_BASE_URL and AISTACK_API_KEY, then enable AISTACK_ENABLED.',
         aistackTitle: 'Model service is disabled',
-        aistackDescription: 'The AIStack management service is not enabled. Configure AISTACK_BASE_URL and AISTACK_API_KEY, then enable AISTACK_ENABLED.',
+        aistackDescription:
+          'The AIStack management service is not enabled. Configure AISTACK_BASE_URL and AISTACK_API_KEY, then enable AISTACK_ENABLED.',
         aihubTitle: 'Model market is disabled',
-        aihubDescription: 'The intellect-aihub URL and assertion keys are not configured, so the model catalog is unavailable.',
+        aihubDescription:
+          'The intellect-aihub URL and assertion keys are not configured, so the model catalog is unavailable.',
       },
       jobs: {
         search: 'Search jobs',
-        upstreamPending: 'The aidevops job creation contract is not ready. This form is read-only for now and cannot submit.',
-        creatorHint: 'Enter an existing AideVops username. It is used for shared-storage paths and task ownership.',
+        upstreamPending:
+          'The aidevops job creation contract is not ready. This form is read-only for now and cannot submit.',
+        creatorHint:
+          'Enter an existing AideVops username. It is used for shared-storage paths and task ownership.',
         name: 'Job name',
         namePlaceholder: 'e.g. Customer service LoRA fine-tuning',
         nameRequired: 'Job name is required',
@@ -300,29 +338,45 @@ export default {
         createSuccess: 'Job {{id}} created with status {{status}}',
         fineTuning: {
           createTitle: 'New fine-tuning job',
-          createDescription: 'Configure the base model, training data, hyperparameters and compute.',
+          createDescription:
+            'Configure the base model, training data, hyperparameters and compute.',
         },
         evaluation: {
           createTitle: 'New evaluation job',
-          createDescription: 'Configure the test set, metrics, generation parameters and compute.',
+          createDescription:
+            'Configure the test set, metrics, generation parameters and compute.',
         },
         detail: 'Job details',
         detailLoadFailed: 'Failed to load job details',
         progress: 'Progress',
         source: 'Source',
+        sourceStatus: 'Task source status',
+        sourceHealthy: 'Healthy',
+        sourceDegraded: 'Degraded',
+        sourceDisabled: 'Disabled',
+        ownerFilterUnavailable:
+          'Owner filtering is unavailable, so full results are withheld.',
         createdAt: 'Created',
         owner: 'Owner',
+        dataAsOf: 'Data synced at',
+        degraded: 'Upstream data may be incomplete',
+        sourceUrl: 'Original task link',
+        taskRefs: 'Related upstream jobs',
+        noTaskRefs: 'No related jobs',
         events: 'Events',
         noEvents: 'No events',
         results: 'Results',
-        resultsPending: 'Artifacts, branch, SSH/HTTP endpoints and downloads will appear here after training.',
-        evaluationResultsPending: 'Metrics, per-sample results and export options will appear here after evaluation.',
+        resultsPending:
+          'Artifacts, branch, SSH/HTTP endpoints and downloads will appear here after training.',
+        evaluationResultsPending:
+          'Metrics, per-sample results and export options will appear here after evaluation.',
         outputPath: 'Output directory',
         metricsRef: 'Metrics files',
         cancel: 'Stop job',
         start: 'Restart',
         deleteConfirm: 'Delete job "{{name}}"?',
-        cancelConfirm: 'Stop job "{{name}}"? Intermediate results may remain, but execution will not continue.',
+        cancelConfirm:
+          'Stop job "{{name}}"? Intermediate results may remain, but execution will not continue.',
         loadFailed: 'Failed to load jobs',
         empty: 'No jobs',
         emptyDescription: 'Create a job or adjust the filters.',
@@ -346,6 +400,9 @@ export default {
         stop: 'Stop',
         stopped: 'Generation stopped',
         thinking: 'Generating…',
+        reasoning: 'Model reasoning',
+        reasoningOnly: 'The model returned reasoning but no final answer.',
+        emptyResponse: 'The model returned no content.',
         parameters: 'Parameters',
         temperature: 'Temperature',
         topP: 'Top-P',
@@ -354,25 +411,30 @@ export default {
         systemPrompt: 'System prompt',
         customParams: 'Custom parameters JSON',
         invalidCustomParams: 'Custom parameters must be valid JSON',
-        upstreamUnavailable: 'Model inference endpoint unavailable (HTTP {{status}}): {{body}}',
+        upstreamUnavailable:
+          'Model inference endpoint unavailable (HTTP {{status}}): {{body}}',
       },
       myModels: {
         title: 'My Models',
-        description: 'Manage models, deployments, files and releases you created.',
+        description:
+          'Manage models, deployments, files and releases you created.',
         platformTab: 'Platform models',
         externalTab: 'External models',
         create: 'Create model',
         loadFailed: 'Failed to load your models',
         empty: 'No models',
-        emptyDescription: 'Create your first model or verify that your account can manage models.',
-        deleteConfirm: 'Delete model "{{name}}"? Instances and model files may also be removed.',
+        emptyDescription:
+          'Create your first model or verify that your account can manage models.',
+        deleteConfirm:
+          'Delete model "{{name}}"? Instances and model files may also be removed.',
       },
       external: {
         providerType: 'Provider type',
         baseUrl: 'Endpoint',
         loadFailed: 'Failed to load external providers',
         empty: 'No external models',
-        emptyDescription: 'Connect an OpenAI-compatible endpoint to add an external model.',
+        emptyDescription:
+          'Connect an OpenAI-compatible endpoint to add an external model.',
       },
       fineTuning: {
         title: 'Fine-tuning',
@@ -380,26 +442,214 @@ export default {
       },
       management: {
         title: 'Model Management',
-        description: 'Browse catalog and service status, then inspect or try a model.',
+        description:
+          'Browse catalog and service status, then inspect or try a model.',
+        serviceDescription:
+          'Inspect deployed models and their runtime state, then try an available model.',
+        overviewTab: 'Model overview',
         catalogTab: 'Model market',
         serviceTab: 'Model services',
+        overview: {
+          title: 'Overview',
+          loading: 'Loading model overview…',
+          loadFailed: 'Failed to load the model overview',
+          usageLoadFailed: 'Failed to load usage for the last 30 days',
+          updatedAt: 'Updated at {{time}}',
+          allClusters: 'All clusters',
+          systemLoad: 'System load',
+          last30Days: 'Usage in the last 30 days',
+          modelUsage: 'Token usage by model',
+          userTokenTop10: 'Top 10 users by token usage',
+          emptyUsage: 'No usage data in the last 30 days',
+          other: 'Other',
+          unknownModel: 'Unknown model',
+          unknownUser: 'Unknown user',
+          cards: {
+            clusters: 'Clusters',
+            workers: 'Nodes',
+            gpu: 'GPUs',
+            deployments: 'Deployments',
+            replicas: 'Replicas',
+          },
+          series: {
+            gpu: 'GPU',
+            cpu: 'CPU',
+            ram: 'Memory',
+            vram: 'VRAM',
+          },
+          gauges: {
+            gpu: 'Average GPU utilization',
+            vram: 'Average VRAM utilization',
+            cpu: 'Average CPU utilization',
+            ram: 'Average memory utilization',
+          },
+        },
         loadFailed: 'Failed to load models',
         empty: 'No published models',
-        emptyDescription: 'No models are available, or the model service is not configured yet.',
+        emptyDescription:
+          'No models are available, or the model service is not configured yet.',
         catalogLoadFailed: 'Failed to load the model market',
         catalogDetailFailed: 'Failed to load catalog model details',
         catalogEmpty: 'No catalog models',
-        catalogEmptyDescription: 'The intellect-aihub seed has not been imported, or no models match the filters.',
-        inferenceOnly: 'This AIStack key has inference permission only. Models can be viewed and tried, but management operations are unavailable.',
+        catalogEmptyDescription:
+          'The intellect-aihub seed has not been imported, or no models match the filters.',
+        inferenceOnly:
+          'This AIStack key has inference permission only. Models can be viewed and tried, but management operations are unavailable.',
+      },
+      service: {
+        readOnly: 'Read only',
+        readOnlyDescription:
+          'The AIStack management connection is read-only. Create, edit, delete and enable/disable actions are disabled, and this page only shows real upstream data.',
+        select: 'Select',
+        name: 'Name',
+        type: 'Type',
+        cluster: 'Cluster',
+        source: 'Source',
+        replicas: 'Replicas',
+        actions: 'Actions',
+        details: 'Details',
+        more: 'More actions',
+        noDescription: 'No description',
+        yes: 'Yes',
+        no: 'No',
+        states: {
+          ready: 'Ready',
+          not_ready: 'Not ready',
+          stopped: 'Stopped',
+          failed: 'Failed',
+          unknown: 'Unknown',
+          running: 'Running',
+          active: 'Active',
+          healthy: 'Healthy',
+          unhealthy: 'Unhealthy',
+          enabled: 'Enabled',
+          disabled: 'Disabled',
+          pending: 'Pending',
+          provisioning: 'Provisioning',
+          starting: 'Starting',
+          building: 'Building',
+          succeeded: 'Succeeded',
+          error: 'Error',
+          unavailable: 'Unavailable',
+        },
+        errors: {
+          forbidden: 'You do not have access to this resource',
+          notFound: 'This endpoint is not connected',
+          unavailable: 'AIStack is temporarily unavailable',
+          loadFailed: 'Failed to load data',
+          unknown: 'Try again later or check the upstream service.',
+        },
+        deployments: {
+          title: 'Deployments',
+          description:
+            'Inspect model deployment state, replicas, runtime instances and configuration.',
+          modelsTab: 'Models',
+          instancesTab: 'Instances',
+          search: 'Search model name',
+          instanceSearch: 'Search instance name',
+          allClusters: 'All clusters',
+          allCategories: 'All categories',
+          allStates: 'All states',
+          monitor: 'Monitor',
+          deployModel: 'Deploy model',
+          start: 'Start',
+          empty: 'No deployment models',
+          emptyDescription: 'No models match the current search or filters.',
+          instanceEmpty: 'No runtime instances',
+          instanceEmptyDescription: 'There are no model instances to display.',
+          backend: 'Inference backend',
+          backendVersion: 'Backend version',
+          image: 'Image',
+          sourcePath: 'Model source path',
+          distributed: 'Distributed inference / scheduling',
+          environment: 'Environment variable names',
+          stateMessage: 'State message',
+          model: 'Model',
+          worker: 'Worker',
+        },
+        routes: {
+          title: 'Routes',
+          description:
+            'Inspect model routes, target weights, load balancing and access policy.',
+          search: 'Search route name',
+          add: 'Add route',
+          delete: 'Delete selected',
+          targets: 'Targets',
+          lbMode: 'Load balancing',
+          accessPolicy: 'Access policy',
+          empty: 'No model routes',
+          emptyDescription: 'No model routes are configured.',
+          targetsLoadFailed: 'Failed to load route targets',
+          targetsEmpty: 'No route targets',
+          targetDetails: 'Route target details',
+          targetModel: 'Target model',
+          weight: 'Weight',
+          targetType: 'Target type',
+        },
+        providers: {
+          title: 'Providers',
+          description:
+            'Inspect model providers, compatible endpoint URLs and connected models.',
+          search: 'Search provider name',
+          add: 'Add provider',
+          delete: 'Delete selected',
+          type: 'Provider type',
+          baseUrl: 'Endpoint',
+          models: 'Models',
+          modelCount: 'Model count',
+          empty: 'No providers',
+          emptyDescription: 'No external model providers are configured.',
+          test: 'Test model',
+        },
+        inferenceBackends: {
+          title: 'Inference Backends',
+          description:
+            'Inspect inference frameworks, default versions, supported frameworks and status.',
+          search: 'Search backend or framework',
+          allSources: 'All sources',
+          community: 'Community',
+          add: 'Add backend',
+          builtIn: 'Built in',
+          defaultVersion: 'Default version',
+          frameworks: 'Frameworks',
+          viewConfig: 'View config',
+          edit: 'Edit',
+          empty: 'No inference backends',
+          emptyDescription: 'No inference backends match the current filters.',
+        },
+        cacheServices: {
+          title: 'Cache Acceleration',
+          description:
+            'Inspect KV cache services, health, workers and provider configuration summaries.',
+          search: 'Search cache service name',
+          providerSettings: 'Provider settings',
+          add: 'Add cache service',
+          delete: 'Delete selected',
+          provider: 'Provider',
+          providerVersion: 'Provider version',
+          healthy: 'Health',
+          lastCheck: 'Last checked',
+          healthyYes: 'Healthy',
+          healthyNo: 'Unhealthy',
+          worker: 'Worker',
+          workerSelector: 'Worker selector',
+          configSummary: 'Provider configuration summary',
+          restartOnError: 'Restart on error',
+          stateMessage: 'State message',
+          empty: 'No cache services',
+          emptyDescription: 'No cache acceleration services are configured.',
+        },
       },
       evaluation: {
         title: 'Model Evaluation',
-        description: 'Configure test sets and metrics, monitor jobs and review results.',
+        description:
+          'Configure test sets and metrics, monitor jobs and review results.',
       },
     },
     annotations: {
       title: 'Annotation Center',
-      subtitle: 'Split dataset items across annotators, review and export training data',
+      subtitle:
+        'Split dataset items across annotators, review and export training data',
       refresh: 'Refresh',
       loading: 'Loading…',
       loadMore: 'Load more',
@@ -411,10 +661,12 @@ export default {
       track: {
         qa: 'QA Annotation',
         available: 'Available',
-        qaDesc: 'Multi-annotator QA annotation with quotas, item-level review and training-data export',
+        qaDesc:
+          'Multi-annotator QA annotation with quotas, item-level review and training-data export',
         graph: 'Graph Corpus Annotation',
         soon: 'Coming soon',
-        graphDesc: 'Entity/relation/event corpus annotation that can import into ontologies after review',
+        graphDesc:
+          'Entity/relation/event corpus annotation that can import into ontologies after review',
       },
       recent: {
         title: 'Recent tasks',
@@ -443,7 +695,11 @@ export default {
         rejected: 'Rejected',
       },
       assignment: { active: 'Active', closed: 'Closed' },
-      reviewStatus: { pending: 'Pending', reviewing: 'Reviewing', done: 'Done' },
+      reviewStatus: {
+        pending: 'Pending',
+        reviewing: 'Reviewing',
+        done: 'Done',
+      },
       col: {
         title: 'Task',
         dataset: 'Dataset',
@@ -457,14 +713,16 @@ export default {
       action: { view: 'View' },
       qa: {
         title: 'QA annotation tasks',
-        subtitle: 'Admins see all tasks; others see only tasks they participate in',
+        subtitle:
+          'Admins see all tasks; others see only tasks they participate in',
         new: 'New task',
         empty: 'No annotation tasks',
         emptyFiltered: 'No tasks match the filters',
       },
       new: {
         title: 'New annotation task',
-        subtitle: 'Pick dataset items and set the split mode; the task starts as a draft',
+        subtitle:
+          'Pick dataset items and set the split mode; the task starts as a draft',
         name: 'Task name',
         namePlaceholder: 'e.g. Support QA round 1',
         dataset: 'Dataset',
@@ -491,7 +749,12 @@ export default {
         meta: '{{dataset}} · {{mode}} · {{count}} items',
         annotate: 'Start annotating',
       },
-      tab: { assign: 'Assign', progress: 'Progress', review: 'Review', settings: 'Settings' },
+      tab: {
+        assign: 'Assign',
+        progress: 'Progress',
+        review: 'Review',
+        settings: 'Settings',
+      },
       assign: {
         userPlaceholder: 'Annotator user id',
         quota: 'Quota',
@@ -543,7 +806,8 @@ export default {
         save: 'Save',
         saved: 'Saved',
         stop: 'Stop task',
-        stopConfirm: 'The task becomes read-only and cannot be restored. Stop it?',
+        stopConfirm:
+          'The task becomes read-only and cannot be restored. Stop it?',
         stopped: 'Task stopped',
         delete: 'Delete task',
         deleteConfirm: 'The task disappears from the list. Delete it?',
@@ -575,7 +839,8 @@ export default {
     },
     tasks: {
       title: 'Task Center',
-      subtitle: 'Unified view of KG, training and annotation tasks (read & stop)',
+      subtitle:
+        'Unified view of KG, training and annotation tasks (read & stop)',
       refresh: 'Refresh',
       loadMore: 'Load more',
       loading: 'Loading tasks…',
@@ -628,8 +893,10 @@ export default {
         retry: 'Retry',
       },
       warning: {
-        OWNER_FILTER_UNAVAILABLE: '“Only mine” is unavailable (owner mapping pending); showing all tasks',
-        ANNOTATION_PAGING_EXCLUDED: 'Annotation tasks are excluded when paging across sources',
+        OWNER_FILTER_UNAVAILABLE:
+          '“Only mine” is unavailable (owner mapping pending); showing all tasks',
+        ANNOTATION_PAGING_EXCLUDED:
+          'Annotation tasks are excluded when paging across sources',
       },
     },
     portal: {

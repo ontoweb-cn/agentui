@@ -49,6 +49,11 @@ const definition: ModuleDefinition = {
               Component: () => import('./tasks'),
             },
             {
+              // 模型微调原属模型中心，现迁移为开发中心二级入口。
+              path: 'fine-tuning',
+              Component: () => import('./model-center/pages/fine-tuning'),
+            },
+            {
               // D39-A/F0：标注中心（QA 轨；图谱语料轨与多模态轨后续版本接入）
               path: 'annotations',
               Component: () => import('./annotations'),
@@ -109,7 +114,11 @@ const definition: ModuleDefinition = {
           children: [
             {
               index: true,
-              loader: () => redirect(Routes.AihubModelsMyModels),
+              loader: () => redirect(Routes.AihubModelsOverview),
+            },
+            {
+              path: 'overview',
+              Component: () => import('./model-center/pages/overview'),
             },
             {
               path: 'my-models',
@@ -117,11 +126,52 @@ const definition: ModuleDefinition = {
             },
             {
               path: 'fine-tuning',
-              Component: () => import('./model-center/pages/fine-tuning'),
+              loader: () => redirect(Routes.AihubDevFineTuning),
             },
             {
               path: 'management',
-              Component: () => import('./model-center/pages/management'),
+              children: [
+                {
+                  index: true,
+                  loader: ({ request }) => {
+                    const tab = new URL(request.url).searchParams.get('tab');
+                    return redirect(
+                      tab === 'overview'
+                        ? Routes.AihubModelsOverview
+                        : Routes.AihubModelsManagementService,
+                    );
+                  },
+                },
+                {
+                  path: 'service',
+                  Component: () =>
+                    import('./model-center/pages/management-service'),
+                },
+                {
+                  path: 'deployments',
+                  Component: () =>
+                    import('./model-center/service/deployments-page'),
+                },
+                {
+                  path: 'routes',
+                  Component: () => import('./model-center/service/routes-page'),
+                },
+                {
+                  path: 'providers',
+                  Component: () =>
+                    import('./model-center/service/providers-page'),
+                },
+                {
+                  path: 'inference-backends',
+                  Component: () =>
+                    import('./model-center/service/inference-backends-page'),
+                },
+                {
+                  path: 'cache-services',
+                  Component: () =>
+                    import('./model-center/service/cache-services-page'),
+                },
+              ],
             },
             {
               path: 'evaluation',

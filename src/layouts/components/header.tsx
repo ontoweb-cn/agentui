@@ -12,8 +12,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Routes } from '@/constants/routes';
 import { useChangeLanguage } from '@/hooks/logic-hooks';
-import { useTranslation } from 'react-i18next';
 import {
   useFetchUserInfo,
   useListTenant,
@@ -21,13 +21,14 @@ import {
 import type { IUserInfo } from '@/interfaces/database/user-setting';
 import { cn } from '@/lib/utils';
 import { TenantRole } from '@/pages/user-setting/constants';
-import { Routes } from '@/constants/routes';
 import { LucideChevronDown } from 'lucide-react';
 import React, { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
 import { BellButton } from './bell-button';
-import { GlobalSearch } from './global-search';
 import GlobalNavbar from './global-navbar';
+import { GlobalSearch } from './global-search';
+import { ServiceStatusButton } from './service-status-button';
 import ThemeButton from './theme-button';
 
 import { supportedLanguages } from '@/locales/config';
@@ -71,7 +72,8 @@ export function Header({
     <header
       key="app-navbar"
       className={cn(
-        'w-full grid grid-cols-[1fr_auto_1fr] grid-rows-1 items-center gap-8',
+        'w-full grid grid-cols-[auto_minmax(0,1fr)_auto] grid-rows-1 items-center gap-2',
+        'md:grid-cols-[1fr_auto_1fr] md:gap-8',
         className,
       )}
       {...props}
@@ -95,6 +97,7 @@ export function Header({
         <div className="hidden w-[220px] max-w-full md:block">
           <GlobalSearch />
         </div>
+        <ServiceStatusButton />
         {/* Temporarily hidden: Discord & GitHub logos */}
         {/* <a
           className="p-2 text-text-secondary hover:text-text-primary focus-visible:text-text-primary"

@@ -46,6 +46,7 @@ export interface TgcTask {
   startedAt?: string | null;
   doneAt?: string | null;
   sourceUrl?: string | null;
+  resultRef?: string | null;
   extra?: string | Record<string, unknown> | null;
   /**
    * 列表行的能力快照。后端镜像表把它存成 JSON 列，列表接口原样返回**字符串**；
@@ -249,11 +250,17 @@ async function requestTgcTask<T>(path: string, init: RequestInit = {}): Promise<
   }
 }
 
-function toQueryString(q: TgcTaskListQuery): string {
+const TASK_QUERY_PARAM_NAMES: Partial<Record<keyof TgcTaskListQuery, string>> = {
+  bizType: 'biz_type',
+};
+
+export function toTgcTaskQueryString(q: TgcTaskListQuery): string {
   const params = new URLSearchParams();
   for (const [k, v] of Object.entries(q)) {
     if (v === undefined || v === null || v === '' || v === 'all') continue;
-    params.set(k, String(v));
+    const queryName =
+      TASK_QUERY_PARAM_NAMES[k as keyof TgcTaskListQuery] ?? k;
+    params.set(queryName, String(v));
   }
   const s = params.toString();
   return s ? `?${s}` : '';
@@ -267,7 +274,10 @@ export function listTgcTasks(
   q: TgcTaskListQuery = {},
   signal?: AbortSignal,
 ): Promise<TgcTaskListResult> {
-  return requestTgcTask<TgcTaskListResult>(`/api/v1/tasks${toQueryString(q)}`, { signal });
+  return requestTgcTask<TgcTaskListResult>(
+    `/api/v1/tasks${toTgcTaskQueryString(q)}`,
+    { signal },
+  );
 }
 
 export function getTgcTask(uid: string, signal?: AbortSignal): Promise<TgcTaskDetail> {

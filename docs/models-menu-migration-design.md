@@ -993,3 +993,44 @@ services:
 | B13 双源判定 | 导航仅 `service`，`features` 退化为静态能力 | §5.7、§5.10、D24 |
 | B14 uid 重启入口消失 | `unknown` 90s 宽限 + `stale` 标记 | §5.7、§5.10、D25 |
 | B15 失败不分类 | `dns_error`/`tls_error` + `degraded` 标记 + 监控拆分 | §5.7、§5.9 |
+
+---
+
+## 10. 实施与自检记录（2026-12-05）
+
+### 10.1 已落地范围
+
+| 范围 | 状态 | 落点 |
+|---|---|---|
+| 一级「模型」菜单、三分组侧栏 | 已完成 | `src/ee/features/models/manifest.ts`、`layout.tsx`、`hub-layout.tsx` |
+| 15 个可见菜单 / 17 条业务路由 | 已完成，P0 只读 | `src/ee/features/models/`、`src/constants/routes.ts` |
+| 静态能力 + 服务健康双门控 | 已完成 | `ModelsGate`、`global-navbar.tsx`、`use-service-health.ts` |
+| BFF 服务健康消费 | 已完成 | `uid-service-health.ts`、`service-health.ts` |
+| 顶栏服务状态与诊断 Sheet | 已完成 | `service-status-button.tsx` |
+| AIStack 段边界白名单、只读默认、敏感域默认关闭、超时分级 | 已完成 | `bff/src/routes/aistack.ts` |
+| 概览、部署、广场、路由、提供商、基准、后端、缓存、文件、GPU 列表 | P0 只读页面已完成 | `src/ee/features/models/pages/` |
+| SSH 公钥与集群/K8s proxy | 按方案延后至 P1 | 页面入口保留，敏感接口默认返回 403 |
+| 模型库 / catalog | 按方案本期不移植 | 未注册路由与白名单 |
+
+### 10.2 验证结果
+
+- 前端 `npm run type-check`：通过。
+- 前端目标 Jest：6 个套件、37 项测试通过。
+- 前端 `npm run lint`：0 error；106 条均为仓库既有 warning。
+- 前端 `npm run build`：通过。
+- BFF `npm run type-check`：通过。
+- BFF 全量 `npm test`：90 个测试文件、1597 项测试通过。
+
+### 10.3 环境级阻断与待办
+
+1. 用 `bff/.env` 中现有 AIStack 服务账号实测：
+   - `GET /v1/models` → 200（14 个推理模型）；
+   - `GET /v2/dashboard`、`/v2/models`、`/v2/gpu-instances` 等全部管理接口 → 403
+     `API key does not have permission to access management features`。
+   因此管理页面当前可正常渲染加载/错误态，但无法展示真实管理数据。需要更换为具有
+   `Org OWNER` 管理权限的服务账号 Key；这不是前端权限矩阵能解决的问题。
+2. 当前 `bff/.env` 未配置 `INTELLECT_UID_ENABLED`、`UID_AUTH_MODE`、`UID_BASE_URL`
+   与 UID 签名/服务 Token。按方案 fail-closed，本地不会显示「模型」入口，直连
+   `/models` 会显示禁用态。启用前必须先完成 intellect-uid 侧健康 API 与 Service Token。
+3. P1 写操作、SSH 公钥、集群与 K8s proxy 均未开放；后续开启前必须补齐角色来源、
+   字段裁剪和审计验收，不能只翻转 env 开关。

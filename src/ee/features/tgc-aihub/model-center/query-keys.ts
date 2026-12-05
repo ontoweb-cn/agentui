@@ -1,4 +1,5 @@
 import type { ModelListQuery } from './api';
+import type { DeploymentQuery, ServiceListQuery } from './service-api/types';
 
 export const modelCenterKeys = {
   all: ['model-center'] as const,
@@ -8,8 +9,40 @@ export const modelCenterKeys = {
     [...modelCenterKeys.all, 'my-models', 'external-providers'] as const,
   serviceModels: (query: ModelListQuery) =>
     [...modelCenterKeys.all, 'management', 'service', query] as const,
+  deployments: (query: DeploymentQuery) =>
+    [...modelCenterKeys.all, 'management', 'deployments', query] as const,
+  deploymentInstances: (query: DeploymentQuery) =>
+    [
+      ...modelCenterKeys.all,
+      'management',
+      'deployment-instances',
+      query,
+    ] as const,
+  routes: (query: ServiceListQuery) =>
+    [...modelCenterKeys.all, 'management', 'routes', query] as const,
+  routeTargets: (routeId?: string) =>
+    [
+      ...modelCenterKeys.all,
+      'management',
+      'route-targets',
+      routeId ?? null,
+    ] as const,
+  providers: (query: ServiceListQuery) =>
+    [...modelCenterKeys.all, 'management', 'providers', query] as const,
+  inferenceBackends: (query: ServiceListQuery) =>
+    [
+      ...modelCenterKeys.all,
+      'management',
+      'inference-backends',
+      query,
+    ] as const,
+  cacheServices: (query: ServiceListQuery) =>
+    [...modelCenterKeys.all, 'management', 'cache-services', query] as const,
   catalogModels: (query: ModelListQuery) =>
     [...modelCenterKeys.all, 'management', 'catalog', query] as const,
+  overview: () => [...modelCenterKeys.all, 'management', 'overview'] as const,
+  overviewUsage: (days: number) =>
+    [...modelCenterKeys.all, 'management', 'overview', 'usage', days] as const,
   detail: (modelId?: string) =>
     [...modelCenterKeys.all, 'detail', modelId ?? null] as const,
   publication: (modelId?: string) =>

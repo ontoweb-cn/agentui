@@ -20,6 +20,8 @@ interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
+  reasoning?: string;
+  pending?: boolean;
 }
 
 interface ChatSession {
@@ -38,20 +40,32 @@ function createSession(index: number): ChatSession {
   };
 }
 
-function contentFromPayload(payload: unknown): string {
-  if (!payload || typeof payload !== 'object') return '';
+interface StreamFragment {
+  content: string;
+  reasoning: string;
+}
+
+function fragmentFromPayload(payload: unknown): StreamFragment {
+  if (!payload || typeof payload !== 'object') {
+    return { content: '', reasoning: '' };
+  }
   const record = payload as Record<string, unknown>;
   const choices = Array.isArray(record.choices) ? record.choices : [];
   const first = (choices[0] ?? {}) as Record<string, unknown>;
   const delta = (first.delta ?? {}) as Record<string, unknown>;
   const message = (first.message ?? {}) as Record<string, unknown>;
-  return (
-    (typeof delta.content === 'string' && delta.content) ||
-    (typeof delta.reasoning_content === 'string' &&
-      delta.reasoning_content) ||
-    (typeof message.content === 'string' && message.content) ||
-    ''
-  );
+  return {
+    content:
+      (typeof delta.content === 'string' && delta.content) ||
+      (typeof message.content === 'string' && message.content) ||
+      '',
+    reasoning:
+      (typeof delta.reasoning === 'string' && delta.reasoning) ||
+      (typeof delta.reasoning_content === 'string' &&
+        delta.reasoning_content) ||
+      (typeof message.reasoning === 'string' && message.reasoning) ||
+      '',
+  };
 }
 
 export function ModelPlaygroundSheet({
@@ -121,7 +135,13 @@ export function ModelPlaygroundSheet({
       messages: [
         ...session.messages,
         userMessage,
-        { id: assistantId, role: 'assistant', content: '' },
+        {
+          id: assistantId,
+          role: 'assistant',
+          content: '',
+          reasoning: '',
+          pending: true,
+        },
       ],
     }));
 
@@ -170,11 +190,18 @@ export function ModelPlaygroundSheet({
       const contentType = response.headers.get('Content-Type') ?? '';
       if (!contentType.includes('text/event-stream')) {
         const payload = (await response.json()) as unknown;
-        const content = contentFromPayload(payload);
+        const fragment = fragmentFromPayload(payload);
         updateSession((session) => ({
           ...session,
           messages: session.messages.map((message) =>
-            message.id === assistantId ? { ...message, content } : message,
+            message.id === assistantId
+              ? {
+                  ...message,
+                  content: fragment.content,
+                  reasoning: fragment.reasoning,
+                  pending: false,
+                }
+              : message,
           ),
         }));
         return;
@@ -199,13 +226,18 @@ export function ModelPlaygroundSheet({
           const data = trimmed.slice(5).trim();
           if (!data || data === '[DONE]') continue;
           try {
-            const content = contentFromPayload(JSON.parse(data));
-            if (!content) continue;
+            const fragment = fragmentFromPayload(JSON.parse(data));
+            if (!fragment.content && !fragment.reasoning) continue;
             updateSession((session) => ({
               ...session,
               messages: session.messages.map((message) =>
                 message.id === assistantId
-                  ? { ...message, content: message.content + content }
+                  ? {
+                      ...message,
+                      content: message.content + fragment.content,
+                      reasoning:
+                        (message.reasoning ?? '') + fragment.reasoning,
+                    }
                   : message,
               ),
             }));
@@ -217,20 +249,41 @@ export function ModelPlaygroundSheet({
     } catch (err) {
       if ((err as Error).name !== 'AbortError') {
         setError((err as Error).message);
+        updateSession((session) => ({
+          ...session,
+          messages: session.messages.map((message) =>
+            message.id === assistantId
+              ? { ...message, pending: false }
+              : message,
+          ),
+        }));
       } else {
         updateSession((session) => ({
           ...session,
           messages: session.messages.map((message) =>
-            message.id === assistantId && !message.content
+            message.id === assistantId &&
+            !message.content &&
+            !message.reasoning
               ? {
                   ...message,
                   content: t('tgcAihub.modelCenter.playground.stopped'),
+                  pending: false,
                 }
-              : message,
+              : message.id === assistantId
+                ? { ...message, pending: false }
+                : message,
           ),
         }));
       }
     } finally {
+      updateSession((session) => ({
+        ...session,
+        messages: session.messages.map((message) =>
+          message.id === assistantId
+            ? { ...message, pending: false }
+            : message,
+        ),
+      }));
       setStreaming(false);
       abortRef.current = null;
     }
@@ -278,19 +331,57 @@ export function ModelPlaygroundSheet({
                   description={t('tgcAihub.modelCenter.playground.emptyDescription')}
                 />
               ) : (
-                activeSession.messages.map((message) => (
-                  <div
-                    key={message.id}
-                    className={
-                      message.role === 'user'
-                        ? 'ml-auto max-w-[85%] rounded-lg bg-accent-primary/10 px-4 py-3 text-sm text-text-primary'
-                        : 'mr-auto max-w-[85%] whitespace-pre-wrap break-words rounded-lg bg-bg-card px-4 py-3 text-sm text-text-primary'
-                    }
-                  >
-                    {message.content ||
-                      t('tgcAihub.modelCenter.playground.thinking')}
-                  </div>
-                ))
+                activeSession.messages.map((message) =>
+                  message.role === 'user' ? (
+                    <div
+                      key={message.id}
+                      className="ml-auto max-w-[85%] whitespace-pre-wrap break-words rounded-lg bg-accent-primary/10 px-4 py-3 text-sm text-text-primary"
+                    >
+                      {message.content}
+                    </div>
+                  ) : (
+                    <div
+                      key={message.id}
+                      className="mr-auto grid max-w-[85%] gap-2 rounded-lg bg-bg-card px-4 py-3 text-sm text-text-primary"
+                    >
+                      {message.reasoning ? (
+                        <details
+                          className="rounded-md border border-border-button bg-bg-base/40 px-3 py-2"
+                          data-testid="playground-reasoning"
+                        >
+                          <summary className="cursor-pointer text-xs text-text-secondary">
+                            {t('tgcAihub.modelCenter.playground.reasoning')}
+                          </summary>
+                          <pre className="mt-2 whitespace-pre-wrap break-words font-sans text-xs leading-5 text-text-secondary">
+                            {message.reasoning}
+                          </pre>
+                        </details>
+                      ) : null}
+                      {message.content ? (
+                        <div
+                          className="whitespace-pre-wrap break-words"
+                          data-testid="playground-answer"
+                        >
+                          {message.content}
+                        </div>
+                      ) : message.pending ? (
+                        <div className="text-text-secondary">
+                          {t('tgcAihub.modelCenter.playground.thinking')}
+                        </div>
+                      ) : message.reasoning ? (
+                        <div className="text-xs text-state-warning">
+                          {t(
+                            'tgcAihub.modelCenter.playground.reasoningOnly',
+                          )}
+                        </div>
+                      ) : (
+                        <div className="text-xs text-text-secondary">
+                          {t('tgcAihub.modelCenter.playground.emptyResponse')}
+                        </div>
+                      )}
+                    </div>
+                  ),
+                )
               )}
             </div>
             {error ? (

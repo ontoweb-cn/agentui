@@ -62,20 +62,21 @@ export function resolveModelCenterRole(
 export function buildModelCenterPermissions(
   role: ModelCenterRole,
 ): ModelCenterPermissions {
-  const isAdmin = role === 'admin';
-  const canOperateJobs = role === 'admin' || role === 'member';
+  // 产品权限调整：member 继承原管理员界面；viewer 继承原 member 界面。
+  // 服务端角色值不变，服务端仍负责最终授权。
+  const canManagePlatform = role === 'admin' || role === 'member';
 
   return {
     role,
     canAccessMyModels: true,
-    canAccessFineTuning: canOperateJobs,
-    canAccessEvaluation: canOperateJobs,
-    canAccessManagement: isAdmin,
-    canManageModels: isAdmin,
-    canConfigureProviders: isAdmin,
-    canCreateJobs: canOperateJobs,
-    canOperateJobs,
-    canManageCatalog: isAdmin,
+    canAccessFineTuning: true,
+    canAccessEvaluation: true,
+    canAccessManagement: canManagePlatform,
+    canManageModels: canManagePlatform,
+    canConfigureProviders: canManagePlatform,
+    canCreateJobs: true,
+    canOperateJobs: true,
+    canManageCatalog: canManagePlatform,
     canUsePlayground: true,
   };
 }
@@ -85,11 +86,17 @@ export function canAccessModelCenterModule(
   permissions: ModelCenterPermissions,
 ): boolean {
   switch (key) {
+    case 'overview':
+    case 'models':
     case 'myModels':
       return permissions.canAccessMyModels;
-    case 'fineTuning':
-      return permissions.canAccessFineTuning;
     case 'management':
+    case 'service':
+    case 'deployments':
+    case 'routes':
+    case 'providers':
+    case 'inferenceBackends':
+    case 'cacheServices':
       return permissions.canAccessManagement;
     case 'evaluation':
       return permissions.canAccessEvaluation;

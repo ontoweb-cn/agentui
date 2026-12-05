@@ -12,12 +12,14 @@ import { Routes } from '@/constants/routes';
 // 起顶栏即为「开发/应用/组件/知识/模型中心」，与 /tgc 完全一致。
 import { AIHUB_CENTERS } from '@/ee/features/tgc-aihub/nav';
 import { collectNav } from '@/features/_registry';
+import { useFeatureFlags, type FeatureName } from '@/hooks/use-feature-flags';
 import {
   CapabilityName,
   useIsCapabilityEnabled,
 } from '@/hooks/use-harness-capabilities';
-import { useFeatureFlags, type FeatureName } from '@/hooks/use-feature-flags';
+import { useServiceHealth } from '@/hooks/use-service-health';
 import { cn } from '@/lib/utils';
+import { isServiceEntryUsable } from '@/services/service-health-service';
 import { supportsCssAnchor } from '@/utils/css-support';
 
 // Match on path-segment boundaries, not a loose substring, so e.g.
@@ -47,20 +49,48 @@ const navCapabilityMap: Record<string, CapabilityName> = {
  */
 function useNavMenu() {
   const { features } = useFeatureFlags();
+  const { snapshot: serviceHealth } = useServiceHealth();
   const isTgcPortal = features?.tgcAihub === true;
   const knowledgeBase = useIsCapabilityEnabled('knowledgeBase');
   const memory = useIsCapabilityEnabled('memory');
 
   const menuItems = useMemo(() => {
+    const featureItems = collectNav();
+    const serviceItems = featureItems
+      .filter((item) => Boolean(item.service))
+      .filter(
+        (item) =>
+          (!item.feature || features?.[item.feature as FeatureName] === true) &&
+          isServiceEntryUsable(
+            item.service ? serviceHealth?.services[item.service] : undefined,
+          ),
+      )
+      .map((item) => ({
+        path: item.path,
+        name: item.labelKey,
+        ...(item.icon ? { icon: item.icon } : {}),
+        ...(item.testId ? { 'data-testid': item.testId } : {}),
+        ...(item.feature ? { feature: item.feature } : {}),
+        ...(item.service ? { service: item.service } : {}),
+      }));
+
     if (isTgcPortal) {
+      const centers = AIHUB_CENTERS.map((center) => ({
+        path: center.path,
+        name: center.labelKey,
+        icon: center.icon,
+        'data-testid': `nav-aihub-${center.key}`,
+      }));
+      const modelCenterIndex = centers.findIndex(
+        (_center, index) => AIHUB_CENTERS[index]?.key === 'models',
+      );
+      const insertAt =
+        modelCenterIndex >= 0 ? modelCenterIndex : centers.length;
       return [
         ...staticMenuItems,
-        ...AIHUB_CENTERS.map((center) => ({
-          path: center.path,
-          name: center.labelKey,
-          icon: center.icon,
-          'data-testid': `nav-aihub-${center.key}`,
-        })),
+        ...centers.slice(0, insertAt),
+        ...serviceItems,
+        ...centers.slice(insertAt),
       ];
     }
 
@@ -68,22 +98,30 @@ function useNavMenu() {
       knowledgeBase,
       memory,
     };
-    const featureNavItems = collectNav().map((item) => ({
+    const featureNavItems = featureItems.map((item) => ({
       path: item.path,
       name: item.labelKey,
       ...(item.icon ? { icon: item.icon } : {}),
       ...(item.testId ? { 'data-testid': item.testId } : {}),
       ...(item.feature ? { feature: item.feature } : {}),
+      ...(item.service ? { service: item.service } : {}),
     }));
     return [...staticMenuItems, ...featureNavItems].filter((item) => {
       // 系统级 feature 门控（如 aihub「资源」）；缺省 false。
-      if ('feature' in item && item.feature) {
-        return features?.[item.feature as FeatureName] === true;
+      if (
+        'feature' in item &&
+        item.feature &&
+        features?.[item.feature as FeatureName] !== true
+      ) {
+        return false;
+      }
+      if ('service' in item && item.service) {
+        return isServiceEntryUsable(serviceHealth?.services[item.service]);
       }
       const cap = navCapabilityMap[item.path];
       return !cap || capabilityValues[cap] === true;
     });
-  }, [isTgcPortal, knowledgeBase, memory, features]);
+  }, [isTgcPortal, knowledgeBase, memory, features, serviceHealth]);
 
   const pathMap = useMemo(() => {
     const map: Record<string, string[]> = {
@@ -92,6 +130,11 @@ function useNavMenu() {
     if (isTgcPortal) {
       for (const center of AIHUB_CENTERS) {
         map[center.path] = center.pathMap;
+      }
+      for (const item of collectNav()) {
+        if (item.service) {
+          map[item.path] = item.pathMap ?? [item.path];
+        }
       }
       return map;
     }
@@ -137,8 +180,8 @@ const GlobalNavbar = supportsCssAnchor
       );
 
       return (
-        <nav>
-          <ul className="relative flex items-center p-1 rounded-full">
+        <nav className="w-full min-w-0 overflow-x-auto">
+          <ul className="relative flex w-max items-center rounded-full p-1">
             {menuItems.map(({ path, name, icon: Icon, ...props }) => {
               const isActive = path === activePath;
               const anchorName = `--${navbarAnchorNamePrefix}${path === Routes.Root ? '-root' : path.replace(/\//g, '-')}`;
@@ -149,7 +192,7 @@ const GlobalNavbar = supportsCssAnchor
                     {...props}
                     to={path}
                     className={cn(
-                      'h-10 px-4 text-base inline-flex items-center justify-center gap-2',
+                      'h-10 whitespace-nowrap px-4 text-base inline-flex items-center justify-center gap-2',
                       'hover:text-current focus-visible:text-current rounded-full transition-all',
                       isActive && '!text-bg-base',
                     )}
@@ -203,8 +246,8 @@ const GlobalNavbar = supportsCssAnchor
       }, [pathname, pathMap]);
 
       return (
-        <nav>
-          <ul className="flex items-center p-1 rounded-full">
+        <nav className="w-full min-w-0 overflow-x-auto">
+          <ul className="flex w-max items-center rounded-full p-1">
             {menuItems.map(({ path, name, icon: Icon, ...props }) => {
               const isActive = path === activePath;
 
@@ -214,7 +257,7 @@ const GlobalNavbar = supportsCssAnchor
                     {...props}
                     to={path}
                     className={cn(
-                      'h-10 px-4 text-base inline-flex items-center justify-center gap-2',
+                      'h-10 whitespace-nowrap px-4 text-base inline-flex items-center justify-center gap-2',
                       'hover:text-current focus-visible:text-current rounded-full transition-all',
                       isActive &&
                         '!text-bg-base bg-text-primary border-b-2 border-b-accent-primary',

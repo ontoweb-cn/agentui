@@ -131,6 +131,41 @@ export interface CreateExternalProviderPayload {
   apiKey?: string;
 }
 
+export interface DashboardSeriesPoint {
+  timestamp: number;
+  value: number;
+}
+
+export type DashboardLoadKey = 'cpu' | 'ram' | 'gpu' | 'vram';
+
+export interface ModelDashboardSnapshot {
+  clusterId: string | null;
+  resourceCounts: {
+    clusterCount: number;
+    workerCount: number;
+    gpuCount: number;
+    modelCount: number;
+    modelInstanceCount: number;
+  };
+  systemLoad: {
+    current: Record<DashboardLoadKey, number>;
+    history: Record<DashboardLoadKey, DashboardSeriesPoint[]>;
+  };
+}
+
+export interface UsageAggregateItem {
+  name: string;
+  value: number;
+}
+
+export interface ModelUsageSummary {
+  modelUsage: UsageAggregateItem[];
+  userUsage: UsageAggregateItem[];
+  totalTokens: number;
+  requestCount: number;
+  recordCount: number;
+}
+
 export interface PublishModelPayload {
   version: string;
   note?: string;
@@ -376,7 +411,8 @@ function normalizeInferenceModelPage(
             candidate.toLowerCase().includes(tag),
           ),
         ),
-    );
+    )
+    .filter((item) => !query.status || item.status === query.status);
   const pageSize = query.pageSize ?? DEFAULT_PAGE_SIZE;
   const page = query.page ?? 1;
   const start = (page - 1) * pageSize;
@@ -539,6 +575,118 @@ function normalizeExternalProviders(body: unknown): ExternalProviderRecord[] {
   });
 }
 
+const LOAD_KEYS: DashboardLoadKey[] = ['cpu', 'ram', 'gpu', 'vram'];
+
+function normalizeSeries(value: unknown): DashboardSeriesPoint[] {
+  return (Array.isArray(value) ? value : [])
+    .map((item) => {
+      const raw = asRecord(item);
+      const timestamp = asNumber(raw.timestamp);
+      const pointValue = asNumber(raw.value);
+      return timestamp !== undefined && pointValue !== undefined
+        ? { timestamp, value: pointValue }
+        : undefined;
+    })
+    .filter((item): item is DashboardSeriesPoint => Boolean(item))
+    .sort((a, b) => a.timestamp - b.timestamp);
+}
+
+export function normalizeModelDashboard(body: unknown): ModelDashboardSnapshot {
+  const record = asRecord(body);
+  const data = asRecord(record.data);
+  const source = Object.keys(data).length > 0 ? data : record;
+  const counts = asRecord(source.resource_counts);
+  const load = asRecord(source.system_load);
+  const current = asRecord(load.current);
+  const history = asRecord(load.history);
+  return {
+    clusterId: asString(source.cluster_id) ?? null,
+    resourceCounts: {
+      clusterCount: asNumber(counts.cluster_count) ?? 0,
+      workerCount: asNumber(counts.worker_count) ?? 0,
+      gpuCount: asNumber(counts.gpu_count) ?? 0,
+      modelCount: asNumber(counts.model_count) ?? 0,
+      modelInstanceCount: asNumber(counts.model_instance_count) ?? 0,
+    },
+    systemLoad: {
+      current: Object.fromEntries(
+        LOAD_KEYS.map((key) => [key, asNumber(current[key]) ?? 0]),
+      ) as Record<DashboardLoadKey, number>,
+      history: Object.fromEntries(
+        LOAD_KEYS.map((key) => [key, normalizeSeries(history[key])]),
+      ) as Record<DashboardLoadKey, DashboardSeriesPoint[]>,
+    },
+  };
+}
+
+function parseUsageDate(value: unknown): Date | undefined {
+  const text = asString(value);
+  if (!text) return undefined;
+  const parsed = new Date(
+    text.includes('T') ? text : `${text}T00:00:00`,
+  );
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+}
+
+export function summarizeModelUsage(
+  body: unknown,
+  now = new Date(),
+  days = 30,
+): ModelUsageSummary {
+  const record = asRecord(body);
+  const data = asRecord(record.data);
+  const rows = [
+    record.items,
+    data.items,
+    Array.isArray(body) ? body : [],
+  ].find(Array.isArray) as unknown[] | undefined;
+  const cutoff = new Date(now);
+  cutoff.setHours(0, 0, 0, 0);
+  cutoff.setDate(cutoff.getDate() - Math.max(1, days) + 1);
+  const models = new Map<string, number>();
+  const users = new Map<string, number>();
+  let totalTokens = 0;
+  let requestCount = 0;
+  let recordCount = 0;
+
+  for (const item of rows ?? []) {
+    const raw = asRecord(item);
+    const date = parseUsageDate(raw.date);
+    if (date && date < cutoff) continue;
+    const promptTokens = asNumber(raw.prompt_token_count) ?? 0;
+    const completionTokens = asNumber(raw.completion_token_count) ?? 0;
+    const tokens =
+      asNumber(raw.total_tokens) ?? promptTokens + completionTokens;
+    if (!Number.isFinite(tokens) || tokens <= 0) continue;
+    const modelName =
+      asString(raw.model_name) ??
+      asString(raw.model_route_name) ??
+      'unknown';
+    const userName =
+      asString(raw.user_name) ??
+      asString(raw.consumer_name) ??
+      'unknown';
+    models.set(modelName, (models.get(modelName) ?? 0) + tokens);
+    users.set(userName, (users.get(userName) ?? 0) + tokens);
+    totalTokens += tokens;
+    requestCount += asNumber(raw.request_count) ?? 0;
+    recordCount += 1;
+  }
+
+  const aggregate = (source: Map<string, number>): UsageAggregateItem[] =>
+    [...source.entries()]
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value);
+
+  return {
+    modelUsage: aggregate(models),
+    userUsage: aggregate(users),
+    totalTokens,
+    requestCount,
+    recordCount,
+  };
+}
+
 async function requestAistack<T>(
   path: string,
   init: RequestInit = {},
@@ -689,6 +837,20 @@ export async function listExternalProviders(): Promise<
     '/v2/model-providers?page=1&perPage=100',
   );
   return normalizeExternalProviders(body);
+}
+
+export async function getModelDashboard(): Promise<ModelDashboardSnapshot> {
+  return normalizeModelDashboard(
+    await requestAistack<unknown>('/v2/dashboard'),
+  );
+}
+
+export async function getModelUsageSummary(
+  days = 30,
+  now = new Date(),
+): Promise<ModelUsageSummary> {
+  const body = await requestAistack<unknown>('/v2/dashboard/usage');
+  return summarizeModelUsage(body, now, days);
 }
 
 export async function createExternalProvider(

@@ -15,6 +15,8 @@ export interface NavItem {
   testId?: string;
   /** 系统级能力键（features）:缺省 true；指定时仅在对应 feature=true 时显示。 */
   feature?: string;
+  /** 运行时服务依赖；与 feature 同时满足时才显示。 */
+  service?: string;
   [key: string]: unknown;
 }
 

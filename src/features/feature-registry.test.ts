@@ -32,6 +32,11 @@ describe('feature registry:顶部导航与应用插件', () => {
     expect(keys.indexOf('components')).toBeLessThan(keys.indexOf('knowledge'));
   });
 
+  it('模型中心 pathMap 覆盖新增 /models 服务入口', () => {
+    const models = AIHUB_CENTERS.find((center) => center.key === 'models');
+    expect(models?.pathMap).toContain('/models');
+  });
+
   // D30-A：门户应用纳管以 path 型入口挂应用中心，能力开关门控（非角色门控）。
   describe('应用中心「应用纳管（IdP）」入口', () => {
     const appsCenter = AIHUB_CENTERS.find((c) => c.key === 'apps');
@@ -129,6 +134,11 @@ describe('feature registry:顶部导航与应用插件', () => {
   it('header.resources(AIHub「资源」导航项)在主词条 zh/en 中存在', () => {
     expect(mainZh.translation.header.resources).toBeTruthy();
     expect(mainEn.translation.header.resources).toBeTruthy();
+  });
+
+  it('header.models(新增「模型」一级菜单)在主词条 zh/en 中存在', () => {
+    expect(mainZh.translation.header.models).toBe('模型');
+    expect(mainEn.translation.header.models).toBe('Models');
   });
 
   it('五中心导航标签在主词条 zh/en 中存在', () => {

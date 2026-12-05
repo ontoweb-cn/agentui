@@ -139,6 +139,25 @@
     --state-warning: 250 173 20;
     --state-error: 216 73 75;
 
+    /* Chart tokens: components reference these variables without raw colors. */
+    --chart-gpu: rgb(var(--accent-primary));
+    --chart-cpu: rgb(var(--state-warning));
+    --chart-ram: rgb(var(--text-secondary));
+    --chart-vram: rgb(var(--state-error));
+    --chart-1: rgb(var(--accent-primary));
+    --chart-2: rgb(var(--state-success));
+    --chart-3: rgb(var(--state-warning));
+    --chart-4: rgb(var(--state-error));
+    --chart-5: rgb(var(--text-secondary));
+    --chart-6: rgb(var(--text-primary));
+    --chart-axis-text: rgb(var(--text-secondary));
+    --chart-accent-text: rgb(var(--accent-primary-text));
+    --chart-grid: rgb(var(--text-secondary) / 0.18);
+    --chart-track: rgb(var(--text-secondary) / 0.18);
+    --chart-tooltip-bg: var(--bg-base);
+    --chart-tooltip-border: var(--border-button);
+    --chart-tooltip-text: rgb(var(--text-primary));
+
     --team-group: #5ab77e;
     --team-member: #5c96c8;
     --team-department: #8866d3;

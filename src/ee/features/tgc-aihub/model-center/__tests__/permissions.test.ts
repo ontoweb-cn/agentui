@@ -32,29 +32,51 @@ describe('模型中心前端权限矩阵', () => {
     expect(permissions.canConfigureProviders).toBe(true);
     expect(permissions.canCreateJobs).toBe(true);
     expect(
-      ['myModels', 'fineTuning', 'management', 'evaluation'].every((key) =>
-        canAccessModelCenterModule(key as never, permissions),
-      ),
+      [
+        'overview',
+        'models',
+        'myModels',
+        'management',
+        'service',
+        'deployments',
+        'routes',
+        'providers',
+        'inferenceBackends',
+        'cacheServices',
+        'evaluation',
+      ].every((key) => canAccessModelCenterModule(key as never, permissions)),
     ).toBe(true);
   });
 
-  it('普通成员可使用与创建任务，但不能进入模型管理', () => {
+  it('普通成员继承原管理员权限并可进入模型管理', () => {
     const permissions = buildModelCenterPermissions('member');
+    expect(permissions.canAccessMyModels).toBe(true);
+    expect(permissions.canAccessFineTuning).toBe(true);
+    expect(permissions.canAccessEvaluation).toBe(true);
+    expect(permissions.canAccessManagement).toBe(true);
+    expect(permissions.canManageModels).toBe(true);
+    expect(permissions.canConfigureProviders).toBe(true);
+    expect(permissions.canCreateJobs).toBe(true);
+    expect(permissions.canOperateJobs).toBe(true);
+    expect(permissions.canManageCatalog).toBe(true);
+  });
+
+  it('只读用户继承原普通用户界面但不能管理模型', () => {
+    const permissions = buildModelCenterPermissions('viewer');
     expect(permissions.canAccessMyModels).toBe(true);
     expect(permissions.canAccessFineTuning).toBe(true);
     expect(permissions.canAccessEvaluation).toBe(true);
     expect(permissions.canAccessManagement).toBe(false);
     expect(permissions.canManageModels).toBe(false);
+    expect(permissions.canConfigureProviders).toBe(false);
     expect(permissions.canCreateJobs).toBe(true);
+    expect(permissions.canOperateJobs).toBe(true);
+    expect(permissions.canUsePlayground).toBe(true);
   });
 
-  it('只读用户只能进入我的模型且不能管理模型', () => {
-    const permissions = buildModelCenterPermissions('viewer');
-    expect(permissions.canAccessMyModels).toBe(true);
-    expect(permissions.canAccessFineTuning).toBe(false);
-    expect(permissions.canAccessEvaluation).toBe(false);
-    expect(permissions.canAccessManagement).toBe(false);
-    expect(permissions.canManageModels).toBe(false);
-    expect(permissions.canConfigureProviders).toBe(false);
+  it('普通成员与管理员拥有相同的模型中心能力', () => {
+    expect({ ...buildModelCenterPermissions('member'), role: 'admin' }).toEqual(
+      buildModelCenterPermissions('admin'),
+    );
   });
 });

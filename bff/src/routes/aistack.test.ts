@@ -8,7 +8,10 @@ import type { AistackConfigResult } from '../services/aistack-config';
 import {
   createAistackRoutes,
   isAistackUpstreamAllowed,
+  resolveAistackAllowSensitive,
+  resolveAistackAllowWrite,
   resolveAistackMaxBodyBytes,
+  resolveAistackReadTimeoutMs,
   resolveAistackUpstreamPath,
 } from './aistack';
 
@@ -72,6 +75,12 @@ describe('isAistackUpstreamAllowed', () => {
     );
     expect(isAistackUpstreamAllowed('/v1/models')).toBe(true);
     expect(isAistackUpstreamAllowed('/v1/chat/completions')).toBe(true);
+    expect(isAistackUpstreamAllowed('/v2/dashboard/usage/stats')).toBe(true);
+    expect(isAistackUpstreamAllowed('/v2/cache-services')).toBe(true);
+    expect(isAistackUpstreamAllowed('/v2/gpu-instances')).toBe(true);
+    expect(
+      isAistackUpstreamAllowed('/v2/gpu-instance-types/aggregated'),
+    ).toBe(true);
   });
 
   it('rejects resource, identity and credential surfaces', () => {
@@ -85,6 +94,26 @@ describe('isAistackUpstreamAllowed', () => {
     expect(isAistackUpstreamAllowed('/auth/login')).toBe(false);
     expect(isAistackUpstreamAllowed('/v1/api-keys')).toBe(false);
     expect(isAistackUpstreamAllowed('/v2')).toBe(false);
+    expect(isAistackUpstreamAllowed('/v2/model-sets')).toBe(false);
+    expect(isAistackUpstreamAllowed('/v2/model-evaluations')).toBe(false);
+  });
+
+  it('uses segment boundaries and rejects encoded traversal', () => {
+    expect(isAistackUpstreamAllowed('/v2/models-evil')).toBe(false);
+    expect(isAistackUpstreamAllowed('/v2/models/../clusters')).toBe(false);
+    expect(isAistackUpstreamAllowed('/v2/models/%2e%2e/clusters')).toBe(false);
+    expect(isAistackUpstreamAllowed('/v2/models//42')).toBe(false);
+  });
+
+  it('keeps the SSH public-key surface disabled unless explicitly allowed', () => {
+    expect(
+      isAistackUpstreamAllowed('/v2/gpu-instance-ssh-public-keys'),
+    ).toBe(false);
+    expect(
+      isAistackUpstreamAllowed('/v2/gpu-instance-ssh-public-keys', {
+        allowSensitive: true,
+      }),
+    ).toBe(true);
   });
 });
 
@@ -141,6 +170,29 @@ describe('resolveAistackMaxBodyBytes', () => {
   });
 });
 
+describe('aistack policy flags', () => {
+  it('defaults writes and sensitive APIs to disabled', () => {
+    expect(resolveAistackAllowWrite({})).toBe(false);
+    expect(resolveAistackAllowSensitive({})).toBe(false);
+    expect(resolveAistackAllowWrite({ AISTACK_ALLOW_WRITE: 'true' })).toBe(
+      true,
+    );
+    expect(
+      resolveAistackAllowSensitive({ AISTACK_ALLOW_SENSITIVE: 'true' }),
+    ).toBe(true);
+  });
+
+  it('gives logs and exports the long read timeout', () => {
+    expect(resolveAistackReadTimeoutMs('/v2/models')).toBe(60_000);
+    expect(
+      resolveAistackReadTimeoutMs(
+        '/v2/model-instances/3/logs?follow=true',
+      ),
+    ).toBe(600_000);
+    expect(resolveAistackReadTimeoutMs('/v2/models/export')).toBe(600_000);
+  });
+});
+
 describe('createAistackRoutes', () => {
   it('rejects non-whitelisted upstream paths with 404', async () => {
     const app = buildApp();
@@ -172,6 +224,7 @@ describe('createAistackRoutes', () => {
     const seen: Array<{ url: string; init: RequestInit }> = [];
     const accessLogs: string[] = [];
     const app = buildApp({
+      allowWrite: true,
       accessLog: (line) => accessLogs.push(line),
       fetchImpl: async (url, init) => {
         seen.push({ url: String(url), init: init ?? {} });
@@ -276,7 +329,7 @@ describe('createAistackRoutes', () => {
   });
 
   it('buffers POST bodies and enforces the configured limit', async () => {
-    const app = buildApp({ maxBodyBytes: 16 });
+    const app = buildApp({ allowWrite: true, maxBodyBytes: 16 });
     const res = await app.request('/aistack/v2/models', {
       method: 'POST',
       headers: SESSION_HEADERS,
@@ -285,6 +338,63 @@ describe('createAistackRoutes', () => {
     expect(res.status).toBe(413);
     const body = (await res.json()) as { error: string };
     expect(body.error).toBe('PAYLOAD_TOO_LARGE');
+  });
+
+  it('blocks management writes by default before touching the upstream', async () => {
+    let attempts = 0;
+    const logs: string[] = [];
+    const app = buildApp({
+      accessLog: (line) => logs.push(line),
+      fetchImpl: async () => {
+        attempts += 1;
+        return new Response('{}', { status: 200 });
+      },
+    });
+    const res = await app.request('/aistack/v2/models', {
+      method: 'POST',
+      headers: SESSION_HEADERS,
+      body: '{}',
+    });
+    expect(res.status).toBe(403);
+    expect(attempts).toBe(0);
+    expect((await res.json()) as { error: string }).toMatchObject({
+      error: 'AISTACK_WRITE_DISABLED',
+    });
+    expect(logs.join('\n')).toContain('write_disabled');
+  });
+
+  it('allows inference POST while management writes stay disabled', async () => {
+    const app = buildApp({
+      fetchImpl: async () =>
+        new Response('{"ok":true}', {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+    });
+    const res = await app.request('/aistack/v1/chat/completions', {
+      method: 'POST',
+      headers: { ...SESSION_HEADERS, 'content-type': 'application/json' },
+      body: '{}',
+    });
+    expect(res.status).toBe(200);
+  });
+
+  it('blocks sensitive reads by default', async () => {
+    let attempts = 0;
+    const app = buildApp({
+      fetchImpl: async () => {
+        attempts += 1;
+        return new Response('{}', { status: 200 });
+      },
+    });
+    const res = await app.request('/aistack/v2/gpu-instance-ssh-public-keys', {
+      headers: SESSION_HEADERS,
+    });
+    expect(res.status).toBe(403);
+    expect(attempts).toBe(0);
+    expect((await res.json()) as { error: string }).toMatchObject({
+      error: 'AISTACK_SENSITIVE_DISABLED',
+    });
   });
 
   it('opens the breaker after repeated upstream failures', async () => {
@@ -362,7 +472,7 @@ describe('createAistackGate', () => {
           }),
       }),
     );
-    const res = await app.request('/aistack/v2/model-sets', {
+    const res = await app.request('/aistack/v2/models', {
       headers: { Authorization: 'Bearer community-token' },
     });
     expect(res.status).toBe(200);

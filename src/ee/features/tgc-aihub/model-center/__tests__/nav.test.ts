@@ -1,28 +1,93 @@
 import { Routes } from '@/constants/routes';
 
-import { MODEL_CENTER_NAV } from '../nav';
+import {
+  MODEL_CENTER_NAV,
+  filterModelCenterNav,
+  findModelCenterActiveTrail,
+  flattenModelCenterNav,
+} from '../nav';
+import {
+  buildModelCenterPermissions,
+  canAccessModelCenterModule,
+} from '../permissions';
 
-describe('模型中心导航', () => {
-  it('固定包含四个模块且路径唯一', () => {
+describe('模型中心三级导航', () => {
+  it('概览和模型是一级同级节点，模型微调已移出模型中心', () => {
     expect(MODEL_CENTER_NAV.map((item) => item.key)).toEqual([
+      'overview',
+      'models',
+    ]);
+    expect(MODEL_CENTER_NAV[0].path).toBe(Routes.AihubModelsOverview);
+    expect(MODEL_CENTER_NAV[1].path).toBe(Routes.AihubModelsMyModels);
+    expect(
+      flattenModelCenterNav(MODEL_CENTER_NAV).some(
+        (item) => String(item.key) === 'fineTuning',
+      ),
+    ).toBe(false);
+  });
+
+  it('模型节点下包含我的模型、模型管理和模型评估', () => {
+    expect(MODEL_CENTER_NAV[1].children?.map((item) => item.key)).toEqual([
       'myModels',
-      'fineTuning',
       'management',
       'evaluation',
     ]);
-
-    const paths = MODEL_CENTER_NAV.map((item) => item.path);
-    expect(paths).toEqual([
-      Routes.AihubModelsMyModels,
-      Routes.AihubModelsFineTuning,
-      Routes.AihubModelsManagement,
-      Routes.AihubModelsEvaluation,
-    ]);
-    expect(new Set(paths).size).toBe(paths.length);
   });
 
-  it('四个模块都位于 /aihub/models 下', () => {
-    for (const item of MODEL_CENTER_NAV) {
+  it('模型管理展开六个三级路由', () => {
+    const management = MODEL_CENTER_NAV[1].children?.[1];
+    expect(management?.children?.map((item) => item.key)).toEqual([
+      'service',
+      'deployments',
+      'routes',
+      'providers',
+      'inferenceBackends',
+      'cacheServices',
+    ]);
+    expect(management?.children?.map((item) => item.path)).toEqual([
+      Routes.AihubModelsManagementService,
+      Routes.AihubModelsManagementDeployments,
+      Routes.AihubModelsManagementRoutes,
+      Routes.AihubModelsManagementProviders,
+      Routes.AihubModelsManagementInferenceBackends,
+      Routes.AihubModelsManagementCacheServices,
+    ]);
+  });
+
+  it('深层路径返回父级到当前页面的完整选中链', () => {
+    const trail = findModelCenterActiveTrail(
+      MODEL_CENTER_NAV,
+      Routes.AihubModelsManagementRoutes,
+    );
+    expect(trail.map((item) => item.key)).toEqual([
+      'models',
+      'management',
+      'routes',
+    ]);
+  });
+
+  it('我的模型父入口与二级我的模型同时保持上下文', () => {
+    const trail = findModelCenterActiveTrail(
+      MODEL_CENTER_NAV,
+      Routes.AihubModelsMyModels,
+    );
+    expect(trail.map((item) => item.key)).toEqual(['models', 'myModels']);
+  });
+
+  it('查看者保留概览、我的模型和评估，隐藏模型管理', () => {
+    const permissions = buildModelCenterPermissions('viewer');
+    const visible = filterModelCenterNav(MODEL_CENTER_NAV, (key) =>
+      canAccessModelCenterModule(key, permissions),
+    );
+    expect(visible[1].children?.map((item) => item.key)).toEqual([
+      'myModels',
+      'evaluation',
+    ]);
+  });
+
+  it('所有可点击节点路径都位于模型中心下', () => {
+    for (const item of flattenModelCenterNav(MODEL_CENTER_NAV)) {
+      if (!item.path) continue;
       expect(item.path.startsWith(`${Routes.AihubModelsCenter}/`)).toBe(true);
     }
   });

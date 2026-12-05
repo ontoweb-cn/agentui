@@ -24,6 +24,7 @@ import {
 import { JobCreateDialog } from './job-create-dialog';
 import { JobDetailSheet } from './job-detail-sheet';
 import { JobFilters } from './job-filters';
+import { JobSourceStatus } from './job-source-status';
 import { ModelCenterPageFrame } from './page-frame';
 import { ModelCenterSectionState } from './section-state';
 import { ModelCenterStatusBadge } from './status-badge';
@@ -43,21 +44,24 @@ export function ModelJobPage({
   const [status, setStatus] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedTaskUid, setSelectedTaskUid] = useState<string | null>(null);
+  const expectedBizType = kind === 'fineTuning' ? 'finetune' : 'evaluation';
 
   const query = useQuery({
     queryKey: modelCenterKeys.jobs(kind, { keyword, status }),
     queryFn: () =>
       listTgcTasks({
         domain: 'training',
-        bizType: kind === 'fineTuning' ? 'finetune' : 'evaluation',
+        bizType: expectedBizType,
         keyword,
         status,
         limit: 50,
       }),
     retry: false,
     refetchInterval: (query) =>
-      query.state.data?.items.some((task) =>
-        ['queued', 'running', 'paused'].includes(task.status),
+      query.state.data?.items.some(
+        (task) =>
+          task.bizType === expectedBizType &&
+          ['queued', 'running', 'paused'].includes(task.status),
       )
         ? 15_000
         : false,
@@ -102,8 +106,11 @@ export function ModelJobPage({
     },
   });
   const tasks = useMemo(
-    () => (query.data?.items ?? []).map(toModelTask),
-    [query.data?.items],
+    () =>
+      (query.data?.items ?? [])
+        .filter((task) => task.bizType === expectedBizType)
+        .map(toModelTask),
+    [expectedBizType, query.data?.items],
   );
 
   return (
@@ -128,6 +135,12 @@ export function ModelJobPage({
           setKeyword('');
           setStatus('');
         }}
+      />
+
+      <JobSourceStatus
+        sources={query.data?.sources}
+        warnings={query.data?.warnings}
+        ownerFilterApplied={query.data?.ownerFilterApplied}
       />
 
       {query.isLoading ? (

@@ -9,15 +9,16 @@
  * 实例(日志)/文件/提供商(外部模型+test 调试)/评测(部署预检)/基准(性能)/用量。
  *
  * 安全与稳定性约束（对齐 kg/tgc-aihub 代理模式）：
- * - 路径白名单：仅模型管理域前缀（见 UPSTREAM_WHITELIST）；资源面（clusters/
- *   workers/gpu-devices/cloud-credentials）、身份面（users/organizations/auth）
- *   与 API Key 管理一律不在白名单——服务账号 Key 不暴露给前端，用户级 Key
- *   代发属演进路径（专用端点），不透传；
+ * - 路径白名单：仅模型服务与 GPU 资源只读域（见 AISTACK_READ_POLICIES）；
+ *   身份面、API Key、集群拓扑与 K8s proxy 不在 P0 白名单；SSH 公钥属敏感域，
+ *   需显式 AISTACK_ALLOW_SENSITIVE=true；
  * - 鉴权：BFF 代持服务账号 API Key（`Authorization: Bearer sk-…`）注入上游；
  *   浏览器 Cookie / Authorization 不透传；终端用户身份以 `X-Aihub-User` 审计头
  *   记入 BFF 访问日志（上游不解析）；
- * - 连接 2s、读 60s；连续失败 3 次后 30s 内快速失败（503 + Retry-After），
- *   熔断按租户隔离；请求体上限默认 10MB（`AISTACK_MAX_BODY_BYTES` 可调）。
+ * - 连接 2s、普通读 60s、日志/导出 600s；连续失败 3 次后 30s 内快速失败
+ *   （503 + Retry-After），熔断按租户隔离；请求体上限默认 10MB。
+ * - P0 默认只读：除 `/v1/chat/completions` 推理 POST 外，写请求必须显式设置
+ *   `AISTACK_ALLOW_WRITE=true`。
  */
 
 import { Hono, type Context } from 'hono';
@@ -34,33 +35,47 @@ const READ_METHODS = new Set(['GET', 'HEAD']);
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
 const CONNECT_TIMEOUT_MS = 2_000;
 const READ_TIMEOUT_MS = 60_000;
+const LONG_READ_TIMEOUT_MS = 600_000;
 const BREAKER_THRESHOLD = 3;
 const BREAKER_COOLDOWN_MS = 30_000;
 const RETRY_AFTER_SECONDS = '30';
 const DEFAULT_MAX_BODY_BYTES = 10 * 1024 * 1024;
 
+interface AistackReadPolicy {
+  prefix: string;
+  sensitive?: boolean;
+}
+
 /**
- * 模型管理域白名单（需求对照：tgc-aihub-web 仓 docs/aistack-integration.md §3）。
- * 资源面/身份面/api-keys 不开放（服务账号模式下 api-keys 透传=泄露服务账号）。
+ * P0a/P0b 只读策略。段边界匹配由 aistackPolicyForPath 保证，
+ * 因此 `/v2/models-evil` 不会命中 `/v2/models`。
  */
-const UPSTREAM_WHITELIST = [
-  '/v1/models',
-  '/v1/chat/completions',
-  '/v2/models',
-  '/v2/model-instances',
-  '/v2/model-sets',
-  '/v2/model-routes',
-  '/v2/model-route-targets',
-  '/v2/my-models',
-  '/v2/model-files',
-  '/v2/model-providers',
-  '/v2/draft-models',
-  '/v2/inference-backends',
-  '/v2/pd-modes',
-  '/v2/model-evaluations',
-  '/v2/benchmarks',
-  '/v2/benchmark-profiles',
-  '/v2/usage',
+const AISTACK_READ_POLICIES: readonly AistackReadPolicy[] = [
+  { prefix: '/v1/models' },
+  { prefix: '/v1/chat/completions' },
+  { prefix: '/v2/dashboard' },
+  { prefix: '/v2/usage' },
+  { prefix: '/v2/models' },
+  { prefix: '/v2/model-instances' },
+  { prefix: '/v2/model-routes' },
+  { prefix: '/v2/model-route-targets' },
+  { prefix: '/v2/my-models' },
+  { prefix: '/v2/draft-models' },
+  { prefix: '/v2/model-files' },
+  { prefix: '/v2/model-providers' },
+  { prefix: '/v2/inference-backends' },
+  { prefix: '/v2/pd-modes' },
+  { prefix: '/v2/benchmarks' },
+  { prefix: '/v2/benchmark-profiles' },
+  { prefix: '/v2/cache-services' },
+  { prefix: '/v2/cache-providers' },
+  { prefix: '/v2/gpu-instances' },
+  { prefix: '/v2/gpu-instance-types' },
+  { prefix: '/v2/gpu-instance-type-flavors' },
+  { prefix: '/v2/gpu-instance-templates' },
+  { prefix: '/v2/gpu-instance-persistent-volumes' },
+  { prefix: '/v2/gpu-instance-persistent-volume-types' },
+  { prefix: '/v2/gpu-instance-ssh-public-keys', sensitive: true },
 ] as const;
 
 const STREAMING_INFERENCE_PATHS = new Set([
@@ -78,12 +93,41 @@ export function resolveAistackUpstreamPath(path: string): string | undefined {
   return path.slice(prefix.length) || '/';
 }
 
-/** 白名单判定：前缀命中即放行（精确根也放行）。 */
-export function isAistackUpstreamAllowed(upstreamPath: string): boolean {
-  return UPSTREAM_WHITELIST.some((prefix) => {
-    const root = prefix.endsWith('/') ? prefix.slice(0, -1) : prefix;
-    return upstreamPath === root || upstreamPath.startsWith(prefix);
+function decodeAistackPath(path: string): string | undefined {
+  try {
+    const decoded = decodeURIComponent(path);
+    if (
+      decoded.includes('..') ||
+      decoded.includes('\\') ||
+      decoded.includes('//') ||
+      /%(?:2e|2f|5c)/i.test(decoded)
+    ) {
+      return undefined;
+    }
+    return decoded;
+  } catch {
+    return undefined;
+  }
+}
+
+function aistackPolicyForPath(
+  upstreamPath: string,
+): AistackReadPolicy | undefined {
+  const decoded = decodeAistackPath(upstreamPath);
+  if (!decoded) return undefined;
+  return AISTACK_READ_POLICIES.find(({ prefix }) => {
+    const root = prefix.replace(/\/+$/, '');
+    return decoded === root || decoded.startsWith(`${root}/`);
   });
+}
+
+/** 白名单判定：段边界命中；敏感域默认关闭。 */
+export function isAistackUpstreamAllowed(
+  upstreamPath: string,
+  options: { allowSensitive?: boolean } = {},
+): boolean {
+  const policy = aistackPolicyForPath(upstreamPath);
+  return Boolean(policy && (!policy.sensitive || options.allowSensitive));
 }
 
 export function resolveAistackMaxBodyBytes(
@@ -91,6 +135,28 @@ export function resolveAistackMaxBodyBytes(
 ): number {
   const raw = Number((env.AISTACK_MAX_BODY_BYTES ?? '').trim());
   return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_MAX_BODY_BYTES;
+}
+
+export function resolveAistackAllowWrite(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  return (env.AISTACK_ALLOW_WRITE ?? '').trim().toLowerCase() === 'true';
+}
+
+export function resolveAistackAllowSensitive(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  return (
+    (env.AISTACK_ALLOW_SENSITIVE ?? '').trim().toLowerCase() === 'true'
+  );
+}
+
+/** 日志 follow 与模型导出允许最长 10 分钟，普通管理 API 仍为 60s。 */
+export function resolveAistackReadTimeoutMs(upstreamPath: string): number {
+  const decoded = decodeAistackPath(upstreamPath) ?? upstreamPath;
+  return decoded.includes('/logs') || decoded.endsWith('/export')
+    ? LONG_READ_TIMEOUT_MS
+    : READ_TIMEOUT_MS;
 }
 
 /** 请求体超限（在访问上游之前抛出，413 可确定性返回）。 */
@@ -191,6 +257,8 @@ export interface AistackRouteDeps {
   now?: () => number;
   requestIdFactory?: () => string;
   maxBodyBytes?: number;
+  allowWrite?: boolean;
+  allowSensitive?: boolean;
   /** 访问日志出口（默认 console 结构化行；测试注入）。 */
   accessLog?: (line: string) => void;
 }
@@ -216,6 +284,9 @@ export function createAistackRoutes(deps: AistackRouteDeps = {}): Hono {
   const now = deps.now ?? Date.now;
   const requestIdFactory = deps.requestIdFactory ?? randomUUID;
   const maxBodyBytes = deps.maxBodyBytes ?? resolveAistackMaxBodyBytes();
+  const allowWrite = deps.allowWrite ?? resolveAistackAllowWrite();
+  const allowSensitive =
+    deps.allowSensitive ?? resolveAistackAllowSensitive();
   const accessLog = deps.accessLog ?? ((line) => console.log(line));
   const routes = new Hono();
 
@@ -273,16 +344,8 @@ export function createAistackRoutes(deps: AistackRouteDeps = {}): Hono {
       );
     }
 
-    let decodedPath: string;
-    try {
-      decodedPath = decodeURIComponent(c.req.path);
-    } catch {
-      return c.json(
-        { code: 400, error: 'INVALID_PATH', message: 'Malformed request path' },
-        400,
-      );
-    }
-    if (decodedPath.includes('..') || decodedPath.includes('\\')) {
+    const decodedPath = decodeAistackPath(c.req.path);
+    if (!decodedPath) {
       return c.json(
         {
           code: 400,
@@ -292,7 +355,27 @@ export function createAistackRoutes(deps: AistackRouteDeps = {}): Hono {
         400,
       );
     }
-    if (!isAistackUpstreamAllowed(upstreamPath)) {
+    if (!isAistackUpstreamAllowed(upstreamPath, { allowSensitive })) {
+      const policy = aistackPolicyForPath(upstreamPath);
+      if (policy?.sensitive && !allowSensitive) {
+        accessLog(
+          JSON.stringify({
+            event: 'aistack.proxy.denied',
+            method: c.req.method,
+            path: upstreamPath,
+            status: 403,
+            reason: 'sensitive_disabled',
+          }),
+        );
+        return c.json(
+          {
+            code: 403,
+            error: 'AISTACK_SENSITIVE_DISABLED',
+            message: 'Sensitive aistack APIs are disabled',
+          },
+          403,
+        );
+      }
       return c.json(
         {
           code: 404,
@@ -329,6 +412,43 @@ export function createAistackRoutes(deps: AistackRouteDeps = {}): Hono {
           code: 403,
           error: 'AISTACK_TENANT_INVALID',
           message: `Tenant is not available: ${requestedTenant}`,
+        },
+        403,
+      );
+    }
+
+    const memberId = (await resolveMemberId(c))?.trim() || undefined;
+    if (session?.authMode === 'intellect-enterprise' && !memberId) {
+      return c.json(
+        {
+          code: 401,
+          error: 'AISTACK_SESSION_INVALID',
+          message: 'Unauthorized: member cannot be resolved',
+        },
+        401,
+      );
+    }
+
+    const isInferencePost =
+      c.req.method === 'POST' &&
+      upstreamPath === '/v1/chat/completions';
+    if (!READ_METHODS.has(c.req.method) && !isInferencePost && !allowWrite) {
+      accessLog(
+        JSON.stringify({
+          event: 'aistack.proxy.denied',
+          method: c.req.method,
+          path: upstreamPath,
+          status: 403,
+          tenant: tenantId,
+          user: memberId ?? 'anonymous',
+          reason: 'write_disabled',
+        }),
+      );
+      return c.json(
+        {
+          code: 403,
+          error: 'AISTACK_WRITE_DISABLED',
+          message: 'Aistack write operations are disabled',
         },
         403,
       );
@@ -397,19 +517,6 @@ export function createAistackRoutes(deps: AistackRouteDeps = {}): Hono {
         ? clientRequestId
         : requestIdFactory();
 
-    // 终端用户身份：仅用于 BFF 侧审计日志与追踪，不作为上游凭证。
-    const memberId = (await resolveMemberId(c))?.trim() || undefined;
-    if (session?.authMode === 'intellect-enterprise' && !memberId) {
-      return c.json(
-        {
-          code: 401,
-          error: 'AISTACK_SESSION_INVALID',
-          message: 'Unauthorized: member cannot be resolved',
-        },
-        401,
-      );
-    }
-
     const headers = new Headers();
     const contentType = c.req.header('Content-Type');
     if (contentType) headers.set('Content-Type', contentType);
@@ -436,7 +543,7 @@ export function createAistackRoutes(deps: AistackRouteDeps = {}): Hono {
       : setTimeout(() => {
           readTimedOut = true;
           controller.abort();
-        }, READ_TIMEOUT_MS);
+        }, resolveAistackReadTimeoutMs(upstreamPath));
     connectTimer.unref?.();
     readTimer?.unref?.();
     const onClientAbort = () => {

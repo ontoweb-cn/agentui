@@ -1,39 +1,46 @@
-import type { HubMenuItem } from '@/layouts/components/hub-layout';
-import { HubLayout } from '@/layouts/components/hub-layout';
 import { Routes } from '@/constants/routes';
 import { useFeatureFlags } from '@/hooks/use-feature-flags';
-import {
-  LucideBot,
-  LucideGauge,
-  LucideLayers3,
-  LucideLoader2,
-  LucideSlidersHorizontal,
-} from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { cn } from '@/lib/utils';
+import { LucideLoader2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 
-import { MODEL_CENTER_NAV, type ModelCenterNavKey } from './nav';
+import {
+  ModelCenterMobileSectionNav,
+  ModelCenterSidebar,
+} from './components/model-center-sidebar';
+import {
+  MODEL_CENTER_NAV,
+  filterModelCenterNav,
+  findModelCenterActiveTrail,
+  flattenModelCenterNav,
+} from './nav';
 import { canAccessModelCenterModule } from './permissions';
 import { useModelCenterPermissions } from './use-permissions';
 
-const NAV_ICONS: Record<ModelCenterNavKey, typeof LucideBot> = {
-  myModels: LucideBot,
-  fineTuning: LucideSlidersHorizontal,
-  management: LucideLayers3,
-  evaluation: LucideGauge,
-};
-
 export default function ModelCenterLayout() {
-  const { t } = useTranslation();
   const { features, isLoading } = useFeatureFlags();
   const { permissions, isLoading: permissionsLoading } =
     useModelCenterPermissions();
   const { pathname } = useLocation();
+  const [collapsed, setCollapsed] = useState(false);
 
-  if (
-    (isLoading && features === undefined) ||
-    permissionsLoading
-  ) {
+  const accessibleNav = useMemo(
+    () =>
+      filterModelCenterNav(MODEL_CENTER_NAV, (key) =>
+        canAccessModelCenterModule(key, permissions),
+      ),
+    [permissions],
+  );
+  const activeTrail = useMemo(
+    () => findModelCenterActiveTrail(accessibleNav, pathname),
+    [accessibleNav, pathname],
+  );
+  const defaultPath = flattenModelCenterNav(accessibleNav).find(
+    (node) => node.path,
+  )?.path;
+
+  if ((isLoading && features === undefined) || permissionsLoading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
         <LucideLoader2 className="size-5 animate-spin text-text-secondary" />
@@ -45,39 +52,31 @@ export default function ModelCenterLayout() {
     return <Navigate to={Routes.Root} replace />;
   }
 
-  const accessibleNav = MODEL_CENTER_NAV.filter((item) =>
-    canAccessModelCenterModule(item.key, permissions),
-  );
-  const currentNav = MODEL_CENTER_NAV.find(
-    (item) =>
-      pathname === item.path || pathname.startsWith(`${item.path}/`),
-  );
-
-  if (
-    currentNav &&
-    !canAccessModelCenterModule(currentNav.key, permissions)
-  ) {
-    return <Navigate to={accessibleNav[0]?.path ?? Routes.AihubModelsCenter} replace />;
+  if (!activeTrail.length && pathname !== Routes.AihubModelsCenter) {
+    return <Navigate to={defaultPath ?? Routes.AihubModelsOverview} replace />;
   }
 
-  const items: HubMenuItem[] = accessibleNav.map((item) => {
-    const Icon = NAV_ICONS[item.key];
-    return {
-      key: item.path,
-      label: t(item.labelKey),
-      icon: <Icon className="size-[1em]" />,
-      testId: item.testId,
-    };
-  });
-
   return (
-    <HubLayout
-      testIdPrefix="model-center"
-      title={t('tgcAihub.modelCenter.title')}
-      icon={<LucideLayers3 className="size-5 shrink-0 stroke-[1.5]" />}
-      items={items}
+    <section
+      className={cn(
+        'grid size-full min-w-0 grid-cols-[4rem_minmax(0,1fr)] grid-rows-1 pt-0.5',
+        !collapsed && 'md:grid-cols-[303px_minmax(0,1fr)]',
+      )}
+      data-testid="model-center-layout"
     >
-      <Outlet />
-    </HubLayout>
+      <ModelCenterSidebar
+        nodes={accessibleNav}
+        pathname={pathname}
+        collapsed={collapsed}
+        onCollapsedChange={setCollapsed}
+      />
+      <div className="flex min-w-0 flex-col overflow-auto rounded-lg px-2.5 pb-2.5 pt-0.5">
+        <ModelCenterMobileSectionNav
+          nodes={accessibleNav}
+          pathname={pathname}
+        />
+        <Outlet />
+      </div>
+    </section>
   );
 }

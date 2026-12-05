@@ -7,8 +7,10 @@ import {
   createExternalProvider,
   listExternalProviders,
   listModels,
+  normalizeModelDashboard,
   normalizeModel,
   normalizeModelStatus,
+  summarizeModelUsage,
   updateModel,
 } from '../api';
 
@@ -55,6 +57,100 @@ describe('模型中心 AIStack 适配层', () => {
       contextLength: 32768,
       tags: ['chat', 'llm'],
     });
+  });
+
+  it('归一化模型概览资源计数和系统负载', () => {
+    const snapshot = normalizeModelDashboard({
+      resource_counts: {
+        cluster_count: 1,
+        worker_count: 10,
+        gpu_count: 80,
+        model_count: 25,
+        model_instance_count: 13,
+      },
+      system_load: {
+        current: { cpu: 2.5, ram: 6.1, gpu: 5.2, vram: 48.5 },
+        history: {
+          cpu: [{ timestamp: 100, value: 2 }],
+          ram: [{ timestamp: 100, value: 6 }],
+          gpu: [{ timestamp: 100, value: 5 }],
+          vram: [{ timestamp: 100, value: 48 }],
+        },
+      },
+    });
+
+    expect(snapshot.resourceCounts).toEqual({
+      clusterCount: 1,
+      workerCount: 10,
+      gpuCount: 80,
+      modelCount: 25,
+      modelInstanceCount: 13,
+    });
+    expect(snapshot.systemLoad.current).toEqual({
+      cpu: 2.5,
+      ram: 6.1,
+      gpu: 5.2,
+      vram: 48.5,
+    });
+    expect(snapshot.systemLoad.history.vram).toEqual([
+      { timestamp: 100, value: 48 },
+    ]);
+  });
+
+  it('按最近 30 天聚合模型和用户 Token，不重复计算缓存 Token', () => {
+    const now = new Date('2026-12-05T12:00:00');
+    const summary = summarizeModelUsage(
+      {
+        items: [
+          {
+            date: '2026-12-05',
+            model_name: 'Qwen3',
+            user_name: 'cyz',
+            prompt_token_count: 100,
+            completion_token_count: 20,
+            prompt_cached_token_count: 60,
+            request_count: 2,
+          },
+          {
+            date: '2026-12-04',
+            model_name: 'Qwen3',
+            user_name: 'tkk',
+            prompt_token_count: 50,
+            completion_token_count: 10,
+            request_count: 1,
+          },
+          {
+            date: '2026-12-03',
+            model_name: 'Qwen3.8',
+            user_name: 'cyz',
+            prompt_token_count: 200,
+            completion_token_count: 30,
+            request_count: 3,
+          },
+          {
+            date: '2026-10-01',
+            model_name: 'Expired',
+            user_name: 'old',
+            prompt_token_count: 999,
+            completion_token_count: 999,
+          },
+        ],
+      },
+      now,
+      30,
+    );
+
+    expect(summary.modelUsage).toEqual([
+      { name: 'Qwen3.8', value: 230 },
+      { name: 'Qwen3', value: 180 },
+    ]);
+    expect(summary.userUsage).toEqual([
+      { name: 'cyz', value: 350 },
+      { name: 'tkk', value: 60 },
+    ]);
+    expect(summary.totalTokens).toBe(410);
+    expect(summary.requestCount).toBe(6);
+    expect(summary.recordCount).toBe(3);
   });
 
   it('列表请求携带筛选参数并映射响应', async () => {
@@ -208,6 +304,38 @@ describe('模型中心 AIStack 适配层', () => {
       source: 'AIStack inference',
       readOnly: true,
     });
+    expect(result.readOnly).toBe(true);
+  });
+
+  it('只读推理模型列表仍执行状态筛选', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            code: 403,
+            message:
+              'API key does not have permission to access management features',
+          },
+          403,
+        ),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          object: 'list',
+          data: [
+            {
+              id: 'Qwen3-30B-A3B-Instruct-2507',
+              object: 'model',
+              owned_by: 'gpustack',
+            },
+          ],
+        }),
+      );
+
+    const result = await listModels({ status: 'offline' });
+
+    expect(result.items).toEqual([]);
+    expect(result.total).toBe(0);
     expect(result.readOnly).toBe(true);
   });
 

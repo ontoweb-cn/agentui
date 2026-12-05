@@ -18,6 +18,11 @@ export interface HubMenuItem {
   /** 右侧附加信息(如资源计数);收起态不显示 */
   suffix?: ReactNode;
   testId?: string;
+  /** 连续同组菜单显示分组标题；缺省保持原有扁平菜单。 */
+  group?: {
+    key: string;
+    label: string;
+  };
 }
 
 /**
@@ -136,11 +141,33 @@ export function HubLayout({
               !collapsed && 'md:px-6 md:gap-3 md:items-stretch',
             )}
           >
-            {items.map((item) => {
+            {items.map((item, index) => {
               const active = activeKey === item.key;
+              const previousGroup = items[index - 1]?.group?.key;
+              const showGroup =
+                item.group && item.group.key !== previousGroup;
 
               return (
                 <li key={item.key} className="w-full md:w-auto">
+                  {showGroup ? (
+                    <>
+                      <div
+                        className={cn(
+                          'mx-3 my-1 border-t border-border-button md:hidden',
+                          collapsed && 'md:block',
+                        )}
+                        aria-hidden="true"
+                      />
+                      <div
+                        className={cn(
+                          'hidden px-3 pb-1 pt-3 text-xs font-medium text-text-secondary md:block',
+                          collapsed && 'md:hidden',
+                        )}
+                      >
+                        {item.group?.label}
+                      </div>
+                    </>
+                  ) : null}
                   <Button
                     block
                     variant="ghost"

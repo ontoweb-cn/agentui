@@ -16,14 +16,14 @@
 //   顶栏中心高亮不丢。
 
 import {
-  LucideBot,
   LucideBookOpen,
+  LucideBot,
   LucideCpu,
   LucideDatabase,
   LucideGauge,
   LucideHammer,
-  LucideLayoutGrid,
   LucideLayers3,
+  LucideLayoutGrid,
   LucideLibrary,
   LucideListChecks,
   LucideMessageCircle,
@@ -112,6 +112,14 @@ export const AIHUB_CENTERS: AihubCenter[] = [
         labelKey: 'tgcAihub.entries.tasks.label',
         descriptionKey: 'tgcAihub.entries.tasks.description',
         icon: LucideListChecks,
+        feature: 'tgcAihub',
+      },
+      {
+        key: 'fineTuning',
+        route: 'fine-tuning',
+        labelKey: 'tgcAihub.modelCenter.nav.fineTuning',
+        descriptionKey: 'tgcAihub.modelCenter.nav.fineTuningDesc',
+        icon: LucideSlidersHorizontal,
         feature: 'tgcAihub',
       },
       {
@@ -246,22 +254,23 @@ export const AIHUB_CENTERS: AihubCenter[] = [
     icon: LucideCpu,
     pathMap: [
       Routes.AihubModelsCenter,
+      Routes.Models,
       `${Routes.UserSetting}/model`,
     ],
     entries: [
+      {
+        key: 'overview',
+        route: 'overview',
+        labelKey: 'tgcAihub.modelCenter.nav.overview',
+        descriptionKey: 'tgcAihub.modelCenter.nav.overviewDesc',
+        icon: LucideGauge,
+      },
       {
         key: 'myModels',
         route: 'my-models',
         labelKey: 'tgcAihub.modelCenter.nav.myModels',
         descriptionKey: 'tgcAihub.modelCenter.nav.myModelsDesc',
         icon: LucideBot,
-      },
-      {
-        key: 'fineTuning',
-        route: 'fine-tuning',
-        labelKey: 'tgcAihub.modelCenter.nav.fineTuning',
-        descriptionKey: 'tgcAihub.modelCenter.nav.fineTuningDesc',
-        icon: LucideSlidersHorizontal,
       },
       {
         key: 'management',
@@ -294,4 +303,6 @@ export const visibleCenterEntries = (
   entries: AihubCenterEntry[],
   features?: Partial<Features>,
 ): AihubCenterEntry[] =>
-  entries.filter((entry) => !entry.feature || features?.[entry.feature] === true);
+  entries.filter(
+    (entry) => !entry.feature || features?.[entry.feature] === true,
+  );

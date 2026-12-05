@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const mockUseModelCenterPermissions = jest.fn();
@@ -104,6 +104,52 @@ describe('模型微调与评估页面', () => {
     );
   });
 
+  it('评估页面不会渲染后端误返回的微调任务', async () => {
+    listTgcTasksMock.mockResolvedValue({
+      items: [
+        { ...task, title: 'Wrong Fine-tuning Task' },
+        {
+          ...task,
+          taskUid: 'aidevops:workflow:2',
+          bizType: 'evaluation',
+          title: 'Correct Evaluation Task',
+        },
+      ],
+      nextCursor: '',
+      hasMore: false,
+    });
+
+    renderPage(<ModelJobPage kind="evaluation" />);
+
+    expect(await screen.findByText('Correct Evaluation Task')).toBeInTheDocument();
+    expect(screen.queryByText('Wrong Fine-tuning Task')).not.toBeInTheDocument();
+  });
+
+  it('展示任务来源健康和同步警告', async () => {
+    listTgcTasksMock.mockResolvedValue({
+      items: [task],
+      nextCursor: '',
+      hasMore: false,
+      warnings: ['ANNOTATION_PAGING_EXCLUDED'],
+      sources: [
+        {
+          name: 'aidevops',
+          enabled: true,
+          healthy: false,
+          degraded: true,
+          lastError: 'upstream timeout',
+        },
+      ],
+    });
+
+    renderPage(<ModelJobPage kind="fineTuning" />);
+
+    const sourceStatus = await screen.findByTestId('job-source-status');
+    expect(within(sourceStatus).getByText(/aidevops/)).toBeInTheDocument();
+    expect(within(sourceStatus).getByText(/sourceDegraded/)).toBeInTheDocument();
+    expect(screen.getByText('ANNOTATION_PAGING_EXCLUDED')).toBeInTheDocument();
+  });
+
   it('创建表单可以输入并提交', async () => {
     renderPage(<ModelJobPage kind="fineTuning" />);
 
@@ -152,7 +198,7 @@ describe('模型微调与评估页面', () => {
     );
   });
 
-  it('只读角色不显示任务创建入口', async () => {
+  it('只读角色继承普通用户的任务创建入口', async () => {
     mockUseModelCenterPermissions.mockReturnValue({
       permissions: buildModelCenterPermissions('viewer'),
       isLoading: false,
@@ -161,7 +207,7 @@ describe('模型微调与评估页面', () => {
     renderPage(<ModelJobPage kind="fineTuning" />);
 
     expect(
-      screen.queryByText('tgcAihub.modelCenter.jobs.create'),
-    ).not.toBeInTheDocument();
+      await screen.findByText('tgcAihub.modelCenter.jobs.create'),
+    ).toBeInTheDocument();
   });
 });

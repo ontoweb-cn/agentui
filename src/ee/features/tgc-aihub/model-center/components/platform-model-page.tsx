@@ -17,6 +17,7 @@ import { CreateModelDialog } from './create-model-dialog';
 import { ModelCard } from './model-card';
 import { ModelDetailSheet } from './model-detail-sheet';
 import { ModelFilters } from './model-filters';
+import { ModelPlaygroundSheet } from './model-playground-sheet';
 import { ModelCenterSectionState } from './section-state';
 import { useModelCenterPermissions } from '../use-permissions';
 
@@ -31,6 +32,9 @@ export function PlatformModelPage() {
   const [page, setPage] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
   const [selected, setSelected] = useState<ModelRecord | null>(null);
+  const [playgroundModel, setPlaygroundModel] = useState<ModelRecord | null>(
+    null,
+  );
 
   const modelsQuery = useQuery({
     queryKey: modelCenterKeys.myModels({ keyword, status, tags, page }),
@@ -182,6 +186,11 @@ export function PlatformModelPage() {
               key={model.id}
               model={model}
               onOpen={setSelected}
+              onTry={
+                permissions.canUsePlayground && model.status === 'online'
+                  ? setPlaygroundModel
+                  : undefined
+              }
               onDelete={
                 !canManageModels || model.readOnly
                   ? undefined
@@ -226,6 +235,13 @@ export function PlatformModelPage() {
         }}
         onRefresh={() => void modelsQuery.refetch()}
         canManage={canManageModels}
+      />
+      <ModelPlaygroundSheet
+        model={playgroundModel}
+        open={Boolean(playgroundModel)}
+        onOpenChange={(open) => {
+          if (!open) setPlaygroundModel(null);
+        }}
       />
     </div>
   );

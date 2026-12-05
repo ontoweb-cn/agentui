@@ -3,7 +3,6 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 
 const mockUseFeatureFlags = jest.fn();
 const mockUseModelCenterPermissions = jest.fn();
-const mockHubLayout = jest.fn();
 
 jest.mock('@/hooks/use-feature-flags', () => ({
   useFeatureFlags: () => mockUseFeatureFlags(),
@@ -19,32 +18,27 @@ jest.mock('react-i18next', () => ({
   }),
 }));
 
-jest.mock('@/layouts/components/hub-layout', () => ({
-  HubLayout: ({
-    children,
-    contentClassName,
-    items,
-  }: {
-    children: React.ReactNode;
-    contentClassName?: string;
-    items?: Array<{ key: string; label: string }>;
-  }) => {
-    mockHubLayout({ contentClassName });
-    return (
-      <div data-testid="hub-content" className={contentClassName}>
-        <div data-testid="hub-items">
-          {(items ?? []).map((item) => (
-            <span key={item.key}>{item.label}</span>
-          ))}
-        </div>
-        {children}
-      </div>
-    );
-  },
-}));
-
 import ModelCenterLayout from '../layout';
 import { buildModelCenterPermissions } from '../permissions';
+
+function renderLayout(initialEntry: string) {
+  return render(
+    <MemoryRouter initialEntries={[initialEntry]}>
+      <Routes>
+        <Route path="/aihub/models" element={<ModelCenterLayout />}>
+          <Route path="overview" element={<div>overview content</div>} />
+          <Route path="my-models" element={<div>my models content</div>} />
+          <Route
+            path="management/service"
+            element={<div>service content</div>}
+          />
+          <Route path="management/routes" element={<div>routes content</div>} />
+          <Route path="evaluation" element={<div>evaluation content</div>} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+}
 
 describe('模型中心布局', () => {
   beforeEach(() => {
@@ -59,48 +53,46 @@ describe('模型中心布局', () => {
     });
   });
 
-  it('内容区允许纵向滚动，不覆盖 HubLayout 的默认 overflow-auto', () => {
-    render(
-      <MemoryRouter initialEntries={['/aihub/models']}>
-        <Routes>
-          <Route path="/aihub/models" element={<ModelCenterLayout />}>
-            <Route index element={<div>content</div>} />
-          </Route>
-        </Routes>
-      </MemoryRouter>,
-    );
+  it('渲染概览和模型两个一级节点，并进入我的模型内容', () => {
+    renderLayout('/aihub/models/my-models');
 
-    expect(screen.getByTestId('hub-content')).toHaveTextContent('content');
-    expect(mockHubLayout).toHaveBeenCalledWith({
-      contentClassName: undefined,
-    });
+    expect(screen.getByTestId('model-center-layout')).toBeInTheDocument();
+    expect(screen.getByTestId('model-center-nav-overview')).toBeInTheDocument();
+    expect(screen.getByTestId('model-center-nav-models')).toBeInTheDocument();
+    expect(screen.getByText('my models content')).toBeInTheDocument();
   });
 
-  it('普通成员隐藏模型管理并拦截直达路由', () => {
+  it('普通成员可进入模型管理，管理父节点和三級模型服务同时存在', () => {
     mockUseModelCenterPermissions.mockReturnValue({
       permissions: buildModelCenterPermissions('member'),
       isLoading: false,
     });
+    renderLayout('/aihub/models/management/service');
 
-    render(
-      <MemoryRouter initialEntries={['/aihub/models/management']}>
-        <Routes>
-          <Route path="/aihub/models" element={<ModelCenterLayout />}>
-            <Route path="my-models" element={<div>my models</div>} />
-            <Route path="fine-tuning" element={<div>fine tuning</div>} />
-            <Route path="management" element={<div>management</div>} />
-            <Route path="evaluation" element={<div>evaluation</div>} />
-          </Route>
-        </Routes>
-      </MemoryRouter>,
-    );
+    expect(
+      screen.getByTestId('model-center-nav-management'),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('model-center-nav-service')).toBeInTheDocument();
+    expect(screen.getByText('service content')).toBeInTheDocument();
+  });
 
-    expect(screen.getByTestId('hub-items')).not.toHaveTextContent(
-      'tgcAihub.modelCenter.nav.management',
-    );
-    expect(screen.getByTestId('hub-items')).toHaveTextContent(
-      'tgcAihub.modelCenter.nav.myModels',
-    );
-    expect(screen.getByText('my models')).toBeInTheDocument();
+  it('深层路由自动展开管理节点并保持页面内容', () => {
+    renderLayout('/aihub/models/management/routes');
+
+    expect(screen.getByTestId('model-center-nav-routes')).toBeInTheDocument();
+    expect(screen.getByText('routes content')).toBeInTheDocument();
+  });
+
+  it('只读用户直达模型管理时回到概览', () => {
+    mockUseModelCenterPermissions.mockReturnValue({
+      permissions: buildModelCenterPermissions('viewer'),
+      isLoading: false,
+    });
+    renderLayout('/aihub/models/management/service');
+
+    expect(screen.getByText('overview content')).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('model-center-nav-management'),
+    ).not.toBeInTheDocument();
   });
 });
