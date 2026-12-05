@@ -16,7 +16,13 @@ export const TGC_TASK_API_BASE = bffPath('/tgc-aihub');
 /** 前端预算需大于 BFF 读超时（60s 上游读），否则看不到 BFF 的降级语义。 */
 export const TGC_TASK_TIMEOUT_MS = 35_000;
 
-export type TaskCapabilityKey = 'cancel' | 'pause' | 'resume' | 'retry';
+export type TaskCapabilityKey =
+  | 'cancel'
+  | 'pause'
+  | 'resume'
+  | 'retry'
+  | 'start'
+  | 'delete';
 
 export interface TgcTask {
   taskUid: string;
@@ -40,6 +46,7 @@ export interface TgcTask {
   startedAt?: string | null;
   doneAt?: string | null;
   sourceUrl?: string | null;
+  extra?: string | Record<string, unknown> | null;
   /**
    * 列表行的能力快照。后端镜像表把它存成 JSON 列，列表接口原样返回**字符串**；
    * 详情接口才解析成对象。用 `parseRowCapabilities()` 归一化后再判断，避免
@@ -125,6 +132,26 @@ export interface TgcTaskOpResult {
   changed: boolean;
   retried?: boolean;
   retryOf?: string;
+}
+
+export interface TgcJobCreateInput {
+  template: 'llama-factory-sft' | 'model-evaluation';
+  name: string;
+  creator: string;
+  client_request_id: string;
+  project?: string;
+  args: Record<string, unknown>;
+  resources?: Record<string, unknown>;
+  start: boolean;
+}
+
+export interface TgcJobCreateResult {
+  task_id: number;
+  name: string;
+  client_request_id: string;
+  deduplicated: boolean;
+  status: string;
+  run_id?: string;
 }
 
 export interface TgcTaskListQuery {
@@ -247,6 +274,16 @@ export function getTgcTask(uid: string, signal?: AbortSignal): Promise<TgcTaskDe
   return requestTgcTask<TgcTaskDetail>(`/api/v1/tasks/${encodeURIComponent(uid)}`, { signal });
 }
 
+export function refreshTgcTask(
+  uid: string,
+  signal?: AbortSignal,
+): Promise<TgcTaskDetail> {
+  return requestTgcTask<TgcTaskDetail>(
+    `/api/v1/tasks/${encodeURIComponent(uid)}/refresh`,
+    { method: 'POST', signal },
+  );
+}
+
 export function getTgcTaskEvents(
   uid: string,
   afterId = 0,
@@ -269,4 +306,15 @@ export function operateTgcTask(
     `/api/v1/tasks/${encodeURIComponent(uid)}/${op}`,
     { method: 'POST', signal },
   );
+}
+
+export function createTgcJob(
+  input: TgcJobCreateInput,
+  signal?: AbortSignal,
+): Promise<TgcJobCreateResult> {
+  return requestTgcTask<TgcJobCreateResult>('/api/v1/tasks/jobs', {
+    method: 'POST',
+    body: JSON.stringify(input),
+    signal,
+  });
 }

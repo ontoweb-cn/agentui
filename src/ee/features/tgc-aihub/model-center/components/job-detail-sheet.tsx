@@ -10,9 +10,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import {
-  getTgcTask,
   getTgcTaskEvents,
   operateTgcTask,
+  refreshTgcTask,
 } from '../../tasks/api';
 import { modelCenterKeys } from '../query-keys';
 import { ModelCenterSectionState } from './section-state';
@@ -36,7 +36,7 @@ export function JobDetailSheet({
   const queryClient = useQueryClient();
   const detailQuery = useQuery({
     queryKey: modelCenterKeys.jobDetail(taskUid),
-    queryFn: () => getTgcTask(taskUid!),
+    queryFn: () => refreshTgcTask(taskUid!),
     enabled: open && Boolean(taskUid),
     retry: false,
     refetchInterval: (query) =>
@@ -65,6 +65,13 @@ export function JobDetailSheet({
     },
   });
   const task = detailQuery.data?.task;
+  const extra = detailQuery.data?.extra ?? {};
+  const outputs =
+    typeof extra.outputs === 'string' ? extra.outputs : null;
+  const metricsRef =
+    extra.metricsRef && typeof extra.metricsRef === 'object'
+      ? (extra.metricsRef as Record<string, unknown>)
+      : null;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -141,11 +148,34 @@ export function JobDetailSheet({
               <h3 className="text-sm font-medium">
                 {t('tgcAihub.modelCenter.jobs.results')}
               </h3>
-              <p className="mt-1 text-sm text-text-secondary">
-                {kind === 'fineTuning'
-                  ? t('tgcAihub.modelCenter.jobs.resultsPending')
-                  : t('tgcAihub.modelCenter.jobs.evaluationResultsPending')}
-              </p>
+              {outputs ? (
+                <dl className="mt-2 space-y-2 text-sm">
+                  <div>
+                    <dt className="text-text-secondary">
+                      {t('tgcAihub.modelCenter.jobs.outputPath')}
+                    </dt>
+                    <dd className="break-all font-mono text-xs text-text-primary">
+                      {outputs}
+                    </dd>
+                  </div>
+                  {metricsRef ? (
+                    <div>
+                      <dt className="text-text-secondary">
+                        {t('tgcAihub.modelCenter.jobs.metricsRef')}
+                      </dt>
+                      <dd className="break-all font-mono text-xs text-text-primary">
+                        {JSON.stringify(metricsRef, null, 2)}
+                      </dd>
+                    </div>
+                  ) : null}
+                </dl>
+              ) : (
+                <p className="mt-1 text-sm text-text-secondary">
+                  {kind === 'fineTuning'
+                    ? t('tgcAihub.modelCenter.jobs.resultsPending')
+                    : t('tgcAihub.modelCenter.jobs.evaluationResultsPending')}
+                </p>
+              )}
             </div>
 
             {canOperate ? (

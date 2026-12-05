@@ -10,7 +10,9 @@ jest.mock('../use-permissions', () => ({
 
 jest.mock('../../tasks/api', () => ({
   listTgcTasks: jest.fn(),
+  createTgcJob: jest.fn(),
   getTgcTask: jest.fn(),
+  refreshTgcTask: jest.fn(),
   getTgcTaskEvents: jest.fn(),
   operateTgcTask: jest.fn(),
   parseRowCapabilities: () => ({}),
@@ -22,12 +24,15 @@ jest.mock('react-i18next', () => ({
   }),
 }));
 
-import { listTgcTasks } from '../../tasks/api';
+import { createTgcJob, listTgcTasks } from '../../tasks/api';
 import { ModelJobPage } from '../components/job-page';
 import { buildModelCenterPermissions } from '../permissions';
 
 const listTgcTasksMock = listTgcTasks as jest.MockedFunction<
   typeof listTgcTasks
+>;
+const createTgcJobMock = createTgcJob as jest.MockedFunction<
+  typeof createTgcJob
 >;
 
 function renderPage(page: React.ReactElement) {
@@ -62,6 +67,13 @@ beforeEach(() => {
     nextCursor: '',
     hasMore: false,
   });
+  createTgcJobMock.mockResolvedValue({
+    task_id: 17,
+    name: 'ft-demo',
+    client_request_id: 'r1',
+    deduplicated: false,
+    status: 'pending',
+  });
 });
 
 describe('模型微调与评估页面', () => {
@@ -92,7 +104,7 @@ describe('模型微调与评估页面', () => {
     );
   });
 
-  it('上游契约未就绪时创建按钮保持禁用', async () => {
+  it('创建表单可以输入并提交', async () => {
     renderPage(<ModelJobPage kind="fineTuning" />);
 
     await userEvent.click(
@@ -102,13 +114,42 @@ describe('模型微调与评估页面', () => {
     expect(
       screen.getByText('tgcAihub.modelCenter.jobs.fineTuning.createTitle'),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText('tgcAihub.modelCenter.jobs.upstreamPending'),
-    ).toBeInTheDocument();
     const nameInput = screen.getByTestId('job-create-name');
     await userEvent.type(nameInput, '客服模型微调');
     expect(nameInput).toHaveValue('客服模型微调');
-    expect(screen.getByTestId('job-create-submit')).toBeDisabled();
+    expect(screen.getByTestId('job-create-submit')).toBeEnabled();
+  });
+
+  it('创建并启动会提交完整 Portal 参数', async () => {
+    renderPage(<ModelJobPage kind="fineTuning" />);
+
+    await userEvent.click(
+      screen.getByText('tgcAihub.modelCenter.jobs.create'),
+    );
+    await userEvent.type(screen.getByTestId('job-create-name'), 'ft-demo');
+    await userEvent.type(
+      screen.getByTestId('job-create-creator'),
+      '202613704094',
+    );
+    await userEvent.type(
+      screen.getByTestId('job-create-model-path'),
+      '/mnt/user/models/qwen',
+    );
+    await userEvent.type(screen.getByTestId('job-create-dataset'), 'dataset1');
+    await userEvent.click(screen.getByTestId('job-create-submit'));
+
+    await expect(createTgcJobMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        template: 'llama-factory-sft',
+        creator: '202613704094',
+        start: true,
+        args: expect.objectContaining({
+          '--model_name_or_path': '/mnt/user/models/qwen',
+          '--dataset_name': 'dataset1',
+          '--stage': 'sft',
+        }),
+      }),
+    );
   });
 
   it('只读角色不显示任务创建入口', async () => {
