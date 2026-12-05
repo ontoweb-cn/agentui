@@ -221,6 +221,12 @@ export default {
         sourceRequired: 'A model file source reference is required',
         localDir: 'Target directory',
       },
+      edit: {
+        open: 'Edit model',
+        title: 'Edit model configuration',
+        description: 'Update the model name, version, source, context length and description. AIStack applies the changes after saving.',
+        submit: 'Save changes',
+      },
       featureDisabled: {
         title: 'Model service is disabled',
         description: 'Configure AISTACK_BASE_URL and AISTACK_API_KEY, then enable AISTACK_ENABLED.',

@@ -32,6 +32,7 @@ export interface ModelListPage {
   pageSize: number;
   total: number;
   totalPages: number;
+  readOnly: boolean;
 }
 
 export interface ModelFileRecord {
@@ -90,6 +91,13 @@ export interface CreateModelPayload {
   sourceRef?: string;
   contextLength?: number;
   replicas?: number;
+}
+
+export interface UpdateModelPayload
+  extends Omit<CreateModelPayload, 'name' | 'source'> {
+  name: string;
+  source: CreateModelPayload['source'];
+  meta?: Record<string, unknown>;
 }
 
 export interface CreateModelFilePayload {
@@ -261,6 +269,8 @@ export function normalizeModel(rawValue: unknown): ModelRecord {
       asNumber(raw.context_length) ??
       asNumber(meta.context_length) ??
       asNumber(meta.max_context_length),
+    replicas: asNumber(raw.replicas),
+    meta: Object.keys(meta).length > 0 ? meta : undefined,
     ownerName:
       asString(raw.owner_name) ??
       asString(raw.created_by_name) ??
@@ -318,6 +328,7 @@ function normalizeModelPage(
     pageSize,
     total: asNumber(pagination.total) ?? items.length,
     totalPages: asNumber(pagination.totalPage) ?? page,
+    readOnly: false,
   };
 }
 
@@ -375,6 +386,7 @@ function normalizeInferenceModelPage(
     pageSize,
     total: items.length,
     totalPages: Math.max(1, Math.ceil(items.length / pageSize)),
+    readOnly: true,
   };
 }
 
@@ -605,12 +617,7 @@ export async function getModel(modelId: string): Promise<ModelRecord> {
 }
 
 function modelCreateBody(payload: CreateModelPayload) {
-  const sourceFields =
-    payload.source === 'huggingface'
-      ? { huggingface_repo_id: payload.sourceRef || null }
-      : payload.source === 'model_scope'
-        ? { model_scope_model_id: payload.sourceRef || null }
-        : { local_path: payload.sourceRef || null };
+  const sourceFields = modelSourceFields(payload.source, payload.sourceRef);
   return {
     source: payload.source,
     ...sourceFields,
@@ -624,6 +631,40 @@ function modelCreateBody(payload: CreateModelPayload) {
         ? { context_length: payload.contextLength }
         : {}),
     },
+  };
+}
+
+function modelSourceFields(
+  source: CreateModelPayload['source'],
+  sourceRef?: string,
+) {
+  return source === 'huggingface'
+    ? { huggingface_repo_id: sourceRef || null }
+    : source === 'model_scope'
+      ? { model_scope_model_id: sourceRef || null }
+      : { local_path: sourceRef || null };
+}
+
+function modelUpdateBody(payload: UpdateModelPayload) {
+  const meta = {
+    ...(payload.meta ?? {}),
+    ...(payload.version !== undefined ? { version: payload.version } : {}),
+    ...(payload.contextLength !== undefined
+      ? { context_length: payload.contextLength }
+      : {}),
+  };
+  return {
+    source: payload.source,
+    ...modelSourceFields(payload.source, payload.sourceRef),
+    name: payload.name,
+    ...(payload.description !== undefined
+      ? { description: payload.description || null }
+      : {}),
+    ...(payload.categories !== undefined || payload.tags !== undefined
+      ? { categories: payload.categories ?? payload.tags ?? [] }
+      : {}),
+    ...(payload.replicas !== undefined ? { replicas: payload.replicas } : {}),
+    ...(Object.keys(meta).length > 0 ? { meta } : {}),
   };
 }
 
@@ -678,11 +719,11 @@ export async function createExternalProvider(
 
 export async function updateModel(
   modelId: string,
-  payload: Partial<CreateModelPayload>,
+  payload: UpdateModelPayload,
 ): Promise<ModelRecord> {
   const body = await requestAistack(detailPath(modelId), {
     method: 'PUT',
-    body: JSON.stringify(payload),
+    body: JSON.stringify(modelUpdateBody(payload)),
   });
   return normalizeModel(body);
 }

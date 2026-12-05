@@ -46,8 +46,12 @@ export function ModelFileDialog({
       return;
     }
     setError('');
-    await onSubmit({ ...form, sourceRef: form.sourceRef.trim() });
-    setForm(DEFAULT_VALUE);
+    try {
+      await onSubmit({ ...form, sourceRef: form.sourceRef.trim() });
+      setForm(DEFAULT_VALUE);
+    } catch (submitError) {
+      setError((submitError as Error).message);
+    }
   };
 
   return (

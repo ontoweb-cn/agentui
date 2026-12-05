@@ -41,14 +41,18 @@ export function CreateExternalModelDialog({
       return;
     }
     setError('');
-    await onSubmit({
-      ...form,
-      providerName: form.providerName.trim(),
-      modelName: form.modelName.trim(),
-      baseUrl: form.baseUrl?.trim(),
-      apiKey: form.apiKey?.trim(),
-    });
-    setForm(DEFAULT_VALUE);
+    try {
+      await onSubmit({
+        ...form,
+        providerName: form.providerName.trim(),
+        modelName: form.modelName.trim(),
+        baseUrl: form.baseUrl?.trim(),
+        apiKey: form.apiKey?.trim(),
+      });
+      setForm(DEFAULT_VALUE);
+    } catch (submitError) {
+      setError((submitError as Error).message);
+    }
   };
 
   return (

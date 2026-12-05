@@ -94,6 +94,9 @@ describe('模型微调与评估页面', () => {
     expect(
       screen.getByText('tgcAihub.modelCenter.jobs.upstreamPending'),
     ).toBeInTheDocument();
+    const nameInput = screen.getByTestId('job-create-name');
+    await userEvent.type(nameInput, '客服模型微调');
+    expect(nameInput).toHaveValue('客服模型微调');
     expect(screen.getByTestId('job-create-submit')).toBeDisabled();
   });
 });

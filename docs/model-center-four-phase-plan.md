@@ -80,6 +80,7 @@
 - AIStack 模型文件接口是“登记来源并异步下载”，没有 model_id 反向过滤；模型页只能按名称搜索并展示候选文件，无法保证文件与模型的严格一对一关联。
 - AIStack 提供的是聚合 usage breakdown，不是逐请求访问日志；模型页展示日期、请求数和 Token 总量，逐请求审计需后续专用 BFF/后端能力。
 - aidevops 的微调/评估创建模板与 JSON 任务接口尚未就绪，因此完整表单只读展示，提交按钮保持禁用。
+- 当前本地 AIStack 密钥只有推理权限；管理面返回 403 时模型列表自动进入只读模式。替换为 Org OWNER 服务密钥后，`readOnly` 会随 `/v2/models` 成功自动解除，无需再改前端。
 
 ## 审计记录
 
@@ -95,3 +96,4 @@
 | 2026-12-04 | 四期复审计·第二期 | Catalog 适配、Provider 适配、页面测试通过；`tsc --noEmit` 通过；模型中心 6 套件、17 个测试通过；ESLint 通过 | ① 模型管理错误地把 AIStack `/v2/models` 当成目录；② `running` 被误判为“已发布”；③ 外部模型字段被塞入 `POST /v2/models`；④ 原访问日志请求 `/v2/usage` 并不存在；⑤ 模型文件上传按 multipart 发送，但 AIStack 契约是登记来源并异步下载 | ①拆为“模型市场（aihub `/markets/models`）+ 模型服务（AIStack）”双页签；②通过 model-route-targets + route access 单独推导发布态；③外部模型改走 `POST /v2/model-providers`；④访问记录改走 `POST /v2/usage/breakdown` 并按日期聚合；⑤文件入口改为登记 Hugging Face / ModelScope / 本地路径；文件与模型关联度、逐请求日志仍受上游粒度限制 |
 | 2026-12-04 | 四期复审计·第三期 | `tsc --noEmit` 通过；模型中心 6 套件、17 个测试通过；ESLint 通过 | ① 运行中微调/评估任务无自动刷新；② 列表未提供停止能力，详情停止前无确认；③ 详情状态徽标使用 `as never` 绕过类型检查；④ 任务列表缓存失效键与实际查询键前缀不一致 | ①列表 15 秒、详情 10 秒轮询活跃任务；②按后端 `capabilities.cancel` 显示停止，并在列表/详情增加确认；③改用 `normalizeTaskStatus`；④新增 `jobLists(kind)` 前缀键并统一失效；创建与启动继续因 aidevops 模板契约未就绪而 fail-closed |
 | 2026-12-04 | 四期复审计·第四期 | 前端 7 套件、37 个测试通过；BFF `aistack.test.ts` 17 个测试通过；前后端 `tsc`、ESLint、生产构建通过；Playwright 桌面/移动端验收通过，控制台无错误、移动端横向溢出 0 | ① BFF 白名单仅 `/v2`，Playground 的 `/v1/chat/completions` 必然 404；② BFF 60 秒总读超时会中断长时间 SSE；③ Playground 把非 SSE JSON 响应误当流读取；④ 停止生成后占位消息永久停留在“正在生成”；⑤ 目录卡片突出仓库名而非人类可读 label；⑥ 模型文件 multipart 上传契约不成立 | ①仅新增 `/v1/models` 与 `/v1/chat/completions`，资源/身份/Key 面继续封闭；②SSE 路径取消总读超时，仍保留客户端断开取消与流清理；③按 Content-Type 区分 JSON/SSE；④Abort 后写入“已停止生成”；⑤新增 `displayName` 并优先展示目录 label；⑥改为来源登记对话框并异步下载；逐请求日志和文件严格关联仍受上游接口限制 |
+| 2026-12-05 | 管理密钥前预适配 | `tsc --noEmit` 通过；模型中心及功能注册 9 套件、42 个测试通过；ESLint 通过 | ① 微调/评估弹窗使用未受控 Input，受共享组件 `value=''` 实现影响无法输入；② 只读权限通过“是否存在 readOnly 模型”推断，空列表时可能误启用新建；③ `updateModel` 直接发送前端 camelCase 字段，不符合 ModelUpdate；④ 缺少模型编辑入口；⑤ 写入弹窗未回填后端错误 | ①任务名称、版本、描述、训练/评估/资源字段全部改为受控状态并补输入测试；②`ModelListPage.readOnly` 显式表示权限，管理列表 200 才解除只读；③按 source 字段、meta、categories 映射 ModelUpdate，并保留原 meta；④新增编辑模型弹窗与详情入口；⑤创建、编辑、Provider、文件弹窗统一显示后端失败原因 |

@@ -9,6 +9,7 @@ import {
   listModels,
   normalizeModel,
   normalizeModelStatus,
+  updateModel,
 } from '../api';
 
 describe('模型中心 AIStack 适配层', () => {
@@ -206,6 +207,40 @@ describe('模型中心 AIStack 适配层', () => {
       status: 'online',
       source: 'AIStack inference',
       readOnly: true,
+    });
+    expect(result.readOnly).toBe(true);
+  });
+
+  it('模型更新按 ModelUpdate 契约映射字段', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({ id: 4, name: 'Updated Model', source: 'huggingface' }),
+    );
+
+    await updateModel('4', {
+      name: 'Updated Model',
+      source: 'huggingface',
+      sourceRef: 'Qwen/Qwen2.5',
+      version: 'v2',
+      contextLength: 8192,
+      description: 'updated',
+      tags: ['llm'],
+    });
+
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(init.method).toBe('PUT');
+    expect(String(fetchMock.mock.calls[0][0])).toContain(
+      '/api/bff/aistack/v2/models/4',
+    );
+    expect(JSON.parse(String(init.body))).toEqual({
+      source: 'huggingface',
+      huggingface_repo_id: 'Qwen/Qwen2.5',
+      name: 'Updated Model',
+      description: 'updated',
+      categories: ['llm'],
+      meta: {
+        version: 'v2',
+        context_length: 8192,
+      },
     });
   });
 });

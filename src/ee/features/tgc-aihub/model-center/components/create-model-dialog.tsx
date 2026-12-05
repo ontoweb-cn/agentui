@@ -68,15 +68,19 @@ export function CreateModelDialog({
       .split(',')
       .map((tag) => tag.trim())
       .filter(Boolean);
-    await onSubmit({
-      ...form,
-      name: form.name.trim(),
-      sourceRef: form.sourceRef?.trim(),
-      tags,
-      categories: form.categories?.length ? form.categories : ['llm'],
-    });
-    setForm(DEFAULT_FORM);
-    setTagText('');
+    try {
+      await onSubmit({
+        ...form,
+        name: form.name.trim(),
+        sourceRef: form.sourceRef?.trim(),
+        tags,
+        categories: form.categories?.length ? form.categories : ['llm'],
+      });
+      setForm(DEFAULT_FORM);
+      setTagText('');
+    } catch (submitError) {
+      setError((submitError as Error).message);
+    }
   };
 
   return (

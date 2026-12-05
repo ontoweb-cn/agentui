@@ -20,6 +20,48 @@ import { useTranslation } from 'react-i18next';
 
 export type ModelJobKind = 'fineTuning' | 'evaluation';
 
+interface JobDraft {
+  name: string;
+  version: string;
+  description: string;
+  learningRate: string;
+  epochs: string;
+  batchSize: string;
+  validationRatio: string;
+  loraRank: string;
+  loraAlpha: string;
+  maxSamples: string;
+  maxTokens: string;
+  temperature: string;
+  cluster: string;
+  namespace: string;
+  gpu: string;
+  cpu: string;
+  memory: string;
+  node: string;
+}
+
+const DEFAULT_DRAFT: JobDraft = {
+  name: '',
+  version: 'v1',
+  description: '',
+  learningRate: '0.0002',
+  epochs: '3',
+  batchSize: '4',
+  validationRatio: '0.1',
+  loraRank: '8',
+  loraAlpha: '16',
+  maxSamples: '1000',
+  maxTokens: '1024',
+  temperature: '0.2',
+  cluster: '',
+  namespace: '',
+  gpu: '',
+  cpu: '',
+  memory: '',
+  node: '',
+};
+
 export function JobCreateDialog({
   kind,
   open,
@@ -31,6 +73,11 @@ export function JobCreateDialog({
 }) {
   const { t } = useTranslation();
   const [metrics, setMetrics] = useState<string[]>(['accuracy', 'f1']);
+  const [draft, setDraft] = useState<JobDraft>(DEFAULT_DRAFT);
+
+  const update = (key: keyof JobDraft, value: string) => {
+    setDraft((current) => ({ ...current, [key]: value }));
+  };
 
   const toggleMetric = (metric: string) => {
     setMetrics((current) =>
@@ -59,10 +106,18 @@ export function JobCreateDialog({
 
           <div className="grid gap-4 md:grid-cols-2">
             <FormField label={t('tgcAihub.modelCenter.jobs.name')}>
-              <Input placeholder={t('tgcAihub.modelCenter.jobs.namePlaceholder')} />
+              <Input
+                value={draft.name}
+                onChange={(event) => update('name', event.target.value)}
+                placeholder={t('tgcAihub.modelCenter.jobs.namePlaceholder')}
+                data-testid="job-create-name"
+              />
             </FormField>
             <FormField label={t('tgcAihub.modelCenter.jobs.version')}>
-              <Input defaultValue="v1" />
+              <Input
+                value={draft.version}
+                onChange={(event) => update('version', event.target.value)}
+              />
             </FormField>
           </div>
 
@@ -92,7 +147,11 @@ export function JobCreateDialog({
           </div>
 
           <FormField label={t('tgcAihub.modelCenter.jobs.description')}>
-            <Textarea rows={3} />
+            <Textarea
+              value={draft.description}
+              onChange={(event) => update('description', event.target.value)}
+              rows={3}
+            />
           </FormField>
 
           {kind === 'fineTuning' ? (
@@ -100,22 +159,54 @@ export function JobCreateDialog({
               <SectionTitle>{t('tgcAihub.modelCenter.jobs.trainingParams')}</SectionTitle>
               <div className="grid gap-4 md:grid-cols-3">
                 <FormField label={t('tgcAihub.modelCenter.jobs.learningRate')}>
-                  <Input type="number" defaultValue="0.0002" step="0.0001" />
+                  <Input
+                    type="number"
+                    value={draft.learningRate}
+                    onChange={(event) =>
+                      update('learningRate', event.target.value)
+                    }
+                    step="0.0001"
+                  />
                 </FormField>
                 <FormField label={t('tgcAihub.modelCenter.jobs.epochs')}>
-                  <Input type="number" defaultValue="3" />
+                  <Input
+                    type="number"
+                    value={draft.epochs}
+                    onChange={(event) => update('epochs', event.target.value)}
+                  />
                 </FormField>
                 <FormField label={t('tgcAihub.modelCenter.jobs.batchSize')}>
-                  <Input type="number" defaultValue="4" />
+                  <Input
+                    type="number"
+                    value={draft.batchSize}
+                    onChange={(event) =>
+                      update('batchSize', event.target.value)
+                    }
+                  />
                 </FormField>
                 <FormField label={t('tgcAihub.modelCenter.jobs.validationRatio')}>
-                  <Input type="number" defaultValue="0.1" step="0.01" />
+                  <Input
+                    type="number"
+                    value={draft.validationRatio}
+                    onChange={(event) =>
+                      update('validationRatio', event.target.value)
+                    }
+                    step="0.01"
+                  />
                 </FormField>
                 <FormField label={t('tgcAihub.modelCenter.jobs.loraRank')}>
-                  <Input type="number" defaultValue="8" />
+                  <Input
+                    type="number"
+                    value={draft.loraRank}
+                    onChange={(event) => update('loraRank', event.target.value)}
+                  />
                 </FormField>
                 <FormField label={t('tgcAihub.modelCenter.jobs.loraAlpha')}>
-                  <Input type="number" defaultValue="16" />
+                  <Input
+                    type="number"
+                    value={draft.loraAlpha}
+                    onChange={(event) => update('loraAlpha', event.target.value)}
+                  />
                 </FormField>
               </div>
             </>
@@ -138,13 +229,30 @@ export function JobCreateDialog({
               </div>
               <div className="grid gap-4 md:grid-cols-3">
                 <FormField label={t('tgcAihub.modelCenter.jobs.maxSamples')}>
-                  <Input type="number" defaultValue="1000" />
+                  <Input
+                    type="number"
+                    value={draft.maxSamples}
+                    onChange={(event) =>
+                      update('maxSamples', event.target.value)
+                    }
+                  />
                 </FormField>
                 <FormField label={t('tgcAihub.modelCenter.jobs.maxTokens')}>
-                  <Input type="number" defaultValue="1024" />
+                  <Input
+                    type="number"
+                    value={draft.maxTokens}
+                    onChange={(event) => update('maxTokens', event.target.value)}
+                  />
                 </FormField>
                 <FormField label={t('tgcAihub.modelCenter.jobs.temperature')}>
-                  <Input type="number" defaultValue="0.2" step="0.1" />
+                  <Input
+                    type="number"
+                    value={draft.temperature}
+                    onChange={(event) =>
+                      update('temperature', event.target.value)
+                    }
+                    step="0.1"
+                  />
                 </FormField>
               </div>
             </>
@@ -153,22 +261,42 @@ export function JobCreateDialog({
           <SectionTitle>{t('tgcAihub.modelCenter.jobs.compute')}</SectionTitle>
           <div className="grid gap-4 md:grid-cols-3">
             <FormField label={t('tgcAihub.modelCenter.jobs.cluster')}>
-              <Input />
+              <Input
+                value={draft.cluster}
+                onChange={(event) => update('cluster', event.target.value)}
+              />
             </FormField>
             <FormField label={t('tgcAihub.modelCenter.jobs.namespace')}>
-              <Input />
+              <Input
+                value={draft.namespace}
+                onChange={(event) => update('namespace', event.target.value)}
+              />
             </FormField>
             <FormField label={t('tgcAihub.modelCenter.jobs.gpu')}>
-              <Input type="number" min="0" />
+              <Input
+                type="number"
+                min="0"
+                value={draft.gpu}
+                onChange={(event) => update('gpu', event.target.value)}
+              />
             </FormField>
             <FormField label={t('tgcAihub.modelCenter.jobs.cpu')}>
-              <Input />
+              <Input
+                value={draft.cpu}
+                onChange={(event) => update('cpu', event.target.value)}
+              />
             </FormField>
             <FormField label={t('tgcAihub.modelCenter.jobs.memory')}>
-              <Input />
+              <Input
+                value={draft.memory}
+                onChange={(event) => update('memory', event.target.value)}
+              />
             </FormField>
             <FormField label={t('tgcAihub.modelCenter.jobs.node')}>
-              <Input />
+              <Input
+                value={draft.node}
+                onChange={(event) => update('node', event.target.value)}
+              />
             </FormField>
           </div>
         </div>

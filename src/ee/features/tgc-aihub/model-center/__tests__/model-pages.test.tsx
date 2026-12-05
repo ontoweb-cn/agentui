@@ -25,6 +25,7 @@ jest.mock('../api', () => ({
   listModelInstances: jest.fn(),
   listModelUsage: jest.fn(),
   testExternalModel: jest.fn(),
+  updateModel: jest.fn(),
 }));
 
 jest.mock('../catalog-api', () => ({
@@ -36,6 +37,7 @@ import { listCatalogModels } from '../catalog-api';
 import { listModels, listMyModels } from '../api';
 import ManagementPage from '../pages/management';
 import MyModelsPage from '../pages/my-models';
+import type { ModelRecord } from '../types';
 
 const listMyModelsMock = listMyModels as jest.MockedFunction<
   typeof listMyModels
@@ -56,7 +58,7 @@ function renderPage(page: React.ReactElement) {
   );
 }
 
-const model = {
+const model: ModelRecord = {
   id: 'm1',
   name: 'Qwen Test',
   description: 'A test model',
@@ -68,12 +70,13 @@ const model = {
   contextLength: 32768,
 };
 
-const modelPage = (items: (typeof model)[]) => ({
+const modelPage = (items: (typeof model)[], readOnly = false) => ({
   items,
   page: 1,
   pageSize: 24,
   total: items.length,
   totalPages: 1,
+  readOnly,
 });
 
 beforeEach(() => {
@@ -92,6 +95,21 @@ describe('模型中心第二期页面', () => {
 
     expect(await screen.findByText('Qwen Test')).toBeInTheDocument();
     expect(screen.getByTestId('model-card-m1')).toBeInTheDocument();
+    expect(screen.getByTestId('create-model-open')).toBeEnabled();
+  });
+
+  it('推理只读权限下禁用新建并显示权限说明', async () => {
+    listMyModelsMock.mockResolvedValue(
+      modelPage([{ ...model, readOnly: true }], true),
+    );
+
+    renderPage(<MyModelsPage />);
+
+    expect(await screen.findByText('Qwen Test')).toBeInTheDocument();
+    expect(screen.getByTestId('create-model-open')).toBeDisabled();
+    expect(
+      screen.getByText('tgcAihub.modelCenter.management.inferenceOnly'),
+    ).toBeInTheDocument();
   });
 
   it('模型管理渲染目录模型卡片', async () => {

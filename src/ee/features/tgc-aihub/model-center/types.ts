@@ -31,6 +31,8 @@ export interface ModelRecord {
   source?: string | null;
   sourceRef?: string | null;
   contextLength?: number | null;
+  replicas?: number | null;
+  meta?: Record<string, unknown>;
   ownerName?: string | null;
   createdAt?: string | null;
   updatedAt?: string | null;

@@ -221,6 +221,12 @@ export default {
         sourceRequired: '模型文件来源地址或路径必填',
         localDir: '目标目录',
       },
+      edit: {
+        open: '编辑模型',
+        title: '编辑模型配置',
+        description: '修改模型名称、版本、来源、上下文长度和描述，保存后由 AIStack 更新模型配置。',
+        submit: '保存修改',
+      },
       featureDisabled: {
         title: '模型服务尚未启用',
         description: '当前部署未启用 AIStack 管理面。请配置 AISTACK_BASE_URL 和 AISTACK_API_KEY，并开启 AISTACK_ENABLED。',

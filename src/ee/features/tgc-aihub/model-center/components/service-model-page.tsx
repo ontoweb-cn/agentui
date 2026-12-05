@@ -74,7 +74,7 @@ export function ServiceModelPage() {
   }
 
   const items = modelsQuery.data?.items ?? [];
-  const inferenceOnly = items.some((model) => model.readOnly);
+  const inferenceOnly = modelsQuery.data?.readOnly === true;
   return (
     <div className="space-y-4">
       {inferenceOnly ? (

@@ -18,7 +18,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { LucidePlay, LucideRefreshCw } from 'lucide-react';
+import { LucidePencil, LucidePlay, LucideRefreshCw } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -34,9 +34,12 @@ import {
   publishModel,
   testExternalModel,
   unpublishModel,
+  updateModel,
+  type UpdateModelPayload,
 } from '../api';
 import { modelCenterKeys } from '../query-keys';
 import type { ModelRecord } from '../types';
+import { EditModelDialog } from './edit-model-dialog';
 import { ModelFileDialog } from './model-file-dialog';
 import { ModelCenterSectionState } from './section-state';
 import { ModelCenterStatusBadge } from './status-badge';
@@ -90,6 +93,7 @@ export function ModelDetailSheet({
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [fileDialogOpen, setFileDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [requestBody, setRequestBody] = useState(
     '{\n  "messages": [{"role": "user", "content": "Hello"}]\n}',
   );
@@ -164,6 +168,18 @@ export function ModelDetailSheet({
       await queryClient.invalidateQueries({
         queryKey: modelCenterKeys.files(modelId, model?.name),
       });
+    },
+  });
+
+  const editMutation = useMutation({
+    mutationFn: (payload: UpdateModelPayload) => {
+      if (!modelId) throw new Error('Missing model');
+      return updateModel(modelId, payload);
+    },
+    onSuccess: async () => {
+      setEditDialogOpen(false);
+      await detailQuery.refetch();
+      onRefresh?.();
     },
   });
 
@@ -291,6 +307,16 @@ export function ModelDetailSheet({
                   >
                     <LucideRefreshCw className="size-4" />
                     {t('tgcAihub.modelCenter.common.refresh')}
+                  </Button>
+                ) : null}
+                {mode === 'owned' && model && !model.readOnly ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setEditDialogOpen(true)}
+                  >
+                    <LucidePencil className="size-4" />
+                    {t('tgcAihub.modelCenter.edit.open')}
                   </Button>
                 ) : null}
                 {mode === 'catalog' && onTry && model ? (
@@ -609,6 +635,15 @@ export function ModelDetailSheet({
           </Tabs>
         </div>
       </SheetContent>
+      <EditModelDialog
+        model={model}
+        open={editDialogOpen}
+        busy={editMutation.isPending}
+        onOpenChange={setEditDialogOpen}
+        onSubmit={async (payload) => {
+          await editMutation.mutateAsync(payload);
+        }}
+      />
       <ModelFileDialog
         open={fileDialogOpen}
         busy={uploadMutation.isPending}
