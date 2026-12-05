@@ -70,11 +70,12 @@ spec:
             # /intellect-kb 基础路径下；缺省会回落 http://localhost:9380 导致 502。
             - name: INTELLECT_RAG_URL
               value: http://intellect-rag.intellect-rag.svc.cluster.local/intellect-kb
-            # D10 轻前缀灰度（P0 #3，2026-12-05）：只有 /api/v1/system 走 Go 控制面
-            # rag-go（9382）；其余前缀仍走上面的 INTELLECT_RAG_URL（Python 9380）。
+            # D10 轻前缀灰度（P0 #3，2026-12-05）：先只切两个无副作用探针
+            # （version/ping）到 Go rag-go（9382）；/system/status 暂不切——
+            # rag-go 的 storage 探针因单桶模型未定会显示 red，避免用户可见回归。
             # 回滚 = 删除本变量并重启 Pod（空值等价于全量 Python）。
             - name: RAG_GO_RULES
-              value: /api/v1/system=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382
+              value: /api/v1/system/version=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382,/api/v1/system/ping=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382
             # cognitive-wargame:wargamesrv 网关化到 /wargame(网关剥前缀前提,
             # 见 cluster-rollout.md §0.2);REST 通道(nginx)与 BFF 插件代理共用
             - name: WARGAME_UPSTREAM
