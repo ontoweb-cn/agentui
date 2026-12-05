@@ -82,6 +82,7 @@ export function ModelDetailSheet({
   onOpenChange,
   onTry,
   onRefresh,
+  canManage = false,
 }: {
   model: ModelRecord | null;
   open: boolean;
@@ -89,6 +90,7 @@ export function ModelDetailSheet({
   onOpenChange: (open: boolean) => void;
   onTry?: (model: ModelRecord) => void;
   onRefresh?: () => void;
+  canManage?: boolean;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -100,11 +102,12 @@ export function ModelDetailSheet({
   const [publishVersion, setPublishVersion] = useState('v1');
   const [publishNote, setPublishNote] = useState('');
   const modelId = model?.id;
+  const canMutate = canManage && model?.readOnly !== true;
 
   const detailQuery = useQuery({
     queryKey: modelCenterKeys.detail(modelId),
     queryFn: () => getModel(modelId!),
-    enabled: open && Boolean(modelId) && model?.readOnly !== true,
+    enabled: open && Boolean(modelId) && canMutate,
     retry: false,
   });
   const publicationQuery = useQuery({
@@ -114,31 +117,31 @@ export function ModelDetailSheet({
       open &&
       Boolean(modelId) &&
       mode === 'owned' &&
-      model?.readOnly !== true,
+      canMutate,
     retry: false,
   });
   const filesQuery = useQuery({
     queryKey: modelCenterKeys.files(modelId, model?.name),
     queryFn: () => listModelFiles(model?.name),
-    enabled: open && Boolean(modelId) && model?.readOnly !== true,
+    enabled: open && Boolean(modelId) && canMutate,
     retry: false,
   });
   const releasesQuery = useQuery({
     queryKey: modelCenterKeys.releases(modelId),
     queryFn: () => listModelReleases(modelId!),
-    enabled: open && Boolean(modelId) && model?.readOnly !== true,
+    enabled: open && Boolean(modelId) && canMutate,
     retry: false,
   });
   const instancesQuery = useQuery({
     queryKey: modelCenterKeys.instances(modelId),
     queryFn: () => listModelInstances(modelId!),
-    enabled: open && Boolean(modelId) && model?.readOnly !== true,
+    enabled: open && Boolean(modelId) && canMutate,
     retry: false,
   });
   const usageQuery = useQuery({
     queryKey: modelCenterKeys.usage(modelId),
     queryFn: () => listModelUsage(modelId!),
-    enabled: open && Boolean(modelId) && model?.readOnly !== true,
+    enabled: open && Boolean(modelId) && canMutate,
     retry: false,
   });
   const detail = detailQuery.data ?? model;
@@ -245,7 +248,7 @@ export function ModelDetailSheet({
               <TabsTrigger value="overview">
                 {t('tgcAihub.modelCenter.detail.overview')}
               </TabsTrigger>
-              {model?.readOnly !== true ? (
+              {canMutate ? (
                 <>
                   <TabsTrigger value="files">
                     {t('tgcAihub.modelCenter.detail.files')}
@@ -261,7 +264,7 @@ export function ModelDetailSheet({
               <TabsTrigger value="api">
                 {t('tgcAihub.modelCenter.detail.api')}
               </TabsTrigger>
-              {model?.readOnly !== true ? (
+              {canMutate ? (
                 <TabsTrigger value="debug">
                   {t('tgcAihub.modelCenter.detail.debug')}
                 </TabsTrigger>
@@ -296,7 +299,7 @@ export function ModelDetailSheet({
                 </dl>
               )}
               <div className="mt-4 flex flex-wrap gap-2">
-                {model?.readOnly !== true ? (
+                {canMutate ? (
                   <Button
                     variant="outline"
                     size="sm"
@@ -309,7 +312,7 @@ export function ModelDetailSheet({
                     {t('tgcAihub.modelCenter.common.refresh')}
                   </Button>
                 ) : null}
-                {mode === 'owned' && model && !model.readOnly ? (
+                {mode === 'owned' && model && canMutate ? (
                   <Button
                     variant="outline"
                     size="sm"
@@ -326,7 +329,7 @@ export function ModelDetailSheet({
                   </Button>
                 ) : null}
               </div>
-              {mode === 'owned' && model && !model.readOnly ? (
+              {mode === 'owned' && model && canMutate ? (
                 <div className="mt-5 rounded-lg border border-border-button p-4">
                   <h3 className="text-sm font-medium">
                     {t('tgcAihub.modelCenter.detail.publication')}

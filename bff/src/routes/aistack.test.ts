@@ -70,8 +70,6 @@ describe('isAistackUpstreamAllowed', () => {
     expect(isAistackUpstreamAllowed('/v2/benchmark-profiles/default-config')).toBe(
       true,
     );
-    expect(isAistackUpstreamAllowed('/v1/models')).toBe(true);
-    expect(isAistackUpstreamAllowed('/v1/chat/completions')).toBe(true);
   });
 
   it('rejects resource, identity and credential surfaces', () => {
@@ -83,7 +81,7 @@ describe('isAistackUpstreamAllowed', () => {
     expect(isAistackUpstreamAllowed('/v2/organizations')).toBe(false);
     expect(isAistackUpstreamAllowed('/v2/api-keys')).toBe(false);
     expect(isAistackUpstreamAllowed('/auth/login')).toBe(false);
-    expect(isAistackUpstreamAllowed('/v1/api-keys')).toBe(false);
+    expect(isAistackUpstreamAllowed('/v1/chat/completions')).toBe(false);
     expect(isAistackUpstreamAllowed('/v2')).toBe(false);
   });
 });
@@ -204,50 +202,6 @@ describe('createAistackRoutes', () => {
     expect(res.headers.get('set-cookie')).toBeNull();
     // 访问审计含用户归因
     expect(accessLogs.join('\n')).toContain('"user":"member-1"');
-  });
-
-  it('streams inference responses without buffering the SSE body', async () => {
-    const app = buildApp({
-      fetchImpl: async (url, init) => {
-        expect(String(url)).toBe(
-          'http://aistack.test/aistack/v1/chat/completions',
-        );
-        const headers = new Headers(init?.headers);
-        expect(headers.get('Authorization')).toBe('Bearer sk-service-key');
-        return new Response(
-          new ReadableStream<Uint8Array>({
-            start(controller) {
-              controller.enqueue(
-                new TextEncoder().encode('data: {"choices":[]}\n\n'),
-              );
-              controller.close();
-            },
-          }),
-          {
-            status: 200,
-            headers: { 'content-type': 'text/event-stream' },
-          },
-        );
-      },
-    });
-
-    const res = await app.request('/aistack/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        ...SESSION_HEADERS,
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'qwen',
-        messages: [{ role: 'user', content: 'hello' }],
-        stream: true,
-      }),
-    });
-
-    expect(res.status).toBe(200);
-    expect(res.headers.get('content-type')).toContain('text/event-stream');
-    expect(res.headers.get('x-accel-buffering')).toBe('no');
-    expect(await res.text()).toContain('choices');
   });
 
   it('returns 401 instead of proceeding anonymously in enterprise mode', async () => {

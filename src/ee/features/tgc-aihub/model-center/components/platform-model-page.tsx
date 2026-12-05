@@ -18,11 +18,13 @@ import { ModelCard } from './model-card';
 import { ModelDetailSheet } from './model-detail-sheet';
 import { ModelFilters } from './model-filters';
 import { ModelCenterSectionState } from './section-state';
+import { useModelCenterPermissions } from '../use-permissions';
 
 export function PlatformModelPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { features, isLoading: featuresLoading } = useFeatureFlags();
+  const { permissions } = useModelCenterPermissions();
   const [keyword, setKeyword] = useState('');
   const [status, setStatus] = useState('');
   const [tags, setTags] = useState<string[]>([]);
@@ -91,24 +93,32 @@ export function PlatformModelPage() {
 
   const items = modelsQuery.data?.items ?? [];
   const inferenceOnly = modelsQuery.data?.readOnly === true;
+  const canManageModels =
+    permissions.canManageModels && !inferenceOnly;
   return (
     <div className="space-y-4">
       {inferenceOnly ? (
         <div className="rounded-lg border border-state-warning/30 bg-state-warning/5 px-3 py-2 text-sm text-state-warning">
           {t('tgcAihub.modelCenter.management.inferenceOnly')}
         </div>
+      ) : !permissions.canManageModels ? (
+        <div className="rounded-lg border border-border-button bg-bg-card px-3 py-2 text-sm text-text-secondary">
+          {t('tgcAihub.modelCenter.permissions.readOnly')}
+        </div>
       ) : null}
-      <div className="flex justify-end">
-        <Button
-          size="sm"
-          disabled={inferenceOnly}
-          onClick={() => setCreateOpen(true)}
-          data-testid="create-model-open"
-        >
-          <LucidePlus className="size-4" />
-          {t('tgcAihub.modelCenter.myModels.create')}
-        </Button>
-      </div>
+      {permissions.canManageModels ? (
+        <div className="flex justify-end">
+          <Button
+            size="sm"
+            disabled={inferenceOnly}
+            onClick={() => setCreateOpen(true)}
+            data-testid="create-model-open"
+          >
+            <LucidePlus className="size-4" />
+            {t('tgcAihub.modelCenter.myModels.create')}
+          </Button>
+        </div>
+      ) : null}
       <ModelFilters
         keyword={keyword}
         status={status}
@@ -173,7 +183,7 @@ export function PlatformModelPage() {
               model={model}
               onOpen={setSelected}
               onDelete={
-                model.readOnly
+                !canManageModels || model.readOnly
                   ? undefined
                   : (item) => {
                       if (
@@ -215,6 +225,7 @@ export function PlatformModelPage() {
           if (!open) setSelected(null);
         }}
         onRefresh={() => void modelsQuery.refetch()}
+        canManage={canManageModels}
       />
     </div>
   );

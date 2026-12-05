@@ -85,6 +85,13 @@ export default {
         evaluation: '模型评估',
         evaluationDesc: '选择测试集、配置指标并查看评估结果',
       },
+      permissions: {
+        readOnly: '当前账户仅可查看和体验模型，模型增删改、文件、发布和服务配置由管理员操作。',
+        adminOnlyTitle: '需要管理员权限',
+        adminOnlyDescription: '当前功能仅对校级管理员或模型平台管理员开放。',
+        viewerTitle: '当前账户为只读角色',
+        viewerDescription: '只读账户仅可查看平台模型和模型体验，不能创建训练或评估任务。',
+      },
       phase: {
         shellReady: '模型管理页面骨架已就绪',
         myModelsNext: '我的模型将在第二期接入模型清单、详情和生命周期操作。',

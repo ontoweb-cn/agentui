@@ -25,6 +25,7 @@ import { ModelCenterSectionState } from './section-state';
 import { ModelCenterStatusBadge } from './status-badge';
 import { toModelTask } from '../job-utils';
 import { modelCenterKeys } from '../query-keys';
+import { useModelCenterPermissions } from '../use-permissions';
 
 export function ModelJobPage({
   kind,
@@ -33,6 +34,7 @@ export function ModelJobPage({
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const { permissions } = useModelCenterPermissions();
   const [keyword, setKeyword] = useState('');
   const [status, setStatus] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
@@ -74,10 +76,12 @@ export function ModelJobPage({
       title={t(`tgcAihub.modelCenter.${kind}.title`)}
       description={t(`tgcAihub.modelCenter.${kind}.description`)}
       actions={
-        <Button size="sm" onClick={() => setCreateOpen(true)}>
-          <LucidePlus className="size-4" />
-          {t('tgcAihub.modelCenter.jobs.create')}
-        </Button>
+        permissions.canCreateJobs ? (
+          <Button size="sm" onClick={() => setCreateOpen(true)}>
+            <LucidePlus className="size-4" />
+            {t('tgcAihub.modelCenter.jobs.create')}
+          </Button>
+        ) : undefined
       }
     >
       <JobFilters
@@ -193,6 +197,7 @@ export function ModelJobPage({
         taskUid={selectedTaskUid}
         kind={kind}
         open={Boolean(selectedTaskUid)}
+        canOperate={permissions.canOperateJobs}
         onOpenChange={(open) => {
           if (!open) setSelectedTaskUid(null);
         }}

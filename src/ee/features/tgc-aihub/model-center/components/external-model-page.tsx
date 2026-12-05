@@ -16,11 +16,13 @@ import type { ModelRecord } from '../types';
 import { CreateExternalModelDialog } from './create-external-model-dialog';
 import { ModelPlaygroundSheet } from './model-playground-sheet';
 import { ModelCenterSectionState } from './section-state';
+import { useModelCenterPermissions } from '../use-permissions';
 
 export function ExternalModelPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { features, isLoading } = useFeatureFlags();
+  const { permissions } = useModelCenterPermissions();
   const [createOpen, setCreateOpen] = useState(false);
   const [playgroundModel, setPlaygroundModel] = useState<ModelRecord | null>(
     null,
@@ -59,6 +61,16 @@ export function ExternalModelPage() {
         description={t(
           'tgcAihub.modelCenter.featureDisabled.aistackDescription',
         )}
+      />
+    );
+  }
+
+  if (!permissions.canConfigureProviders) {
+    return (
+      <ModelCenterSectionState
+        kind="restricted"
+        title={t('tgcAihub.modelCenter.permissions.adminOnlyTitle')}
+        description={t('tgcAihub.modelCenter.permissions.adminOnlyDescription')}
       />
     );
   }

@@ -13,10 +13,12 @@ import { ModelDetailSheet } from './model-detail-sheet';
 import { ModelFilters } from './model-filters';
 import { ModelPlaygroundSheet } from './model-playground-sheet';
 import { ModelCenterSectionState } from './section-state';
+import { useModelCenterPermissions } from '../use-permissions';
 
 export function ServiceModelPage() {
   const { t } = useTranslation();
   const { features, isLoading: featuresLoading } = useFeatureFlags();
+  const { permissions } = useModelCenterPermissions();
   const [keyword, setKeyword] = useState('');
   const [status, setStatus] = useState('');
   const [tags, setTags] = useState<string[]>([]);
@@ -183,6 +185,7 @@ export function ServiceModelPage() {
           if (!open) setSelected(null);
         }}
         onRefresh={() => void modelsQuery.refetch()}
+        canManage={permissions.canManageModels && !inferenceOnly}
       />
       <ModelPlaygroundSheet
         model={playgroundModel}

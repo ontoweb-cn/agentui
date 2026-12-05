@@ -2,6 +2,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+const mockUseModelCenterPermissions = jest.fn();
+
+jest.mock('../use-permissions', () => ({
+  useModelCenterPermissions: () => mockUseModelCenterPermissions(),
+}));
+
 jest.mock('../../tasks/api', () => ({
   listTgcTasks: jest.fn(),
   getTgcTask: jest.fn(),
@@ -18,6 +24,7 @@ jest.mock('react-i18next', () => ({
 
 import { listTgcTasks } from '../../tasks/api';
 import { ModelJobPage } from '../components/job-page';
+import { buildModelCenterPermissions } from '../permissions';
 
 const listTgcTasksMock = listTgcTasks as jest.MockedFunction<
   typeof listTgcTasks
@@ -46,6 +53,10 @@ const task = {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockUseModelCenterPermissions.mockReturnValue({
+    permissions: buildModelCenterPermissions('member'),
+    isLoading: false,
+  });
   listTgcTasksMock.mockResolvedValue({
     items: [task],
     nextCursor: '',
@@ -98,5 +109,18 @@ describe('模型微调与评估页面', () => {
     await userEvent.type(nameInput, '客服模型微调');
     expect(nameInput).toHaveValue('客服模型微调');
     expect(screen.getByTestId('job-create-submit')).toBeDisabled();
+  });
+
+  it('只读角色不显示任务创建入口', async () => {
+    mockUseModelCenterPermissions.mockReturnValue({
+      permissions: buildModelCenterPermissions('viewer'),
+      isLoading: false,
+    });
+
+    renderPage(<ModelJobPage kind="fineTuning" />);
+
+    expect(
+      screen.queryByText('tgcAihub.modelCenter.jobs.create'),
+    ).not.toBeInTheDocument();
   });
 });

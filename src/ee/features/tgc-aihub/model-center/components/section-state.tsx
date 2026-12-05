@@ -10,7 +10,7 @@ export function ModelCenterSectionState({
   action,
   className,
 }: {
-  kind: 'loading' | 'empty' | 'error' | 'disabled';
+  kind: 'loading' | 'empty' | 'error' | 'disabled' | 'restricted';
   title: ReactNode;
   description?: ReactNode;
   action?: ReactNode;
@@ -22,6 +22,8 @@ export function ModelCenterSectionState({
         'flex min-h-48 flex-col items-center justify-center rounded-lg border border-dashed border-border-button bg-bg-card/40 px-6 py-10 text-center',
         kind === 'error' && 'border-state-error/30 bg-state-error/5',
         kind === 'disabled' && 'border-state-warning/30 bg-state-warning/5',
+        kind === 'restricted' &&
+          'border-border-button bg-bg-card/70 text-text-secondary',
         className,
       )}
       data-state={kind}

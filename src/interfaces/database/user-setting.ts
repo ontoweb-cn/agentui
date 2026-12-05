@@ -10,6 +10,8 @@ export interface IUserInfo {
   is_anonymous: string;
   is_authenticated: string;
   is_superuser: boolean;
+  member_id?: string;
+  role?: string;
   language: string;
   last_login_time: string;
   login_channel: string;

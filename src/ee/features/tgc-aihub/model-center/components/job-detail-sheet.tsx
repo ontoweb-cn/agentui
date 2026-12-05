@@ -23,11 +23,13 @@ export function JobDetailSheet({
   taskUid,
   open,
   kind,
+  canOperate,
   onOpenChange,
 }: {
   taskUid: string | null;
   open: boolean;
   kind: 'fineTuning' | 'evaluation';
+  canOperate: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const { t } = useTranslation();
@@ -146,29 +148,31 @@ export function JobDetailSheet({
               </p>
             </div>
 
-            <div className="flex justify-end">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={
-                  cancelMutation.isPending ||
-                  detailQuery.data?.capabilities?.cancel !== true
-                }
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      t('tgcAihub.modelCenter.jobs.cancelConfirm', {
-                        name: task?.title ?? taskUid,
-                      }),
-                    )
-                  ) {
-                    cancelMutation.mutate();
+            {canOperate ? (
+              <div className="flex justify-end">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={
+                    cancelMutation.isPending ||
+                    detailQuery.data?.capabilities?.cancel !== true
                   }
-                }}
-              >
-                {t('tgcAihub.modelCenter.jobs.cancel')}
-              </Button>
-            </div>
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        t('tgcAihub.modelCenter.jobs.cancelConfirm', {
+                          name: task?.title ?? taskUid,
+                        }),
+                      )
+                    ) {
+                      cancelMutation.mutate();
+                    }
+                  }}
+                >
+                  {t('tgcAihub.modelCenter.jobs.cancel')}
+                </Button>
+              </div>
+            ) : null}
           </div>
         ) : null}
       </SheetContent>

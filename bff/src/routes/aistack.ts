@@ -2,8 +2,7 @@
  * AIStack（GPUStack 内部 fork）同源代理路由（内置模块 aistack）。
  *
  * 前端 `/api/bff/aistack/*`（Vite rewrite 后为 `/aistack/*`）
- * → `${AISTACK_BASE_URL}/v2/*`（管理面）与 `/v1/*`（推理面；
- * baseUrl 可含子路径 base_path）。
+ * → `${AISTACK_BASE_URL}/v2/*`（管理面；baseUrl 可含子路径 base_path）。
  *
  * 覆盖需求表「模型中心/我的模型/外部模型」域：模型部署/目录/路由(上下架)/
  * 实例(日志)/文件/提供商(外部模型+test 调试)/评测(部署预检)/基准(性能)/用量。
@@ -44,8 +43,6 @@ const DEFAULT_MAX_BODY_BYTES = 10 * 1024 * 1024;
  * 资源面/身份面/api-keys 不开放（服务账号模式下 api-keys 透传=泄露服务账号）。
  */
 const UPSTREAM_WHITELIST = [
-  '/v1/models',
-  '/v1/chat/completions',
   '/v2/models',
   '/v2/model-instances',
   '/v2/model-sets',
@@ -62,10 +59,6 @@ const UPSTREAM_WHITELIST = [
   '/v2/benchmark-profiles',
   '/v2/usage',
 ] as const;
-
-const STREAMING_INFERENCE_PATHS = new Set([
-  '/v1/chat/completions',
-]);
 
 /** `/api/bff/aistack/v2/models` → `/v2/models`。 */
 export function resolveAistackUpstreamPath(path: string): string | undefined {
@@ -423,7 +416,6 @@ export function createAistackRoutes(deps: AistackRouteDeps = {}): Hono {
     const targetUrl = `${configResult.config.baseUrl}${upstreamPath}${query}`;
 
     const controller = new AbortController();
-    const isStreamingInference = STREAMING_INFERENCE_PATHS.has(upstreamPath);
     let connectTimedOut = false;
     let readTimedOut = false;
     let clientAborted = false;
@@ -431,14 +423,12 @@ export function createAistackRoutes(deps: AistackRouteDeps = {}): Hono {
       connectTimedOut = true;
       controller.abort();
     }, CONNECT_TIMEOUT_MS);
-    const readTimer = isStreamingInference
-      ? undefined
-      : setTimeout(() => {
-          readTimedOut = true;
-          controller.abort();
-        }, READ_TIMEOUT_MS);
+    const readTimer = setTimeout(() => {
+      readTimedOut = true;
+      controller.abort();
+    }, READ_TIMEOUT_MS);
     connectTimer.unref?.();
-    readTimer?.unref?.();
+    readTimer.unref?.();
     const onClientAbort = () => {
       clientAborted = true;
       controller.abort();
@@ -446,7 +436,7 @@ export function createAistackRoutes(deps: AistackRouteDeps = {}): Hono {
     c.req.raw.signal.addEventListener('abort', onClientAbort, { once: true });
     const cleanup = () => {
       clearTimeout(connectTimer);
-      if (readTimer !== undefined) clearTimeout(readTimer);
+      clearTimeout(readTimer);
       c.req.raw.signal.removeEventListener('abort', onClientAbort);
     };
 

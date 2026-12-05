@@ -4,9 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { ExternalModelPage } from '../components/external-model-page';
 import { ModelCenterPageFrame } from '../components/page-frame';
 import { PlatformModelPage } from '../components/platform-model-page';
+import { useModelCenterPermissions } from '../use-permissions';
 
 export default function MyModelsPage() {
   const { t } = useTranslation();
+  const { permissions } = useModelCenterPermissions();
 
   return (
     <ModelCenterPageFrame
@@ -18,16 +20,20 @@ export default function MyModelsPage() {
           <TabsTrigger value="platform">
             {t('tgcAihub.modelCenter.myModels.platformTab')}
           </TabsTrigger>
-          <TabsTrigger value="external">
-            {t('tgcAihub.modelCenter.myModels.externalTab')}
-          </TabsTrigger>
+          {permissions.canConfigureProviders ? (
+            <TabsTrigger value="external">
+              {t('tgcAihub.modelCenter.myModels.externalTab')}
+            </TabsTrigger>
+          ) : null}
         </TabsList>
         <TabsContent value="platform">
           <PlatformModelPage />
         </TabsContent>
-        <TabsContent value="external">
-          <ExternalModelPage />
-        </TabsContent>
+        {permissions.canConfigureProviders ? (
+          <TabsContent value="external">
+            <ExternalModelPage />
+          </TabsContent>
+        ) : null}
       </Tabs>
     </ModelCenterPageFrame>
   );

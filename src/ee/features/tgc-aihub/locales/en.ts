@@ -85,6 +85,13 @@ export default {
         evaluation: 'Model Evaluation',
         evaluationDesc: 'Select test sets, configure metrics and review results',
       },
+      permissions: {
+        readOnly: 'Your account can view and try models. Model changes, files, releases and service configuration require an administrator.',
+        adminOnlyTitle: 'Administrator access required',
+        adminOnlyDescription: 'This feature is available only to platform or model administrators.',
+        viewerTitle: 'Your account is read-only',
+        viewerDescription: 'Read-only accounts can view platform models and use the playground, but cannot create training or evaluation jobs.',
+      },
       phase: {
         shellReady: 'Model management shell is ready',
         myModelsNext: 'Phase 2 will add model lists, details and lifecycle actions.',

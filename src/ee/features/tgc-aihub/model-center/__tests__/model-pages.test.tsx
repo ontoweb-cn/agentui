@@ -3,9 +3,14 @@ import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
 const mockUseFeatureFlags = jest.fn();
+const mockUseModelCenterPermissions = jest.fn();
 
 jest.mock('@/hooks/use-feature-flags', () => ({
   useFeatureFlags: () => mockUseFeatureFlags(),
+}));
+
+jest.mock('../use-permissions', () => ({
+  useModelCenterPermissions: () => mockUseModelCenterPermissions(),
 }));
 
 jest.mock('react-i18next', () => ({
@@ -35,6 +40,7 @@ jest.mock('../catalog-api', () => ({
 
 import { listCatalogModels } from '../catalog-api';
 import { listModels, listMyModels } from '../api';
+import { buildModelCenterPermissions } from '../permissions';
 import ManagementPage from '../pages/management';
 import MyModelsPage from '../pages/my-models';
 import type { ModelRecord } from '../types';
@@ -81,6 +87,10 @@ const modelPage = (items: (typeof model)[], readOnly = false) => ({
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockUseModelCenterPermissions.mockReturnValue({
+    permissions: buildModelCenterPermissions('admin'),
+    isLoading: false,
+  });
   mockUseFeatureFlags.mockReturnValue({
     features: { aihub: true, aistack: true },
     isLoading: false,
@@ -109,6 +119,25 @@ describe('模型中心第二期页面', () => {
     expect(screen.getByTestId('create-model-open')).toBeDisabled();
     expect(
       screen.getByText('tgcAihub.modelCenter.management.inferenceOnly'),
+    ).toBeInTheDocument();
+  });
+
+  it('普通成员看不到外部 Provider 和模型新建入口', async () => {
+    mockUseModelCenterPermissions.mockReturnValue({
+      permissions: buildModelCenterPermissions('member'),
+      isLoading: false,
+    });
+    listMyModelsMock.mockResolvedValue(modelPage([model]));
+
+    renderPage(<MyModelsPage />);
+
+    expect(await screen.findByText('Qwen Test')).toBeInTheDocument();
+    expect(screen.queryByTestId('create-model-open')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('tgcAihub.modelCenter.myModels.externalTab'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText('tgcAihub.modelCenter.permissions.readOnly'),
     ).toBeInTheDocument();
   });
 
