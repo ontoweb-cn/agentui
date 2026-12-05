@@ -32,20 +32,20 @@ describe('feature registry:顶部导航与应用插件', () => {
     expect(keys.indexOf('components')).toBeLessThan(keys.indexOf('knowledge'));
   });
 
-  // D30-A：HIEDU 应用纳管以 path 型入口挂应用中心，能力开关门控（非角色门控）。
+  // D30-A：门户应用纳管以 path 型入口挂应用中心，能力开关门控（非角色门控）。
   describe('应用中心「应用纳管（IdP）」入口', () => {
     const appsCenter = AIHUB_CENTERS.find((c) => c.key === 'apps');
     const idpEntry = appsCenter?.entries.find((e) => e.key === 'idpApps');
 
-    it('入口存在且指向内置应用管理页，并按 intellect-auth 能力门控', () => {
+    it('入口存在且指向门户应用管理页，并按 intellect-uid 能力门控', () => {
       expect(idpEntry).toBeDefined();
-      expect(idpEntry?.path).toBe('/user-setting/intellect-auth/apps');
+      expect(idpEntry?.path).toBe('/portal/apps');
       expect(idpEntry?.route).toBeUndefined();
-      expect(idpEntry?.feature).toBe('intellect-auth');
+      expect(idpEntry?.feature).toBe('intellect-uid');
     });
 
     it('落点纳入应用中心 pathMap，进入后顶栏保持应用中心高亮', () => {
-      expect(appsCenter?.pathMap).toContain('/user-setting/intellect-auth/apps');
+      expect(appsCenter?.pathMap).toContain('/portal/apps');
     });
 
     it('应用纳管与既有「应用管理」分列（同名不同义）', () => {
@@ -74,8 +74,8 @@ describe('feature registry:顶部导航与应用插件', () => {
 
     it('visibleCenterEntries：能力未开启/缺失时隐藏，开启时展示', () => {
       const entries = appsCenter?.entries ?? [];
-      const shown = visibleCenterEntries(entries, { 'intellect-auth': true });
-      const hidden = visibleCenterEntries(entries, { 'intellect-auth': false });
+      const shown = visibleCenterEntries(entries, { 'intellect-uid': true });
+      const hidden = visibleCenterEntries(entries, { 'intellect-uid': false });
       const missing = visibleCenterEntries(entries, undefined);
       expect(shown.map((e) => e.key)).toContain('idpApps');
       expect(hidden.map((e) => e.key)).not.toContain('idpApps');

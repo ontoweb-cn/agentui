@@ -1,5 +1,28 @@
 export default {
   translation: {
+    portal: {
+      nav: {
+        dashboard: '工作台',
+        units: '组织架构',
+        roles: '角色与授权',
+        apps: '应用管理',
+        persons: '人员管理',
+        projects: '项目与邀请',
+        classes: '班级管理',
+        dicts: '数据字典',
+        jobs: '同步任务',
+        reconcile: '对账看板',
+        auditLogs: '审计日志',
+        imports: '导入导出',
+        smtpSettings: '邮件通知',
+        profile: '个人资料',
+      },
+      profile: {
+        title: '个人资料',
+        description: '查看当前账号、数据范围与权限点。',
+        logout: '退出登录',
+      },
+    },
     plugins: {
       updatedToast: '应用列表已更新，刷新页面后生效',
       incompatibleBadge: '不兼容',
@@ -143,6 +166,7 @@ export default {
       memories: '记忆',
       applications: '应用',
       kg: '知识图谱',
+      portal: '门户',
       devCenter: '开发中心',
       appCenter: '应用中心',
       componentCenter: '组件中心',
@@ -1543,7 +1567,6 @@ NER：使用 spaCy NER 和基于规则的关键词提取来抽取实体和关系
       model: '模型提供商',
       systemModelDescription: '请在开始之前完成这些设置',
       dataSources: '数据源',
-      intellectAuth: '统一认证',
       help: '帮助',
       team: '团队',
       system: '系统',

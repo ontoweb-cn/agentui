@@ -3,13 +3,13 @@ import { Hono } from 'hono';
 import { createFeaturesRoutes } from './features';
 
 describe('GET /features', () => {
-  it('返回 features 信封，统一认证/aihub/kg/tgc-aihub/aistack 默认 false', async () => {
+  it('返回 features 信封，统一身份/aihub/kg/tgc-aihub/aistack 默认 false', async () => {
     const app = new Hono();
     app.route(
       '/',
       createFeaturesRoutes({
         resolve: () => ({
-          'intellect-auth': false,
+          'intellect-uid': false,
           aihub: false,
           kg: false,
           tgcAihub: false,
@@ -25,7 +25,7 @@ describe('GET /features', () => {
       message: 'success',
       data: {
         features: {
-          'intellect-auth': false,
+          'intellect-uid': false,
           aihub: false,
           kg: false,
           tgcAihub: false,
@@ -41,7 +41,7 @@ describe('GET /features', () => {
       '/',
       createFeaturesRoutes({
         resolve: () => ({
-          'intellect-auth': true,
+          'intellect-uid': true,
           aihub: true,
           kg: true,
           tgcAihub: true,
@@ -51,7 +51,7 @@ describe('GET /features', () => {
     );
     const res = await app.request('/features');
     const body = await res.json();
-    expect(body.data.features['intellect-auth']).toBe(true);
+    expect(body.data.features['intellect-uid']).toBe(true);
     expect(body.data.features.aihub).toBe(true);
     expect(body.data.features.kg).toBe(true);
     expect(body.data.features.tgcAihub).toBe(true);
