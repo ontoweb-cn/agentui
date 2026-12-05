@@ -1,8 +1,8 @@
 /**
  * 系统级能力解析（features）。
  *
- * 统一认证能力默认关闭，只有显式 INTELLECT_AUTH_ENABLED=true 且
- * hiedu 断言代理配置完整时才放行；任一条件不满足一律 false（fail-closed）。
+ * 统一身份门户能力默认关闭，只有显式 INTELLECT_UID_ENABLED=true 且
+ * uid 断言代理配置完整时才放行；任一条件不满足一律 false（fail-closed）。
  *
  * 例外：AIHub 缺省开启（未设置 AIHUB_ENABLED 视为 true），显式 false 才关闭；
  * 但代理/断言配置不完整时仍为 false（fail-closed），因此缺省值不会让未配置的
@@ -12,8 +12,8 @@
  * 避免每次请求重复解析 PEM。
  */
 
-import { loadHieduConfig } from './hiedu-assertion';
-import type { HieduConfigResult } from './hiedu-assertion';
+import { loadUidConfig } from './uid-assertion';
+import type { UidConfigResult } from './uid-assertion';
 import { loadAihubConfig } from './aihub-assertion';
 import type { AihubConfigResult } from './aihub-assertion';
 import { loadKgConfig } from './kg-config';
@@ -24,9 +24,9 @@ import { loadAistackConfig } from './aistack-config';
 import type { AistackConfigResult } from './aistack-config';
 import type { Features } from '../types/features';
 
-export type HieduConfigLoader = (
+export type UidConfigLoader = (
   env: NodeJS.ProcessEnv,
-) => HieduConfigResult;
+) => UidConfigResult;
 
 export type AihubConfigLoader = (
   env: NodeJS.ProcessEnv,
@@ -60,19 +60,19 @@ function isEnabledByDefault(value: string | undefined): boolean {
  */
 export function resolveFeatures(
   env: NodeJS.ProcessEnv = process.env,
-  configLoader: HieduConfigLoader = loadHieduConfig,
+  configLoader: UidConfigLoader = loadUidConfig,
   aihubLoader: AihubConfigLoader = loadAihubConfig,
   kgLoader: KgConfigLoader = loadKgConfig,
   tgcAihubLoader: TgcAihubConfigLoader = loadTgcAihubConfig,
   aistackLoader: AistackConfigLoader = loadAistackConfig,
 ): Features {
-  const enabled = isEnabledFlag(env.INTELLECT_AUTH_ENABLED);
+  const uidEnabled = isEnabledFlag(env.INTELLECT_UID_ENABLED);
   const aihubEnabled = isEnabledByDefault(env.AIHUB_ENABLED);
   const kgEnabled = isEnabledFlag(env.ONTOWEB_KG_ENABLED);
   const tgcAihubEnabled = isEnabledFlag(env.TGC_AIHUB_ENABLED);
   const aistackEnabled = isEnabledFlag(env.AISTACK_ENABLED);
   return {
-    'intellect-auth': enabled && configLoader(env).ok,
+    'intellect-uid': uidEnabled && configLoader(env).ok,
     aihub: aihubEnabled && aihubLoader(env).ok,
     kg: kgEnabled && kgLoader(env).ok,
     tgcAihub: tgcAihubEnabled && tgcAihubLoader(env).ok,
@@ -109,9 +109,9 @@ export function resetFeaturesCacheForTests(): void {
   kgProbeFailed = false;
 }
 
-/** 总闸判定：false 时 hiedu 代理与内置页面同时不可用。 */
-export function isIntellectAuthEnabled(): boolean {
-  return getFeatures()['intellect-auth'];
+/** 总闸判定：false 时 uid 代理与内置页面同时不可用。 */
+export function isUidEnabled(): boolean {
+  return getFeatures()['intellect-uid'];
 }
 
 /** aihub 总闸判定：false 时「资源」入口与代理同时不可用。 */

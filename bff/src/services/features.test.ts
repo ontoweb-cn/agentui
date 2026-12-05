@@ -1,26 +1,26 @@
 import { describe, it, expect } from 'vitest';
 import { resolveFeatures } from '../services/features';
-import type { HieduConfigResult } from '../services/hiedu-assertion';
+import type { UidConfigResult } from '../services/uid-assertion';
 import type { AihubConfigResult } from '../services/aihub-assertion';
 import type { KgConfigResult } from '../services/kg-config';
 import type { TgcAihubConfigResult } from '../services/tgc-aihub-config';
 import type { AistackConfigResult } from '../services/aistack-config';
 
-const okConfig: HieduConfigResult = {
+const okConfig: UidConfigResult = {
   ok: true,
   config: {
-    baseUrl: 'http://hiedu.test',
+    baseUrl: 'http://uid.test',
     iss: 'agentui-bff',
-    aud: 'hiedu',
+    aud: 'intellect-uid',
     org: 'wust',
     keys: [],
   },
 };
 
-const disabledConfig: HieduConfigResult = {
+const disabledConfig: UidConfigResult = {
   ok: false,
   statusCode: 503,
-  error: 'HIEDU_PROXY_DISABLED',
+  error: 'UID_PROXY_DISABLED',
   message: 'disabled',
 };
 
@@ -93,7 +93,7 @@ describe('resolveFeatures', () => {
         () => disabledAistack,
       ),
     ).toEqual({
-      'intellect-auth': false,
+      'intellect-uid': false,
       aihub: true,
       kg: false,
       tgcAihub: false,
@@ -112,7 +112,7 @@ describe('resolveFeatures', () => {
         () => disabledAistack,
       ),
     ).toEqual({
-      'intellect-auth': false,
+      'intellect-uid': false,
       aihub: false,
       kg: false,
       tgcAihub: false,
@@ -124,7 +124,7 @@ describe('resolveFeatures', () => {
     expect(
       resolveFeatures(
         {
-          INTELLECT_AUTH_ENABLED: 'false',
+          INTELLECT_UID_ENABLED: 'false',
           AIHUB_ENABLED: 'false',
           ONTOWEB_KG_ENABLED: 'false',
           TGC_AIHUB_ENABLED: 'false',
@@ -137,7 +137,7 @@ describe('resolveFeatures', () => {
         () => okAistack,
       ),
     ).toEqual({
-      'intellect-auth': false,
+      'intellect-uid': false,
       aihub: false,
       kg: false,
       tgcAihub: false,
@@ -149,7 +149,7 @@ describe('resolveFeatures', () => {
     expect(
       resolveFeatures(
         {
-          INTELLECT_AUTH_ENABLED: 'true',
+          INTELLECT_UID_ENABLED: 'true',
           AIHUB_ENABLED: 'true',
           ONTOWEB_KG_ENABLED: 'true',
           TGC_AIHUB_ENABLED: 'true',
@@ -158,7 +158,7 @@ describe('resolveFeatures', () => {
         ...allDisabled,
       ),
     ).toEqual({
-      'intellect-auth': false,
+      'intellect-uid': false,
       aihub: false,
       kg: false,
       tgcAihub: false,
@@ -170,7 +170,7 @@ describe('resolveFeatures', () => {
     expect(
       resolveFeatures(
         {
-          INTELLECT_AUTH_ENABLED: ' TRUE ',
+          INTELLECT_UID_ENABLED: ' TRUE ',
           AIHUB_ENABLED: ' TRUE ',
           ONTOWEB_KG_ENABLED: ' TRUE ',
           TGC_AIHUB_ENABLED: ' TRUE ',
@@ -183,7 +183,7 @@ describe('resolveFeatures', () => {
         () => okAistack,
       ),
     ).toEqual({
-      'intellect-auth': true,
+      'intellect-uid': true,
       aihub: true,
       kg: true,
       tgcAihub: true,
@@ -191,7 +191,7 @@ describe('resolveFeatures', () => {
     });
   });
 
-  it('aihub 独立于统一认证：仅 AIHUB 配置完整时为 true', () => {
+  it('aihub 独立于统一身份：仅 AIHUB 配置完整时为 true', () => {
     expect(
       resolveFeatures(
         { AIHUB_ENABLED: 'true' },
@@ -202,7 +202,7 @@ describe('resolveFeatures', () => {
         () => disabledAistack,
       ),
     ).toEqual({
-      'intellect-auth': false,
+      'intellect-uid': false,
       aihub: true,
       kg: false,
       tgcAihub: false,
@@ -210,7 +210,7 @@ describe('resolveFeatures', () => {
     });
   });
 
-  it('kg 独立于统一认证与 aihub：仅 ONTOWEB_KG 配置完整时为 true', () => {
+  it('kg 独立于统一身份与 aihub：仅 ONTOWEB_KG 配置完整时为 true', () => {
     expect(
       resolveFeatures(
         { ONTOWEB_KG_ENABLED: 'true' },
@@ -221,7 +221,7 @@ describe('resolveFeatures', () => {
         () => disabledAistack,
       ),
     ).toEqual({
-      'intellect-auth': false,
+      'intellect-uid': false,
       aihub: false,
       kg: true,
       tgcAihub: false,
@@ -240,7 +240,7 @@ describe('resolveFeatures', () => {
         () => disabledAistack,
       ),
     ).toEqual({
-      'intellect-auth': false,
+      'intellect-uid': false,
       aihub: false,
       kg: false,
       tgcAihub: true,
@@ -259,7 +259,7 @@ describe('resolveFeatures', () => {
         () => okAistack,
       ),
     ).toEqual({
-      'intellect-auth': false,
+      'intellect-uid': false,
       aihub: false,
       kg: false,
       tgcAihub: false,
@@ -282,7 +282,7 @@ describe('resolveFeatures', () => {
         () => disabledAistack,
       ),
     ).toEqual({
-      'intellect-auth': false,
+      'intellect-uid': false,
       aihub: false,
       kg: false,
       tgcAihub: false,

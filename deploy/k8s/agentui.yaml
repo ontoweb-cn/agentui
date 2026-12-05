@@ -86,28 +86,34 @@ spec:
               value: cognitive-wargame=https://ai.wust.edu.cn/wargame
             - name: BFF_PORT
               value: '9390'
-            # 统一认证能力：默认关闭；试点验证后改为 'true'，并完成 hiedu 断言密钥 Secret。
-            - name: INTELLECT_AUTH_ENABLED
+            # 门户（intellect-uid）能力：默认关闭；试点验证后改为 'true'，并完成 uid 断言密钥 Secret。
+            - name: INTELLECT_UID_ENABLED
               value: 'false'
-            # hiedu 断言代理（BFF → hiedu API）；ISS/AUD/ORG 缺省为 gateway/hiedu/wust。
-            - name: HIEDU_AUTH_MODE
+            # uid 断言代理（BFF → uid API）；ISS/AUD/ORG 缺省为 gateway/intellect-uid/wust。
+            - name: UID_AUTH_MODE
               value: 'gateway'
-            - name: HIEDU_BASE_URL
-              value: 'http://hiedu:8099'
-            # 组织编码须与 hiedu 侧 HIEDU_ORG_CODE 一致（缺省 wust）。
-            - name: HIEDU_ORG_CODE
+            - name: UID_BASE_URL
+              value: 'http://intellect-uid:8099'
+            # 生产建议 https/mTLS；至少用 NetworkPolicy 限制仅 BFF 可访问该 Service。
+            # 组织编码须与 uid 侧组织一致（缺省 wust）。
+            - name: UID_ASSERT_ORG_CODE
               value: 'wust'
+            # 上游超时(ms)与租户→组织映射；映射为空时仅允许默认租户。
+            - name: UID_TIMEOUT_MS
+              value: '15000'
+            - name: UID_TENANT_ORG_MAP
+              value: ''
             # kid + Ed25519 私钥（PKCS#8 PEM）从 Secret 注入。
-            - name: HIEDU_BFF_ASSERT_KID
+            - name: UID_BFF_ASSERT_KID
               valueFrom:
                 secretKeyRef:
-                  name: agentui-hiedu-assertion
+                  name: agentui-uid-assertion
                   key: kid
                   optional: true
-            - name: HIEDU_BFF_ASSERT_PRIVATE_KEY_PEM
+            - name: UID_BFF_ASSERT_PRIVATE_KEY_PEM
               valueFrom:
                 secretKeyRef:
-                  name: agentui-hiedu-assertion
+                  name: agentui-uid-assertion
                   key: private-key-pem
                   optional: true
             # GAP-11：RAG 服务配置了 RAG_SERVICE_TOKEN 后，拒绝「只有 X-Intellect-*

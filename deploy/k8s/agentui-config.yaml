@@ -1,7 +1,8 @@
 # AgentUI 非敏感运行时配置（由 Deployment envFrom 注入）
 # 拓扑：ai.wust.edu.cn 根路径（原 /frontend 门户下线，不再保留）
-# 启用 SSO：在「系统管理 → 统一认证设置」开启（运行时 sso-config.json，保存即时生效），
-# 无需部署 env 开关；网关侧需先配置 provider 与回调白名单。
+# 启用 SSO：运行时 sso-config.json 可由「系统管理 → 统一认证设置」改写（保存即时生效）；
+# 自动跳转（autoRedirect）当前无管理页开关，必须由下方 BFF_SSO_AUTO_REDIRECT env 开启。
+# 网关侧需先配置 provider 与回调白名单。
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -22,6 +23,15 @@ data:
   BFF_SSO_PROVIDERS: "wust-sso"
   BFF_SSO_EXCHANGE_TIMEOUT_MS: "10000"
   BFF_SSO_PROVIDER_CACHE_MS: "30000"
+  # 登录页自动跳转（2026-12-05）：/login 直接跳 wust-sso，不再停在本地面板。
+  # 默认渠道取 BFF_SSO_AUTO_PROVIDER（缺省 wust-sso），须落在上面的白名单内。
+  # 硬前提（BFF 启动校验 fail-fast，缺一即 exit 1）：BFF_OAUTH_CLIENT_ID +
+  # BFF_OAUTH_IDP_LOGOUT_URL；前者本文件已配，后者见下。
+  BFF_SSO_AUTO_REDIRECT: "true"
+  # IdP 单点登出端点：取自
+  # https://ai.wust.edu.cn/auth/.well-known/openid-configuration 的
+  # end_session_endpoint（2026-12-05 核对）。缺少此项时自动跳转无法启用。
+  BFF_OAUTH_IDP_LOGOUT_URL: "https://ai.wust.edu.cn/auth/api/logout"
   BFF_OAUTH_FRONTEND_HOME: "/"
   # 登出/back-channel 用的 client_id，须与网关 wust-sso 的 client_id 一致。
   # 注意：`ia-intellect-team` 是 IdP 应用**名称**，真实 client_id 是下面这个 32 位值

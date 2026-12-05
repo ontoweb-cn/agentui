@@ -143,5 +143,5 @@ The folder `src/components/ui/` is the project's **shared UI library** — it co
 - **`jest.config.ts` 的 moduleNameMapper**：资产/样式 mock（`\.(css|…)$`、`\.(jpg|…|webp)$`）必须排在 `^@/(.*)$` 别名**之前**（mapper 首个命中生效，别名在前会让 `@/assets/x.svg` 解析成真实文件路径）。
 - **组件 mock 面**：渲染 `ChatSettings` 需 mock `@/hooks/use-chat-request`、`use-llm-request`、`use-harness-capabilities`、`use-knowledge-request` 及展示型字段（rerank/similarity-slider/top-n/metadata-filter 等，并保留其 schema 导出为 `{}`——`z.object(undefined)` 会抛）。
 - **BFF tsc**：曾因 main 合入（v0.4.6 SSO 批次）带 9 处类型错误，已于 2026-11-22 清偿归零（jose v6 类型 + auth.ts Context 泛型）；BFF 门禁 = vitest 全绿 + tsc 零错误。
-- **回归口令**：前端 `npx jest --silent --forceExit`（60 套件）；BFF `cd bff; npx vitest run`（67 文件）；三守卫 `node scripts/check-hiedu-shared.mjs && node scripts/check-color-tokens.mjs && npx tsc --noEmit`。BFF vitest 必须在 `bff/` 目录内跑（根目录会扫到 127 个文件、口径错乱）。
+- **回归口令**：前端 `npx jest --silent --forceExit`（60 套件）；BFF `cd bff; npx vitest run`（67 文件）；类型守卫 `node scripts/check-color-tokens.mjs && npx tsc --noEmit`。BFF vitest 必须在 `bff/` 目录内跑（根目录会扫到 127 个文件、口径错乱）。
 - **九步交付产物索引**：`tests/e2e-tests/{outline,cases,spec,reports}/<module>-*`；已有 module：wizard-sso、wizard-sso-followup、ragflow-p1-batch。

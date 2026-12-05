@@ -1,0 +1,47 @@
+/**
+ * 门户 · 角色详情：/portal/roles/:code 深链。
+ *
+ * 复用角色列表页的 RoleEditor（权限网格、分配记录、停用启用、ETag），
+ * 不重复移植 uid 独立前端的 RoleDetail，避免双实现漂移。
+ */
+
+import { Navigate, useNavigate, useParams } from 'react-router';
+
+import { Routes } from '@/constants/routes';
+import { hasPermission } from '@/services/uid/format';
+import { ForbiddenState } from './components/state';
+import { useMe } from './hooks';
+import { RoleEditor } from './roles';
+
+export default function RoleDetailPage() {
+  const { code = '' } = useParams();
+  const navigate = useNavigate();
+  const me = useMe();
+
+  if (!code) {
+    return <Navigate to={Routes.PortalRoles} replace />;
+  }
+
+  // 与角色列表页保持一致的门控，避免深链绕过 role:admin + 校级范围限制。
+  const canRead = hasPermission(me.permissions, 'role:admin');
+  const orgScope = me.scopes.some((scope) => scope.all);
+  if (!canRead || !orgScope) {
+    return (
+      <ForbiddenState
+        message="无权限访问角色详情"
+        detail="需要角色管理员权限且具备校级数据范围。"
+      />
+    );
+  }
+
+  return (
+    <RoleEditor
+      code={code}
+      onClose={() => navigate(Routes.PortalRoles)}
+      onSaved={() => undefined}
+      onCreated={(created) =>
+        navigate(`${Routes.PortalRoles}/${created}`, { replace: true })
+      }
+    />
+  );
+}
