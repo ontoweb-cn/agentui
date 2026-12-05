@@ -274,3 +274,5 @@ v0.5 可以进入 P0a，但须先完成 7 项修订：
 7. 补失败分类（`dns_error`/`tls_error`/`degraded`）与监控拆分（B15）。
 
 改完后建议同步产出 **uid 侧注册表结构体 + 路由骨架**、**BFF `service-health` 路由契约**、**前端 `useServiceHealth` + `useNavMenu` 改动清单**，作为 P0a 的可执行任务书。
+
+> 落地进展：上述 uid 侧要求已固化为跨仓对接文档 `intellect-uid/docs/analysis/2026-12-05-agentui-service-health-integration.md`（需求编号 `UID-R-01`～`UID-R-10`，含 API 契约、注册表 Schema、状态机、鉴权、配置、部署清单与验收 DoD）；本方案 §5.12 为对应摘要。

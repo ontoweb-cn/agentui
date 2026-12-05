@@ -1,8 +1,8 @@
-# AgentUI「模型」一级菜单设计方案（v0.7）
+# AgentUI「模型」一级菜单设计方案（v0.8）
 
 > 目标：在 AgentUI 新增一级菜单「模型」，移植 intellect-aistack-ui 的「概览 / 模型服务 / GPU 服务」三个模块及其子模块，信息架构参考 aistack-ui，视觉与组件按 AgentUI 风格重构。
 >
-> 版本：v0.7（合并第二轮评审 7 项阻断） · 日期：2026-12-05 · 评审记录：[models-menu-migration-design-review.md](./models-menu-migration-design-review.md)
+> 版本：v0.8（新增 uid 对接要求与跨仓文档） · 日期：2026-12-05 · 评审记录：[models-menu-migration-design-review.md](./models-menu-migration-design-review.md) · uid 对接文档：`intellect-uid/docs/analysis/2026-12-05-agentui-service-health-integration.md`
 
 ## 变更记录
 
@@ -15,6 +15,7 @@
 | v0.5 | ①探测范围从 aistack 扩展为**多服务注册表**（aistack / kb-app / rag / aidevops / uid / mem …）；②uid 发布**一组健康 API**（批量 / 单服务 / 聚合 / SSE 预留）；③agentui BFF 增加前端专用 `service-health` API 组；④**前端参与判定**：`useServiceHealth` 轮询 + 导航按 `service` 依赖过滤 + 状态灯/服务状态面板 + 页面 `ServiceGate` 降级；⑤补全各服务 k8s 地址与健康端点清单；⑥新增 D16-D19 |
 | v0.6 | ①**移除 cognitive-wargame**（不纳入探测与导航）；②**intellect-rag 只探 Go 版**（`rag-go`），不再探测 Python API；③新增 **KB 统一探针迁移设计**（现状直探 kb-app/dsl/mem/rag，后续切 KB-APP 聚合探针，保留 `components` 子结构与影子对比）；④补 dsl-service（`8099 /healthz`）地址；⑤新增 D20-D23 与「Python 版仍在服务」风险 |
 | v0.7 | 合并第二轮评审 7 项阻断：①删除 Prometheus 指标承诺（P0 日志 + `/status`）；②注册表定为 YAML 并新增 `gopkg.in/yaml.v3`、删除 JSON env 双轨；③`serviceTokenAuth` 中间件（常量时间/双值轮换/仅 `/api/system/*`/审计）；④前端落点明确到 `global-navbar`/`collectNav`/`NavItem.service` 与两个测试文件；⑤导航改为**单一判定源**（只看 `service-health`）；⑥`unknown` 90s 宽限 + `stale`；⑦失败分类 `dns_error`/`tls_error` + `degraded`；新增 D24-D28 与风险 18-19 |
+| v0.8 | 新增 §5.12「对 intellect-uid 的接口要求（UID-R-01～R-10）」并抽取为跨仓对接文档 `intellect-uid/docs/analysis/2026-12-05-agentui-service-health-integration.md`（API 契约、注册表 Schema、状态机、鉴权、配置、部署、验收 DoD、待确认事项） |
 
 ---
 
@@ -822,6 +823,25 @@ services:
 4. **迁移开关**：`KB_PROBE_MODE=direct|unified|shadow`。`shadow` 期两种模式都探，**仅 direct 决定可见性**，差异写结构化日志（建议 ≥1 周）。
 5. **验收与回滚**：unified 与 direct 的结论一致率 ≥99%（5 分钟粒度比对）、差异样本可解释；回滚只需切回 `direct`，无代码变更。
 6. **语义对齐**：统一探针必须与现状探针语义一致（是否含依赖检查、是否鉴权、超时口径），否则迁移后会出现「菜单行为变化」；需在 KB-APP 侧契约中写明。
+
+### 5.12 对 intellect-uid 的接口要求（汇总）
+
+跨仓对接文档：`intellect-uid/docs/analysis/2026-12-05-agentui-service-health-integration.md`（需求编号 `UID-R-01`～`UID-R-10`，为 uid 侧验收唯一口径）。本方案对 uid 的硬性要求摘要：
+
+| ID | 要求 | 本方案引用 |
+|---|---|---|
+| UID-R-01 | YAML 注册表 + 启动 fail-fast 校验（含 `kb_unified` 与同组子项互斥） | §5.9 |
+| UID-R-02 | 探测引擎：60s/15s、2s 超时、连续 3 次失败、单飞、并发上限、内存快照 | §5.7 |
+| UID-R-03 | API 组：`/api/system/services`、`/services/{name}`、`/status`（SSE 预留），`schema_version=1` | §5.9 |
+| UID-R-04 | Service Token：常量时间、双值轮换、**仅 `/api/system/*`**、审计 `service:agentui` | §5.7 |
+| UID-R-05 | `reason` 枚举 + `degraded`（`timeout/refused/dns_error`）；下游故障不返回 5xx | §5.7/§5.9 |
+| UID-R-06 | 读路径只读快照；`unknown` 仅表示首探未完成 | §5.7、§5.10 |
+| UID-R-07 | 结构化日志 `service.probe`；本期不做 metrics | §5.7 |
+| UID-R-08 | ConfigMap + Secret + 五条 NetworkPolicy + 全域名 DNS | §5.8 |
+| UID-R-09 | 契约只增不减；未知 `status` 调用方按 unhealthy | §5.9 |
+| UID-R-10 | 注册表/状态机/鉴权/API/并发测试清单 | §6 P0a DoD |
+
+边界：`unknown` 90s 宽限、导航判定、`degraded` 是否隐藏入口均在 agentui 侧实现，uid 只保证状态与时间戳准确（见对接文档 §14）。
 
 ---
 
