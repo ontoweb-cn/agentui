@@ -388,6 +388,94 @@ describe('proxy 服务令牌强制与写门控 (P1-b)', () => {
 });
 
 // ---------------------------------------------------------------------------
+// GAP-11：RAG 侧配置 RAG_SERVICE_TOKEN 后，带 X-Intellect-* 身份头的请求必须
+// 同时带 X-Intellect-Service-Token（kb-app api/utils/service_token.py）。
+// ---------------------------------------------------------------------------
+describe('proxy 身份头与服务令牌成对下发 (GAP-11)', () => {
+  let fetchMock: ReturnType<typeof vi.fn>;
+
+  function memberMe(role = 'admin') {
+    return new Response(JSON.stringify({ id: 'mem-1', role }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
+  function routeFetch(upstream: Response, role = 'admin') {
+    fetchMock.mockImplementation(async (url: unknown) => {
+      if (String(url).includes('/api/members/me')) return memberMe(role);
+      return upstream;
+    });
+  }
+
+  function upstreamHeaders() {
+    const call = fetchMock.mock.calls.find(
+      ([u]) =>
+        String(u).includes('rag.test') && !String(u).includes('/api/members/me'),
+    );
+    if (!call) throw new Error('upstream not called');
+    return new Headers((call as unknown as [string, { headers: Headers }])[1].headers);
+  }
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    delete process.env.BFF_ENABLE_IMT_CANVAS_AGENTS;
+    delete process.env.BFF_RAG_SERVICE_TOKEN;
+    const { resetMemberIdCacheForTesting } = await import(
+      '../services/member-id-cache'
+    );
+    resetMemberIdCacheForTesting();
+    fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    delete process.env.BFF_RAG_SERVICE_TOKEN;
+  });
+
+  it('配置 BFF_RAG_SERVICE_TOKEN 时，上传等身份头请求带上服务令牌', async () => {
+    process.env.BFF_RAG_SERVICE_TOKEN = 'svc-token-1';
+    routeFetch(upstream200());
+    const app = createTestApp(
+      createStores({ intellectTenantId: 'abcd1234efgh5678' }),
+      { session: true },
+    );
+    const res = await app.request('/proxy/v1/files', { method: 'POST' });
+    expect(res.status).toBe(200);
+    const h = upstreamHeaders();
+    expect(h.get('X-Intellect-Tenant')).toBe('abcd1234efgh5678');
+    expect(h.get('X-Intellect-Service-Token')).toBe('svc-token-1');
+  });
+
+  it('未配置 BFF_RAG_SERVICE_TOKEN 时保持历史姿态：不带该头', async () => {
+    routeFetch(upstream200());
+    const app = createTestApp(createStores(), { session: true });
+    const res = await app.request('/proxy/v1/files', { method: 'POST' });
+    expect(res.status).toBe(200);
+    expect(upstreamHeaders().get('X-Intellect-Service-Token')).toBeNull();
+  });
+
+  it('客户端自带的 X-Intellect-Service-Token 被丢弃，不能绕过闸门', async () => {
+    process.env.BFF_RAG_SERVICE_TOKEN = 'svc-token-1';
+    routeFetch(upstream200());
+    const app = createTestApp(createStores(), { session: true });
+    const res = await app.request('/proxy/v1/files', {
+      method: 'POST',
+      headers: { 'X-Intellect-Service-Token': 'forged' },
+    });
+    expect(res.status).toBe(200);
+    expect(upstreamHeaders().get('X-Intellect-Service-Token')).toBe(
+      'svc-token-1',
+    );
+  });
+});
+
+// ---------------------------------------------------------------------------
 // D2 收口:read-only 模式('read-only')——仅 GET/HEAD 强制服务令牌,
 // 写请求保持成员令牌由上游鉴权(§4.4 门控不适用)。作为"仅读"回退档,
 // D2 回摆无需改代码。决策记录:docs/model-mgmt-d1-d2-decision-brief.md

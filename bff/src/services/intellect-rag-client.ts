@@ -92,6 +92,8 @@ export async function proxy(path: string, req: ProxyRequest): Promise<Response> 
   headers.delete('X-Intellect-Project');
   headers.delete('X-Intellect-Tenant');
   headers.delete('X-Intellect-Role');
+  // GAP-11：客户端不得自带服务令牌（否则可绕过 RAG 的身份头闸门）。
+  headers.delete('X-Intellect-Service-Token');
   headers.delete('Authorization');
 
   // BFF-P0-1 / D1.2 B / 方案 B: 注入服务端解析的 member_id / team_id / project_id / tenant_id
@@ -113,6 +115,14 @@ export async function proxy(path: string, req: ProxyRequest): Promise<Response> 
     }
     if (req.intellectTenantId) {
       headers.set('X-Intellect-Tenant', req.intellectTenantId);
+    }
+    // GAP-11（kb-app）：RAG 配置了 RAG_SERVICE_TOKEN 后，任何带 X-Intellect-*
+    // 身份头的请求都必须同时带同一个服务令牌，否则一律 401
+    // identity_service_token_invalid。BFF 是身份头的唯一注入方，必须成对下发；
+    // 未配置时保持历史姿态（不带头）。
+    const serviceToken = process.env.BFF_RAG_SERVICE_TOKEN?.trim();
+    if (serviceToken) {
+      headers.set('X-Intellect-Service-Token', serviceToken);
     }
   } else if (req.ragAdminToken) {
     // P1-b(§4.1): 服务令牌显式 Authorization,走 fetchWithRagToken 的既有
