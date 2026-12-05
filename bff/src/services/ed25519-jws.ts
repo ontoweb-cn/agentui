@@ -1,5 +1,5 @@
 /**
- * Ed25519 JWS 断言公共实现（hiedu / aihub 共用）。
+ * Ed25519 JWS 断言公共实现（uid / aihub 共用）。
  *
  * 仅负责：PEM 解析、base64url JSON、签名。
  * claims 结构与 aud/iss/header 名由各调用方决定，避免两套实现漂移。

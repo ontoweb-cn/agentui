@@ -174,100 +174,94 @@ const routeConfigOptions = [
             path: `${Routes.UserSetting}${Routes.ChatChannel}`,
             Component: () => import('@/pages/user-setting/chat-channel'),
           },
+        ],
+      },
+      {
+        // 门户（intellect-uid 能力）：一级菜单 /portal，二级功能由门户内布局承载。
+        // 路由常驻，页面内做能力/权限门控（fail-closed）。
+        path: Routes.Portal,
+        Component: () => import('@/pages/portal'),
+        authRequired: true,
+        children: [
           {
-            // 统一认证内置页：仅能力开启时侧栏可见；路由常驻，页面内做能力/权限门控。
-            path: `${Routes.UserSetting}${Routes.IntellectAuth}`,
-            Component: () => import('@/pages/user-setting/intellect-auth'),
-            children: [
-              {
-                index: true,
-                element: (
-                  <Navigate
-                    to={`${Routes.UserSetting}${Routes.IntellectAuthOverview}`}
-                    replace
-                  />
-                ),
-              },
-              {
-                path: `${Routes.UserSetting}${Routes.IntellectAuthOverview}`,
-                Component: () =>
-                  import('@/pages/user-setting/intellect-auth/overview'),
-              },
-              {
-                path: `${Routes.UserSetting}${Routes.IntellectAuthUnits}`,
-                Component: () =>
-                  import('@/pages/user-setting/intellect-auth/units'),
-              },
-              {
-                path: `${Routes.UserSetting}${Routes.IntellectAuthRoles}`,
-                Component: () =>
-                  import('@/pages/user-setting/intellect-auth/roles'),
-              },
-              {
-                path: `${Routes.UserSetting}${Routes.IntellectAuthApps}`,
-                Component: () => import('@/pages/user-setting/intellect-auth/apps'),
-              },
-              {
-                path: `${Routes.UserSetting}${Routes.IntellectAuthApps}/:code`,
-                Component: () =>
-                  import('@/pages/user-setting/intellect-auth/app-detail'),
-              },
-              {
-                path: `${Routes.UserSetting}${Routes.IntellectAuthProjects}/:id`,
-                Component: () =>
-                  import('@/pages/user-setting/intellect-auth/project-detail'),
-              },
-              {
-                path: `${Routes.UserSetting}${Routes.IntellectAuthPersons}`,
-                Component: () =>
-                  import('@/pages/user-setting/intellect-auth/persons'),
-              },
-              {
-                path: `${Routes.UserSetting}${Routes.IntellectAuthPersonCreate}`,
-                Component: () =>
-                  import('@/pages/user-setting/intellect-auth/person-create'),
-              },
-              {
-                path: `${Routes.UserSetting}${Routes.IntellectAuthPersons}/:id`,
-                Component: () =>
-                  import('@/pages/user-setting/intellect-auth/person-detail'),
-              },
-              {
-                path: `${Routes.UserSetting}${Routes.IntellectAuthProjects}`,
-                Component: () =>
-                  import('@/pages/user-setting/intellect-auth/projects'),
-              },
-              {
-                path: `${Routes.UserSetting}${Routes.IntellectAuthClasses}`,
-                Component: () =>
-                  import('@/pages/user-setting/intellect-auth/classes'),
-              },
-              {
-                path: `${Routes.UserSetting}${Routes.IntellectAuthDicts}`,
-                Component: () =>
-                  import('@/pages/user-setting/intellect-auth/dicts'),
-              },
-              {
-                path: `${Routes.UserSetting}${Routes.IntellectAuthJobs}`,
-                Component: () =>
-                  import('@/pages/user-setting/intellect-auth/jobs'),
-              },
-              {
-                path: `${Routes.UserSetting}${Routes.IntellectAuthReconcile}`,
-                Component: () =>
-                  import('@/pages/user-setting/intellect-auth/reconcile'),
-              },
-              {
-                path: `${Routes.UserSetting}${Routes.IntellectAuthAuditLogs}`,
-                Component: () =>
-                  import('@/pages/user-setting/intellect-auth/audit-logs'),
-              },
-              {
-                path: `${Routes.UserSetting}${Routes.IntellectAuthImports}`,
-                Component: () =>
-                  import('@/pages/user-setting/intellect-auth/imports'),
-              },
-            ],
+            index: true,
+            element: <Navigate to={Routes.PortalDashboard} replace />,
+          },
+          {
+            path: Routes.PortalDashboard,
+            Component: () => import('@/pages/portal/dashboard'),
+          },
+          {
+            path: Routes.PortalUnits,
+            Component: () => import('@/pages/portal/units'),
+          },
+          {
+            path: Routes.PortalRoles,
+            Component: () => import('@/pages/portal/roles'),
+          },
+          {
+            path: Routes.PortalRoleDetail,
+            Component: () => import('@/pages/portal/role-detail'),
+          },
+          {
+            path: Routes.PortalApps,
+            Component: () => import('@/pages/portal/apps'),
+          },
+          {
+            path: `${Routes.PortalApps}/:code`,
+            Component: () => import('@/pages/portal/app-detail'),
+          },
+          {
+            path: Routes.PortalProjects,
+            Component: () => import('@/pages/portal/projects'),
+          },
+          {
+            path: `${Routes.PortalProjects}/:id`,
+            Component: () => import('@/pages/portal/project-detail'),
+          },
+          {
+            path: Routes.PortalPersons,
+            Component: () => import('@/pages/portal/persons'),
+          },
+          {
+            path: Routes.PortalPersonCreate,
+            Component: () => import('@/pages/portal/person-create'),
+          },
+          {
+            path: `${Routes.PortalPersons}/:id`,
+            Component: () => import('@/pages/portal/person-detail'),
+          },
+          {
+            path: Routes.PortalClasses,
+            Component: () => import('@/pages/portal/classes'),
+          },
+          {
+            path: Routes.PortalDicts,
+            Component: () => import('@/pages/portal/dicts'),
+          },
+          {
+            path: Routes.PortalJobs,
+            Component: () => import('@/pages/portal/jobs'),
+          },
+          {
+            path: Routes.PortalReconcile,
+            Component: () => import('@/pages/portal/reconcile'),
+          },
+          {
+            path: Routes.PortalAuditLogs,
+            Component: () => import('@/pages/portal/audit-logs'),
+          },
+          {
+            path: Routes.PortalImports,
+            Component: () => import('@/pages/portal/imports'),
+          },
+          {
+            path: Routes.PortalSmtpSettings,
+            Component: () => import('@/pages/portal/smtp-settings'),
+          },
+          {
+            path: Routes.PortalProfile,
+            Component: () => import('@/pages/portal/profile'),
           },
         ],
       },

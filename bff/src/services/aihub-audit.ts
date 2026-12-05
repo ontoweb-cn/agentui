@@ -2,7 +2,7 @@
  * AIHub 代理鉴权失败审计。
  *
  * M0 只落最小事件（reason/path/requestId，不含 token/查询参数明文），
- * M2 接入与 hiedu 一致的统一审计通道。
+ * M2 接入与 uid 一致的统一审计通道。
  */
 
 export type AihubAuthRejectReason =

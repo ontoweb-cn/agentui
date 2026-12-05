@@ -11,7 +11,7 @@ import { authRoutes } from './routes/auth';
 import { bffAgentRoutes } from './routes/bff-agents';
 import { capabilitiesRoutes } from './routes/capabilities';
 import { featuresRoutes } from './routes/features';
-import { intellectAuthGate } from './middleware/intellect-auth-gate';
+import { uidGate } from './middleware/uid-gate';
 import { harnessAdminRoutes } from './routes/harness-admin';
 import { kbConnectionRoutes } from './routes/kb-connection';
 import { inviteRoutes } from './routes/invites';
@@ -22,7 +22,7 @@ import { llmProxyRoutes } from './routes/llm-proxy';
 import { teamRoutes } from './routes/teams';
 import { projectRoutes } from './routes/projects';
 import { tenantBindingRoutes } from './routes/tenant-bindings';
-import { hieduRoutes } from './routes/hiedu';
+import { uidRoutes } from './routes/uid';
 import { aihubRoutes } from './routes/aihub';
 import { kgRoutes } from './routes/kg';
 import { tgcAihubRoutes } from './routes/tgc-aihub';
@@ -150,21 +150,21 @@ app.use('*', async (c, next) => {
 // Health check (no auth required)
 app.route('/health', healthRoutes);
 
-// P0-1: hiedu 门户断言代理。
-// 前端 /api/bff/hiedu/* 经 Vite rewrite 去掉 /api/bff 后落到 /hiedu/*;
-// 同时保留 /api/bff/hiedu/* 供非 Vite 调用方直连。
+// 统一身份门户（intellect-uid）断言代理。
+// 前端 /api/bff/uid/* 经 Vite rewrite 去掉 /api/bff 后落到 /uid/*;
+// 同时保留 /api/bff/uid/* 供非 Vite 调用方直连。
 // 鉴权失败统一由路由返回 403 + auth.reject 审计,因此必须注册在通用
 // /api/* authMiddleware 之前,避免被其 401 抢先拦截。
 // authSessionMiddleware 只注入 imt_token 会话,不做拦截。
-// 统一认证总闸（D2=B）：能力关闭时 hiedu 代理直接 503，避免"页面隐藏但接口仍可用"。
-app.use('/hiedu/*', intellectAuthGate);
-app.use('/api/bff/hiedu/*', intellectAuthGate);
-app.use('/hiedu/*', authSessionMiddleware);
-app.use('/api/bff/hiedu/*', authSessionMiddleware);
-app.route('/', hieduRoutes);
+// 统一身份总闸（D2=B）：能力关闭时 uid 代理直接 503，避免"页面隐藏但接口仍可用"。
+app.use('/uid/*', uidGate);
+app.use('/api/bff/uid/*', uidGate);
+app.use('/uid/*', authSessionMiddleware);
+app.use('/api/bff/uid/*', authSessionMiddleware);
+app.route('/', uidRoutes);
 
 // AIHub 代理（M0）：/api/bff/aihub/* → aihub /api/v1/aihub/*。
-// 与 hiedu 同层级挂载：能力总闸 → 会话注入 → 路由内解析 member 并签发断言。
+// 与 uid 同层级挂载：能力总闸 → 会话注入 → 路由内解析 member 并签发断言。
 // 必须先于通用 /api/* authMiddleware 注册，避免被其 401 抢先拦截。
 app.use('/aihub/*', aihubGate);
 app.use('/api/bff/aihub/*', aihubGate);

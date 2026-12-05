@@ -30,7 +30,7 @@ function envelope(enabled: boolean) {
     data: {
       code: 0,
       message: 'success',
-      data: { features: { 'intellect-auth': enabled } },
+      data: { features: { 'intellect-uid': enabled } },
     },
   } as Awaited<ReturnType<typeof fetchFeatures>>;
 }
@@ -42,7 +42,7 @@ describe('useFeatureFlags', () => {
 
   it('能力显式 true 时放行', async () => {
     mockFetchFeatures.mockResolvedValue(envelope(true));
-    const { result } = renderHook(() => useIsFeatureEnabled('intellect-auth'), {
+    const { result } = renderHook(() => useIsFeatureEnabled('intellect-uid'), {
       wrapper: makeWrapper(),
     });
 
@@ -56,7 +56,7 @@ describe('useFeatureFlags', () => {
     });
 
     await waitFor(() =>
-      expect(result.current.features?.['intellect-auth']).toBe(false),
+      expect(result.current.features?.['intellect-uid']).toBe(false),
     );
   });
 });

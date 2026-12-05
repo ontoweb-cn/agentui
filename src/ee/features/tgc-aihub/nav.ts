@@ -147,9 +147,9 @@ export const AIHUB_CENTERS: AihubCenter[] = [
       Routes.AihubAppsCenter,
       Routes.Applications,
       Routes.Hub,
-      // 应用纳管（IdP）深链落点：进入 hiedu 应用管理后顶栏仍高亮应用中心。
-      // 详情页 /user-setting/intellect-auth/apps/:code 由前缀匹配覆盖。
-      `${Routes.UserSetting}${Routes.IntellectAuthApps}`,
+      // 应用纳管（IdP）深链落点：进入门户应用管理后顶栏仍高亮应用中心。
+      // 详情页 /portal/apps/:code 由前缀匹配覆盖。
+      Routes.PortalApps,
     ],
     entries: [
       {
@@ -160,15 +160,15 @@ export const AIHUB_CENTERS: AihubCenter[] = [
         icon: LucideLayoutGrid,
       },
       {
-        // D30-A：HIEDU 应用纳管（注册/注销/purge、权限目录、项目/团队映射）
+        // D30-A：应用纳管（注册/注销/purge、权限目录、项目/团队映射）
         // 不属于 229 需求「应用管理」（我的应用），故与 appManagement 分列，
         // 命名显式带「纳管」；角色与校级范围门在目标页内（role:admin+校级）。
         key: 'idpApps',
-        path: `${Routes.UserSetting}${Routes.IntellectAuthApps}`,
+        path: Routes.PortalApps,
         labelKey: 'tgcAihub.entries.idpApps.label',
         descriptionKey: 'tgcAihub.entries.idpApps.description',
         icon: LucideShieldCheck,
-        feature: 'intellect-auth',
+        feature: 'intellect-uid',
       },
       {
         // gap-audit P1-6：/hub 由 AIHUB_ENABLED 门控，未开时是禁用态空页。

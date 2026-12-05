@@ -4,7 +4,7 @@
  * 前端 `/api/bff/aihub/*`（Vite rewrite 后为 `/aihub/*`）
  * → `${AIHUB_BASE_URL}/api/v1/aihub/*`，并注入 Ed25519 断言 `X-Aihub-Assertion`。
  *
- * 与 hiedu 代理同构：浏览器不持有 aihub 凭据；aihub 只信任 BFF 断言。
+ * 与 uid 代理同构：浏览器不持有 aihub 凭据；aihub 只信任 BFF 断言。
  * M0 未实现完整头白名单/审计落盘（见 docs/m0/03-gap-list.md）。
  */
 

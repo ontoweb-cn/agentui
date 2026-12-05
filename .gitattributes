@@ -2,5 +2,5 @@
 *.sh text eol=lf
 *.mjs text eol=lf
 
-# hiedu shared 快照按源仓原始字节校验 SHA256,必须保持 LF
-src/services/hiedu/shared/*.ts text eol=lf
+# uid shared 快照按源仓原始字节校验 SHA256,必须保持 LF
+src/services/uid/shared/*.ts text eol=lf

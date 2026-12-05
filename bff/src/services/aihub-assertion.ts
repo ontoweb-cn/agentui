@@ -1,7 +1,7 @@
 /**
  * aihub 断言（Ed25519 JWS）签发。
  *
- * 与 hiedu 断言同构但不共用密钥：
+ * 与 uid 断言同构但不共用密钥：
  * - header `{alg:"EdDSA", kid}`；
  * - claims `{iss,aud,sub:"intellect:{memberId}",iat,exp,jti}`；
  * - TTL ≤ 60s，默认 30s；
