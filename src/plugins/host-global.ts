@@ -22,13 +22,14 @@ import { createChatApi } from './chat-client';
  * 1.1.0:新增 on() 事件订阅(localechange/themechange)。
  * 1.2.0:新增 chat 命名空间(宿主 chat 能力,docs/chat-sse-sdk-design.md)。
  * 1.3.0:chat 增 submitApproval/submitClarify/history(P2 交互帧 helper)。
+ * 1.4.0:themechange 载荷增可选 skin(皮肤 id);不读该字段的插件行为不变。
  */
-export const HOST_API_VERSION = '1.3.0';
+export const HOST_API_VERSION = '1.4.0';
 
 /** 宿主→插件的事件契约(载荷形态)。 */
 export interface HostEventMap {
   localechange: { lng: string };
-  themechange: { theme: string };
+  themechange: { theme: string; skin?: string };
 }
 
 export type HostEventName = keyof HostEventMap;
