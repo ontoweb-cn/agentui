@@ -68,6 +68,7 @@ describe('plugins host global', () => {
   //   2) `npx jest -u` 显式更新快照;
   //   3) 同步插件仓库(web/agentui)对宿主 API 的消费。
   // 1.2.0:chat 命名空间;1.3.0:chat 增 submitApproval/submitClarify/history。
+  // 1.4.0:themechange 载荷增可选 skin(皮肤 id)。
   it('导出面契约快照(变更须 bump HOST_API_VERSION)', () => {
     installAgentUIHostGlobal();
     const agentUI = agentUiGlobal();
@@ -95,7 +96,7 @@ describe('plugins host global', () => {
         "hostKeys": [
           "getApiToken",
         ],
-        "version": "1.3.0",
+        "version": "1.4.0",
       }
     `);
   });
