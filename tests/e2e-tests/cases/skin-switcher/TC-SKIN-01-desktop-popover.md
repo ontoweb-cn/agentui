@@ -19,14 +19,14 @@
 | # | 操作（UI） | 预期结果 | 截图 |
 | --- | --- | --- | --- |
 | 1 | 观察顶栏位置的外观图标按钮 | 可见太阳/月亮图标，右下角有小色点 | skinmenu_icon_trigger_initial.jpg |
-| 2 | 点击该按钮 | 浮层展开：标题"外观"、"明暗模式"分段、"皮肤"两列网格 | skinmenu_panel_opened.jpg |
+| 2 | 点击该按钮 | 浮层展开：标题"外观"、"明暗模式"三档分段（浅色/深色/跟随系统）、"皮肤"两列网格 | skinmenu_panel_opened.jpg |
 | 3 | 观察网格 | 3 张卡片（Default/Ocean/Graphite），当前皮肤卡片有描边与对勾 | skinmenu_panel_opened.jpg |
 
-## TC-SKIN-01-02 切换明暗模式
+## TC-SKIN-01-02 切换明暗模式（含跟随系统）
 
 | 项 | 内容 |
 | --- | --- |
-| 目的 | 明暗切换即时生效且被记忆 |
+| 目的 | 三档明暗偏好即时生效、被记忆，跟随系统时随系统实时变化 |
 | 前置条件 | 面板已打开 |
 | 测试数据 | — |
 | 优先级 | P0 |
@@ -36,7 +36,13 @@
 | --- | --- | --- | --- |
 | 1 | 点击"浅色" | 整页转为浅色配色；分段控件"浅色"高亮 | 见执行记录 |
 | 2 | 点击"深色" | 整页转回深色；"深色"高亮 | skinmenu_panel_opened.jpg |
-| 3 | 关闭面板后刷新页面，再次打开 | 明暗保持为最后选择 | 见执行记录 |
+| 3 | 点击"跟随系统" | 整页对齐当前系统明暗；高亮停在"跟随系统"而非实际明暗档 | skinmenu_system_light.jpg / skinmenu_system_dark.jpg |
+| 4 | 保持"跟随系统"，把系统明暗切到另一侧（不点任何按钮） | 整页配色实时跟随；选中档位仍为"跟随系统" | skinmenu_system_follow.json |
+| 5 | 再点"浅色"，系统仍为深色 | 页面保持浅色，不跟随系统 | skinmenu_system_explicit_light.jpg |
+| 6 | 关闭面板后刷新页面 | 明暗偏好保持为最后选择（含 `system`） | 见执行记录 |
+
+> 实拍证据：`skinmenu_system_follow.json` 记录三态快照——`system + 系统浅色 → class=light`、`system + 系统深色 → class=dark`（偏好仍为 `system`、高亮仍为 System）、`显式 light + 系统深色 → class=light`，脚本判定 `pass: true`。
+> 机器证据：`theme-provider.test.tsx`「跟随系统」4 条（系统解析与实时跟随、storage 记偏好、显式档位不受系统影响、`themechange` 传实际明暗）。
 
 ## TC-SKIN-01-03 切换皮肤并持久化
 

@@ -26,7 +26,14 @@ export type SkinMenuProps = {
   className?: string;
 };
 
-const MODE_OPTIONS = [ThemeEnum.Light, ThemeEnum.Dark];
+/** 明暗档位:浅色 / 深色 / 跟随系统(偏好的唯一真源) */
+const MODE_OPTIONS = [ThemeEnum.Light, ThemeEnum.Dark, ThemeEnum.System];
+
+const MODE_LABEL_KEYS: Record<string, string> = {
+  [ThemeEnum.Light]: 'skin.light',
+  [ThemeEnum.Dark]: 'skin.dark',
+  [ThemeEnum.System]: 'skin.system',
+};
 
 /**
  * 面板正文(明暗分段 + 皮肤网格):桌面 Popover 与移动端 Sheet 共用,
@@ -41,7 +48,7 @@ function SkinPanel({
   className?: string;
 }) {
   const { t } = useTranslation();
-  const { theme, setTheme } = useTheme();
+  const { theme, themePreference, setTheme } = useTheme();
   const { skin, setSkin, skins, previewSkin } = useSkin();
   // 预览态的唯一真源:网格的描边与底部状态条都由它驱动,避免两处状态脱节
   const [peekId, setPeekId] = useState<string | null>(null);
@@ -76,9 +83,12 @@ function SkinPanel({
         className="flex gap-1 rounded-lg bg-bg-card p-1"
       >
         {MODE_OPTIONS.map((mode) => {
-          const active = theme === mode;
-          // 皮肤限定模式时禁用另一侧,避免出现"仅深色皮肤 + 浅色模式"
+          // 选中态看"偏好"而非解析后的明暗:跟随系统时不能把当前实际明暗误标为已选
+          const active = themePreference === mode;
+          // 皮肤限定模式时禁用其余档位,避免出现"仅深色皮肤 + 浅色偏好"
           const disabled = !allowedModes.includes(mode);
+          const restrictedToLight =
+            allowedModes.length > 0 && allowedModes[0] === ThemeEnum.Light;
           return (
             <button
               key={mode}
@@ -87,7 +97,7 @@ function SkinPanel({
               disabled={disabled}
               title={
                 disabled
-                  ? t(mode === ThemeEnum.Dark ? 'skin.darkOnly' : 'skin.lightOnly')
+                  ? t(restrictedToLight ? 'skin.lightOnly' : 'skin.darkOnly')
                   : undefined
               }
               onClick={() => setTheme(mode)}
@@ -100,7 +110,7 @@ function SkinPanel({
                 disabled && 'cursor-not-allowed opacity-50',
               )}
             >
-              {t(mode === ThemeEnum.Dark ? 'skin.dark' : 'skin.light')}
+              {t(MODE_LABEL_KEYS[mode])}
             </button>
           );
         })}

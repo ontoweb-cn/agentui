@@ -88,9 +88,9 @@
 
 8. 入口色点升级为圆环 + `title`；compact 变体补色点
 9. 移动端 Sheet 抓手 + 安全区 + 标题对齐
-10. （可选，需产品确认）明暗分段增加"跟随系统"第三档 —— 该项要改 `ThemeProvider` 语义，**不在本方案默认范围**
+10. 明暗分段增加"跟随系统"第三档（已完成：`themePreference` + `prefers-color-scheme` 监听，见 §10）
 
-**验收**：四态 + 移动端截图；窄屏无实拍时按既有 R6 口径注明
+**验收**：五态 + 移动端实拍（390×844）；窄屏已于 2026-12-07 补齐逐帧与几何取证
 
 ## 6. 验收清单（改造完成后必须全绿）
 
@@ -151,9 +151,9 @@
 | 受限卡片补 `title` 说明 | P1 | 完成 | `skin-card.tsx` 按钮 `title` |
 | 入口色点升级为 10px 圆点 + `title`（外观：皮肤名） | P2 | 完成 | 顶栏 story；`skinmenu_compact_trigger.jpg` |
 | compact 变体补同款色点 | P2 | 完成 | 实拍确认：圆点 rgb(17,197,102) + Default + 箭头 |
-| 移动端抓手条 + 安全区内边距 + 标题避让关闭按钮 | P2 | 完成（结构层） | `skin-menu.tsx`；窄屏无实拍，沿用 R6 口径 |
-| 明暗"跟随系统"第三档 | P2 可选 | **未做** | 需产品确认，涉及 `ThemeProvider` 语义变更 |
+| 移动端抓手条 + 安全区内边距 + 标题避让关闭按钮 | P2 | 完成 | `skin-menu.tsx`；390×844 实拍 `skinmenu_mobile_sheet.jpg` + `skinmenu_mobile_sheet_metrics.json` |
+| 明暗"跟随系统"第三档 | P2 | 完成 | `theme-provider.tsx`（`themePreference` + `prefers-color-scheme` 监听）；实拍 `skinmenu_system_{light,dark}.jpg`、`skinmenu_system_follow.json`；用例 TC-SKIN-05 |
 
-验证：`jest`（layouts + skin-picker + theme-provider）全通过；`tsc --noEmit` 0 error；`eslint` 0 error；`check-skins` / `check-color-tokens` 通过；`npm run build` 通过。
+验证（2026-12-07 复跑）：`jest`（layouts + skin-picker + theme-provider + locales）10 suites / 171 passed；`tsc --noEmit` 0 error；`eslint` 0 error；`check-skins` / `check-color-tokens` 通过；`npm run build` 通过（1m44s）；`npm run preview` 产物可启动。
 
 

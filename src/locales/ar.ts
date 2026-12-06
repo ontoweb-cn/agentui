@@ -1,5 +1,17 @@
 export default {
   translation: {
+    skin: {
+      title: 'المظهر',
+      mode: 'وضع الألوان',
+      skins: 'السمات',
+      light: 'فاتح',
+      dark: 'داكن',
+      system: 'النظام',
+      lightOnly: 'فاتح فقط',
+      darkOnly: 'داكن فقط',
+      previewing: 'جارٍ المعاينة',
+      previewHint: 'مرّر المؤشر فوق البطاقة للمعاينة',
+    },
     common: {
       confirm: 'تأكيد',
       back: 'رجوع',

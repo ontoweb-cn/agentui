@@ -19,8 +19,13 @@ type ThemeProviderProps = {
 };
 
 type ThemeProviderState = {
+  /** 解析后的实际明暗:跟随系统时等于系统当前值,供渲染与第三方库使用 */
   theme: ThemeEnum;
+  /** 明暗偏好:Light / Dark / System。System 表示跟随系统,不等于实际明暗 */
+  themePreference: ThemeEnum;
+  /** 设置明暗偏好(可传 System);受当前皮肤允许模式约束 */
   setTheme: (theme: ThemeEnum) => void;
+  setThemePreference: (preference: ThemeEnum) => void;
   /** 当前皮肤 id:只决定配色,不影响明暗模式语义 */
   skin: string;
   setSkin: (skin: string) => void;
@@ -33,11 +38,32 @@ type ThemeProviderState = {
 
 const initialState: ThemeProviderState = {
   theme: ThemeEnum.Light,
+  themePreference: ThemeEnum.Light,
   setTheme: () => null,
+  setThemePreference: () => null,
   skin: DEFAULT_SKIN_ID,
   setSkin: () => null,
   previewSkin: () => null,
 };
+
+const SYSTEM_DARK_QUERY = '(prefers-color-scheme: dark)';
+
+/**
+ * 读取系统明暗;环境不支持 matchMedia(SSR / jsdom)时回落到给定偏好。
+ * 回落到偏好而非硬编码深色,保证"跟随系统"在无媒体查询环境下可预测。
+ */
+function resolveSystemTheme(fallback: ThemeEnum): ThemeEnum {
+  if (
+    typeof window === 'undefined' ||
+    typeof window.matchMedia !== 'function'
+  ) {
+    return fallback === ThemeEnum.System ? ThemeEnum.Dark : fallback;
+  }
+
+  return window.matchMedia(SYSTEM_DARK_QUERY).matches
+    ? ThemeEnum.Dark
+    : ThemeEnum.Light;
+}
 
 /** 皮肤落到根节点:默认皮肤不写属性,回落到 tailwind.css 的内置取值 */
 function applySkinToRoot(skin: string) {
@@ -61,8 +87,22 @@ export function ThemeProvider({
   // 皮肤沿用同一 storageKey 前缀,避免与明暗模式互相覆盖。
   const skinStorageKey = `${storageKey}-skin`;
 
-  const [theme, setThemeState] = useState<ThemeEnum>(
-    () => (localStorage.getItem(storageKey) as ThemeEnum) || defaultTheme,
+  const [themePreference, setThemePreferenceState] = useState<ThemeEnum>(() => {
+    const stored = localStorage.getItem(storageKey);
+    // 旧版本只写 light/dark;system 是新增档位,非法值一律回落到默认偏好。
+    if (
+      stored === ThemeEnum.Light ||
+      stored === ThemeEnum.Dark ||
+      stored === ThemeEnum.System
+    ) {
+      return stored;
+    }
+    return defaultTheme;
+  });
+
+  // 系统明暗单独存:偏好为 System 时才采用它,不影响已显式选择的偏好。
+  const [systemTheme, setSystemTheme] = useState<ThemeEnum>(() =>
+    resolveSystemTheme(defaultTheme),
   );
 
   const [skin, setSkinState] = useState<string>(() => {
@@ -87,6 +127,18 @@ export function ThemeProvider({
     }
   }, []);
 
+  // 皮肤限定明暗时在这里收敛解析结果,而不改写偏好:
+  // 切回全模式皮肤后,用户原先选的"跟随系统"仍然保留。
+  const allowedModes = getSkin(skin)?.modes;
+  const resolvedTheme =
+    themePreference === ThemeEnum.System ? systemTheme : themePreference;
+  const theme =
+    allowedModes &&
+    allowedModes.length > 0 &&
+    !allowedModes.includes(resolvedTheme)
+      ? allowedModes[0]
+      : resolvedTheme;
+
   useEffect(() => {
     // 已提交皮肤优先:丢弃排队中的预览请求,避免提交后又被预览覆盖。
     cancelPendingPreview();
@@ -95,9 +147,10 @@ export function ThemeProvider({
     root.classList.add(theme);
     // 默认皮肤不落 data-skin,回落到 tailwind.css 的内置取值。
     applySkinToRoot(skin);
-    localStorage.setItem(storageKey, theme);
+    localStorage.setItem(storageKey, themePreference);
     localStorage.setItem(skinStorageKey, skin);
     // 通知运行时插件跟随主题/皮肤切换(src/plugins 契约,HostEventMap.themechange)。
+    // 事件里的 theme 是解析后的实际明暗:跟随系统时插件也应拿到真实生效值。
     // 注意:插件仓库(web/agentui)的 theme-provider 副本不含此行,同步源码时保留差异。
     emitHostEvent('themechange', { theme, skin });
   }, [
@@ -106,25 +159,41 @@ export function ThemeProvider({
     skinStorageKey,
     storageKey,
     theme,
+    themePreference,
   ]);
 
-  // 皮肤限定明暗模式时(如仅深色),切到该皮肤后把模式收敛到允许值。
-  // 放在 effect 里而非 setSkin 内,是为了覆盖"外部写入 storage/默认皮肤"等所有入口。
+  // 系统明暗变化只在"跟随系统"档位生效;显式 light/dark 不受系统影响。
+  useEffect(() => {
+    if (themePreference !== ThemeEnum.System) {
+      return;
+    }
+    if (typeof window.matchMedia !== 'function') {
+      return;
+    }
+
+    const media = window.matchMedia(SYSTEM_DARK_QUERY);
+    const sync = () =>
+      setSystemTheme(media.matches ? ThemeEnum.Dark : ThemeEnum.Light);
+
+    // 进入"跟随系统"时先对齐一次,避免沿用上次缓存值。
+    sync();
+    media.addEventListener('change', sync);
+
+    return () => media.removeEventListener('change', sync);
+  }, [themePreference]);
+
   useEffect(() => {
     skinRef.current = skin;
-    const modes = getSkin(skin)?.modes;
-    if (modes && modes.length > 0 && !modes.includes(theme)) {
-      setThemeState(modes[0]);
-    }
-  }, [skin, theme]);
+  }, [skin]);
 
   // 对外暴露的切换入口也受皮肤模式约束,避免出现"仅深色皮肤 + 浅色模式"的矛盾态。
+  // 入参是偏好:System 表示跟随系统,解析结果由上面的派生逻辑给出。
   const setTheme = useCallback((next: ThemeEnum) => {
     const modes = getSkin(skinRef.current)?.modes;
     if (modes && modes.length > 0 && !modes.includes(next)) {
       return;
     }
-    setThemeState(next);
+    setThemePreferenceState(next);
   }, []);
 
   const setSkin = useCallback((next: string) => {
@@ -166,7 +235,10 @@ export function ThemeProvider({
       {...props}
       value={{
         theme,
+        themePreference,
         setTheme,
+        // 两个名字同一入口:themePreference 让调用点语义更明确
+        setThemePreference: setTheme,
         skin,
         setSkin,
         previewSkin,

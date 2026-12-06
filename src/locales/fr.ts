@@ -1,5 +1,17 @@
 export default {
   translation: {
+    skin: {
+      title: 'Apparence',
+      mode: 'Mode de couleur',
+      skins: 'Thèmes',
+      light: 'Clair',
+      dark: 'Sombre',
+      system: 'Système',
+      lightOnly: 'Clair uniquement',
+      darkOnly: 'Sombre uniquement',
+      previewing: 'Aperçu',
+      previewHint: 'Survolez une carte pour prévisualiser',
+    },
     common: {
       confirm: 'Confirmer',
       back: 'Retour',

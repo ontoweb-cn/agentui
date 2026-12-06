@@ -1,5 +1,17 @@
 export default {
   translation: {
+    skin: {
+      title: 'Görünüm',
+      mode: 'Renk modu',
+      skins: 'Temalar',
+      light: 'Açık',
+      dark: 'Koyu',
+      system: 'Sistem',
+      lightOnly: 'Yalnızca açık',
+      darkOnly: 'Yalnızca koyu',
+      previewing: 'Önizleme',
+      previewHint: 'Önizlemek için kartın üzerine gelin',
+    },
     common: {
       confirm: 'Onayla',
       back: 'Geri',

@@ -6,6 +6,7 @@ export default {
       skins: '皮肤',
       light: '浅色',
       dark: '深色',
+      system: '跟随系统',
       lightOnly: '浅色专属',
       darkOnly: '深色专属',
       previewing: '预览中',

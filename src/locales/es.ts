@@ -1,5 +1,17 @@
 export default {
   translation: {
+    skin: {
+      title: 'Apariencia',
+      mode: 'Modo de color',
+      skins: 'Estilos',
+      light: 'Claro',
+      dark: 'Oscuro',
+      system: 'Sistema',
+      lightOnly: 'Solo claro',
+      darkOnly: 'Solo oscuro',
+      previewing: 'Vista previa',
+      previewHint: 'Pasa el cursor sobre una tarjeta para previsualizar',
+    },
     common: {
       delete: 'Eliminar',
       deleteModalTitle: '¿Estás seguro de eliminar este elemento?',

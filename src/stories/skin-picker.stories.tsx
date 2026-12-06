@@ -90,6 +90,7 @@ const meta = {
 | --- | --- |
 | Default | 默认皮肤选中态、无角标 |
 | Selected | 非默认皮肤选中态(品牌环 + 圆形对勾) |
+| DarkMode | 深色模式缩略图(取 manifest.palette.dark) |
 | Restricted | 深色专属皮肤在浅色下的角标与可点性 |
 | LongName | 超长皮肤名的单行截断 |
 
@@ -125,6 +126,14 @@ export const Default: Story = {};
 /** 非默认皮肤选中:选中标记唯一,其余卡片 hover 可预览 */
 export const Selected: Story = {
   args: {
+    value: 'ocean',
+  },
+};
+
+/** 深色缩略图:与浅色 story 对照,验收 palette.dark 的四层层次与对比度 */
+export const DarkMode: Story = {
+  args: {
+    currentMode: ThemeEnum.Dark,
     value: 'ocean',
   },
 };

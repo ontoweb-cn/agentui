@@ -1,5 +1,17 @@
 export default {
   translation: {
+    skin: {
+      title: '모양',
+      mode: '색상 모드',
+      skins: '스킨',
+      light: '라이트',
+      dark: '다크',
+      system: '시스템',
+      lightOnly: '라이트 전용',
+      darkOnly: '다크 전용',
+      previewing: '미리보기 중',
+      previewHint: '카드에 마우스를 올리면 미리보기',
+    },
     common: {
       confirm: '확인',
       back: '뒤로',

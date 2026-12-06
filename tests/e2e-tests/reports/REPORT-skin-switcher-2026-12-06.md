@@ -1,8 +1,9 @@
 # REPORT — 皮肤切换模块（skin-switcher）2026-12-06
 
 - 仓库：`/Users/simon/workspace/agentui`
-- 范围：Storybook 四态故事 / hover 实时预览 / 移动端 bottom sheet
+- 范围：明暗三档（含跟随系统）/ Storybook 五态故事 / hover 实时预览 / 移动端 bottom sheet / 16 语言词条
 - 方法：九步交付法（调研 → 手册 → 双向检视 → 用例 → 执行 → 修复 → 构建审查 → 回归 → 归档）
+- 本轮增量基线：`f41fe05 feat(theme): 新增皮肤切换组件与悬停实时预览`（后续修复另起提交）
 
 ## 1. 结论摘要
 
@@ -11,18 +12,24 @@
 | D-01 手册称「空皮肤清单面板仍可用」，实际会抛错 | 修订手册为「异常配置，不做界面兜底」（不加防御代码） | `docs/skin-switcher-manual.md` §4 |
 | D-02 手册缺「抽屉选中后不自动关闭」 | 补手册 §3.7 | 同上 |
 | D-03 面板卸载时 `mouseleave` 不触发导致预览配色残留 | 关闭面板与 Provider 卸载双点 `previewSkin(null)` | `skin-menu.test.tsx`「关闭面板时清掉悬停预览」 |
+| D-04 手册/实现只有明暗两档，缺「跟随系统」 | `ThemeProvider` 增 `themePreference`（light/dark/system），`theme` 保持解析后的实际值；分段控件第三档；受限皮肤同时禁用该档 | `skinmenu_system_follow.json`（pass）+ `theme-provider.test.tsx` 4 条 |
+| D-05 抽屉 300ms 离场动画期间状态条可能仍自称"预览中" | `SkinPanel` 监听 `open`，关闭即 `setPeekId(null)`（不仅靠卸载清理） | 逐帧取证：`firstClearedAtMs=5`，随后 20 个采样点 `data-state=closed` |
+| D-06 仅 zh/en 有 `skin.*` 词条，其余 14 个语言回退英文 | 14 个语言包各补 10 个词条（含 `system`） | 构建产物反查：`locale-{ja,ar,ru,ko,vi}` 均含 `previewHint`；`locale-zh` 含「跟随系统」 |
+| D-07 深色缩略图无独立视觉回归入口 | 新增 `DarkMode` story | `skingrid_dark_state.jpg` + `skin-grid.test.tsx` palette 用例 |
 
-功能结论：三项增量全部落地并通过机器验证，无未修复的功能缺陷；移动端窄屏分支因工具无法调窄视口而无实拍（N-02）。
+功能结论：明暗三档、悬停预览、双载体外观面板、16 语言词条全部落地并通过机器 + 实拍双重验证，无未修复功能缺陷；
+上一轮的移动端窄屏受限（N-02）已通过 CDP 设备模拟解除，改为真实 390×844 实拍。
 
 ## 2. 用例执行结果
 
 | 组 | 例数 | PASS | FAIL | 受限 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| TC-SKIN-01 桌面 Popover | 4 | 4 | 0 | 0 | 打开/明暗/皮肤/脏数据；持久化与回落由 provider 5 条单测佐证 |
-| TC-SKIN-02 hover 预览 | 4 | 4 | 0 | 0 | 实拍 2 张（预览态/还原态）+ 2 条单测（受限不预览、不发事件） |
-| TC-SKIN-03 移动端 sheet | 3 | 1 | 0 | 2 | 03-03 宽屏对照实拍；03-01/03-02 受视口限制，改单测断言 `bottom-0` 载体 |
-| TC-SKIN-04 四态 + 键盘 | 5 | 5 | 0 | 0 | 四态各 1 张实拍；键盘 4 条单测 |
-| 合计 | 16 | 15 | 0 | 2 | — |
+| TC-SKIN-01 桌面 Popover（含三档明暗） | 4 | 4 | 0 | 0 | 三档切换/跟随系统实拍 + 持久化与回落由 provider 单测佐证 |
+| TC-SKIN-02 hover 预览 | 4 | 4 | 0 | 0 | 实拍预览态/还原态/状态条 + 2 条行为单测 |
+| TC-SKIN-03 移动端 sheet | 4 | 4 | 0 | 0 | 390×844 实拍抽屉 + 几何数据 + 离场逐帧（新增 03-04） |
+| TC-SKIN-04 五态 + 键盘 | 6 | 6 | 0 | 0 | 五态各 1 张实拍（新增深色态）；键盘 4 条单测 |
+| TC-SKIN-05 跟随系统 | 4 | 4 | 0 | 0 | 系统浅/深两态实拍 + 显式档位不被覆盖 + 受限皮肤禁用说明 |
+| 合计 | 22 | 22 | 0 | 0 | — |
 
 ### 视觉证据（`tests/e2e-tests/results/skin-switcher/`）
 
@@ -30,68 +37,115 @@
 | --- | --- |
 | `skingrid_default_state.jpg` | 默认态：3 卡两列、Default 选中、无角标 |
 | `skingrid_selected_state.jpg` | 选中态：Ocean 描边 + 对勾，Default 无对勾 |
+| `skingrid_dark_state.jpg` | 深色缩略图态：取 `palette.dark`，Ocean 呈深蓝（本轮新增） |
 | `skingrid_restricted_state.jpg` | 受限态：Midnight 角标（Dark only），卡片未灰显 |
 | `skingrid_long_name_state.jpg` | 长名称态：两列不溢出，名称截断 |
 | `skinmenu_icon_trigger_initial.jpg` | 顶栏图标入口（太阳/月亮 + 主色圆点） |
-| `skinmenu_panel_opened.jpg` | 桌面 Popover 展开（明暗分段 + 两列网格） |
-| `skinmenu_hover_ocean_live.jpg` | 悬停 Ocean：整页转为 Ocean 深色基调 + 卡片描边 |
-| `skinmenu_hover_restored.jpg` | 移出后还原为 Default（两张对比可见色相差异） |
-| `skinmenu_hover_ocean.jpg` | 悬停过程留档 |
-| `skinmenu_narrow_screen_panel.jpg` | 960px 下的 Popover（窄屏分支受限留档，不作通过证据） |
+| `skinmenu_panel_opened.jpg` | 桌面 Popover 展开（**三档**明暗 + 两列网格 + 状态条） |
+| `skinmenu_panel_hint.jpg` / `skinmenu_preview_statusbar.jpg` | 状态条两态（未悬停提示 / 预览中 + 皮肤名） |
+| `skinmenu_hover_ocean_live.jpg` | 悬停 Ocean：整页转为 Ocean 深色基调 + 卡片虚线描边 |
+| `skinmenu_hover_selected.jpg` | 悬停已选中的 Default：无双描边 |
+| `skinmenu_hover_restored.jpg` | 移出后还原为 Default |
+| `skinmenu_after_commit.jpg` | 点击提交后：Ocean 选中、状态条回到提示 |
+| `skinmenu_compact_trigger.jpg` | 侧栏文字入口（圆点 + 皮肤名 + 下拉箭头） |
+| `skinmenu_narrow_screen_panel.jpg` | 800px 窄桌面仍是 Popover，不切抽屉 |
+| `skinmenu_mobile_sheet.jpg` + `skinmenu_mobile_sheet_metrics.json` | 390×844 底部抽屉：贴底、抓手条、三档、安全区（`top=482/bottom=844/距底 0/padding 24px`） |
+| `skinmenu_mobile_hover_preview.jpg` | 抽屉内悬停 Ocean：整页换色 + 状态条「Previewing Ocean」 |
+| `skinmenu_mobile_close_120ms.jpg` | 关闭后约 120ms：面板下滑过半，无预览残留 |
+| `close-frames/frame_*_{000..250}ms.jpg`（14 张） | `Page.startScreencast` 逐帧（0/17/33/50/67/83/100/117/150ms…） |
+| `skinmenu_close_timeline.json` | rAF 采样：`firstClearedAtMs=5`、20 个 `data-state=closed` 采样、`data-skin` 14ms 已回落到 Default |
+| `skinmenu_system_light.jpg` / `skinmenu_system_dark.jpg` / `skinmenu_system_explicit_light.jpg` | 跟随系统：系统浅/深两态自动跟随；显式浅色不被系统覆盖 |
+| `skinmenu_system_follow.json` | 三态快照与判定（`preference=system` + `actual` 随系统变化；显式 light 不受影响；`pass: true`） |
+| `preview_build_boot.jpg` | 本地 preview（4173）加载 `dist/`：`/login` 渲染正常、无 console/页面异常 |
+
+> 全部桌面截图按新 UI（三档明暗）重拍；视口统一为 960×760、DPR 2（输出 1920×1520），移动端为 390×844、DPR 2（输出 780×1688）。
 
 ### 机器验证
 
 | 校验 | 结果 |
 | --- | --- |
-| `npx jest src/layouts src/components/skin-picker src/components/__tests__/theme-provider.test.tsx --silent` | 7 suites / 37 passed |
-| `npx tsc --noEmit` | 通过（0 error） |
-| `npx eslint <changed files> --ext .ts,.tsx` | 通过（0 error/warning） |
-| `node scripts/check-color-tokens.mjs` | 通过，基线 298 未变 |
-| `node scripts/check-skins.mjs` | 通过（3 套皮肤 / 2 套自定义 CSS） |
-| `npm run build` | 成功（1m14s），仅有既存 chunk >1000kB 体积告警 |
-| 产物反查 | `dist/chunk/js/skin-menu-C_X566jP.js` 含 `data-previewing`、`rounded-t-xl`；`dist/chunk/js/locale-zh-*.js` 含「深色专属」→ 新代码确已进入构建产物 |
+| `./node_modules/.bin/jest src/layouts src/components/skin-picker src/components/__tests__/theme-provider.test.tsx src/locales --silent` | 10 suites / 171 passed |
+| `./node_modules/.bin/tsc --noEmit` | 通过（0 error） |
+| `./node_modules/.bin/eslint <changed files> --ext .ts,.tsx` | 通过（0 error/warning） |
+| `node scripts/check-color-tokens.mjs` | 通过，基线 298 未变（新增 `.tsx` 无 hex/rgb/hsl 字面量） |
+| `node scripts/check-skins.mjs` | 通过（3 套皮肤 / 2 套自定义 CSS；palette 与皮肤 CSS、`tailwind.css` 同源） |
+| `npm run build` | 成功（1m44s），仅有既存 chunk >1000kB 体积告警 |
+| 产物反查 | `dist/chunk/js/skin-menu-*.js` 含 `themePreference`；`locale-zh-*.js` 含「跟随系统」，`locale-zh-traditional-*.js` 含「跟隨系統」；`locale-{ja,ar,ru,ko,vi}-*.js` 均含 `previewHint` |
 
-## 3. 交付物清单
+## 3. 评审与修复记录
+
+三轮质量/安全评审（`TRAE-security-review` + 通用代码评审口径）确认并修复：
+
+| 轮次 | 问题 | 处置 |
+| --- | --- | --- |
+| R1 | 预览写入是逐次直写 DOM，快速划过一排卡片会反复触发全文档样式重算 | `previewSkin` 改 `requestAnimationFrame` 合并；提交/卸载 `cancelPendingPreview` 丢弃排队请求 |
+| R1 | 预览 id 未校验，脏 id 会把根节点写成空皮肤 | `previewSkin` 先 `getSkin(next)` 校验，未知 id 直接忽略 |
+| R2 | 状态条无 `aria-live`，键盘/读屏用户感知不到预览态变化 | 状态条改 `role="status" aria-live="polite" aria-atomic="true"` |
+| R2 | 关闭浮层时 `mouseleave` 不再触发，预览配色残留 | `handleOpenChange(false)` 与 Provider 卸载双点 `previewSkin(null)` |
+| R2 | 缩略图无 palette 时回退品牌色，误导"这是该皮肤的配色" | 回退改中性 token（`--bg-base/--bg-card/--text-disabled`），品牌色只留强调块 |
+| R3 | 单测断言实现细节（类名/内部状态），重构即碎 | 改为行为断言（`aria-checked`、状态条文案、`data-skin`、事件载荷） |
+| R3 | palette 色值与皮肤 CSS 双真源，易漂移 | `scripts/check-skins.mjs` 增加同源比对 + `PALETTE_TOKEN_OVERRIDES` 映射 |
+| R3 | 深色下 `--accent-primary` 依赖浅色继承，语义不明 | `tailwind.css` 深色块显式声明 `--accent-primary` / `--accent-primary-text`（[tailwind.css](file:///Users/simon/workspace/agentui/tailwind.css#L293-L296)） |
+
+本轮新增（随 D-04～D-07）：三档偏好与系统监听、关闭即清预览态、14 个语言包词条、深色 story。
+
+## 4. 交付物清单
 
 | 类型 | 路径 |
 | --- | --- |
-| 代码（Provider 预览） | `src/components/theme-provider.tsx` |
+| 代码（Provider：三档偏好 + 预览） | `src/components/theme-provider.tsx` |
 | 代码（卡片/网格预览） | `src/components/skin-picker/skin-card.tsx`、`skin-grid.tsx` |
-| 代码（双载体外观面板） | `src/layouts/components/skin-menu.tsx` |
-| Storybook 四态 | `src/stories/skin-picker.stories.tsx`（Default/Selected/Restricted/LongName） |
+| 代码（双载体外观面板 + 三档分段） | `src/layouts/components/skin-menu.tsx` |
+| 皮肤清单与样式 | `src/skins/{manifest.json,index.ts,ocean.css,graphite.css}` |
+| Storybook 五态 | `src/stories/skin-picker.stories.tsx`（Default/Selected/DarkMode/Restricted/LongName） |
 | Storybook 交互 | `src/stories/skin-menu.stories.tsx`（IconTrigger/CompactTrigger） |
-| 单测 | `src/components/__tests__/theme-provider.test.tsx`、`src/components/skin-picker/__tests__/skin-grid.test.tsx`、`src/layouts/components/__tests__/skin-menu.test.tsx` |
+| 单测 | `theme-provider.test.tsx`、`skin-grid.test.tsx`、`skin-menu.test.tsx` |
+| i18n | `src/locales/*.ts`（16 个语言包各 10 个 `skin.*` 词条） |
+| 守卫脚本 | `scripts/check-skins.mjs`、`scripts/check-color-tokens.mjs` |
 | 手册 | `docs/skin-switcher-manual.md` |
 | 调研 | `tests/e2e-tests/outline/skin-switcher-research.md` |
 | 大纲 + 差异清单 | `tests/e2e-tests/outline/skin-switcher.md` |
-| 用例 | `tests/e2e-tests/cases/skin-switcher/TC-SKIN-0{1,2,3,4}-*.md` |
+| 用例 | `tests/e2e-tests/cases/skin-switcher/TC-SKIN-0{1,2,3,4,5}-*.md` |
 | Spec（批准门） | `tests/e2e-tests/spec/skin-switcher-spec.md` |
-| 截图 | `tests/e2e-tests/results/skin-switcher/`（10 张） |
+| 截图与数据 | `tests/e2e-tests/results/skin-switcher/`（40 个文件，含逐帧目录） |
 | 构建产物 | `dist/`（本地构建，未发布） |
 
-## 4. 受限注记（R6）
+## 5. 受限注记（R6）
 
 | 编号 | 注记 | 影响 | 替代证据 |
 | --- | --- | --- | --- |
 | N-01 | 应用内 `/` 重定向 `/login`；本地 BFF（9390）未运行、仓库无可用测试账号 | 登录后的顶栏/侧栏真实入口无法点验 | 验收改用 Storybook（同一份组件源码 + 真实皮肤 CSS） |
-| N-02 | 内置浏览器无法把窗口视口调到 <768px（`window.resizeTo` 被拦、无 `browser_resize` 工具），Storybook 未装 viewport addon | 底部抽屉无实拍 | `skin-menu.test.tsx` mock `useIsMobile` 断言 `role="dialog"` class 含 `bottom-0`、内含 `radiogroup` 与标题 |
+| N-02 | ~~内置浏览器无法把视口调到 <768px~~ **本轮解除** | — | 本机 Chrome + CDP `Emulation.setDeviceMetricsOverride(390×844, DPR2)` 实拍抽屉与离场帧 |
 | N-03 | 深色基调下 Default 与 Ocean 预览色差较小 | 目视判定需两图对照 | 悬停卡片描边 + 02-01/02-02 两图色相对比 |
-| N-04 | 未做生产部署 | 本轮无线上环境变更 | 本地 `dist/` 构建 + 产物反查；发布链属独立流程，未授权 |
-| N-05 | 未跑全仓 Jest（体量大），只跑受影响域（layouts + skin-picker + theme-provider） | 理论存在跨域回归风险 | 该域覆盖所有改动文件与两个接入点（顶栏 / 后台侧栏） |
+| N-04 | 未做生产部署（用户本轮选择"只做本地预览"） | 线上环境无变更 | `npm run preview`（4173）已加载 `dist/`，`/login` 正常渲染、0 console/exception；见 `preview_build_boot.jpg` |
+| N-05 | ~~未跑全仓 Jest~~ **本轮关闭** | — | 2026-12-07 全仓 `jest --silent`：114 suites / 1127 passed（含 2 snapshots），无跨域回归 |
+| N-06 | 「系统明暗变化」通过 CDP `setEmulatedMedia` 模拟，非真实操作系统设置 | 与真机行为差异极小（同一 `prefers-color-scheme`） | `skinmenu_system_follow.json` 记录 `matchMedia` 匹配值与 DOM class 同步变化 |
 
-## 5. 遗留建议（不阻塞）
+## 6. 遗留建议（不阻塞）
 
-1. 移动端抽屉底部未处理 iOS 安全区，建议后续加 `env(safe-area-inset-bottom)` 内边距。
-2. `useIsMobile()` 首帧恒为 `false`，首屏可能闪一帧桌面浮层；如在意可在 hook 内用 `matchMedia` 同步初始化（属共享 hook，需单独评估影响面）。
-3. 建议给 Storybook 装 `@storybook/addon-viewport`，用 390×844 预设把窄屏载体纳入常规视觉回归（可解 N-02）。
+1. `useIsMobile()` 首帧恒为 `false`，首屏可能闪一帧桌面浮层；如在意可在 hook 内用 `matchMedia` 同步初始化（共享 hook，需单独评估影响面）。
+2. 建议给 Storybook 装 `@storybook/addon-viewport`，把 390×844 预设纳入常规视觉回归（本轮已用 CDP 手工覆盖）。
+3. 「跟随系统」下若用户在系统切换时正打开面板，悬停预览会被系统换色打断——当前策略是"预览优先、移出还原"，如需保留预览可加暂停逻辑（体验优化）。
 4. 若后续要做 Chromatic 快照，`skin-menu.stories.tsx` 会写 `documentElement[data-skin]`，需在 story 里显式复位或改用隔离 iframe。
 
-## 6. 九步闭环声明
+## 7. 九步闭环声明
 
-- 步骤 1–4 产物齐全（调研/手册/检视/用例）；
-- 步骤 5 执行 16 例，15 PASS、2 受限、0 FAIL；
+- 步骤 1–4 产物齐全（调研/手册/检视/用例，含本轮新增 TC-SKIN-05）；
+- 步骤 5 执行 22 例，22 PASS、0 FAIL、0 受限；
 - 批准门 spec 已落盘，用户预先授权，未中断执行；
-- 步骤 6 修复 D-01/D-02（文档）与 D-03（代码，实现阶段已修）；
-- 步骤 7 构建成功、lint/tsc/双守卫全绿、产物反查通过；**未部署**（N-04）；
-- 步骤 8 受影响域回归 37 用例全通过；
-- 步骤 9 手册↔用例↔实测三方一致（差异已同步修订），截图归档 10 张，项目记忆已更新。
+- 步骤 6 修复 D-01～D-07（文档 2 项、代码 3 项、i18n 1 项、Storybook 1 项）；
+- 步骤 7 构建成功、tsc/eslint/双守卫全绿、产物反查通过；本地 preview 已验证产物可启动，**未部署**（N-04）；
+- 步骤 8 受影响域回归 171 用例全通过；
+- 步骤 9 手册↔用例↔实测三方一致（三档口径、移动端实拍、离场逐帧已同步修订），截图与数据归档 40 个文件，项目记忆已更新。
+
+## 8. 收尾轮（2026-12-07）
+
+| # | 事项 | 处置 | 验证 |
+| --- | --- | --- | --- |
+| 10 | 文档口径过期（方案文档仍写"跟随系统未做/窄屏无实拍"，story 文档写 300px） | 同步 `docs/skin-switcher-ui-refresh-plan.md` §5/§10 与 `skin-menu.stories.tsx` 描述（320px、三档） | `grep 未做|窄屏无实拍|300px` 无残留 |
+| 11 | i18n 词条无回归网（D-06 曾只有 zh/en） | `src/locales/config.test.ts` 新增「外观面板词条一致性」：16 个语言包 × 10 键必须齐全且非空 | 该文件 54 passed（含原有用例） |
+| 12 | `useIsMobile` 首帧恒 `false`，窄屏先渲染一帧桌面浮层 | 改 `useState(readIsMobile)` 用 `matchMedia` 同步求值；新增 4 条 hook 用例（首帧、桌面、变化跟随、无 matchMedia 回落） | 受影响域 50 passed（layouts/sidebar/hooks/skin-picker/theme-provider） |
+| 14 | 证据视口不统一（四态仍 1920×1142） | `skingrid_{default,selected,restricted,long_name}` 按 960×760 / DPR2 重拍，与其余桌面证据一致 | `sips` 实测均为 1920×1520 |
+| 15 | N-05 全仓 Jest 未跑 | 全仓执行一次 | 114 suites / 1127 passed，N-05 关闭 |
+
+未纳入本轮（保留为可选项）：13「跟随系统」与悬停预览的交叉策略、17 Chromatic 隔离与 viewport addon、部署（N-04，用户已决定只做本地预览）。

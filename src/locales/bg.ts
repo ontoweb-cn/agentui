@@ -1,5 +1,17 @@
 export default {
   translation: {
+    skin: {
+      title: 'Изглед',
+      mode: 'Цветови режим',
+      skins: 'Скинове',
+      light: 'Светла',
+      dark: 'Тъмна',
+      system: 'Системна',
+      lightOnly: 'Само светла',
+      darkOnly: 'Само тъмна',
+      previewing: 'Преглед',
+      previewHint: 'Задръжте курсора върху картата за преглед',
+    },
     common: {
       confirm: 'Потвърди',
       back: 'Назад',

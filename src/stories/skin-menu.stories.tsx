@@ -21,7 +21,7 @@ const meta = {
         component: `
 ## 外观入口
 
-- 桌面:Popover 浮层(定宽 300px),两列皮肤网格
+- 桌面:Popover 浮层(定宽 320px),两列皮肤网格;明暗为浅色/深色/跟随系统三档
 - 移动端(视口 <768px):底部 Sheet 抽屉
 - 悬停卡片:实时预览该皮肤配色,不写 localStorage、不触发 themechange
 - 受限皮肤(仅深色):悬停不预览,卡片右上角显示角标

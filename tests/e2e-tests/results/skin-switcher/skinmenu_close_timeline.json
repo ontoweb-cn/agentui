@@ -1,0 +1,194 @@
+[
+  {
+    "t": 1,
+    "status": "PreviewingOcean",
+    "dialog": true,
+    "dialogState": "open",
+    "skin": "ocean",
+    "themeClass": "dark"
+  },
+  {
+    "t": 5,
+    "status": "Hover a card to preview",
+    "dialog": true,
+    "dialogState": "closed",
+    "skin": null,
+    "themeClass": "dark"
+  },
+  {
+    "t": 22,
+    "status": "Hover a card to preview",
+    "dialog": true,
+    "dialogState": "closed",
+    "skin": null,
+    "themeClass": "dark"
+  },
+  {
+    "t": 37,
+    "status": "Hover a card to preview",
+    "dialog": true,
+    "dialogState": "closed",
+    "skin": null,
+    "themeClass": "dark"
+  },
+  {
+    "t": 54,
+    "status": "Hover a card to preview",
+    "dialog": true,
+    "dialogState": "closed",
+    "skin": null,
+    "themeClass": "dark"
+  },
+  {
+    "t": 71,
+    "status": "Hover a card to preview",
+    "dialog": true,
+    "dialogState": "closed",
+    "skin": null,
+    "themeClass": "dark"
+  },
+  {
+    "t": 87,
+    "status": "Hover a card to preview",
+    "dialog": true,
+    "dialogState": "closed",
+    "skin": null,
+    "themeClass": "dark"
+  },
+  {
+    "t": 104,
+    "status": "Hover a card to preview",
+    "dialog": true,
+    "dialogState": "closed",
+    "skin": null,
+    "themeClass": "dark"
+  },
+  {
+    "t": 120,
+    "status": "Hover a card to preview",
+    "dialog": true,
+    "dialogState": "closed",
+    "skin": null,
+    "themeClass": "dark"
+  },
+  {
+    "t": 137,
+    "status": "Hover a card to preview",
+    "dialog": true,
+    "dialogState": "closed",
+    "skin": null,
+    "themeClass": "dark"
+  },
+  {
+    "t": 154,
+    "status": "Hover a card to preview",
+    "dialog": true,
+    "dialogState": "closed",
+    "skin": null,
+    "themeClass": "dark"
+  },
+  {
+    "t": 171,
+    "status": "Hover a card to preview",
+    "dialog": true,
+    "dialogState": "closed",
+    "skin": null,
+    "themeClass": "dark"
+  },
+  {
+    "t": 187,
+    "status": "Hover a card to preview",
+    "dialog": true,
+    "dialogState": "closed",
+    "skin": null,
+    "themeClass": "dark"
+  },
+  {
+    "t": 204,
+    "status": "Hover a card to preview",
+    "dialog": true,
+    "dialogState": "closed",
+    "skin": null,
+    "themeClass": "dark"
+  },
+  {
+    "t": 221,
+    "status": "Hover a card to preview",
+    "dialog": true,
+    "dialogState": "closed",
+    "skin": null,
+    "themeClass": "dark"
+  },
+  {
+    "t": 237,
+    "status": "Hover a card to preview",
+    "dialog": true,
+    "dialogState": "closed",
+    "skin": null,
+    "themeClass": "dark"
+  },
+  {
+    "t": 254,
+    "status": "Hover a card to preview",
+    "dialog": true,
+    "dialogState": "closed",
+    "skin": null,
+    "themeClass": "dark"
+  },
+  {
+    "t": 271,
+    "status": "Hover a card to preview",
+    "dialog": true,
+    "dialogState": "closed",
+    "skin": null,
+    "themeClass": "dark"
+  },
+  {
+    "t": 287,
+    "status": "Hover a card to preview",
+    "dialog": true,
+    "dialogState": "closed",
+    "skin": null,
+    "themeClass": "dark"
+  },
+  {
+    "t": 304,
+    "status": "Hover a card to preview",
+    "dialog": true,
+    "dialogState": "closed",
+    "skin": null,
+    "themeClass": "dark"
+  },
+  {
+    "t": 321,
+    "status": "Hover a card to preview",
+    "dialog": true,
+    "dialogState": "closed",
+    "skin": null,
+    "themeClass": "dark"
+  },
+  {
+    "t": 337,
+    "status": null,
+    "dialog": false,
+    "dialogState": null,
+    "skin": null,
+    "themeClass": "dark"
+  },
+  {
+    "t": 354,
+    "status": null,
+    "dialog": false,
+    "dialogState": null,
+    "skin": null,
+    "themeClass": "dark"
+  },
+  {
+    "t": 370,
+    "status": null,
+    "dialog": false,
+    "dialogState": null,
+    "skin": null,
+    "themeClass": "dark"
+  }
+]

@@ -6,6 +6,7 @@ export default {
       skins: 'Skin',
       light: 'Light',
       dark: 'Dark',
+      system: 'System',
       lightOnly: 'Light only',
       darkOnly: 'Dark only',
       previewing: 'Previewing',

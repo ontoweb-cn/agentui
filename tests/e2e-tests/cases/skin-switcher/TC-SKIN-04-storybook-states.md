@@ -1,10 +1,10 @@
-# TC-SKIN-04 Storybook 四态视觉验收 + 键盘语义
+# TC-SKIN-04 Storybook 五态视觉验收 + 键盘语义
 
 - 截图目录：`tests/e2e-tests/results/skin-switcher/`
 - 前置依赖：Storybook dev 运行中；故事定义见 `src/stories/skin-picker.stories.tsx`
 - 隔离声明：故事只渲染纯展示组件，无状态写入（`onChange`/`onPreview` 为 `fn()` 桩）
 - 原生弹窗约定：无
-- R6 现状口径：视觉判定以截图为准；i18n 语言随浏览器，受限角标在中/英文分别为"深色专属"/"Dark only"
+- R6 现状口径：视觉判定以截图为准（960×760、DPR 2）；i18n 语言随浏览器，受限角标在中/英文分别为"深色专属"/"Dark only"
 
 ## TC-SKIN-04-01 默认态
 
@@ -66,7 +66,25 @@
 | 1 | 观察长名卡片 | 名称单行截断（省略），卡片等宽等距 | skingrid_long_name_state.jpg |
 | 2 | 观察整体布局 | 仍为两列，无横向溢出 | skingrid_long_name_state.jpg |
 
-## TC-SKIN-04-05 键盘语义
+## TC-SKIN-04-05 深色缩略图态
+
+| 项 | 内容 |
+| --- | --- |
+| 目的 | 深色模式下缩略图取 `palette.dark`，四层层次与对比度可辨 |
+| 前置条件 | `?path=/story/components-skinpicker-skingrid--dark-mode`（`currentMode: dark`） |
+| 测试数据 | Ocean 选中 |
+| 优先级 | P0 |
+| 关联手册 | §3.3 |
+
+| # | 操作（UI） | 预期结果 | 截图 |
+| --- | --- | --- | --- |
+| 1 | 观察三张缩略图 | 底色/内容块取各皮肤深色色板（非浅色色板），Ocean 呈深蓝 | skingrid_dark_state.jpg |
+| 2 | 观察选中标记 | Ocean 描边 + 对勾，其余卡片无对勾 | skingrid_dark_state.jpg |
+| 3 | 对照浅色 story（04-01） | 同一卡片的缩略图明暗不同，说明按 `currentMode` 取色板 | 两张截图对照 |
+
+> 机器证据：`skin-grid.test.tsx`「声明了 palette 时四色取自该皮肤色板」断言 `resolveThumbPalette(skin, ThemeEnum.Dark).base` 取深色色板。
+
+## TC-SKIN-04-06 键盘语义
 
 | 项 | 内容 |
 | --- | --- |
