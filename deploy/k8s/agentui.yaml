@@ -41,7 +41,7 @@ spec:
         app: agentui
       annotations:
         # 变更 ConfigMap 环境变量后用于触发滚动重启（更新该时间戳即可）
-        kubectl.kubernetes.io/restartedAt: "2026-12-02T04:40:00Z"
+        kubectl.kubernetes.io/restartedAt: "2026-12-07T02:40:00Z"
     spec:
       # 私有 Harbor 必须带拉取凭证（Secret 创建命令见 README §3）
       imagePullSecrets:
@@ -49,7 +49,7 @@ spec:
       containers:
         - name: agentui
           # 内网制品库 hub.wust.edu.cn;tag 与插件 bundle 版本一一对应
-          image: hub.wust.edu.cn/intellect/agentui:0.5.7
+          image: hub.wust.edu.cn/intellect/agentui:0.5.9
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80
@@ -58,6 +58,12 @@ spec:
           envFrom:
             - configMapRef:
                 name: agentui-config
+            # 敏感项（B1 的 UID_SIGNER_EXCHANGE_SECRET / BFF_IDP_TOKEN_STORE_KEY、
+            # B6 的 BFF_SYSTEM_SERVICES_ADMIN_TOKEN）只从 Secret 注入，不落仓库；
+            # optional 保证 Secret 未创建时 Pod 仍可启动（对应能力自然关闭）。
+            - secretRef:
+                name: agentui-secrets
+                optional: true
           env:
             # 网关化拓扑(2026-10-14 决策):三后端经 ai.wust.edu.cn 公网网关访问,
             # 集群需放行 egress 443(前提核验见 deploy/cluster-rollout.md)
