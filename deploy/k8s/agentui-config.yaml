@@ -47,7 +47,9 @@ data:
   BFF_IDP_PASSTHROUGH_ENABLED: "true"
   BFF_IDP_ISSUER: "https://ai.wust.edu.cn/auth"
   BFF_IDP_CLIENT_ID: "f42c9d8c9edd28818e8a"
-  BFF_IDP_AUTHORIZE_URL: "https://ai.wust.edu.cn/auth/api/login/oauth/authorize"
+  # 授权端点取自 discovery 的 authorization_endpoint（Casdoor 该路径不带 /api，
+  # 写成 /auth/api/login/oauth/authorize 会 404；2026-12-07 实测）。
+  BFF_IDP_AUTHORIZE_URL: "https://ai.wust.edu.cn/auth/login/oauth/authorize"
   BFF_IDP_TOKEN_URL: "https://ai.wust.edu.cn/auth/api/login/oauth/access_token"
   UID_SIGNER_EXCHANGE_URL: "http://uid-signer.intellect.svc.cluster.local:8080/api/token/exchange"
   # 换取断言的目标 audience（须在 signer 的 UID_SIGNER_ALLOWED_AUDIENCES 内）。
