@@ -8,12 +8,12 @@ import { useTranslation } from 'react-i18next';
 import { listModels } from '../api';
 import { modelCenterKeys } from '../query-keys';
 import type { ModelRecord } from '../types';
+import { useModelCenterPermissions } from '../use-permissions';
 import { ModelCard } from './model-card';
 import { ModelDetailSheet } from './model-detail-sheet';
 import { ModelFilters } from './model-filters';
 import { ModelPlaygroundSheet } from './model-playground-sheet';
 import { ModelCenterSectionState } from './section-state';
-import { useModelCenterPermissions } from '../use-permissions';
 
 export function ServiceModelPage() {
   const { t } = useTranslation();
@@ -79,11 +79,6 @@ export function ServiceModelPage() {
   const inferenceOnly = modelsQuery.data?.readOnly === true;
   return (
     <div className="space-y-4">
-      {inferenceOnly ? (
-        <div className="rounded-lg border border-state-warning/30 bg-state-warning/5 px-3 py-2 text-sm text-state-warning">
-          {t('tgcAihub.modelCenter.management.inferenceOnly')}
-        </div>
-      ) : null}
       <ModelFilters
         keyword={keyword}
         status={status}

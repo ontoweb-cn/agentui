@@ -1,4 +1,5 @@
 import type {
+  CacheProviderRecord,
   CacheServiceRecord,
   DeploymentInstanceRecord,
   DeploymentModelRecord,
@@ -159,6 +160,8 @@ export function normalizeDeploymentModel(
       asString(raw.display_name) ??
       asString(raw.model_name) ??
       'Unnamed model',
+    description:
+      asString(raw.description) ?? asString(meta.description) ?? null,
     state: asString(raw.state) ?? asString(raw.status) ?? 'unknown',
     stateMessage: asString(raw.state_message) ?? asString(raw.message) ?? null,
     replicas: asNumber(raw.replicas) ?? 0,
@@ -186,13 +189,27 @@ export function normalizeDeploymentModel(
       asString(raw.backend_name) ??
       null,
     backendVersion: asString(raw.backend_version) ?? null,
+    backendParameters:
+      typeof raw.backend_parameters === 'string'
+        ? raw.backend_parameters
+        : raw.backend_parameters
+          ? JSON.stringify(raw.backend_parameters)
+          : null,
     imageName:
       asString(raw.image_name) ??
       asString(raw.image) ??
       asString(asRecord(raw.image).name) ??
       null,
     envNames: environmentNames(raw.env ?? raw.environment),
+    env: Object.fromEntries(
+      Object.entries(asRecord(raw.env ?? raw.environment)).map(
+        ([key, value]) => [key, String(value ?? '')],
+      ),
+    ),
     accessPolicy: asString(raw.access_policy) ?? null,
+    placementStrategy: asString(raw.placement_strategy) ?? null,
+    restartOnError: asBoolean(raw.restart_on_error),
+    revisionHistoryLimit: asNumber(raw.revision_history_limit),
     distributedInference:
       asString(raw.distributed_inference) ?? asString(raw.scheduler) ?? null,
   };
@@ -235,11 +252,17 @@ export function normalizeModelRoute(value: unknown): ModelRouteRecord {
   return {
     id: String(raw.id ?? raw.route_id ?? raw.name ?? ''),
     name: asString(raw.name) ?? 'Unnamed route',
+    description: asString(raw.description) ?? null,
     categories: asStringList(raw.categories ?? raw.categories_name),
     targets: listLength(raw.targets ?? raw.target_count),
     readyTargets: listLength(raw.ready_targets ?? raw.ready_target_count),
     accessPolicy: asString(raw.access_policy) ?? null,
     lbMode: asString(raw.lb_mode) ?? null,
+    genericProxy: asBoolean(raw.generic_proxy) ?? false,
+    meta:
+      Object.keys(asRecord(raw.meta)).length > 0
+        ? asRecord(raw.meta)
+        : undefined,
     createdAt: asString(raw.created_at) ?? null,
     updatedAt: asString(raw.updated_at) ?? null,
   };
@@ -256,13 +279,19 @@ export function normalizeModelRouteTarget(
       asIdentifier(raw.model_id) ??
       asIdentifier(asRecord(raw.model).id) ??
       null,
+    providerId:
+      asIdentifier(raw.provider_id) ??
+      asIdentifier(asRecord(raw.provider).id) ??
+      null,
     modelName:
       asString(raw.model_name) ??
       asString(asRecord(raw.model).name) ??
       asString(raw.name) ??
       null,
+    overriddenModelName: asString(raw.overridden_model_name) ?? null,
     state: asString(raw.state) ?? asString(raw.status) ?? null,
     weight: asNumber(raw.weight),
+    maxRunningRequests: asNumber(raw.max_running_requests),
     targetType: asString(raw.target_type) ?? null,
     healthy: asBoolean(raw.healthy),
   };
@@ -295,6 +324,9 @@ export function normalizeServiceProvider(
       asString(config.base_url) ??
       asString(raw.base_url) ??
       null,
+    timeout: asNumber(raw.timeout),
+    proxyUrl: asString(raw.proxy_url) ?? null,
+    proxyTimeout: asNumber(raw.proxy_timeout),
     models: (Array.isArray(raw.models) ? raw.models : [])
       .map(normalizeProviderModel)
       .filter((model) => Boolean(model.name)),
@@ -325,6 +357,13 @@ export function normalizeInferenceBackend(
     defaultVersion:
       asString(raw.default_version) ?? asString(raw.version) ?? null,
     frameworks,
+    versionConfigs: asRecord(raw.version_configs),
+    commonParameters: raw.common_parameters ?? null,
+    defaultBackendParam: raw.default_backend_param ?? null,
+    defaultEnv: raw.default_env ?? null,
+    defaultRunCommand: asString(raw.default_run_command) ?? null,
+    defaultEntrypoint: asString(raw.default_entrypoint) ?? null,
+    healthCheckPath: asString(raw.health_check_path) ?? null,
     description: asString(raw.description) ?? null,
     updatedAt: asString(raw.updated_at) ?? null,
   };
@@ -345,12 +384,17 @@ export function normalizeCacheService(value: unknown): CacheServiceRecord {
     providerName: asString(raw.provider_name) ?? null,
     providerVersion: asString(raw.provider_version) ?? null,
     clusterId: asIdentifier(raw.cluster_id) ?? null,
+    workerId: asIdentifier(raw.worker_id) ?? null,
     worker:
       asIdentifier(raw.worker_id) ??
       asString(raw.worker_name) ??
       asString(asRecord(raw.worker).name) ??
       null,
     workerSelector: compactRecord(raw.worker_selector),
+    workerSelectorValue:
+      Object.keys(asRecord(raw.worker_selector)).length > 0
+        ? asRecord(raw.worker_selector)
+        : undefined,
     configKeys: Object.keys(asRecord(raw.config)),
     state: asString(raw.state) ?? asString(raw.status) ?? 'unknown',
     stateMessage: asString(raw.state_message) ?? null,
@@ -360,6 +404,26 @@ export function normalizeCacheService(value: unknown): CacheServiceRecord {
     restartOnError: asBoolean(raw.restart_on_error) ?? false,
     createdAt: asString(raw.created_at) ?? null,
     updatedAt: asString(raw.updated_at) ?? null,
+  };
+}
+
+export function normalizeCacheProvider(value: unknown): CacheProviderRecord {
+  const raw = asRecord(value);
+  const description = raw.description;
+  const localizedDescription =
+    typeof description === 'string'
+      ? description
+      : (asString(asRecord(description)['zh-CN']) ??
+        asString(asRecord(description).default));
+  return {
+    name: asString(raw.name) ?? 'Unnamed cache provider',
+    displayName:
+      asString(raw.display_name) ??
+      asString(raw.name) ??
+      'Unnamed cache provider',
+    description: localizedDescription ?? null,
+    source: asString(raw.source) ?? null,
+    versions: Object.keys(asRecord(raw.versions)),
   };
 }
 

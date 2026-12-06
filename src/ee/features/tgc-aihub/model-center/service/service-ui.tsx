@@ -5,7 +5,6 @@ import { cn } from '@/lib/utils';
 import {
   LucideChevronLeft,
   LucideChevronRight,
-  LucideLockKeyhole,
   LucideRefreshCw,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -41,13 +40,6 @@ export function ServiceToolbar({
         />
         {children}
         <div className="ms-auto flex items-center gap-2">
-          <Badge
-            variant="outline"
-            className="gap-1 border-state-warning/30 bg-state-warning/5 text-state-warning"
-          >
-            <LucideLockKeyhole className="size-3" />
-            {t('tgcAihub.modelCenter.service.readOnly')}
-          </Badge>
           <Button
             variant="outline"
             size="sm"
@@ -61,15 +53,6 @@ export function ServiceToolbar({
           </Button>
         </div>
       </div>
-    </div>
-  );
-}
-
-export function ServiceReadOnlyNotice() {
-  const { t } = useTranslation();
-  return (
-    <div className="rounded-lg border border-state-warning/30 bg-state-warning/5 px-3 py-2 text-sm text-state-warning">
-      {t('tgcAihub.modelCenter.service.readOnlyDescription')}
     </div>
   );
 }

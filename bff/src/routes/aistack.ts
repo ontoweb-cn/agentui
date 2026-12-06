@@ -27,7 +27,10 @@ import { randomUUID } from 'node:crypto';
 import { getAuthSession } from '../middleware/auth-session';
 import type { AistackConfigResult } from '../services/aistack-config';
 import { loadAistackConfig } from '../services/aistack-config';
-import { resolveMemberInfoFromContext } from '../services/member-id-resolver';
+import {
+  resolveMemberInfoFromContext,
+  type MemberInfo,
+} from '../services/member-id-resolver';
 import { streamResponse } from '../utils/response';
 
 const PREFIXES = ['/api/bff/aistack', '/aistack'] as const;
@@ -40,6 +43,17 @@ const BREAKER_THRESHOLD = 3;
 const BREAKER_COOLDOWN_MS = 30_000;
 const RETRY_AFTER_SECONDS = '30';
 const DEFAULT_MAX_BODY_BYTES = 10 * 1024 * 1024;
+const AISTACK_WRITE_ROLES = new Set([
+  'owner',
+  'admin',
+  'administrator',
+  'super_admin',
+  'superadmin',
+  'member',
+  'user',
+]);
+const SENSITIVE_PROVIDER_FIELD =
+  /^(api[_-]?key|api[_-]?tokens?|token|password|secret|access[_-]?key|secret[_-]?key|credentials?)$/i;
 
 interface AistackReadPolicy {
   prefix: string;
@@ -78,9 +92,7 @@ const AISTACK_READ_POLICIES: readonly AistackReadPolicy[] = [
   { prefix: '/v2/gpu-instance-ssh-public-keys', sensitive: true },
 ] as const;
 
-const STREAMING_INFERENCE_PATHS = new Set([
-  '/v1/chat/completions',
-]);
+const STREAMING_INFERENCE_PATHS = new Set(['/v1/chat/completions']);
 
 /** `/api/bff/aistack/v2/models` → `/v2/models`。 */
 export function resolveAistackUpstreamPath(path: string): string | undefined {
@@ -146,9 +158,7 @@ export function resolveAistackAllowWrite(
 export function resolveAistackAllowSensitive(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  return (
-    (env.AISTACK_ALLOW_SENSITIVE ?? '').trim().toLowerCase() === 'true'
-  );
+  return (env.AISTACK_ALLOW_SENSITIVE ?? '').trim().toLowerCase() === 'true';
 }
 
 /** 日志 follow 与模型导出允许最长 10 分钟，普通管理 API 仍为 60s。 */
@@ -165,6 +175,107 @@ class BodyTooLargeError extends Error {
     super('request body exceeds limit');
     this.name = 'BodyTooLargeError';
   }
+}
+
+type JsonRecord = Record<string, unknown>;
+
+function asJsonRecord(value: unknown): JsonRecord | undefined {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as JsonRecord)
+    : undefined;
+}
+
+function managementResourceKind(
+  method: string,
+  upstreamPath: string,
+): 'provider' | 'cache' | undefined {
+  if (method !== 'PUT') return undefined;
+  if (/^\/v2\/model-providers\/[^/]+$/.test(upstreamPath)) return 'provider';
+  if (/^\/v2\/cache-services\/[^/]+$/.test(upstreamPath)) return 'cache';
+  return undefined;
+}
+
+function isSensitiveManagementRead(
+  method: string,
+  upstreamPath: string,
+): 'provider' | 'cache' | undefined {
+  if (!READ_METHODS.has(method)) return undefined;
+  const policy = aistackPolicyForPath(upstreamPath);
+  if (!policy) return undefined;
+  if (policy.prefix === '/v2/model-providers') return 'provider';
+  if (policy.prefix === '/v2/cache-services') return 'cache';
+  return undefined;
+}
+
+function findFirstResourceRecord(value: unknown): JsonRecord | undefined {
+  if (Array.isArray(value)) {
+    return value.map(asJsonRecord).find(Boolean);
+  }
+  const record = asJsonRecord(value);
+  if (!record) return undefined;
+  for (const key of ['data', 'item', 'result', 'record']) {
+    const nested = record[key];
+    if (Array.isArray(nested)) {
+      const match = nested.map(asJsonRecord).find(Boolean);
+      if (match) return match;
+    }
+    const nestedRecord = asJsonRecord(nested);
+    if (nestedRecord) {
+      const match = findFirstResourceRecord(nestedRecord);
+      if (match) return match;
+    }
+  }
+  return record;
+}
+
+function sanitizeProviderTree(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sanitizeProviderTree);
+  const record = asJsonRecord(value);
+  if (!record) return value;
+  const result: JsonRecord = {};
+  for (const [key, item] of Object.entries(record)) {
+    if (SENSITIVE_PROVIDER_FIELD.test(key)) continue;
+    result[key] = sanitizeProviderTree(item);
+  }
+  return result;
+}
+
+function sanitizeCacheTree(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sanitizeCacheTree);
+  const record = asJsonRecord(value);
+  if (!record) return value;
+  const result: JsonRecord = {};
+  for (const [key, item] of Object.entries(record)) {
+    if (key === 'config') {
+      const config = asJsonRecord(item);
+      result[key] = config
+        ? Object.fromEntries(
+            Object.keys(config).map((name) => [name, '[redacted]']),
+          )
+        : {};
+      continue;
+    }
+    result[key] = sanitizeCacheTree(item);
+  }
+  return result;
+}
+
+function sanitizeManagementResponse(
+  kind: 'provider' | 'cache',
+  body: unknown,
+): unknown {
+  return kind === 'provider'
+    ? sanitizeProviderTree(body)
+    : sanitizeCacheTree(body);
+}
+
+function responseHeadersWithoutBodyMetadata(headers: Headers): Headers {
+  const sanitized = new Headers(headers);
+  sanitized.delete('content-length');
+  sanitized.delete('content-encoding');
+  sanitized.delete('set-cookie');
+  sanitized.delete('set-cookie2');
+  return sanitized;
 }
 
 /**
@@ -251,6 +362,7 @@ function streamWithCleanup(
 export interface AistackRouteDeps {
   configLoader?: () => AistackConfigResult;
   resolveMemberId?: (c: Context) => Promise<string | undefined>;
+  resolveMemberInfo?: (c: Context) => Promise<MemberInfo | undefined>;
   /** 租户是否已在 BackendStore 注册（默认为读取 context 中的 backendStore）。 */
   isTenantRegistered?: (tenantId: string) => boolean;
   fetchImpl?: typeof fetch;
@@ -280,13 +392,14 @@ export function createAistackRoutes(deps: AistackRouteDeps = {}): Hono {
   const resolveMemberId =
     deps.resolveMemberId ??
     (async (c) => (await resolveMemberInfoFromContext(c))?.memberId);
+  const resolveMemberInfo =
+    deps.resolveMemberInfo ?? ((c: Context) => resolveMemberInfoFromContext(c));
   const fetchImpl = deps.fetchImpl ?? fetch;
   const now = deps.now ?? Date.now;
   const requestIdFactory = deps.requestIdFactory ?? randomUUID;
   const maxBodyBytes = deps.maxBodyBytes ?? resolveAistackMaxBodyBytes();
   const allowWrite = deps.allowWrite ?? resolveAistackAllowWrite();
-  const allowSensitive =
-    deps.allowSensitive ?? resolveAistackAllowSensitive();
+  const allowSensitive = deps.allowSensitive ?? resolveAistackAllowSensitive();
   const accessLog = deps.accessLog ?? ((line) => console.log(line));
   const routes = new Hono();
 
@@ -430,8 +543,7 @@ export function createAistackRoutes(deps: AistackRouteDeps = {}): Hono {
     }
 
     const isInferencePost =
-      c.req.method === 'POST' &&
-      upstreamPath === '/v1/chat/completions';
+      c.req.method === 'POST' && upstreamPath === '/v1/chat/completions';
     if (!READ_METHODS.has(c.req.method) && !isInferencePost && !allowWrite) {
       accessLog(
         JSON.stringify({
@@ -452,6 +564,35 @@ export function createAistackRoutes(deps: AistackRouteDeps = {}): Hono {
         },
         403,
       );
+    }
+    if (!READ_METHODS.has(c.req.method) && !isInferencePost && session) {
+      const memberInfo = await resolveMemberInfo(c);
+      const role = memberInfo?.role?.trim().toLowerCase();
+      if (
+        (role && !AISTACK_WRITE_ROLES.has(role)) ||
+        (session.authMode === 'intellect-enterprise' && !role)
+      ) {
+        accessLog(
+          JSON.stringify({
+            event: 'aistack.proxy.denied',
+            method: c.req.method,
+            path: upstreamPath,
+            status: 403,
+            tenant: tenantId,
+            user: memberId ?? 'anonymous',
+            role: role ?? 'unknown',
+            reason: 'write_role_denied',
+          }),
+        );
+        return c.json(
+          {
+            code: 403,
+            error: 'AISTACK_WRITE_FORBIDDEN',
+            message: 'The current role cannot modify AIStack resources',
+          },
+          403,
+        );
+      }
     }
 
     const breaker = breakerFor(tenantId);
@@ -516,6 +657,90 @@ export function createAistackRoutes(deps: AistackRouteDeps = {}): Hono {
       clientRequestId && REQUEST_ID_PATTERN.test(clientRequestId)
         ? clientRequestId
         : requestIdFactory();
+
+    const preservationKind = managementResourceKind(c.req.method, upstreamPath);
+    if (preservationKind && bufferedBody) {
+      const decoder = new TextDecoder();
+      const encoder = new TextEncoder();
+      let payload: JsonRecord | undefined;
+      try {
+        payload = asJsonRecord(JSON.parse(decoder.decode(bufferedBody)));
+      } catch {
+        payload = undefined;
+      }
+      const needsPreservedProviderToken =
+        preservationKind === 'provider' &&
+        (!Array.isArray(payload?.api_tokens) ||
+          payload.api_tokens.length === 0);
+      const needsPreservedCacheConfig =
+        preservationKind === 'cache' &&
+        payload !== undefined &&
+        !Object.prototype.hasOwnProperty.call(payload, 'config');
+
+      if (
+        payload &&
+        (needsPreservedProviderToken || needsPreservedCacheConfig)
+      ) {
+        const readController = new AbortController();
+        const readTimer = setTimeout(
+          () => readController.abort(),
+          READ_TIMEOUT_MS,
+        );
+        readTimer.unref?.();
+        try {
+          const readHeaders = new Headers({
+            Accept: 'application/json',
+            Authorization: `Bearer ${configResult.config.apiKey}`,
+            'X-Request-Id': requestId,
+          });
+          const currentResponse = await fetchImpl(
+            `${configResult.config.baseUrl}${upstreamPath}`,
+            {
+              method: 'GET',
+              headers: readHeaders,
+              signal: readController.signal,
+            },
+          );
+          if (!currentResponse.ok) {
+            throw new Error(
+              `current resource read failed: ${currentResponse.status}`,
+            );
+          }
+          const currentText = await currentResponse.text();
+          const current = findFirstResourceRecord(JSON.parse(currentText));
+          if (!current) {
+            throw new Error('current resource payload is empty');
+          }
+          if (
+            needsPreservedProviderToken &&
+            Object.prototype.hasOwnProperty.call(current, 'api_tokens')
+          ) {
+            payload.api_tokens = current.api_tokens;
+          }
+          if (
+            needsPreservedCacheConfig &&
+            Object.prototype.hasOwnProperty.call(current, 'config')
+          ) {
+            payload.config = current.config;
+          }
+          bufferedBody = encoder.encode(JSON.stringify(payload));
+        } catch (err) {
+          console.error(
+            `[aistack] failed to preserve credentials for ${c.req.method} ${upstreamPath}: ${(err as Error).message}`,
+          );
+          return c.json(
+            {
+              code: 502,
+              error: 'AISTACK_PRESERVE_FAILED',
+              message: 'Failed to preserve the current resource credentials',
+            },
+            502,
+          );
+        } finally {
+          clearTimeout(readTimer);
+        }
+      }
+    }
 
     const headers = new Headers();
     const contentType = c.req.header('Content-Type');
@@ -604,6 +829,35 @@ export function createAistackRoutes(deps: AistackRouteDeps = {}): Hono {
         requestId,
       }),
     );
+
+    const sensitiveReadKind = isSensitiveManagementRead(
+      c.req.method,
+      upstreamPath,
+    );
+    if (sensitiveReadKind) {
+      const headersWithoutBodyMetadata = responseHeadersWithoutBodyMetadata(
+        upstream.headers,
+      );
+      try {
+        const text = await upstream.text();
+        const parsed = JSON.parse(text);
+        cleanup();
+        return new Response(
+          JSON.stringify(sanitizeManagementResponse(sensitiveReadKind, parsed)),
+          {
+            status: upstream.status,
+            statusText: upstream.statusText,
+            headers: headersWithoutBodyMetadata,
+          },
+        );
+      } catch {
+        cleanup();
+        return new Response(null, {
+          status: 502,
+          statusText: 'Invalid upstream JSON',
+        });
+      }
+    }
 
     return streamWithCleanup(upstream, controller, cleanup);
   };

@@ -11,6 +11,8 @@ export const modelCenterKeys = {
     [...modelCenterKeys.all, 'management', 'service', query] as const,
   deployments: (query: DeploymentQuery) =>
     [...modelCenterKeys.all, 'management', 'deployments', query] as const,
+  deploymentLists: () =>
+    [...modelCenterKeys.all, 'management', 'deployments'] as const,
   deploymentInstances: (query: DeploymentQuery) =>
     [
       ...modelCenterKeys.all,
@@ -20,6 +22,7 @@ export const modelCenterKeys = {
     ] as const,
   routes: (query: ServiceListQuery) =>
     [...modelCenterKeys.all, 'management', 'routes', query] as const,
+  routeLists: () => [...modelCenterKeys.all, 'management', 'routes'] as const,
   routeTargets: (routeId?: string) =>
     [
       ...modelCenterKeys.all,
@@ -29,6 +32,8 @@ export const modelCenterKeys = {
     ] as const,
   providers: (query: ServiceListQuery) =>
     [...modelCenterKeys.all, 'management', 'providers', query] as const,
+  providerLists: () =>
+    [...modelCenterKeys.all, 'management', 'providers'] as const,
   inferenceBackends: (query: ServiceListQuery) =>
     [
       ...modelCenterKeys.all,
@@ -36,8 +41,14 @@ export const modelCenterKeys = {
       'inference-backends',
       query,
     ] as const,
+  inferenceBackendLists: () =>
+    [...modelCenterKeys.all, 'management', 'inference-backends'] as const,
   cacheServices: (query: ServiceListQuery) =>
     [...modelCenterKeys.all, 'management', 'cache-services', query] as const,
+  cacheServiceLists: () =>
+    [...modelCenterKeys.all, 'management', 'cache-services'] as const,
+  cacheProviders: () =>
+    [...modelCenterKeys.all, 'management', 'cache-providers'] as const,
   catalogModels: (query: ModelListQuery) =>
     [...modelCenterKeys.all, 'management', 'catalog', query] as const,
   overview: () => [...modelCenterKeys.all, 'management', 'overview'] as const,

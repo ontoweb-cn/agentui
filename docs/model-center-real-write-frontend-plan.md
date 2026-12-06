@@ -1,8 +1,11 @@
 # 模型中心真实可写前端实施方案
 
-> 版本：v1.0  
-> 日期：2026-12-05  
-> 状态：待确认，尚未实施  
+> 版本：v1.1
+>
+> 日期：2026-12-05
+>
+> 状态：已实施并通过单元测试、构建和真实浏览器/API 自检
+>
 > 实施范围：AgentUI 前端、AgentUI BFF 配置与代理校验  
 > 明确禁止：不修改 intellect-aistack、intellect-aidevops 或 tgc-aihub-backend
 
@@ -31,7 +34,7 @@
 使用 AgentUI BFF 当前保存的管理员 AIStack API Key 做了无副作用验证：
 
 | 验证 | 结果 | 结论 |
-|---|---|---|
+| --- | --- | --- |
 | 直接 `GET /v2/models` | 200 | 管理 Key 可正常读取 |
 | 直接 `POST /v2/model-providers`，请求体为空 | 422，缺少 `name/config` | 请求已通过鉴权并进入业务参数校验 |
 
@@ -74,7 +77,7 @@ React 页面
 ### 4.1 部署与实例
 
 | 操作 | 方法与路径 | 请求模型 |
-|---|---|---|
+| --- | --- | --- |
 | 部署模型 | `POST /v2/models` | `ModelCreate` |
 | 编辑部署 | `PUT /v2/models/{id}` | `ModelUpdate` |
 | 删除部署 | `DELETE /v2/models/{id}` | 无 |
@@ -122,7 +125,7 @@ spread | binpack
 ### 4.2 路由
 
 | 操作 | 方法与路径 | 请求模型 |
-|---|---|---|
+| --- | --- | --- |
 | 新建路由 | `POST /v2/model-routes` | `ModelRouteCreate` |
 | 编辑路由 | `PUT /v2/model-routes/{id}` | `ModelRouteUpdate` |
 | 删除路由 | `DELETE /v2/model-routes/{id}` | 无 |
@@ -154,7 +157,7 @@ max_running_requests, plugins
 ### 4.3 提供商
 
 | 操作 | 方法与路径 | 请求模型 |
-|---|---|---|
+| --- | --- | --- |
 | 新建 Provider | `POST /v2/model-providers` | `ModelProviderCreate` |
 | 编辑 Provider | `PUT /v2/model-providers/{id}` | `ModelProviderUpdate` |
 | 删除 Provider | `DELETE /v2/model-providers/{id}` | 无 |
@@ -184,7 +187,7 @@ API Key 规则：
 ### 4.4 推理后端
 
 | 操作 | 方法与路径 | 请求模型 |
-|---|---|---|
+| --- | --- | --- |
 | 新建后端 | `POST /v2/inference-backends` | `InferenceBackendCreate` |
 | 编辑后端 | `PUT /v2/inference-backends/{id}` | `InferenceBackendUpdate` |
 | 删除后端 | `DELETE /v2/inference-backends/{id}` | 无 |
@@ -215,7 +218,7 @@ common_parameters, parameter_format, health_check_path, icon
 ### 4.5 缓存加速
 
 | 操作 | 方法与路径 | 请求模型 |
-|---|---|---|
+| --- | --- | --- |
 | 新建缓存服务 | `POST /v2/cache-services` | `CacheServiceCreate` |
 | 编辑缓存服务 | `PUT /v2/cache-services/{id}` | `CacheServiceUpdate` |
 | 删除缓存服务 | `DELETE /v2/cache-services/{id}` | 无 |
@@ -474,3 +477,70 @@ BFF 对写请求增加最终权限校验：
 3. `cache-providers` 无写接口，“Provider 设置”不会伪装成可保存表单。
 4. AIStack 若因上游策略拒绝管理 Key，页面显示真实错误，不切换到前端假成功。
 5. 本方案不修改 AIStack、不修改 AidevOps、不修改 tgc-aihub-backend。
+
+## 12. 实施与自检记录
+
+### 12.1 已实施范围
+
+1. 模型服务、部署、路由、提供商、推理后端、缓存加速页面均已接入真实写接口。
+2. 页面已移除“只读模式”“只读连接”“只读管理服务”等提示和徽标。
+3. 新增、编辑、删除、重启、启停等操作均调用 AIStack 现有 `/v2/*` API。
+4. BFF 写请求增加角色校验，`viewer` 等只读角色在访问上游前返回 403。
+5. Provider API Key 和缓存配置不在 GET 响应、React Query 或浏览器状态中明文暴露。
+6. 编辑 Provider 未填写新 Key 时，由 BFF 读取当前资源并在服务端保留原 `api_tokens`。
+7. 编辑缓存服务未填写新配置时，由 BFF 读取当前资源并在服务端保留原 `config`。
+8. 自定义推理后端名称自动补齐 AIStack 要求的 `-custom` 后缀。
+9. 路由更新会先读取当前目标并随 PUT 回传，避免 AIStack 因缺少 `targets` 返回 500。
+10. 部署副本数按数值发送，避免数字输入框值类型与 API 契约不一致。
+
+### 12.2 实测接口契约
+
+| 资源 | 实测结果 |
+| --- | --- |
+| Provider | 创建、编辑、测试、删除成功；空 Key 编辑由 BFF 保留原凭据 |
+| Route | 创建、访问策略、添加/编辑/删除目标、编辑/删除路由成功 |
+| Deployment | 创建、编辑、重启、删除成功；`replicas: 0` 可正确透传 |
+| Instance | 停止实例接口已接入并校验资源路径 |
+| Inference Backend | 创建、编辑、停用、删除成功；内置后端不展示删除 |
+| Cache Service | 创建、编辑、删除成功；空配置编辑保留 AIStack 规范化后的原配置 |
+
+关键边界：
+
+1. Provider 创建必须提供非空 API Token，Token 输入结构为 `{ "input": "..." }`。
+2. Provider 更新遗漏 `api_tokens` 会导致上游凭据丢失或资源序列化异常，因此必须由 BFF 保留。
+3. Cache Provider 只有查询接口，不提供伪造的新增、编辑、删除入口。
+4. 自定义推理后端名称必须以 `-custom` 结尾。
+5. 本实现不接受“本地假成功”，上游错误原样映射为前端错误状态。
+
+### 12.3 自动化验证
+
+| 检查                 | 结果                                        |
+| -------------------- | ------------------------------------------- |
+| `npm run type-check` | 通过                                        |
+| BFF 全量 Vitest      | 90 个测试文件、1602 项通过                  |
+| 模型中心 Jest        | 11 个测试文件、76 项通过                    |
+| `npm run lint`       | 0 error；仅保留仓库既有 warning             |
+| `npm run build`      | 通过；仅保留既有体积和依赖 warning          |
+| BFF 定向测试         | 29 项通过，覆盖凭据保留、读取脱敏和角色权限 |
+
+### 12.4 真实浏览器与接口验证
+
+使用真实账户登录后，在 1440px 和 390px 视口检查：
+
+1. `/aihub/models/management`。
+2. `/aihub/models/management/deployments`。
+3. `/aihub/models/management/routes`。
+4. `/aihub/models/management/providers`。
+5. `/aihub/models/management/inference-backends`。
+6. `/aihub/models/management/cache-services`。
+
+结果：
+
+1. 六个路由均成功渲染真实 AIStack 数据。
+2. DOM 中不存在“只读模式”和“只读连接”。
+3. 桌面与移动视口均无页面级横向溢出。
+4. 真实临时 Provider 完成创建、无 Key 编辑和删除，均返回 200。
+5. 真实临时缓存服务完成创建、无配置编辑和删除，均返回 200。
+6. 清理后按 `codex-e2e-` 搜索 Provider 和缓存服务，结果均为 0。
+
+浏览器日志中的 `/api/bff/proxy/v1/system/config`、`/api/bff/proxy/v1/users/me` 等 503 来自旧后端代理，不属于模型中心 `/api/bff/aistack/*` 链路；模型中心页面和写接口均正常。
