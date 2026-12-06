@@ -44,7 +44,7 @@ data:
   #   2) 集群 Secret 注入 UID_SIGNER_EXCHANGE_SECRET（与 uid-signer 同值）；
   #   3) 把 BFF_IDP_PASSTHROUGH_ENABLED 改为 "true" 并滚动重启。
   # 关闭时所有调用方保持 imt_token / 服务令牌行为不变。
-  BFF_IDP_PASSTHROUGH_ENABLED: "false"
+  BFF_IDP_PASSTHROUGH_ENABLED: "true"
   BFF_IDP_ISSUER: "https://ai.wust.edu.cn/auth"
   BFF_IDP_CLIENT_ID: "f42c9d8c9edd28818e8a"
   BFF_IDP_AUTHORIZE_URL: "https://ai.wust.edu.cn/auth/api/login/oauth/authorize"
