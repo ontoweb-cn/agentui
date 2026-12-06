@@ -159,10 +159,15 @@
 | --- | --- |
 | 版本一致性 | 初检发现 Harbor 已有 0.5.7 镜像（12-05 手工构建）但 git 无同名 tag；经确认升至 **0.5.8**：`package.json`、`kustomization.yaml newTag` 已同步 |
 | 仓库连通 | `hub.wust.edu.cn` 可达（匿名 401，需凭据）；本地已登录可拉取 `intellect/node:20-alpine` |
-| 镜像构建 | `docker build -t agentui:0.5.7-local .` 成功（588MB，含 frontend/bff/runtime 三段） |
+| 镜像构建 | `docker build -t agentui:0.5.7-local .` 成功（588MB，含 frontend/bff/runtime 三段；构建后版本号升至 0.5.8，内容同一提交） |
 | 品牌自检 | `scripts/verify-image-brand.sh agentui:0.5.7-local default` → **OK**（`<title>INTELLECT</title>`） |
 | 产物抽查 | 镜像内 `locale-zh-*.js` 含「跟随系统」；`skin-menu-*.js` / `theme-provider-*.js` 含 `themePreference` |
 | 已执行 | 推送 `main`（`28b620c..2325ddd`）与附注 tag `v0.5.8` 到 Gitee，触发 Jenkins 发版链路（`intellect/agentui-tag-watch` 轮询，端到端 2–7 分钟）；`v0.5.7` tag 保留未删 |
 | 剩余阻塞 | 线上生效还需 ArgoCD 手工同步（2026-12-04 事故后自动同步仍关闭）；本地 `kubectl` 仅有 `orbstack` 上下文，无生产集群/ArgoCD 凭据 |
 
-结论：镜像级已就绪并已触发 Jenkins 出镜像（tag `v0.5.7`）；**ArgoCD 同步与线上核验待集群权限**。
+结论：镜像级已就绪并已触发 Jenkins 出镜像（tag `v0.5.8`）；**ArgoCD 同步与线上核验待集群权限**。
+
+实测观察（2026-12-07）：tag 推送后每 70s 探测 Harbor `agentui:0.5.8`，连续 10.5 分钟仍未出现。
+本地等效构建耗时约 6 分钟，若 Jenkins 正常应在 7 分钟内出现；现状更可能是
+`agentui-tag-watch` 未运行（或 Jenkins 无法回连 Gitee、构建失败）。需有 Jenkins 权限者查看构建记录，
+再决定是否在集群侧同步。
