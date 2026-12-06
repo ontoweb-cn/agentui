@@ -184,3 +184,14 @@
 
 最终产物：`hub.wust.edu.cn/intellect/agentui:0.5.9`（created 2026-12-06T17:44:43Z，20 层，品牌 default）。
 遗留口径：镜像由 `main@4078514` 构建，而附注 tag `v0.5.9` 指向更早的提交（缺快照修复）；如需严格同源，可将该 tag 移到 `4078514`（需允许 tag 重写），或下次以新版本号发布。**集群同步（ArgoCD）仍未执行**：本机无生产 kubeconfig / argocd CLI。
+
+### 9.2 ArgoCD 同步与线上核验（2026-12-07）
+
+- 应用：`agentui`（repo `gitee.com/wustbd/agentui.git`，`targetRevision: main`，path `deploy/k8s`；事故后自动同步关闭）
+- 同步前：`OutOfSync`，线上镜像 `agentui:0.5.7`；待同步差异仅两类——`newTag 0.5.9`，以及 `65ebf15` 的 IdP 配置（`BFF_IDP_PASSTHROUGH_ENABLED="false"`，开关未开、行为不变）
+- 同步：REST `POST /api/v1/applications/agentui/sync`（`prune=false`）→ `phase=Succeeded`、`sync=Synced`、`health=Healthy`、`summary.images=[agentui:0.5.9]`
+- 线上静态产物核验（`https://ai.wust.edu.cn`）：
+  - `/chunk/js/skin-menu-1NQ6hIcB.js` → 200，含 `themePreference`
+  - `/chunk/js/locale-zh-ByCmGk05.js` → 200，含「跟随系统」
+
+结论：**v0.5.9 已发布到生产并完成滚动更新**，外观模块（三档明暗 + 悬停预览 + 移动端抽屉 + 16 语言）线上生效。
