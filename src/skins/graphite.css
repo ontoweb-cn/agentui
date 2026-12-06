@@ -1,0 +1,82 @@
+/**
+ * 皮肤 Graphite(石墨暖)—— 仅覆盖 token,不改变明暗模式语义。
+ * 约束与格式说明见 ocean.css 顶部注释(与 scripts/check-skins.mjs 同源)。
+ */
+
+:root[data-skin='graphite']:not(.dark) {
+  /* 背景 */
+  --bg-base: #f6f5f3;
+  --bg-component: #ffffff;
+  --bg-card: rgba(28, 27, 25, 0.05);
+  --bg-canvas: 246 245 243;
+  --bg-list: 237 235 232;
+  --background-inverse-standard: rgba(28, 27, 25, 0.06);
+  --background-inverse-strong: rgba(28, 27, 25, 0.12);
+
+  /* 文本 */
+  --text-primary: 28 27 25;
+  --text-secondary: 110 106 100;
+  --text-disabled: #b3aea7;
+  --colors-text-neutral-strong: rgba(28, 27, 25, 1);
+
+  /* 描边 */
+  --border-default: rgba(28, 27, 25, 0.2);
+  --border-accent: #1c1b19;
+  --border-button: rgba(28, 27, 25, 0.1);
+
+  /* 强调色(品牌镜像同步) */
+  --accent-primary: 200 106 8;
+  --accent-primary-text: 154 78 4;
+  --trae-green: #c86a08;
+  --trae-green-bright: #f59e0b;
+  --trae-green-glow: rgba(200, 106, 8, 0.5);
+  --trae-green-soft: rgba(200, 106, 8, 0.12);
+
+  /* shadcn 兼容层:仅覆盖仍然生效的键 */
+  --primary: 26 8% 18%;
+  --muted: 36 9% 95%;
+  --accent: 36 9% 95%;
+  --popover: 0 0% 100%;
+  --destructive: 0 72% 51%;
+  --sidebar-background: 36 8% 96%;
+  --sidebar-foreground: 30 8% 24%;
+}
+
+:root[data-skin='graphite'].dark {
+  /* 背景 */
+  --bg-base: #131311;
+  --bg-component: #1c1c19;
+  --bg-card: rgba(255, 255, 255, 0.06);
+  --bg-canvas: 19 19 17;
+  --bg-list: 43 43 39;
+  --background-inverse-standard: rgba(255, 255, 255, 0.06);
+  --background-inverse-strong: rgba(255, 255, 255, 0.12);
+
+  /* 文本 */
+  --text-primary: 244 243 240;
+  --text-secondary: 168 164 157;
+  --text-disabled: #6b675f;
+  --colors-text-neutral-strong: rgba(255, 255, 255, 1);
+
+  /* 描边 */
+  --border-default: rgba(255, 255, 255, 0.2);
+  --border-accent: #ffffff;
+  --border-button: rgba(255, 255, 255, 0.1);
+
+  /* 强调色(品牌镜像同步) */
+  --accent-primary: 245 158 11;
+  --accent-primary-text: 252 211 77;
+  --trae-green: #f59e0b;
+  --trae-green-bright: #fbbf24;
+  --trae-green-glow: rgba(245, 158, 11, 0.5);
+  --trae-green-soft: rgba(245, 158, 11, 0.12);
+
+  /* shadcn 兼容层:仅覆盖仍然生效的键 */
+  --primary: 40 8% 96%;
+  --muted: 40 5% 16%;
+  --accent: 40 5% 20%;
+  --popover: 40 5% 11%;
+  --destructive: 0 62% 42%;
+  --sidebar-background: 40 5% 12%;
+  --sidebar-foreground: 40 6% 88%;
+}

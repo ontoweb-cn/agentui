@@ -27,7 +27,7 @@ import { getSystemVersion, logout } from '@/services/admin-service';
 
 import authorizationUtil from '@/utils/authorization-util';
 
-import ThemeSwitch from '../../../components/theme-switch';
+import SkinMenu from '@/layouts/components/skin-menu';
 import { IS_ENTERPRISE } from '../utils';
 import { CurrentUserInfoContext } from './root-layout';
 import { brandLogo } from '@/utils/brand';
@@ -177,7 +177,7 @@ const AdminNavigationLayout = () => {
               {version}
             </span>
 
-            <ThemeSwitch />
+            <SkinMenu />
           </div>
 
           <Button

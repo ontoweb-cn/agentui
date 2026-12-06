@@ -1,5 +1,16 @@
 export default {
   translation: {
+    skin: {
+      title: '外观',
+      mode: '明暗模式',
+      skins: '皮肤',
+      light: '浅色',
+      dark: '深色',
+      lightOnly: '浅色专属',
+      darkOnly: '深色专属',
+      previewing: '预览中',
+      previewHint: '悬停卡片可预览',
+    },
     portal: {
       nav: {
         dashboard: '工作台',

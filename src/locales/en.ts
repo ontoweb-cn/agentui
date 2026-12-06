@@ -1,5 +1,16 @@
 export default {
   translation: {
+    skin: {
+      title: 'Appearance',
+      mode: 'Color mode',
+      skins: 'Skin',
+      light: 'Light',
+      dark: 'Dark',
+      lightOnly: 'Light only',
+      darkOnly: 'Dark only',
+      previewing: 'Previewing',
+      previewHint: 'Hover a card to preview',
+    },
     portal: {
       nav: {
         dashboard: 'Workspace',

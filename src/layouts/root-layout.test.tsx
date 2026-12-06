@@ -58,7 +58,7 @@ function renderRootLayout() {
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      {/* Header 链路:ThemeButton 依赖 useTheme(无 Provider 会 throw) */}
+      {/* Header 链路:SkinMenu 依赖 useTheme/useSkin(无 Provider 会 throw) */}
       <ThemeProvider>
         <RootLayout />
       </ThemeProvider>

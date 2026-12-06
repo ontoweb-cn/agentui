@@ -29,7 +29,7 @@ import { BellButton } from './bell-button';
 import GlobalNavbar from './global-navbar';
 import { GlobalSearch } from './global-search';
 import { ServiceStatusButton } from './service-status-button';
-import ThemeButton from './theme-button';
+import SkinMenu from './skin-menu';
 
 import { supportedLanguages } from '@/locales/config';
 import { brandLogo } from '@/utils/brand';
@@ -148,7 +148,7 @@ export function Header({
 
         {/* 帮助"?"入口已迁至用户设置页左侧菜单栏 */}
 
-        <ThemeButton />
+        <SkinMenu />
 
         {hasNotification && <BellButton />}
 
