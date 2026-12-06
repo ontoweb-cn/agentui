@@ -14,10 +14,10 @@ import {
   operateTgcTask,
   refreshTgcTask,
 } from '../../tasks/api';
+import { normalizeTaskStatus } from '../job-utils';
 import { modelCenterKeys } from '../query-keys';
 import { ModelCenterSectionState } from './section-state';
 import { ModelCenterStatusBadge } from './status-badge';
-import { normalizeTaskStatus } from '../job-utils';
 
 export function JobDetailSheet({
   taskUid,
@@ -66,8 +66,13 @@ export function JobDetailSheet({
   });
   const task = detailQuery.data?.task;
   const extra = detailQuery.data?.extra ?? {};
-  const outputs =
-    typeof extra.outputs === 'string' ? extra.outputs : null;
+  const outputs = typeof extra.outputs === 'string' ? extra.outputs : null;
+  const portalVersion =
+    typeof extra.portalVersion === 'string' ? extra.portalVersion : null;
+  const portalDescription =
+    typeof extra.portalDescription === 'string'
+      ? extra.portalDescription
+      : null;
   const metricsRef =
     extra.metricsRef && typeof extra.metricsRef === 'object'
       ? (extra.metricsRef as Record<string, unknown>)
@@ -120,6 +125,16 @@ export function JobDetailSheet({
               <Detail label={t('tgcAihub.modelCenter.jobs.owner')}>
                 {task.ownerName || task.createdBy || '-'}
               </Detail>
+              {portalVersion ? (
+                <Detail label={t('tgcAihub.modelCenter.jobs.version')}>
+                  {portalVersion}
+                </Detail>
+              ) : null}
+              {portalDescription ? (
+                <Detail label={t('tgcAihub.modelCenter.jobs.description')}>
+                  {portalDescription}
+                </Detail>
+              ) : null}
               {detailQuery.data?.dataAsOf ? (
                 <Detail label={t('tgcAihub.modelCenter.jobs.dataAsOf')}>
                   {detailQuery.data.dataAsOf}
@@ -183,6 +198,7 @@ export function JobDetailSheet({
                       <dd className="break-all font-mono text-xs text-text-primary">
                         {outputLocation}
                       </dd>
+                      <ResultActions value={outputLocation} />
                     </div>
                   ) : null}
                   {metricsRef ? (
@@ -282,6 +298,47 @@ function Detail({
     <div>
       <dt className="text-text-secondary">{label}</dt>
       <dd className="mt-1 break-words text-text-primary">{children || '-'}</dd>
+    </div>
+  );
+}
+
+function ResultActions({ value }: { value: string }) {
+  const { t } = useTranslation();
+  const isUrl = /^https?:\/\//i.test(value);
+  const isGit = /^(git@|https?:\/\/.+\.git$|ssh:\/\/)/i.test(value);
+  const cloneCommand = isGit ? `git clone ${value}` : '';
+  return (
+    <div className="mt-2 flex flex-wrap gap-2">
+      {isUrl ? (
+        <>
+          <Button variant="outline" size="sm" asChild>
+            <a href={value} target="_blank" rel="noreferrer">
+              {t('tgcAihub.modelCenter.jobs.openResult')}
+            </a>
+          </Button>
+          <Button variant="outline" size="sm" asChild>
+            <a href={value} download>
+              {t('tgcAihub.modelCenter.jobs.downloadResult')}
+            </a>
+          </Button>
+        </>
+      ) : isGit ? (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void navigator.clipboard?.writeText(cloneCommand)}
+        >
+          {t('tgcAihub.modelCenter.jobs.copyCloneCommand')}
+        </Button>
+      ) : (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void navigator.clipboard?.writeText(value)}
+        >
+          {t('tgcAihub.modelCenter.jobs.copyResultPath')}
+        </Button>
+      )}
     </div>
   );
 }

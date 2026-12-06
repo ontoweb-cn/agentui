@@ -16,10 +16,14 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { listDatasetOptions } from '../../datasets/catalog-api';
+import { listDatasetVersions } from '../../datasets/versions-api';
 import type { TgcJobCreateInput } from '../../tasks/api';
+import { listModels } from '../api';
 
 export type ModelJobKind = 'fineTuning' | 'evaluation';
 
@@ -124,6 +128,32 @@ export function JobCreateDialog({
       globalThis.crypto?.randomUUID?.() ??
       `tgc-${Date.now()}-${Math.random().toString(16).slice(2)}`,
   );
+  const modelOptionsQuery = useQuery({
+    queryKey: ['model-center', 'job-model-options'],
+    queryFn: () => listModels({ page: 1, pageSize: 100 }),
+    enabled: open,
+    retry: false,
+  });
+  const datasetOptionsQuery = useQuery({
+    queryKey: ['model-center', 'job-dataset-options'],
+    queryFn: async () => listDatasetOptions(),
+    enabled: open,
+    retry: false,
+  });
+  const selectedDatasetId = useMemo(
+    () =>
+      (datasetOptionsQuery.data ?? []).find(
+        (dataset) => dataset.name === draft.datasetName,
+      )?.id,
+    [datasetOptionsQuery.data, draft.datasetName],
+  );
+  const datasetVersionsQuery = useQuery({
+    queryKey: ['model-center', 'job-dataset-versions', selectedDatasetId],
+    queryFn: () =>
+      listDatasetVersions(selectedDatasetId!, { limit: 100, withTotal: true }),
+    enabled: open && Boolean(selectedDatasetId),
+    retry: false,
+  });
 
   const update = (key: keyof JobDraft, value: string) => {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -140,6 +170,10 @@ export function JobCreateDialog({
   const submit = async (start: boolean) => {
     if (!draft.name.trim()) {
       setError(t('tgcAihub.modelCenter.jobs.nameRequired'));
+      return;
+    }
+    if (!/^[a-z][a-z0-9-]{2,54}$/.test(draft.name.trim())) {
+      setError(t('tgcAihub.modelCenter.jobs.nameInvalid'));
       return;
     }
     if (!draft.creator.trim()) {
@@ -163,20 +197,20 @@ export function JobCreateDialog({
             '--dataset_name': draft.datasetName.trim(),
             '--dataset_version': draft.datasetVersion.trim() || 'v1',
             '--template': draft.modelTemplate,
-            '--learning_rate': draft.learningRate,
-            '--num_train_epochs': draft.epochs,
-            '--max_grad_norm': draft.maxGradNorm,
-            '--max_samples': draft.maxSamples,
+            '--learning_rate': Number(draft.learningRate),
+            '--num_train_epochs': Number(draft.epochs),
+            '--max_grad_norm': Number(draft.maxGradNorm),
+            '--max_samples': Number(draft.maxSamples),
             '--compute_type': draft.computeType,
-            '--cutoff_len': draft.cutoffLength,
-            '--per_device_train_batch_size': draft.batchSize,
-            '--gradient_accumulation_steps': draft.gradientAccumulation,
-            '--val_size': draft.validationRatio,
+            '--cutoff_len': Number(draft.cutoffLength),
+            '--per_device_train_batch_size': Number(draft.batchSize),
+            '--gradient_accumulation_steps': Number(draft.gradientAccumulation),
+            '--val_size': Number(draft.validationRatio),
             '--lr_scheduler_type': draft.lrScheduler,
             '--quantization_bit': draft.quantization,
-            '--lora_rank': draft.loraRank,
-            '--lora_alpha': draft.loraAlpha,
-            '--lora_dropout': draft.loraDropout,
+            '--lora_rank': Number(draft.loraRank),
+            '--lora_alpha': Number(draft.loraAlpha),
+            '--lora_dropout': Number(draft.loraDropout),
             '--lora_target': draft.loraTarget,
           }
         : {
@@ -185,16 +219,16 @@ export function JobCreateDialog({
             '--dataset_name': draft.datasetName.trim(),
             '--dataset_version': draft.datasetVersion.trim() || 'v1',
             '--template': draft.modelTemplate,
-            '--cutoff_len': draft.cutoffLength,
-            '--max_samples': draft.maxSamples,
-            '--per_device_eval_batch_size': draft.batchSize,
+            '--cutoff_len': Number(draft.cutoffLength),
+            '--max_samples': Number(draft.maxSamples),
+            '--per_device_eval_batch_size': Number(draft.batchSize),
             '--metric_acc': metrics.includes('accuracy'),
             '--metric_recall': metrics.includes('recall'),
             '--metric_f1': metrics.includes('f1'),
             '--metric_auc': metrics.includes('auc'),
-            '--max_new_tokens': draft.maxTokens,
-            '--top_p': draft.topP,
-            '--temperature': draft.temperature,
+            '--max_new_tokens': Number(draft.maxTokens),
+            '--top_p': Number(draft.topP),
+            '--temperature': Number(draft.temperature),
           };
 
     const resources: Record<string, unknown> = {
@@ -213,13 +247,13 @@ export function JobCreateDialog({
       await onSubmit(
         {
           template:
-            kind === 'fineTuning'
-              ? 'llama-factory-sft'
-              : 'model-evaluation',
+            kind === 'fineTuning' ? 'llama-factory-sft' : 'model-evaluation',
           name: draft.name.trim(),
           creator: draft.creator.trim(),
           client_request_id: clientRequestId,
           project: 'portal-gpu',
+          version: draft.version.trim(),
+          description: draft.description.trim(),
           args,
           resources,
         },
@@ -258,6 +292,7 @@ export function JobCreateDialog({
                 value={draft.name}
                 onChange={(event) => update('name', event.target.value)}
                 placeholder={t('tgcAihub.modelCenter.jobs.namePlaceholder')}
+                pattern="[a-z][a-z0-9-]{2,54}"
                 data-testid="job-create-name"
               />
             </FormField>
@@ -265,6 +300,7 @@ export function JobCreateDialog({
               <Input
                 value={draft.version}
                 onChange={(event) => update('version', event.target.value)}
+                data-testid="job-create-version"
               />
             </FormField>
           </div>
@@ -281,11 +317,22 @@ export function JobCreateDialog({
           <div className="grid gap-4 md:grid-cols-2">
             <FormField label={t('tgcAihub.modelCenter.jobs.modelPath')}>
               <Input
+                list="model-center-job-model-options"
                 value={draft.modelPath}
                 onChange={(event) => update('modelPath', event.target.value)}
                 placeholder="/mnt/user/models/Qwen-7B"
                 data-testid="job-create-model-path"
               />
+              <datalist id="model-center-job-model-options">
+                {(modelOptionsQuery.data?.items ?? []).map((model) => {
+                  const value = model.sourceRef?.trim() || model.name;
+                  return (
+                    <option key={model.id} value={value}>
+                      {model.name}
+                    </option>
+                  );
+                })}
+              </datalist>
             </FormField>
             <FormField label={t('tgcAihub.modelCenter.jobs.modelTemplate')}>
               <Select
@@ -317,33 +364,65 @@ export function JobCreateDialog({
               }
             >
               <Input
+                list="model-center-job-dataset-options"
                 value={draft.datasetName}
                 onChange={(event) => update('datasetName', event.target.value)}
                 placeholder={t('tgcAihub.modelCenter.jobs.datasetPlaceholder')}
                 data-testid="job-create-dataset"
               />
+              <datalist id="model-center-job-dataset-options">
+                {(datasetOptionsQuery.data ?? []).map((dataset) => (
+                  <option key={dataset.id} value={dataset.name}>
+                    {dataset.name}
+                  </option>
+                ))}
+              </datalist>
             </FormField>
             <FormField label={t('tgcAihub.modelCenter.jobs.datasetVersion')}>
               <Input
+                list="model-center-job-dataset-version-options"
                 value={draft.datasetVersion}
                 onChange={(event) =>
                   update('datasetVersion', event.target.value)
                 }
               />
+              <datalist id="model-center-job-dataset-version-options">
+                {(datasetVersionsQuery.data?.items ?? []).map((version) => (
+                  <option key={version.id} value={version.version}>
+                    {version.version}
+                  </option>
+                ))}
+              </datalist>
             </FormField>
           </div>
+
+          <FormField label={t('tgcAihub.modelCenter.jobs.stage')}>
+            <Select value={draft.stage} disabled>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={kind === 'fineTuning' ? 'sft' : 'eval'}>
+                  {kind === 'fineTuning' ? 'SFT' : 'Evaluation'}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </FormField>
 
           <FormField label={t('tgcAihub.modelCenter.jobs.description')}>
             <Textarea
               value={draft.description}
               onChange={(event) => update('description', event.target.value)}
               rows={3}
+              data-testid="job-create-description"
             />
           </FormField>
 
           {kind === 'fineTuning' ? (
             <>
-              <SectionTitle>{t('tgcAihub.modelCenter.jobs.trainingParams')}</SectionTitle>
+              <SectionTitle>
+                {t('tgcAihub.modelCenter.jobs.trainingParams')}
+              </SectionTitle>
               <div className="grid gap-4 md:grid-cols-3">
                 <FormField label={t('tgcAihub.modelCenter.jobs.learningRate')}>
                   <Input
@@ -371,7 +450,9 @@ export function JobCreateDialog({
                     }
                   />
                 </FormField>
-                <FormField label={t('tgcAihub.modelCenter.jobs.validationRatio')}>
+                <FormField
+                  label={t('tgcAihub.modelCenter.jobs.validationRatio')}
+                >
                   <Input
                     type="number"
                     value={draft.validationRatio}
@@ -392,7 +473,9 @@ export function JobCreateDialog({
                   <Input
                     type="number"
                     value={draft.loraAlpha}
-                    onChange={(event) => update('loraAlpha', event.target.value)}
+                    onChange={(event) =>
+                      update('loraAlpha', event.target.value)
+                    }
                   />
                 </FormField>
                 <FormField label={t('tgcAihub.modelCenter.jobs.maxGradNorm')}>
@@ -514,7 +597,9 @@ export function JobCreateDialog({
             </>
           ) : (
             <>
-              <SectionTitle>{t('tgcAihub.modelCenter.jobs.metrics')}</SectionTitle>
+              <SectionTitle>
+                {t('tgcAihub.modelCenter.jobs.metrics')}
+              </SectionTitle>
               <div className="flex flex-wrap gap-2">
                 {['accuracy', 'recall', 'f1', 'auc'].map((metric) => (
                   <Button
@@ -561,7 +646,9 @@ export function JobCreateDialog({
                   <Input
                     type="number"
                     value={draft.maxTokens}
-                    onChange={(event) => update('maxTokens', event.target.value)}
+                    onChange={(event) =>
+                      update('maxTokens', event.target.value)
+                    }
                   />
                 </FormField>
                 <FormField label={t('tgcAihub.modelCenter.jobs.topP')}>

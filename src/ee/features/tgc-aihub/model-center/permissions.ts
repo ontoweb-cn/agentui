@@ -74,8 +74,8 @@ export function buildModelCenterPermissions(
     canAccessManagement: canManagePlatform,
     canManageModels: canManagePlatform,
     canConfigureProviders: canManagePlatform,
-    canCreateJobs: true,
-    canOperateJobs: true,
+    canCreateJobs: canManagePlatform,
+    canOperateJobs: canManagePlatform,
     canManageCatalog: canManagePlatform,
     canUsePlayground: true,
   };

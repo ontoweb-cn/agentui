@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
 import { getAuthorization } from '@/utils/authorization-util';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { createUid } from '../ids';
@@ -31,6 +31,51 @@ interface ChatSession {
 }
 
 const ENDPOINT = '/api/bff/aistack/v1/chat/completions';
+const PLAYGROUND_STORAGE_PREFIX = 'tgc-model-playground:';
+
+interface PersistedPlayground {
+  sessions: ChatSession[];
+  activeSessionId: string;
+  input: string;
+  systemPrompt: string;
+  temperature: string;
+  topP: string;
+  maxTokens: string;
+  repetitionPenalty: string;
+  customParams: string;
+}
+
+function storageKey(modelId: string): string {
+  return `${PLAYGROUND_STORAGE_PREFIX}${modelId}`;
+}
+
+function readPersistedPlayground(modelId: string): PersistedPlayground | null {
+  try {
+    const raw = localStorage.getItem(storageKey(modelId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PersistedPlayground>;
+    if (!Array.isArray(parsed.sessions) || parsed.sessions.length === 0) {
+      return null;
+    }
+    return {
+      sessions: parsed.sessions,
+      activeSessionId:
+        parsed.activeSessionId &&
+        parsed.sessions.some((item) => item.id === parsed.activeSessionId)
+          ? parsed.activeSessionId
+          : parsed.sessions[0].id,
+      input: parsed.input ?? '',
+      systemPrompt: parsed.systemPrompt ?? '',
+      temperature: parsed.temperature ?? '0.7',
+      topP: parsed.topP ?? '1',
+      maxTokens: parsed.maxTokens ?? '2048',
+      repetitionPenalty: parsed.repetitionPenalty ?? '1',
+      customParams: parsed.customParams ?? '{}',
+    };
+  } catch {
+    return null;
+  }
+}
 
 function createSession(index: number): ChatSession {
   return {
@@ -90,8 +135,62 @@ export function ModelPlaygroundSheet({
   const [maxTokens, setMaxTokens] = useState('2048');
   const [repetitionPenalty, setRepetitionPenalty] = useState('1');
   const [customParams, setCustomParams] = useState('{}');
+  const [hydratedModelId, setHydratedModelId] = useState('');
   const activeSession =
     sessions.find((session) => session.id === activeSessionId) ?? sessions[0];
+
+  useEffect(() => {
+    if (!open || !model) return;
+    if (hydratedModelId === model.id) return;
+    const persisted = readPersistedPlayground(model.id);
+    if (persisted) {
+      setSessions(persisted.sessions);
+      setActiveSessionId(persisted.activeSessionId);
+      setInput(persisted.input);
+      setSystemPrompt(persisted.systemPrompt);
+      setTemperature(persisted.temperature);
+      setTopP(persisted.topP);
+      setMaxTokens(persisted.maxTokens);
+      setRepetitionPenalty(persisted.repetitionPenalty);
+      setCustomParams(persisted.customParams);
+    }
+    setHydratedModelId(model.id);
+  }, [hydratedModelId, model, open]);
+
+  useEffect(() => {
+    if (!open || !model || hydratedModelId !== model.id) return;
+    try {
+      localStorage.setItem(
+        storageKey(model.id),
+        JSON.stringify({
+          sessions,
+          activeSessionId,
+          input,
+          systemPrompt,
+          temperature,
+          topP,
+          maxTokens,
+          repetitionPenalty,
+          customParams,
+        } satisfies PersistedPlayground),
+      );
+    } catch {
+      // Storage may be unavailable in private or constrained browser modes.
+    }
+  }, [
+    activeSessionId,
+    customParams,
+    hydratedModelId,
+    input,
+    maxTokens,
+    model,
+    open,
+    repetitionPenalty,
+    sessions,
+    systemPrompt,
+    temperature,
+    topP,
+  ]);
 
   const updateSession = (updater: (session: ChatSession) => ChatSession) => {
     setSessions((current) =>
@@ -113,9 +212,32 @@ export function ModelPlaygroundSheet({
     const question = input.trim();
     if (!question || !model) return;
 
+    const numericParams = [
+      ['temperature', temperature, 0, 2],
+      ['topP', topP, 0, 1],
+      ['maxTokens', maxTokens, 1, 32768],
+      ['repetitionPenalty', repetitionPenalty, 0, 10],
+    ] as const;
+    for (const [name, raw, min, max] of numericParams) {
+      const value = Number(raw);
+      if (!Number.isFinite(value) || value < min || value > max) {
+        setError(
+          t('tgcAihub.modelCenter.playground.invalidParameter', {
+            name,
+            min,
+            max,
+          }),
+        );
+        return;
+      }
+    }
+
     let custom: Record<string, unknown> = {};
     try {
       custom = JSON.parse(customParams || '{}') as Record<string, unknown>;
+      if (!custom || typeof custom !== 'object' || Array.isArray(custom)) {
+        throw new Error('not an object');
+      }
     } catch {
       setError(t('tgcAihub.modelCenter.playground.invalidCustomParams'));
       return;
@@ -131,7 +253,8 @@ export function ModelPlaygroundSheet({
     const assistantId = createUid();
     updateSession((session) => ({
       ...session,
-      title: session.messages.length === 0 ? question.slice(0, 40) : session.title,
+      title:
+        session.messages.length === 0 ? question.slice(0, 40) : session.title,
       messages: [
         ...session.messages,
         userMessage,
@@ -235,8 +358,7 @@ export function ModelPlaygroundSheet({
                   ? {
                       ...message,
                       content: message.content + fragment.content,
-                      reasoning:
-                        (message.reasoning ?? '') + fragment.reasoning,
+                      reasoning: (message.reasoning ?? '') + fragment.reasoning,
                     }
                   : message,
               ),
@@ -261,9 +383,7 @@ export function ModelPlaygroundSheet({
         updateSession((session) => ({
           ...session,
           messages: session.messages.map((message) =>
-            message.id === assistantId &&
-            !message.content &&
-            !message.reasoning
+            message.id === assistantId && !message.content && !message.reasoning
               ? {
                   ...message,
                   content: t('tgcAihub.modelCenter.playground.stopped'),
@@ -279,9 +399,7 @@ export function ModelPlaygroundSheet({
       updateSession((session) => ({
         ...session,
         messages: session.messages.map((message) =>
-          message.id === assistantId
-            ? { ...message, pending: false }
-            : message,
+          message.id === assistantId ? { ...message, pending: false } : message,
         ),
       }));
       setStreaming(false);
@@ -301,7 +419,12 @@ export function ModelPlaygroundSheet({
 
         <div className="grid h-[calc(100vh-7.5rem)] grid-cols-[12rem_minmax(0,1fr)_18rem] max-lg:grid-cols-[minmax(0,1fr)_18rem] max-md:grid-cols-1">
           <aside className="min-h-0 border-r border-border-button p-3 max-lg:hidden">
-            <Button variant="outline" size="sm" className="mb-3 w-full" onClick={newSession}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="mb-3 w-full"
+              onClick={newSession}
+            >
               {t('tgcAihub.modelCenter.playground.newSession')}
             </Button>
             <div className="space-y-1">
@@ -320,6 +443,30 @@ export function ModelPlaygroundSheet({
                 </button>
               ))}
             </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="mt-3 w-full text-state-error"
+              onClick={() => {
+                if (
+                  window.confirm(
+                    t('tgcAihub.modelCenter.playground.clearHistoryConfirm'),
+                  )
+                ) {
+                  const reset = createSession(1);
+                  setSessions([reset]);
+                  setActiveSessionId(reset.id);
+                  try {
+                    localStorage.removeItem(storageKey(model!.id));
+                  } catch {
+                    // Ignore storage failures.
+                  }
+                }
+              }}
+              disabled={!model}
+            >
+              {t('tgcAihub.modelCenter.playground.clearHistory')}
+            </Button>
           </aside>
 
           <section className="flex min-h-0 min-w-0 flex-col">
@@ -328,7 +475,9 @@ export function ModelPlaygroundSheet({
                 <ModelCenterSectionState
                   kind="empty"
                   title={t('tgcAihub.modelCenter.playground.empty')}
-                  description={t('tgcAihub.modelCenter.playground.emptyDescription')}
+                  description={t(
+                    'tgcAihub.modelCenter.playground.emptyDescription',
+                  )}
                 />
               ) : (
                 activeSession.messages.map((message) =>
@@ -370,9 +519,7 @@ export function ModelPlaygroundSheet({
                         </div>
                       ) : message.reasoning ? (
                         <div className="text-xs text-state-warning">
-                          {t(
-                            'tgcAihub.modelCenter.playground.reasoningOnly',
-                          )}
+                          {t('tgcAihub.modelCenter.playground.reasoningOnly')}
                         </div>
                       ) : (
                         <div className="text-xs text-text-secondary">
@@ -395,7 +542,9 @@ export function ModelPlaygroundSheet({
                   value={input}
                   onChange={(event) => setInput(event.target.value)}
                   rows={3}
-                  placeholder={t('tgcAihub.modelCenter.playground.inputPlaceholder')}
+                  placeholder={t(
+                    'tgcAihub.modelCenter.playground.inputPlaceholder',
+                  )}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' && !event.shiftKey) {
                       event.preventDefault();
@@ -404,7 +553,10 @@ export function ModelPlaygroundSheet({
                   }}
                 />
                 {streaming ? (
-                  <Button variant="outline" onClick={() => abortRef.current?.abort()}>
+                  <Button
+                    variant="outline"
+                    onClick={() => abortRef.current?.abort()}
+                  >
                     {t('tgcAihub.modelCenter.playground.stop')}
                   </Button>
                 ) : (
@@ -421,15 +573,26 @@ export function ModelPlaygroundSheet({
               {t('tgcAihub.modelCenter.playground.parameters')}
             </h3>
             <Param label={t('tgcAihub.modelCenter.playground.temperature')}>
-              <Input value={temperature} onChange={(event) => setTemperature(event.target.value)} />
+              <Input
+                value={temperature}
+                onChange={(event) => setTemperature(event.target.value)}
+              />
             </Param>
             <Param label={t('tgcAihub.modelCenter.playground.topP')}>
-              <Input value={topP} onChange={(event) => setTopP(event.target.value)} />
+              <Input
+                value={topP}
+                onChange={(event) => setTopP(event.target.value)}
+              />
             </Param>
             <Param label={t('tgcAihub.modelCenter.playground.maxTokens')}>
-              <Input value={maxTokens} onChange={(event) => setMaxTokens(event.target.value)} />
+              <Input
+                value={maxTokens}
+                onChange={(event) => setMaxTokens(event.target.value)}
+              />
             </Param>
-            <Param label={t('tgcAihub.modelCenter.playground.repetitionPenalty')}>
+            <Param
+              label={t('tgcAihub.modelCenter.playground.repetitionPenalty')}
+            >
               <Input
                 value={repetitionPenalty}
                 onChange={(event) => setRepetitionPenalty(event.target.value)}

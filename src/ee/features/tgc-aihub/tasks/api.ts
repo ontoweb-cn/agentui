@@ -141,6 +141,8 @@ export interface TgcJobCreateInput {
   creator: string;
   client_request_id: string;
   project?: string;
+  version?: string;
+  description?: string;
   args: Record<string, unknown>;
   resources?: Record<string, unknown>;
   start: boolean;
@@ -197,7 +199,10 @@ function withBearer(token: string): string {
   return token.split('.').length === 3 ? `Bearer ${token}` : token;
 }
 
-async function requestTgcTask<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function requestTgcTask<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set('Accept', 'application/json');
   if (init.body && !headers.has('Content-Type')) {
@@ -250,16 +255,16 @@ async function requestTgcTask<T>(path: string, init: RequestInit = {}): Promise<
   }
 }
 
-const TASK_QUERY_PARAM_NAMES: Partial<Record<keyof TgcTaskListQuery, string>> = {
-  bizType: 'biz_type',
-};
+const TASK_QUERY_PARAM_NAMES: Partial<Record<keyof TgcTaskListQuery, string>> =
+  {
+    bizType: 'biz_type',
+  };
 
 export function toTgcTaskQueryString(q: TgcTaskListQuery): string {
   const params = new URLSearchParams();
   for (const [k, v] of Object.entries(q)) {
     if (v === undefined || v === null || v === '' || v === 'all') continue;
-    const queryName =
-      TASK_QUERY_PARAM_NAMES[k as keyof TgcTaskListQuery] ?? k;
+    const queryName = TASK_QUERY_PARAM_NAMES[k as keyof TgcTaskListQuery] ?? k;
     params.set(queryName, String(v));
   }
   const s = params.toString();
@@ -280,8 +285,14 @@ export function listTgcTasks(
   );
 }
 
-export function getTgcTask(uid: string, signal?: AbortSignal): Promise<TgcTaskDetail> {
-  return requestTgcTask<TgcTaskDetail>(`/api/v1/tasks/${encodeURIComponent(uid)}`, { signal });
+export function getTgcTask(
+  uid: string,
+  signal?: AbortSignal,
+): Promise<TgcTaskDetail> {
+  return requestTgcTask<TgcTaskDetail>(
+    `/api/v1/tasks/${encodeURIComponent(uid)}`,
+    { signal },
+  );
 }
 
 export function refreshTgcTask(
