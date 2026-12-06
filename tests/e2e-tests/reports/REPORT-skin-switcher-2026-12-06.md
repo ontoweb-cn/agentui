@@ -171,3 +171,16 @@
 本地等效构建耗时约 6 分钟，若 Jenkins 正常应在 7 分钟内出现；现状更可能是
 `agentui-tag-watch` 未运行（或 Jenkins 无法回连 Gitee、构建失败）。需有 Jenkins 权限者查看构建记录，
 再决定是否在集群侧同步。
+
+### 9.1 发版失败根因与处置（2026-12-07）
+
+| # | 现象 | 根因 | 处置 |
+| --- | --- | --- | --- |
+| 1 | 推 tag 后 Harbor 无新镜像 | Jenkins **不存在 `agentui-tag-watch` 任务**；multibranch 只索引 tag 条目，不会自动构建 | 手动触发 `agentui-release` 构建（后续建议补建 tag-watch） |
+| 2 | v0.5.8 构建失败（验证阶段） | `src/plugins/host-global.ts` 的 `themechange.skin` 与 `HOST_API_VERSION=1.4.0` 是**未提交 WIP**，CI 按旧类型报 `TS2353` | 提交该契约改动，弃用 v0.5.8，版本升 0.5.9（Harbor 无 0.5.8 产物） |
+| 3 | v0.5.9 tag 构建失败（验证阶段） | `src/plugins/__tests__/runtime.test.ts` 内联契约快照仍是 1.3.0，同样未提交 | 提交快照更新 |
+| 4 | main 发版构建 93 红，但镜像已入库 | 推送后自检用 `docker manifest inspect`，构建机 Docker CLI 较旧（需 experimental）→ 推送成功后返回 1 | 改用 `docker pull` 自检；基础镜像存在性判定同改 |
+| 5 | 修复后构建 95 | — | **SUCCESS**，digest `sha256:bcf128…`，`品牌=default`，镜像内 `locale-zh` 含「跟随系统」 |
+
+最终产物：`hub.wust.edu.cn/intellect/agentui:0.5.9`（created 2026-12-06T17:44:43Z，20 层，品牌 default）。
+遗留口径：镜像由 `main@4078514` 构建，而附注 tag `v0.5.9` 指向更早的提交（缺快照修复）；如需严格同源，可将该 tag 移到 `4078514`（需允许 tag 重写），或下次以新版本号发布。**集群同步（ArgoCD）仍未执行**：本机无生产 kubeconfig / argocd CLI。
