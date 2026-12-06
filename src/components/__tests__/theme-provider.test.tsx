@@ -1,6 +1,6 @@
 import { ThemeEnum } from '@/constants/common';
 import { emitHostEvent } from '@/plugins/host-global';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { ThemeProvider, useSkin, useTheme } from '../theme-provider';
 
@@ -10,15 +10,17 @@ jest.mock('@/plugins/host-global', () => ({
 
 function Probe() {
   const { skin, setSkin, previewSkin } = useSkin();
-  const { theme, setTheme } = useTheme();
+  const { theme, themePreference, setTheme } = useTheme();
 
   return (
     <div>
       <span data-testid="skin">{skin}</span>
       <span data-testid="theme">{theme}</span>
+      <span data-testid="theme-preference">{themePreference}</span>
       <button onClick={() => setSkin('ocean')}>to-ocean</button>
       <button onClick={() => setSkin('not-a-skin')}>to-invalid</button>
       <button onClick={() => setTheme(ThemeEnum.Light)}>to-light</button>
+      <button onClick={() => setTheme(ThemeEnum.System)}>to-system</button>
       <button onClick={() => previewSkin('graphite')}>preview-graphite</button>
       <button onClick={() => previewSkin('default')}>preview-default</button>
       <button onClick={() => previewSkin('not-a-skin')}>
@@ -86,6 +88,157 @@ describe('ThemeProvider 皮肤机制', () => {
       true,
     );
     expect(document.documentElement.getAttribute('data-skin')).toBe('graphite');
+  });
+});
+
+describe('ThemeProvider 跟随系统', () => {
+  type MediaListener = (event: { matches: boolean }) => void;
+
+  /** jsdom 不实现 matchMedia:手写最小实现,并提供触发 change 的入口 */
+  function installSystemTheme(initialDark: boolean) {
+    const listeners = new Set<MediaListener>();
+    const media = {
+      matches: initialDark,
+      media: '(prefers-color-scheme: dark)',
+      addEventListener: (_type: 'change', listener: MediaListener) => {
+        listeners.add(listener);
+      },
+      removeEventListener: (_type: 'change', listener: MediaListener) => {
+        listeners.delete(listener);
+      },
+    };
+
+    (window as unknown as { matchMedia: unknown }).matchMedia = jest.fn(
+      () => media,
+    );
+
+    return {
+      listeners,
+      setDark(next: boolean) {
+        media.matches = next;
+        listeners.forEach((listener) => listener({ matches: next }));
+      },
+    };
+  }
+
+  beforeEach(() => {
+    localStorage.clear();
+    document.documentElement.className = '';
+    document.documentElement.removeAttribute('data-skin');
+  });
+
+  afterEach(() => {
+    delete (window as unknown as { matchMedia?: unknown }).matchMedia;
+  });
+
+  it('偏好选中 system 后按系统明暗解析,并随系统变化实时更新', () => {
+    const system = installSystemTheme(true);
+    renderWithProvider();
+
+    fireEvent.click(screen.getByText('to-system'));
+
+    expect(screen.getByTestId('theme-preference').textContent).toBe(
+      ThemeEnum.System,
+    );
+    expect(screen.getByTestId('theme').textContent).toBe(ThemeEnum.Dark);
+    expect(document.documentElement.classList.contains(ThemeEnum.Dark)).toBe(
+      true,
+    );
+
+    act(() => system.setDark(false));
+
+    expect(screen.getByTestId('theme').textContent).toBe(ThemeEnum.Light);
+    expect(document.documentElement.classList.contains(ThemeEnum.Light)).toBe(
+      true,
+    );
+  });
+
+  it('storage 记录的是偏好(system),不是解析后的明暗', () => {
+    installSystemTheme(true);
+    renderWithProvider();
+
+    fireEvent.click(screen.getByText('to-system'));
+
+    expect(localStorage.getItem('test-theme')).toBe(ThemeEnum.System);
+  });
+
+  it('显式 light/dark 不受系统变化影响', () => {
+    const system = installSystemTheme(true);
+    renderWithProvider();
+
+    fireEvent.click(screen.getByText('to-light'));
+    act(() => system.setDark(true));
+
+    expect(screen.getByTestId('theme').textContent).toBe(ThemeEnum.Light);
+    expect(screen.getByTestId('theme-preference').textContent).toBe(
+      ThemeEnum.Light,
+    );
+  });
+
+  it('预览期间系统换色不打断预览,结束后再对齐最新系统明暗', async () => {
+    const system = installSystemTheme(false);
+    renderWithProvider();
+    fireEvent.click(screen.getByText('to-system'));
+    expect(screen.getByTestId('theme').textContent).toBe(ThemeEnum.Light);
+
+    fireEvent.click(screen.getByText('preview-graphite'));
+    await waitFor(() =>
+      expect(document.documentElement.getAttribute('data-skin')).toBe(
+        'graphite',
+      ),
+    );
+
+    act(() => system.setDark(true));
+
+    // 预览中:明暗与预览皮肤都保持,不被系统换色打断
+    expect(screen.getByTestId('theme').textContent).toBe(ThemeEnum.Light);
+    expect(document.documentElement.classList.contains(ThemeEnum.Light)).toBe(
+      true,
+    );
+    expect(document.documentElement.getAttribute('data-skin')).toBe('graphite');
+
+    fireEvent.click(screen.getByText('preview-end'));
+
+    // 退出预览:补上预览期间挂起的系统明暗
+    await waitFor(() =>
+      expect(screen.getByTestId('theme').textContent).toBe(ThemeEnum.Dark),
+    );
+    expect(document.documentElement.getAttribute('data-skin')).toBeNull();
+  });
+
+  it('预览中直接提交皮肤后,跟随系统不会被永久挂起', async () => {
+    const system = installSystemTheme(false);
+    renderWithProvider();
+    fireEvent.click(screen.getByText('to-system'));
+
+    fireEvent.click(screen.getByText('preview-graphite'));
+    await waitFor(() =>
+      expect(document.documentElement.getAttribute('data-skin')).toBe(
+        'graphite',
+      ),
+    );
+
+    fireEvent.click(screen.getByText('to-ocean'));
+    act(() => system.setDark(true));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('theme').textContent).toBe(ThemeEnum.Dark),
+    );
+  });
+
+  it('themechange 事件带解析后的实际明暗,而非 system 字面量', () => {
+    installSystemTheme(true);
+    const emitHostEventMock = emitHostEvent as jest.MockedFunction<
+      typeof emitHostEvent
+    >;
+
+    renderWithProvider();
+    fireEvent.click(screen.getByText('to-system'));
+
+    expect(emitHostEventMock).toHaveBeenLastCalledWith('themechange', {
+      theme: ThemeEnum.Dark,
+      skin: 'default',
+    });
   });
 });
 

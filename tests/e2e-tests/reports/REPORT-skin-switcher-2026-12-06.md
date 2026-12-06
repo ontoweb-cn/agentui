@@ -28,8 +28,8 @@
 | TC-SKIN-02 hover 预览 | 4 | 4 | 0 | 0 | 实拍预览态/还原态/状态条 + 2 条行为单测 |
 | TC-SKIN-03 移动端 sheet | 4 | 4 | 0 | 0 | 390×844 实拍抽屉 + 几何数据 + 离场逐帧（新增 03-04） |
 | TC-SKIN-04 五态 + 键盘 | 6 | 6 | 0 | 0 | 五态各 1 张实拍（新增深色态）；键盘 4 条单测 |
-| TC-SKIN-05 跟随系统 | 4 | 4 | 0 | 0 | 系统浅/深两态实拍 + 显式档位不被覆盖 + 受限皮肤禁用说明 |
-| 合计 | 22 | 22 | 0 | 0 | — |
+| TC-SKIN-05 跟随系统 | 5 | 5 | 0 | 0 | 系统浅/深两态实拍 + 显式档位不被覆盖 + 受限皮肤禁用 + 预览×系统换色 |
+| 合计 | 23 | 23 | 0 | 0 | — |
 
 ### 视觉证据（`tests/e2e-tests/results/skin-switcher/`）
 
@@ -117,7 +117,7 @@
 | N-01 | 应用内 `/` 重定向 `/login`；本地 BFF（9390）未运行、仓库无可用测试账号 | 登录后的顶栏/侧栏真实入口无法点验 | 验收改用 Storybook（同一份组件源码 + 真实皮肤 CSS） |
 | N-02 | ~~内置浏览器无法把视口调到 <768px~~ **本轮解除** | — | 本机 Chrome + CDP `Emulation.setDeviceMetricsOverride(390×844, DPR2)` 实拍抽屉与离场帧 |
 | N-03 | 深色基调下 Default 与 Ocean 预览色差较小 | 目视判定需两图对照 | 悬停卡片描边 + 02-01/02-02 两图色相对比 |
-| N-04 | 未做生产部署（用户本轮选择"只做本地预览"） | 线上环境无变更 | `npm run preview`（4173）已加载 `dist/`，`/login` 正常渲染、0 console/exception；见 `preview_build_boot.jpg` |
+| N-04 | 未做线上发布（缺集群/仓库权限与推送授权） | 线上环境无变更 | 本地已构建可部署镜像并通过品牌自检；阻塞项见 §9 |
 | N-05 | ~~未跑全仓 Jest~~ **本轮关闭** | — | 2026-12-07 全仓 `jest --silent`：114 suites / 1127 passed（含 2 snapshots），无跨域回归 |
 | N-06 | 「系统明暗变化」通过 CDP `setEmulatedMedia` 模拟，非真实操作系统设置 | 与真机行为差异极小（同一 `prefers-color-scheme`） | `skinmenu_system_follow.json` 记录 `matchMedia` 匹配值与 DOM class 同步变化 |
 
@@ -147,5 +147,22 @@
 | 12 | `useIsMobile` 首帧恒 `false`，窄屏先渲染一帧桌面浮层 | 改 `useState(readIsMobile)` 用 `matchMedia` 同步求值；新增 4 条 hook 用例（首帧、桌面、变化跟随、无 matchMedia 回落） | 受影响域 50 passed（layouts/sidebar/hooks/skin-picker/theme-provider） |
 | 14 | 证据视口不统一（四态仍 1920×1142） | `skingrid_{default,selected,restricted,long_name}` 按 960×760 / DPR2 重拍，与其余桌面证据一致 | `sips` 实测均为 1920×1520 |
 | 15 | N-05 全仓 Jest 未跑 | 全仓执行一次 | 114 suites / 1127 passed，N-05 关闭 |
+| 13 | 跟随系统 × 悬停预览交叉：系统换色会打断预览 | `ThemeProvider` 预览期间把系统明暗挂起到 `pendingSystemTheme`，退出预览/提交时一次性对齐；新增 2 条单测与 TC-SKIN-05-05 | `theme-provider.test.tsx` 15 passed |
+| 17 | Chromatic 快照串色 + 缺视口预设 | `.storybook/preview.ts`：`ThemeSandbox` 卸载清 `data-skin`/`light|dark` 类/4 个 storage 键；加 `Mobile 390×844`、`Tablet 834×1112` 预设（Storybook 9 已将 viewport 并入核心，无需额外 addon）；`chromatic.pauseAnimationAtEnd` | `storybook build` 成功，产物含预设与隔离逻辑 |
+| N-04 | 部署 | 预检：版本 0.5.7、kustomize `newTag=0.5.7`、Harbor 可达、本地镜像构建中；缺生产集群上下文与 Gitee 推送授权，未执行线上变更 | 见 §9 |
 
-未纳入本轮（保留为可选项）：13「跟随系统」与悬停预览的交叉策略、17 Chromatic 隔离与 viewport addon、部署（N-04，用户已决定只做本地预览）。
+未纳入本轮：无（13/17 已落地）。
+
+## 9. 部署（N-04）就绪度
+
+| 检查项 | 结果 |
+| --- | --- |
+| 版本一致性 | `package.json` 0.5.7；`deploy/k8s/kustomization.yaml` `newTag: 0.5.7`；最新 tag 仅到 `v0.5.6`（v0.5.7 未打） |
+| 仓库连通 | `hub.wust.edu.cn` 可达（匿名 401，需凭据）；本地已登录可拉取 `intellect/node:20-alpine` |
+| 镜像构建 | `docker build -t agentui:0.5.7-local .` 成功（588MB，含 frontend/bff/runtime 三段） |
+| 品牌自检 | `scripts/verify-image-brand.sh agentui:0.5.7-local default` → **OK**（`<title>INTELLECT</title>`） |
+| 产物抽查 | 镜像内 `locale-zh-*.js` 含「跟随系统」；`skin-menu-*.js` / `theme-provider-*.js` 含 `themePreference` |
+| 未执行（需授权） | ① 推送 `main` + tag `v0.5.7` 到 Gitee（触发 Jenkins 出镜像并推 Harbor）；② ArgoCD 手工同步（2026-12-04 事故后自动同步仍关闭） |
+| 阻塞原因 | 本地 `kubectl` 仅有 `orbstack` 上下文，无生产集群/ArgoCD 凭据；Gitee 推送属对外副作用 |
+
+结论：**镜像级已就绪**（可 build、品牌可验、特性可查），线上发布需凭据与推送授权。

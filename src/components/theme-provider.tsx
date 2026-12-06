@@ -119,6 +119,9 @@ export function ThemeProvider({
 
   // 预览请求的 rAF 句柄:同一帧内多次悬停/移出只落一次 DOM 写入。
   const previewFrame = useRef<number | null>(null);
+  // 预览期间挂起的系统明暗:预览结束后再对齐,避免预览被系统换色打断
+  const previewingRef = useRef(false);
+  const pendingSystemTheme = useRef<ThemeEnum | null>(null);
 
   const cancelPendingPreview = useCallback(() => {
     if (previewFrame.current !== null) {
@@ -142,6 +145,13 @@ export function ThemeProvider({
   useEffect(() => {
     // 已提交皮肤优先:丢弃排队中的预览请求,避免提交后又被预览覆盖。
     cancelPendingPreview();
+    // 提交即结束预览态:否则"预览中"标记会一直挂着,系统明暗也会被永久挂起
+    previewingRef.current = false;
+    const pendingTheme = pendingSystemTheme.current;
+    if (pendingTheme !== null) {
+      pendingSystemTheme.current = null;
+      setSystemTheme(pendingTheme);
+    }
     const root = window.document.documentElement;
     root.classList.remove(ThemeEnum.Light, ThemeEnum.Dark);
     root.classList.add(theme);
@@ -172,8 +182,15 @@ export function ThemeProvider({
     }
 
     const media = window.matchMedia(SYSTEM_DARK_QUERY);
-    const sync = () =>
-      setSystemTheme(media.matches ? ThemeEnum.Dark : ThemeEnum.Light);
+    const sync = () => {
+      const next = media.matches ? ThemeEnum.Dark : ThemeEnum.Light;
+      // 预览是临时态且只改 data-skin:此刻换明暗会把预览配色打断,先挂起
+      if (previewingRef.current) {
+        pendingSystemTheme.current = next;
+        return;
+      }
+      setSystemTheme(next);
+    };
 
     // 进入"跟随系统"时先对齐一次,避免沿用上次缓存值。
     sync();
@@ -213,6 +230,19 @@ export function ThemeProvider({
       if (next !== null && !getSkin(next)) {
         return;
       }
+
+      if (next === null) {
+        // 退出预览:把预览期间挂起的系统明暗一次性对齐,避免整段预览停在旧明暗
+        previewingRef.current = false;
+        const pending = pendingSystemTheme.current;
+        if (pending !== null) {
+          pendingSystemTheme.current = null;
+          setSystemTheme(pending);
+        }
+      } else {
+        previewingRef.current = true;
+      }
+
       previewFrame.current = requestAnimationFrame(() => {
         previewFrame.current = null;
         applySkinToRoot(next === null ? skinRef.current : next);
@@ -225,6 +255,8 @@ export function ThemeProvider({
   useEffect(
     () => () => {
       cancelPendingPreview();
+      previewingRef.current = false;
+      pendingSystemTheme.current = null;
       applySkinToRoot(skinRef.current);
     },
     [cancelPendingPreview],

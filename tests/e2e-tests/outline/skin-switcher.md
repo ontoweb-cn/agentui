@@ -28,6 +28,8 @@
 | 15 | 受限皮肤禁用到不合适档位（含跟随系统） | `allowedModes = current.modes ?? MODE_OPTIONS`；`setTheme` 二次校验 | 一致 |
 | 16 | `themechange` 携带实际明暗 | `emitHostEvent('themechange', { theme, skin })`，`theme` 为派生值 | 一致 |
 | 17 | 16 个语言包都有外观词条 | `src/locales/*.ts` 每份含 `skin.{title,mode,skins,light,dark,system,lightOnly,darkOnly,previewing,previewHint}` | 一致（构建产物反查） |
+| 18 | 预览期间系统换色不打断预览 | `ThemeProvider` 预览时把系统明暗写入 `pendingSystemTheme`，退出预览/提交时一次性对齐 | 一致（2 条单测） |
+| 19 | Chromatic 快照互不串色 | `.storybook/preview.ts` `ThemeSandbox` 卸载时清 `data-skin`、`light/dark` 类与 4 个 storage 键 | 一致（`storybook build` 产物含隔离逻辑） |
 
 ### 差异清单
 
@@ -50,7 +52,7 @@
 | TC-SKIN-02 | hover 实时预览 | 正常 + 边界（受限/关闭时清理） | 4 |
 | TC-SKIN-03 | 移动端 bottom sheet（实拍） | 正常 + 载体切换 + 离场逐帧 | 4 |
 | TC-SKIN-04 | Storybook 五态视觉验收 + 键盘 | 正常 + 边界（长名称/受限/深色） | 6 |
-| TC-SKIN-05 | 明暗"跟随系统"第三档 | 正常 + 边界（受限皮肤禁用） | 4 |
+| TC-SKIN-05 | 明暗"跟随系统"第三档 | 正常 + 边界（受限皮肤禁用、预览交叉） | 5 |
 
 覆盖轴：正常（打开/选中/切换）、边界（长名称、受限、空清单注记）、错误（storage 脏值、非法 id、预览残留、离场残留）、跨模块（`themechange` 事件契约与解析值语义）、直达入口（两处入口：顶栏 / 侧栏 compact）、系统集成（`prefers-color-scheme`）、多语言（16 个语言包）。
 
