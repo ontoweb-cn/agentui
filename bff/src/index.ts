@@ -28,6 +28,7 @@ import { kgRoutes } from './routes/kg';
 import { tgcAihubRoutes } from './routes/tgc-aihub';
 import { aistackRoutes } from './routes/aistack';
 import { serviceHealthRoutes } from './routes/service-health';
+import { systemServicesRoutes } from './routes/system-services';
 import { platformRoutes } from './routes/platform';
 import { aihubGate } from './middleware/aihub-gate';
 import { kgGate } from './middleware/kg-gate';
@@ -40,6 +41,7 @@ import { startKgHealthMonitor } from './services/kg-health';
 import { isImtCanvasAgentsEnabled } from './utils/feature-flags';
 import { JSONFileHarnessStore } from './services/harness-store';
 import { JSONFileBackendStore } from './services/backend-store';
+import { systemServicesStore } from './services/system-services-store';
 import { AdapterRegistry } from './services/adapter-registry';
 import { CanvasService } from './services/canvas-service';
 import { validateTenantConfigs } from './services/tenant-validator';
@@ -219,6 +221,20 @@ for (const path of [
   app.use(path, authSessionMiddleware);
 }
 app.route('/', serviceHealthRoutes);
+
+// 系统服务配置(Application → 系统服务,unified-app-access §2.6):
+// 前端 /api/bff/system-services/* → rewrite 去 /api/bff → BFF /system-services/*。
+// 已登录用户可读列表;写操作在路由内要求 admin/owner(企业版 fail-closed)。
+for (const path of [
+  '/system-services',
+  '/system-services/*',
+  '/api/bff/system-services',
+  '/api/bff/system-services/*',
+]) {
+  app.use(path, authMiddleware);
+  app.use(path, authSessionMiddleware);
+}
+app.route('/', systemServicesRoutes);
 
 // kb-platform 1a: catalog / status 代理（与 RAG /proxy/v1 分离）。
 // 前端 /api/bff/platform/* → Vite rewrite 后 /platform/* → Go :9381。
@@ -409,6 +425,10 @@ const port = Number(process.env.BFF_PORT) || 9390;
 logKgStartup();
 // 上游可达性探测（R6-10）：地址填错/跨宿主时 fail-closed 关闭入口，避免「可见但全 503」。
 startKgHealthMonitor();
+
+// 系统服务配置：必须在开始监听前载入（load 是同步的），否则早到请求会读到
+// 默认值并把已有配置写回去。
+systemServicesStore.load();
 
 // 启动 Store 加载(异步,不阻塞 serve 启动;加载完成前 list() 返回空数组)
 harnessStore.load()

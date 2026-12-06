@@ -66,6 +66,11 @@ export interface ProxyRequest {
    * 置 true(三条件缺一不可,ragAdminToken 缺失自动退回成员令牌)。
    */
   forceServiceToken?: boolean;
+  /**
+   * B1：uid signer 签发的用户断言（`X-UID-Assertion`）。仅当 BFF 持有该会话的
+   * IdP 令牌并成功 exchange 时设置；未设置时保持原有通道。
+   */
+  uidAssertion?: string;
 }
 
 /**
@@ -94,6 +99,7 @@ export async function proxy(path: string, req: ProxyRequest): Promise<Response> 
   headers.delete('X-Intellect-Role');
   // GAP-11：客户端不得自带服务令牌（否则可绕过 RAG 的身份头闸门）。
   headers.delete('X-Intellect-Service-Token');
+  headers.delete('X-UID-Assertion');
   headers.delete('Authorization');
 
   // BFF-P0-1 / D1.2 B / 方案 B: 注入服务端解析的 member_id / team_id / project_id / tenant_id
@@ -123,6 +129,10 @@ export async function proxy(path: string, req: ProxyRequest): Promise<Response> 
     const serviceToken = process.env.BFF_RAG_SERVICE_TOKEN?.trim();
     if (serviceToken) {
       headers.set('X-Intellect-Service-Token', serviceToken);
+    }
+    // B1：uid 断言是断言通道的唯一凭据，与身份头/服务令牌并列下发。
+    if (req.uidAssertion) {
+      headers.set('X-UID-Assertion', req.uidAssertion);
     }
   } else if (req.ragAdminToken) {
     // P1-b(§4.1): 服务令牌显式 Authorization,走 fetchWithRagToken 的既有

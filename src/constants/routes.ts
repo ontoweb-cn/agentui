@@ -117,6 +117,8 @@ export enum Routes {
   PortalProfile = `${Routes.Portal}/profile`,
   PortalRoleDetail = `${Routes.Portal}/roles/:code`,
   Applications = '/applications',
+  // 应用内「系统服务」子页(unified-app-access §2.6)。
+  ApplicationsServices = `${Routes.Applications}/services`,
   DataSetOverview = '/logs',
   DataSetSetting = '/configuration',
   DatasetVersions = '/versions',

@@ -53,12 +53,32 @@ export {
 };
 import { clearSsoProviderCookie } from '../services/sso-state';
 import { getLoginProviders } from '../services/sso-providers';
+import { createHash, randomBytes } from 'node:crypto';
+import {
+  isIdpPassthroughUsable,
+  loadIdpPassthroughConfig,
+} from '../services/idp-config';
+import { exchangeCodeForIdpTokens } from '../services/idp-client';
+import {
+  deleteIdpTokens,
+  idpSessionKey,
+  putIdpTokens,
+} from '../services/idp-token-store';
+import {
+  IDP_SESSION_COOKIE,
+  invalidateUidAssertions,
+} from '../services/uid-assertion-exchange';
 
 /**
  * OAuth state cookie 名(用于 CSRF 防护,在 /auth/login/:channel 时写入,
  * /auth/oauth/callback 时校验)。
  */
 const OAUTH_STATE_COOKIE_NAME = 'oauth_state';
+
+/** B1：BFF 自有 OIDC 登录的一次性 state / PKCE verifier cookie。 */
+const IDP_STATE_COOKIE = 'bff_idp_state';
+const IDP_VERIFIER_COOKIE = 'bff_idp_verifier';
+const IDP_SESSION_MAX_AGE = 8 * 60 * 60;
 /** OAuth state cookie 有效期(10 分钟,覆盖 OAuth 跳转时间) */
 const OAUTH_STATE_COOKIE_MAX_AGE = 600;
 
@@ -724,12 +744,115 @@ authRoutes.post('/auth/register', async (c) => {
 });
 
 // ---------------------------------------------------------------------------
+// GET /api/bff/auth/idp/login — BFF 自有 OIDC 登录（授权码 + PKCE，B1）
+// GET /api/bff/auth/idp/callback — 换取并持久化 IdP access/refresh token
+//
+// 默认关闭（BFF_IDP_PASSTHROUGH_ENABLED=false）。开启后 BFF 自己完成 code→token，
+// 令牌只落服务端存储（idp-token-store），浏览器仅持会话键 cookie。
+// ---------------------------------------------------------------------------
+
+function idpRedirectUri(c: Context): string {
+  return `${resolvePublicOrigin(c)}/api/bff/auth/idp/callback`;
+}
+
+authRoutes.get('/auth/idp/login', (c) => {
+  const config = loadIdpPassthroughConfig();
+  if (!isIdpPassthroughUsable(config)) {
+    return c.json(fail(404, 'IdP passthrough is not enabled'), 404);
+  }
+  const verifier = randomBytes(32).toString('base64url');
+  const challenge = createHash('sha256').update(verifier).digest('base64url');
+  const state = randomBytes(16).toString('base64url');
+  const authorizeUrl =
+    (process.env.BFF_IDP_AUTHORIZE_URL ?? '').trim() ||
+    `${config.issuer}/api/login/oauth/authorize`;
+  const params = new URLSearchParams({
+    client_id: config.clientId,
+    redirect_uri: idpRedirectUri(c),
+    response_type: 'code',
+    scope: 'openid profile email',
+    state,
+    code_challenge: challenge,
+    code_challenge_method: 'S256',
+  });
+  const secure = shouldUseSecureCookie();
+  setCookie(c, IDP_STATE_COOKIE, state, {
+    httpOnly: true,
+    sameSite: 'Lax',
+    path: '/',
+    maxAge: 600,
+    secure,
+  });
+  setCookie(c, IDP_VERIFIER_COOKIE, verifier, {
+    httpOnly: true,
+    sameSite: 'Lax',
+    path: '/',
+    maxAge: 600,
+    secure,
+  });
+  return c.redirect(`${authorizeUrl}?${params.toString()}`, 302);
+});
+
+authRoutes.get('/auth/idp/callback', async (c) => {
+  const config = loadIdpPassthroughConfig();
+  if (!isIdpPassthroughUsable(config)) {
+    return c.json(fail(404, 'IdP passthrough is not enabled'), 404);
+  }
+  const code = c.req.query('code');
+  const state = c.req.query('state');
+  const idpError = c.req.query('error');
+  const savedState = getCookie(c, IDP_STATE_COOKIE);
+  const verifier = getCookie(c, IDP_VERIFIER_COOKIE);
+  deleteCookie(c, IDP_STATE_COOKIE, { path: '/' });
+  deleteCookie(c, IDP_VERIFIER_COOKIE, { path: '/' });
+  if (idpError) {
+    console.warn(`[auth] idp authorize denied: ${idpError}`);
+    return c.json(fail(400, 'IdP authorization was denied'), 400);
+  }
+  if (!code || !state || !savedState || state !== savedState || !verifier) {
+    return c.json(fail(400, 'Invalid IdP callback'), 400);
+  }
+
+  const result = await exchangeCodeForIdpTokens(config, {
+    code,
+    codeVerifier: verifier,
+    redirectUri: idpRedirectUri(c),
+  });
+  if (!result.ok) {
+    console.error(`[auth] idp token exchange failed: ${result.code}`);
+    return c.json(fail(502, 'IdP token exchange failed'), 502);
+  }
+
+  const tenantId = c.req.header('X-Backend-Id') || '0';
+  const sessionKey = idpSessionKey(tenantId, result.tokens.subject);
+  putIdpTokens(sessionKey, result.tokens);
+  // 重新登录后旧断言一律作废。
+  invalidateUidAssertions(sessionKey);
+  setCookie(c, IDP_SESSION_COOKIE, sessionKey, {
+    httpOnly: true,
+    sameSite: 'Lax',
+    path: '/',
+    maxAge: IDP_SESSION_MAX_AGE,
+    secure: shouldUseSecureCookie(),
+  });
+  return c.redirect(resolveFrontendHomePath(), 302);
+});
+
+// ---------------------------------------------------------------------------
 // POST /api/bff/auth/logout — 登出
 // ---------------------------------------------------------------------------
 
 authRoutes.post('/auth/logout', async (c) => {
   // 缺省 X-Backend-Id 默认为 '0'(向后兼容,与其他端点一致)
   const tenantId = c.req.header('X-Backend-Id') || '0';
+
+  // B1：登出同时丢弃 BFF 持有的 IdP 令牌，避免退出后仍能换出断言。
+  const idpSession = getCookie(c, IDP_SESSION_COOKIE);
+  if (idpSession) {
+    deleteIdpTokens(idpSession);
+    invalidateUidAssertions(idpSession);
+    deleteCookie(c, IDP_SESSION_COOKIE, { path: '/' });
+  }
 
   // spec-014 P2:清除最近登录渠道，抑制登出后的静默重登（无 SLO 时的登出语义保障）。
   clearSsoProviderCookie(c);
