@@ -157,12 +157,12 @@
 
 | 检查项 | 结果 |
 | --- | --- |
-| 版本一致性 | `package.json` 0.5.7；`deploy/k8s/kustomization.yaml` `newTag: 0.5.7`；最新 tag 仅到 `v0.5.6`（v0.5.7 未打） |
+| 版本一致性 | 初检发现 Harbor 已有 0.5.7 镜像（12-05 手工构建）但 git 无同名 tag；经确认升至 **0.5.8**：`package.json`、`kustomization.yaml newTag` 已同步 |
 | 仓库连通 | `hub.wust.edu.cn` 可达（匿名 401，需凭据）；本地已登录可拉取 `intellect/node:20-alpine` |
 | 镜像构建 | `docker build -t agentui:0.5.7-local .` 成功（588MB，含 frontend/bff/runtime 三段） |
 | 品牌自检 | `scripts/verify-image-brand.sh agentui:0.5.7-local default` → **OK**（`<title>INTELLECT</title>`） |
 | 产物抽查 | 镜像内 `locale-zh-*.js` 含「跟随系统」；`skin-menu-*.js` / `theme-provider-*.js` 含 `themePreference` |
-| 未执行（需授权） | ① 推送 `main` + tag `v0.5.7` 到 Gitee（触发 Jenkins 出镜像并推 Harbor）；② ArgoCD 手工同步（2026-12-04 事故后自动同步仍关闭） |
-| 阻塞原因 | 本地 `kubectl` 仅有 `orbstack` 上下文，无生产集群/ArgoCD 凭据；Gitee 推送属对外副作用 |
+| 已执行 | 推送 `main`（`28b620c..2325ddd`）与附注 tag `v0.5.8` 到 Gitee，触发 Jenkins 发版链路（`intellect/agentui-tag-watch` 轮询，端到端 2–7 分钟）；`v0.5.7` tag 保留未删 |
+| 剩余阻塞 | 线上生效还需 ArgoCD 手工同步（2026-12-04 事故后自动同步仍关闭）；本地 `kubectl` 仅有 `orbstack` 上下文，无生产集群/ArgoCD 凭据 |
 
-结论：**镜像级已就绪**（可 build、品牌可验、特性可查），线上发布需凭据与推送授权。
+结论：镜像级已就绪并已触发 Jenkins 出镜像（tag `v0.5.7`）；**ArgoCD 同步与线上核验待集群权限**。
