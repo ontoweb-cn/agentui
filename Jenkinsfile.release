@@ -1,0 +1,137 @@
+// AgentUI 源码发版入口（tag 触发，不编译）。
+//
+// 触发：Gitee 推送 vX.Y.Z tag（且 tag 指向 main）时由 webhook 触发；
+//       Jenkins 任务的 SCM 分支规格必须是 refs/tags/v*，Script Path 指向本文件。
+// 产物：hub.wust.edu.cn/intellect/agentui:<tag 去掉 v>，镜像内为 TS/TSX 源码，
+//       BFF 用 tsx 运行、前端用 Vite dev server 运行，构建期不做 vite build/esbuild。
+//
+// 安全/正确性：
+//   * 只接受 vX.Y.Z 形式的 tag；
+//   * 校验 tag 提交是 origin/main 的祖先，防止在任意分支打 tag 发版；
+//   * 凭据不落盘，退出时删除 .git-askpass 并 docker logout。
+pipeline {
+  agent any
+
+  options {
+    timestamps()
+    disableConcurrentBuilds()
+    timeout(time: 60, unit: 'MINUTES')
+    buildDiscarder(logRotator(numToKeepStr: '50'))
+  }
+
+  parameters {
+    string(name: 'SMOKE_URL', defaultValue: '',
+      description: '发版后冒烟基址(如 https://agentui.wust.edu.cn);留空跳过冒烟')
+    string(name: 'VITE_BRAND', defaultValue: '',
+      description: '品牌:留空=Intellect(缺省);tgc=三峡职大 AI 中台')
+  }
+
+  environment {
+    IMAGE_REPO = 'hub.wust.edu.cn/intellect/agentui'
+  }
+
+  stages {
+    stage('校验 tag') {
+      steps {
+        script {
+          def tag = env.TAG_NAME?.trim()
+          if (!tag) {
+            tag = sh(returnStdout: true,
+              script: 'git describe --tags --exact-match HEAD 2>/dev/null || true').trim()
+          }
+          if (!(tag ==~ /^v[0-9]+\.[0-9]+\.[0-9]+$/)) {
+            error("源码发版只接受 vX.Y.Z tag，当前为：'${tag}'")
+          }
+          def brand = params.VITE_BRAND?.trim() ?: ''
+          if (brand && !(brand in ['default', 'tgc'])) {
+            error("VITE_BRAND 非法(只能是 default 或 tgc)：'${brand}'")
+          }
+          env.RELEASE_TAG = tag
+          env.IMAGE_TAG = tag.substring(1)
+          echo "源码发版：tag=${tag}，镜像 tag=${env.IMAGE_TAG}，品牌=${brand ?: 'default'}"
+        }
+      }
+    }
+
+    stage('校验 tag 属于 main') {
+      steps {
+        withCredentials([usernamePassword(
+            credentialsId: 'gitee-token',
+            usernameVariable: 'GIT_USER',
+            passwordVariable: 'GIT_TOKEN')]) {
+          writeFile(file: '.git-askpass', text: '''#!/bin/sh
+case "$1" in
+  *sername*) printf '%s\\n' "$GIT_USER" ;;
+  *) printf '%s\\n' "$GIT_TOKEN" ;;
+esac
+''')
+          sh '''
+            set -e
+            chmod 700 .git-askpass
+            export GIT_ASKPASS="$PWD/.git-askpass" GIT_TERMINAL_PROMPT=0
+            if [ -f .git/shallow ]; then
+              git fetch --unshallow origin
+            fi
+            git fetch --no-tags origin main
+            git merge-base --is-ancestor HEAD FETCH_HEAD
+            echo "OK: ${RELEASE_TAG} 指向 origin/main"
+          '''
+        }
+      }
+    }
+
+    stage('构建源码镜像') {
+      steps {
+        withCredentials([usernamePassword(
+            credentialsId: 'harbor-agentui-release',
+            usernameVariable: 'HARBOR_USER',
+            passwordVariable: 'HARBOR_SECRET')]) {
+          sh 'echo "$HARBOR_SECRET" | docker login hub.wust.edu.cn -u "$HARBOR_USER" --password-stdin'
+          sh '''
+            set -e
+            docker build -f Dockerfile.source \
+              --build-arg VITE_BRAND="${VITE_BRAND:-}" \
+              --label "ai.intellect.build-profile=source" \
+              --label "ai.intellect.release-tag=${RELEASE_TAG}" \
+              -t "${IMAGE_REPO}:${IMAGE_TAG}" .
+          '''
+          env.IMAGE_BUILT = 'true'
+        }
+      }
+    }
+
+    stage('推送镜像') {
+      steps {
+        withCredentials([usernamePassword(
+            credentialsId: 'harbor-agentui-release',
+            usernameVariable: 'HARBOR_USER',
+            passwordVariable: 'HARBOR_SECRET')]) {
+          sh 'echo "$HARBOR_SECRET" | docker login hub.wust.edu.cn -u "$HARBOR_USER" --password-stdin'
+          retry(2) {
+            sh 'docker push "${IMAGE_REPO}:${IMAGE_TAG}"'
+            sh 'docker manifest inspect "${IMAGE_REPO}:${IMAGE_TAG}" >/dev/null'
+          }
+        }
+      }
+    }
+
+    stage('冒烟验证') {
+      when { expression { params.SMOKE_URL?.trim() } }
+      steps {
+        sh "bash scripts/smoke-deploy.sh '${params.SMOKE_URL.trim()}'"
+      }
+    }
+  }
+
+  post {
+    always {
+      sh 'rm -f .git-askpass || true'
+      script {
+        if (env.IMAGE_BUILT == 'true') {
+          sh 'docker logout hub.wust.edu.cn || true'
+        }
+      }
+      deleteDir()
+    }
+  }
+}
