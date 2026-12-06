@@ -1,12 +1,9 @@
 /**
  * 系统级能力解析（features）。
  *
- * 统一身份门户能力默认关闭，只有显式 INTELLECT_UID_ENABLED=true 且
- * uid 断言代理配置完整时才放行；任一条件不满足一律 false（fail-closed）。
- *
- * 例外：AIHub 缺省开启（未设置 AIHUB_ENABLED 视为 true），显式 false 才关闭；
- * 但代理/断言配置不完整时仍为 false（fail-closed），因此缺省值不会让未配置的
- * 部署暴露接口。
+ * 统一身份门户与 AIHub 均缺省开启（未设置对应开关视为 true），显式 false 才关闭；
+ * 且代理/断言配置完整时才放行，任一条件不满足一律 false（fail-closed），
+ * 因此缺省值不会让未配置的部署暴露接口。
  *
  * 解析结果在进程内缓存：环境变量与密钥在进程生命周期内不变，
  * 避免每次请求重复解析 PEM。
@@ -48,7 +45,8 @@ function isEnabledFlag(value: string | undefined): boolean {
 
 /**
  * 缺省开启的开关：未设置（undefined/空串）视为 true，仅显式配置其他值时关闭。
- * 目前仅用于 AIHUB_ENABLED；其余能力保持 isEnabledFlag 的显式开启语义。
+ * 目前用于 INTELLECT_UID_ENABLED 与 AIHUB_ENABLED；其余能力保持 isEnabledFlag
+ * 的显式开启语义。
  */
 function isEnabledByDefault(value: string | undefined): boolean {
   const normalized = (value ?? '').trim().toLowerCase();
@@ -66,7 +64,7 @@ export function resolveFeatures(
   tgcAihubLoader: TgcAihubConfigLoader = loadTgcAihubConfig,
   aistackLoader: AistackConfigLoader = loadAistackConfig,
 ): Features {
-  const uidEnabled = isEnabledFlag(env.INTELLECT_UID_ENABLED);
+  const uidEnabled = isEnabledByDefault(env.INTELLECT_UID_ENABLED);
   const aihubEnabled = isEnabledByDefault(env.AIHUB_ENABLED);
   const kgEnabled = isEnabledFlag(env.ONTOWEB_KG_ENABLED);
   const tgcAihubEnabled = isEnabledFlag(env.TGC_AIHUB_ENABLED);

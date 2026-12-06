@@ -86,9 +86,11 @@ spec:
               value: cognitive-wargame=https://ai.wust.edu.cn/wargame
             - name: BFF_PORT
               value: '9390'
-            # 门户（intellect-uid）能力：默认关闭；试点验证后改为 'true'，并完成 uid 断言密钥 Secret。
+            # 门户（intellect-uid）能力：总闸默认开启（未设置亦为 true，此处显式写出）。
+            # 能力可用还需 uid 断言密钥 Secret（agentui-uid-assertion）配置完整；
+            # 需要临时下线时改为 'false' 并重启 Pod。
             - name: INTELLECT_UID_ENABLED
-              value: 'false'
+              value: 'true'
             # uid 断言代理（BFF → uid API）；ISS/AUD/ORG 缺省为 gateway/intellect-uid/wust。
             - name: UID_AUTH_MODE
               value: 'gateway'

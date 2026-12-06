@@ -1,8 +1,8 @@
 # 门户（P1）用户手册
 
 - 版本：2026-12-05（portal-p1）
-- 适用：已启用 `INTELLECT-UID` 能力的 agentui 部署
-- 术语：门户=agentui 一级菜单「门户」；uid=intellect-uid 统一身份服务
+- 适用：已开启 `INTELLECT_UID_ENABLED`（能力键 `intellect-uid`）的 agentui 部署
+- 术语：门户=agentui 一级菜单「门户」；`INTELLECT_UID_ENABLED` 为能力总闸环境变量；uid=intellect-uid 统一身份服务
 
 ## 1. 个人资料（Profile）
 
@@ -53,7 +53,7 @@
 
 | 旧变量/名称 | 新变量/名称 | 说明 |
 |---|---|---|
-| `INTELLECT_AUTH_ENABLED` | `INTELLECT_UID_ENABLED` | 门户能力总闸，默认 false |
+| `INTELLECT_AUTH_ENABLED` | `INTELLECT_UID_ENABLED` | 门户能力总闸，默认 true（未设置亦为开启，显式 false 关闭） |
 | `HIEDU_AUTH_MODE` | `UID_AUTH_MODE` | 仅 `gateway` 启用断言代理 |
 | `HIEDU_BASE_URL` | `UID_BASE_URL` | uid API 基址 |
 | `HIEDU_ORG_CODE` | `UID_ASSERT_ORG_CODE` | 默认 `wust`，须与 uid 侧组织一致 |
@@ -62,5 +62,5 @@
 | `UID_TENANT_ORG_MAP` | 租户（`X-Backend-Id`）→ 组织编码映射，如 `t1=org1,t2=org2`；为空时仅允许默认租户（空/`0`） |
 | Secret `agentui-hiedu-assertion` | `agentui-uid-assertion` | kid/私钥挂载 |
 
-开启步骤：配置上述变量与 Secret → `INTELLECT_UID_ENABLED=true` → 重启 BFF → `GET /api/bff/features` 返回 `"intellect-uid": true` → 门户菜单出现。
+开启步骤：配置上述 uid 断言变量与 Secret → 确认 `INTELLECT_UID_ENABLED` 未被显式置 false（缺省开启）→ 重启 BFF → `GET /api/bff/features` 返回 `"intellect-uid": true` → 门户菜单出现。
 关闭：置 false 并重启，菜单隐藏、`/api/bff/uid/*` 返回 503。

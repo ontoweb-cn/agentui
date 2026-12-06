@@ -1,7 +1,7 @@
 /**
  * intellect-uid 总闸中间件（D2=B）。
  *
- * INTELLECT_UID_ENABLED 未开启（或 uid 断言代理配置不完整）时，
+ * INTELLECT_UID_ENABLED 显式关闭（或 uid 断言代理配置不完整）时，
  * 直接拒绝 uid 代理请求，避免“能力隐藏但接口仍可用”的割裂状态。
  */
 
