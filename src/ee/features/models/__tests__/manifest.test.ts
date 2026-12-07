@@ -12,16 +12,8 @@ function collectChildPaths(
 }
 
 describe('models feature manifest', () => {
-  it('registers the service-driven top-level menu', () => {
-    expect(manifest.nav).toEqual([
-      expect.objectContaining({
-        path: '/models',
-        labelKey: 'header.models',
-        feature: 'aistack',
-        service: 'aistack',
-        testId: 'nav-models',
-      }),
-    ]);
+  it('不再声明一级菜单（并入「系统」）', () => {
+    expect(manifest.nav).toBeUndefined();
   });
 
   it('registers 17 visible/detail routes under /models', () => {

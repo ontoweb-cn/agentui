@@ -1,4 +1,4 @@
-// 「系统服务 / 应用」左侧二级菜单布局测试。
+// 「系统」两栏壳：应用域常驻、模型域按 features.aistack 门控。
 
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -7,13 +7,18 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-import ApplicationsLayout from '../pages/applications-layout';
+const mockIsFeatureEnabled = jest.fn();
+jest.mock('@/hooks/use-feature-flags', () => ({
+  useIsFeatureEnabled: (feature: string) => mockIsFeatureEnabled(feature),
+}));
+
+import { SystemLayout } from '../system-layout';
 
 function renderLayout(initialEntry: string) {
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
       <Routes>
-        <Route path="/applications" element={<ApplicationsLayout />}>
+        <Route path="/applications" element={<SystemLayout />}>
           <Route index element={<div>apps content</div>} />
           <Route path="services" element={<div>services content</div>} />
         </Route>
@@ -22,8 +27,12 @@ function renderLayout(initialEntry: string) {
   );
 }
 
-describe('ApplicationsLayout', () => {
-  it('左侧菜单把「系统服务」排在「应用」之前', () => {
+describe('SystemLayout', () => {
+  beforeEach(() => {
+    mockIsFeatureEnabled.mockReturnValue(false);
+  });
+
+  it('aistack 关闭时只渲染应用域，且系统服务排在应用之前', () => {
     renderLayout('/applications');
 
     const services = screen.getByTestId('applications-tab-services');
@@ -32,12 +41,23 @@ describe('ApplicationsLayout', () => {
       services.compareDocumentPosition(apps) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    expect(
+      screen.queryByTestId('models-nav-overview'),
+    ).not.toBeInTheDocument();
   });
 
-  it('renders the apps list tab as active on the index route', () => {
+  it('aistack 开启时追加模型域子菜单', () => {
+    mockIsFeatureEnabled.mockReturnValue(true);
     renderLayout('/applications');
 
-    expect(screen.getByTestId('applications-layout')).toBeInTheDocument();
+    expect(screen.getByTestId('models-nav-overview')).toBeInTheDocument();
+    expect(screen.getByTestId('models-nav-public-keys')).toBeInTheDocument();
+  });
+
+  it('应用索引页高亮「应用」', () => {
+    renderLayout('/applications');
+
+    expect(screen.getByTestId('system-layout')).toBeInTheDocument();
     expect(screen.getByText('apps content')).toBeInTheDocument();
     expect(
       screen.getByTestId('applications-tab-apps'),
@@ -47,7 +67,7 @@ describe('ApplicationsLayout', () => {
     ).not.toHaveAttribute('aria-current');
   });
 
-  it('renders the system services tab on the services route', () => {
+  it('系统服务页高亮「系统服务」', () => {
     renderLayout('/applications/services');
 
     expect(screen.getByText('services content')).toBeInTheDocument();

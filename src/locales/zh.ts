@@ -177,6 +177,7 @@ export default {
       dataset: '知识库',
       memories: '记忆',
       applications: '应用',
+      system: '系统',
       kg: '知识图谱',
       portal: '门户',
       devCenter: '开发中心',
