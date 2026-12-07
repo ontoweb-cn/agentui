@@ -1,6 +1,8 @@
 import { Hono, type Context } from 'hono';
 import { randomUUID } from 'node:crypto';
 
+import { getAuthSession } from '../middleware/auth-session';
+import { resolveMemberInfoFromContext } from '../services/member-id-resolver';
 import { isAidevopsEnabled } from '../services/features';
 
 const routes = new Hono();
@@ -8,7 +10,11 @@ const PREFIXES = ['/api/bff/aidevops', '/aidevops'] as const;
 const DATASET_DETAIL_PATH = /^\/dataset_modelview\/api\/(\d+)$/;
 const DATASET_ITEMS_PATH = /^\/dataset_modelview\/api\/items(?:\/|$)/;
 const DATASET_FALLBACK_PAGE_SIZE = 200;
-const DATASET_FALLBACK_MAX_PAGES = 10;
+/** 兜底翻页上限：避免不存在的 id 把单次请求放大成大量上游调用。 */
+const DATASET_FALLBACK_MAX_PAGES = 3;
+/** 兜底列表快照缓存：同一数据集缺失时不要在 TTL 内反复全量扫描上游。 */
+const DATASET_FALLBACK_CACHE_TTL_MS = 60_000;
+const UPSTREAM_TIMEOUT_MS = 5_000;
 const DEFAULT_MAX_BODY_BYTES = 5 * 1024 * 1024;
 const DATASET_LIST_COLUMNS = [
   'id',
@@ -37,6 +43,8 @@ let cachedCookie = '';
 let cachedAt = 0;
 const SESSION_TTL_MS = 30 * 60 * 1000;
 
+let fallbackCache: { at: number; rows: unknown[] } | null = null;
+
 function baseUrl(): string {
   return (process.env.AIDEVOPS_BASE_URL ?? 'http://127.0.0.1:5566').replace(
     /\/+$/,
@@ -50,8 +58,26 @@ function credentials(): { username: string; password: string } | null {
   return username && password ? { username, password } : null;
 }
 
-function allowsWrite(): boolean {
-  return process.env.AIDEVOPS_ALLOW_WRITE?.trim().toLowerCase() !== 'false';
+/**
+ * 写操作授权：部署级开关（显式 true 才放行）+ 企业版角色校验。
+ *
+ * - 缺省关闭（fail-closed）：未显式配置 `AIDEVOPS_ALLOW_WRITE=true` 一律拒绝写。
+ * - 企业版会话：要求全局 admin/owner 或任一团队 admin。上游用的是共享服务账号，
+ *   审计无法区分真实用户，因此不能在 BFF 侧放任任意已登录用户改写数据集。
+ */
+async function canWrite(c: Context): Promise<boolean> {
+  if (process.env.AIDEVOPS_ALLOW_WRITE?.trim().toLowerCase() !== 'true') {
+    return false;
+  }
+  const session = getAuthSession(c);
+  if (session?.authMode !== 'intellect-enterprise') return true;
+  const member = await resolveMemberInfoFromContext(c);
+  return Boolean(
+    member &&
+      (member.role === 'admin' ||
+        member.role === 'owner' ||
+        member.teamAdmin === true),
+  );
 }
 
 function maxBodyBytes(): number {
@@ -71,6 +97,7 @@ async function login(): Promise<string> {
     },
     body: new URLSearchParams(auth).toString(),
     redirect: 'manual',
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   });
   const setCookie = response.headers.get('set-cookie') ?? '';
   const match = /(?:^|,\s*)session=([^;]+)/.exec(setCookie);
@@ -121,9 +148,13 @@ function isAllowedWritePath(path: string): boolean {
   );
 }
 
-function isAllowedRequest(path: string, method: string): boolean {
+function isAllowedRequest(
+  path: string,
+  method: string,
+  writeAllowed: boolean,
+): boolean {
   if (method === 'GET' || method === 'HEAD') return isAllowedReadPath(path);
-  return allowsWrite() && isAllowedWritePath(path);
+  return writeAllowed && isAllowedWritePath(path);
 }
 
 function forwardHeaders(
@@ -181,6 +212,18 @@ async function datasetDetailFallback(
   if (!match) return null;
   const id = match[1];
 
+  // 命中近期扫描过的列表快照时直接返回，避免缺失 id 反复触发全量翻页。
+  if (
+    fallbackCache &&
+    Date.now() - fallbackCache.at < DATASET_FALLBACK_CACHE_TTL_MS
+  ) {
+    const cached = findDataset(fallbackCache.rows, id);
+    return cached
+      ? Response.json({ status: 0, message: 'success', result: cached })
+      : null;
+  }
+
+  const scanned: unknown[] = [];
   for (let page = 0; page < DATASET_FALLBACK_MAX_PAGES; page += 1) {
     const form = encodeURIComponent(
       JSON.stringify({
@@ -192,25 +235,34 @@ async function datasetDetailFallback(
         columns: DATASET_LIST_COLUMNS,
       }),
     );
-    const response = await fetch(
-      `${baseUrl()}/dataset_modelview/api/?form_data=${form}`,
-      {
-        headers: { Accept: 'application/json', Cookie: cookie },
-        redirect: 'manual',
-      },
-    );
+    let response: Response;
+    try {
+      response = await fetch(
+        `${baseUrl()}/dataset_modelview/api/?form_data=${form}`,
+        {
+          headers: { Accept: 'application/json', Cookie: cookie },
+          redirect: 'manual',
+          signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+        },
+      );
+    } catch {
+      return null;
+    }
     if (!response.ok) return null;
 
     const body = (await response.json()) as {
       result?: { data?: unknown[] };
     };
     const rows = Array.isArray(body.result?.data) ? body.result.data : [];
+    scanned.push(...rows);
     const row = findDataset(rows, id);
     if (row) {
+      fallbackCache = { at: Date.now(), rows: scanned };
       return Response.json({ status: 0, message: 'success', result: row });
     }
     if (rows.length < DATASET_FALLBACK_PAGE_SIZE) break;
   }
+  fallbackCache = { at: Date.now(), rows: scanned };
   return null;
 }
 
@@ -310,17 +362,18 @@ async function proxy(c: Context): Promise<Response> {
   if (path.includes('..') || path.includes('\\')) {
     return c.json({ code: 'INVALID_PATH', message: '非法请求路径' }, 400);
   }
+  const writeAllowed = await canWrite(c);
   if (
     !['GET', 'HEAD'].includes(c.req.method) &&
     isAllowedWritePath(path) &&
-    !allowsWrite()
+    !writeAllowed
   ) {
     return c.json(
-      { code: 'AIDEVOPS_WRITE_DISABLED', message: 'Aidevops 写操作已关闭' },
+      { code: 'AIDEVOPS_WRITE_DISABLED', message: 'Aidevops 写操作未授权' },
       403,
     );
   }
-  if (!isAllowedRequest(path, c.req.method)) {
+  if (!isAllowedRequest(path, c.req.method, writeAllowed)) {
     return c.json(
       { code: 'AIDEVOPS_FORBIDDEN', message: '该 Aidevops 接口或方法未开放' },
       405,
@@ -352,6 +405,7 @@ async function proxy(c: Context): Promise<Response> {
         headers: forwardHeaders(c, cookie, requestId),
         body: body as BodyInit | undefined,
         redirect: 'manual',
+        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
       });
     };
 

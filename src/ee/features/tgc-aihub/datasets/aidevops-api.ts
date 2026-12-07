@@ -53,14 +53,6 @@ export class DatasetFeatureUnavailableError extends AidevopsApiError {
   }
 }
 
-function readToken(): string | null {
-  try {
-    return localStorage.getItem('Authorization');
-  } catch {
-    return null;
-  }
-}
-
 async function request(path: string, init: RequestInit = {}): Promise<unknown> {
   const headers = new Headers(init.headers);
   headers.set('Accept', 'application/json');
@@ -70,10 +62,6 @@ async function request(path: string, init: RequestInit = {}): Promise<unknown> {
     !headers.has('Content-Type')
   ) {
     headers.set('Content-Type', 'application/json');
-  }
-  const token = readToken();
-  if (token && !headers.has('Authorization')) {
-    headers.set('Authorization', token);
   }
 
   let response: Response;

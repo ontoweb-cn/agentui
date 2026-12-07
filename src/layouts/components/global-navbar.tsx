@@ -134,6 +134,9 @@ function useNavMenu() {
     };
     if (isTgcPortal) {
       for (const center of AIHUB_CENTERS) {
+        // 与菜单项同源过滤：被 feature 隐藏的中心不参与高亮匹配，
+        // 否则停在该中心页面时顶栏会没有任何高亮。
+        if (center.feature && features?.[center.feature] !== true) continue;
         map[center.path] = center.pathMap;
       }
       for (const item of collectNav()) {
@@ -149,7 +152,7 @@ function useNavMenu() {
       map[item.path] = featureItem?.pathMap ?? [item.path];
     }
     return map;
-  }, [isTgcPortal, menuItems]);
+  }, [isTgcPortal, menuItems, features]);
 
   return { menuItems, pathMap };
 }

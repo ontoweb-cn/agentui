@@ -123,6 +123,23 @@ describe('aidevops dataset detail fallback', () => {
     expect((await response.json()).code).toBe('UPSTREAM_NOT_IMPLEMENTED');
   });
 
+  it('未配置 AIDEVOPS_ALLOW_WRITE 时默认拒绝写（fail-closed）', async () => {
+    delete process.env.AIDEVOPS_ALLOW_WRITE;
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    const app = new Hono();
+    app.route('/', aidevopsRoutes);
+
+    const response = await app.request(
+      '/api/bff/aidevops/dataset_modelview/api/5',
+      { method: 'PUT', body: '{}' },
+    );
+
+    expect(response.status).toBe(403);
+    expect((await response.json()).code).toBe('AIDEVOPS_WRITE_DISABLED');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('blocks writes when AIDEVOPS_ALLOW_WRITE=false', async () => {
     process.env.AIDEVOPS_ALLOW_WRITE = 'false';
     const fetchMock = vi.fn<typeof fetch>();

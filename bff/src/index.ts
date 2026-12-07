@@ -188,8 +188,11 @@ app.use('/api/bff/kg/*', authSessionMiddleware);
 app.route('/', kgRoutes);
 
 // AI DevOps 数据集代理：BFF 代持本地/部署服务会话，浏览器不接触 Aidevops 管理凭据。
+// 注入 authSession 供写操作做企业版角色校验（canWrite）。
 app.use('/aidevops/*', authMiddleware);
 app.use('/api/bff/aidevops/*', authMiddleware);
+app.use('/aidevops/*', authSessionMiddleware);
+app.use('/api/bff/aidevops/*', authSessionMiddleware);
 app.route('/', aidevopsRoutes);
 
 // tgc-aihub（AI 中台）代理（P1 管道）：/api/bff/tgc-aihub/* → ${TGC_AIHUB_BASE_URL}/*。
