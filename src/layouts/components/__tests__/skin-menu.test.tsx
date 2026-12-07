@@ -59,6 +59,21 @@ describe('SkinMenu 桌面/移动端两种载体', () => {
     expect(document.body.style.pointerEvents).toBe('none');
   });
 
+  it('明暗分段含"跟随系统"第三档,选中后偏好落盘', async () => {
+    renderMenu();
+    fireEvent.click(screen.getByRole('button', { name: /Default/ }));
+
+    const group = await screen.findByRole('group', { name: 'Color mode' });
+    expect(within(group).getAllByRole('button')).toHaveLength(3);
+
+    const system = within(group).getByRole('button', { name: 'System' });
+    fireEvent.click(system);
+
+    expect(system).toHaveAttribute('aria-pressed', 'true');
+    // 落盘的是偏好本身,system 不在 light/dark 之间二选一
+    expect(localStorage.getItem('test-skin-menu')).toBe('system');
+  });
+
   it('悬停卡片时状态条与卡片同步显示预览态', async () => {
     renderMenu();
     fireEvent.click(screen.getByRole('button', { name: /Default/ }));
