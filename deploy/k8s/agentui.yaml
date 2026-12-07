@@ -101,7 +101,8 @@ spec:
             - name: UID_AUTH_MODE
               value: 'gateway'
             - name: UID_BASE_URL
-              value: 'http://intellect-uid:8099'
+              # 实际 Service 名为 uid（intellect 命名空间）；原值 intellect-uid 不存在 → DNS 解析失败
+              value: 'http://uid:8099'
             # 生产建议 https/mTLS；至少用 NetworkPolicy 限制仅 BFF 可访问该 Service。
             # 组织编码须与 uid 侧组织一致（缺省 wust）。
             - name: UID_ASSERT_ORG_CODE
@@ -112,6 +113,14 @@ spec:
             - name: UID_TENANT_ORG_MAP
               value: ''
             # kid + Ed25519 私钥（PKCS#8 PEM）从 Secret 注入。
+            # BFF 自签断言供 uid/kb-app 验签，因此 key 必须与 uid-signer 同源：
+            #   kid = uid-1，pem = intellect/uid-signer 的 UID_ASSERT_PRIVATE_KEY_PEM。
+            # 否则 uid/kb-app 从 uid-signer 的 JWKS 找不到对应公钥，一律 401。
+            # iss/aud 必须与 uid 侧 UID_AUTH_ISSUER / UID_AUTH_AUDIENCE 对齐。
+            - name: UID_BFF_ASSERT_ISS
+              value: 'https://ai.wust.edu.cn/uid-assertion'
+            - name: UID_BFF_ASSERT_AUD
+              value: 'uid'
             - name: UID_BFF_ASSERT_KID
               valueFrom:
                 secretKeyRef:
