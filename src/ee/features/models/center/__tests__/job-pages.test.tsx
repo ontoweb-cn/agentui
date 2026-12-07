@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const mockUseModelCenterPermissions = jest.fn();
@@ -184,19 +184,26 @@ describe('模型微调与评估页面', () => {
     await userEvent.type(screen.getByTestId('job-create-dataset'), 'dataset1');
     await userEvent.click(screen.getByTestId('job-create-submit'));
 
-    await expect(createTgcJobMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        template: 'llama-factory-sft',
-        creator: '202613704094',
-        start: true,
-        args: expect.objectContaining({
-          '--model_name_or_path': '/mnt/user/models/qwen',
-          '--dataset_name': 'dataset1',
-          '--stage': 'sft',
-        }),
-      }),
+    // 表单提交是异步链路（userEvent 多次输入 + mutation），全量并行运行时用
+    // waitFor 兜住首次断言，避免负载下偶发竞态。
+    await waitFor(
+      () =>
+        expect(createTgcJobMock).toHaveBeenCalledWith(
+          expect.objectContaining({
+            template: 'llama-factory-sft',
+            creator: '202613704094',
+            start: true,
+            args: expect.objectContaining({
+              '--model_name_or_path': '/mnt/user/models/qwen',
+              '--dataset_name': 'dataset1',
+              '--stage': 'sft',
+            }),
+          }),
+        ),
+      { timeout: 5000 },
     );
-  });
+    // 全量并行时 userEvent 的逐字输入在低配机器上会显著变慢，放宽单例超时。
+  }, 20000);
 
   it('只读角色不渲染任务创建入口', async () => {
     mockUseModelCenterPermissions.mockReturnValue({

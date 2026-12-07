@@ -58,7 +58,7 @@ export function AnnotationReviewPanel({ taskId }: { taskId: number }) {
     try {
       const comment =
         decision === 'rejected'
-          ? window.prompt(t('tgcAihub.annotations.review.rejectReason'), '') ?? ''
+          ? window.prompt(t('data.annotations.review.rejectReason'), '') ?? ''
           : '';
       if (decision === 'rejected' && !comment.trim()) {
         return;
@@ -89,17 +89,17 @@ export function AnnotationReviewPanel({ taskId }: { taskId: number }) {
           className="w-56"
           value={annotatorId}
           onChange={(event) => setAnnotatorId(event.target.value)}
-          placeholder={t('tgcAihub.annotations.review.pickAnnotator')}
+          placeholder={t('data.annotations.review.pickAnnotator')}
         />
         <Button variant="outline" size="sm" onClick={() => void load()} disabled={busy}>
-          {t('tgcAihub.annotations.review.load')}
+          {t('data.annotations.review.load')}
         </Button>
         <Button
           size="sm"
           disabled={busy || selected.size === 0}
           onClick={() => void review([...selected], 'approved')}
         >
-          {t('tgcAihub.annotations.review.batchApprove')}
+          {t('data.annotations.review.batchApprove')}
         </Button>
         <Button
           variant="outline"
@@ -107,7 +107,7 @@ export function AnnotationReviewPanel({ taskId }: { taskId: number }) {
           disabled={busy || selected.size === 0}
           onClick={() => void review([...selected], 'rejected')}
         >
-          {t('tgcAihub.annotations.review.reject')}
+          {t('data.annotations.review.reject')}
         </Button>
       </div>
 
@@ -179,7 +179,7 @@ export function AnnotationReviewPanel({ taskId }: { taskId: number }) {
                       }
                       onClick={() => void review([record.id], 'approved')}
                     >
-                      {t('tgcAihub.annotations.review.approve')}
+                      {t('data.annotations.review.approve')}
                     </Button>
                     <Button
                       variant="ghost"
@@ -191,7 +191,7 @@ export function AnnotationReviewPanel({ taskId }: { taskId: number }) {
                       }
                       onClick={() => void review([record.id], 'rejected')}
                     >
-                      {t('tgcAihub.annotations.review.reject')}
+                      {t('data.annotations.review.reject')}
                     </Button>
                   </div>
                 </TableCell>
@@ -203,7 +203,7 @@ export function AnnotationReviewPanel({ taskId }: { taskId: number }) {
       {busy && <p className="text-sm text-text-secondary">正在加载审核记录…</p>}
       {!busy && records.length === 0 && (
         <p className="text-sm text-text-secondary">
-          {t('tgcAihub.annotations.review.empty')}
+          {t('data.annotations.review.empty')}
         </p>
       )}
     </div>

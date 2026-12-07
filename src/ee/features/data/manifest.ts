@@ -114,6 +114,13 @@ const definition: ModuleDefinition = {
       testId: 'nav-dev',
     },
   ],
+  i18n: {
+    namespaces: ['data'],
+    lazy: {
+      zh: () => import('./locales/zh'),
+      en: () => import('./locales/en'),
+    },
+  },
 };
 
 export default definition;

@@ -101,7 +101,20 @@ tgc 门户顶栏的五中心已下线，两个实例统一使用各 feature mani
 | PR A | `tgc-aihub/{datasets,annotations}` → `data/{datasets,annotations}`，纯目录搬家（6185 行，git 100% rename） | 已完成 |
 | PR B | `model-center` → `models/center`、`tasks` → 中立层 `tasks`；`/models` 整棵树由 `models/center/layout` 单一承载；旧 `/aihub/models/*` 302；与 `models` 轻量页去重 | 已完成 |
 | PR C | 与 `models` 模块去重中「服务管理」之外的资源域收敛（如有遗漏项） | 并入 PR B 完成 |
-| PR D | 删除 tgc-aihub 门户壳（`nav.ts`、`pages/center`、`pages/launcher`、`aihub.html` 双入口、`tgcAihub` 前端门控） | 待做 |
+| PR D | 删除 tgc-aihub 门户壳（`nav.ts`、`pages/center`、`pages/launcher`、`aihub.html` 双入口、`tgcAihub` 前端门控） | 已完成 |
+
+PR D 落地内容：
+
+- 删除 `src/ee/features/tgc-aihub/**`（门户壳）、`src/aihub/**`（独立 MPA 入口）、`aihub.html`、
+  `scripts/sync-tgc-aihub-web.sh`、vite 双入口配置与 nginx `/aihub` 专用 location；
+- 新增 `src/features/legacy-aihub/manifest.ts`：`/aihub/*` 全部 302 到 `/models/*`、`/data/*`、
+  `/applications` 等新路由（含模型中心、数据集、标注、任务中心、应用/组件中心），仅保留兼容映射；
+- 标注中心文案 189/202 键从 `tgcAihub.annotations.*` 迁到 `data.annotations.*`（新建 data 模块 i18n），
+  任务中心文案 58/60 键迁到 `models.tasks.*`；
+- 任务中心挂到 `/models/tasks`（侧栏「模型 → 任务中心」），原 `/aihub/dev/tasks` 302；
+- `app-owner`（资源归属选择器，被用户设置页复用）迁到 `src/ee/features/app-owner`；
+- `HubLayout` / `GlobalNavbar` 移除 `portal-navigation` 依赖（MPA 专用的整页跳转与
+  `reloadDocument` 已无意义）。
 
 PR B 落地后的模型域结构（`/models/*`，单一侧栏、单一门控 `useModelsAvailability`）：
 

@@ -22,7 +22,7 @@ import {
   type AppOwnerState,
   type ProbePair,
   type ProbeResult,
-} from '@/ee/features/tgc-aihub/app-owner/api';
+} from '@/ee/features/app-owner/api';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 

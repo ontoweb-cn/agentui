@@ -97,7 +97,7 @@ export default function AnnotationTaskDetail() {
 
   const load = useCallback(async () => {
     if (!Number.isFinite(taskId) || taskId <= 0) {
-      setError(t('tgcAihub.annotations.detail.invalidId'));
+      setError(t('data.annotations.detail.invalidId'));
       return;
     }
     setError('');
@@ -156,7 +156,7 @@ export default function AnnotationTaskDetail() {
             {error}
           </div>
         ) : (
-          <p className="text-sm text-text-secondary">{t('tgcAihub.annotations.loading')}</p>
+          <p className="text-sm text-text-secondary">{t('data.annotations.loading')}</p>
         )}
       </div>
     );
@@ -176,14 +176,14 @@ export default function AnnotationTaskDetail() {
                 STATUS_BADGE[task.status] ?? STATUS_BADGE.draft,
               )}
             >
-              {t(`tgcAihub.annotations.status.${task.status}`, { defaultValue: task.status })}
+              {t(`data.annotations.status.${task.status}`, { defaultValue: task.status })}
             </span>
             {task.reviewEnabled && (
-              <Badge variant="outline">{t('tgcAihub.annotations.detail.reviewOn')}</Badge>
+              <Badge variant="outline">{t('data.annotations.detail.reviewOn')}</Badge>
             )}
           </div>
           <p className="text-sm text-text-secondary">
-            {t('tgcAihub.annotations.detail.meta', {
+            {t('data.annotations.detail.meta', {
               dataset: task.datasetId,
               mode: task.mode,
               count: task.itemCount,
@@ -192,7 +192,7 @@ export default function AnnotationTaskDetail() {
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => navigate('annotate')}>
-            {t('tgcAihub.annotations.detail.annotate')}
+            {t('data.annotations.detail.annotate')}
           </Button>
           <Button
             variant="outline"
@@ -201,11 +201,11 @@ export default function AnnotationTaskDetail() {
             onClick={() =>
               void run(
                 () => downloadAnnotationExport(taskId, 'jsonl'),
-                t('tgcAihub.annotations.settings.exportJsonl'),
+                t('data.annotations.settings.exportJsonl'),
               )
             }
           >
-            {t('tgcAihub.annotations.settings.exportJsonl')}
+            {t('data.annotations.settings.exportJsonl')}
           </Button>
           <Button
             variant="outline"
@@ -214,14 +214,14 @@ export default function AnnotationTaskDetail() {
             onClick={() =>
               void run(
                 () => downloadAnnotationExport(taskId, 'csv'),
-                t('tgcAihub.annotations.settings.exportCsv'),
+                t('data.annotations.settings.exportCsv'),
               )
             }
           >
-            {t('tgcAihub.annotations.settings.exportCsv')}
+            {t('data.annotations.settings.exportCsv')}
           </Button>
           <Button variant="outline" size="sm" onClick={() => void load()} data-testid="annotation-detail-refresh">
-            {t('tgcAihub.annotations.refresh')}
+            {t('data.annotations.refresh')}
           </Button>
         </div>
       </header>
@@ -239,30 +239,30 @@ export default function AnnotationTaskDetail() {
 
       <Tabs defaultValue="assign">
         <TabsList>
-          <TabsTrigger value="assign">{t('tgcAihub.annotations.tab.assign')}</TabsTrigger>
-          <TabsTrigger value="progress">{t('tgcAihub.annotations.tab.progress')}</TabsTrigger>
+          <TabsTrigger value="assign">{t('data.annotations.tab.assign')}</TabsTrigger>
+          <TabsTrigger value="progress">{t('data.annotations.tab.progress')}</TabsTrigger>
           {task.reviewEnabled && (
-            <TabsTrigger value="review">{t('tgcAihub.annotations.tab.review')}</TabsTrigger>
+            <TabsTrigger value="review">{t('data.annotations.tab.review')}</TabsTrigger>
           )}
-          <TabsTrigger value="settings">{t('tgcAihub.annotations.tab.settings')}</TabsTrigger>
+          <TabsTrigger value="settings">{t('data.annotations.tab.settings')}</TabsTrigger>
         </TabsList>
 
         {/* 分配 */}
         <TabsContent value="assign" className="flex flex-col gap-3 pt-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm text-text-secondary">
-              {t('tgcAihub.annotations.assign.team')}
+              {t('data.annotations.assign.team')}
             </span>
             <Select
               value={teamId || 'none'}
               onValueChange={(value) => setTeamId(value === 'none' ? '' : value)}
             >
               <SelectTrigger className="w-56">
-                <SelectValue placeholder={t('tgcAihub.annotations.assign.teamPlaceholder')} />
+                <SelectValue placeholder={t('data.annotations.assign.teamPlaceholder')} />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">
-                  {t('tgcAihub.annotations.assign.teamPlaceholder')}
+                  {t('data.annotations.assign.teamPlaceholder')}
                 </SelectItem>
                 {(teams.data ?? []).map((team) => (
                   <SelectItem key={team.id} value={String(team.id)}>
@@ -289,11 +289,11 @@ export default function AnnotationTaskDetail() {
                     }
                   >
                     <SelectTrigger className="w-56">
-                      <SelectValue placeholder={t('tgcAihub.annotations.assign.userPlaceholder')} />
+                      <SelectValue placeholder={t('data.annotations.assign.userPlaceholder')} />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">
-                        {t('tgcAihub.annotations.assign.userPlaceholder')}
+                        {t('data.annotations.assign.userPlaceholder')}
                       </SelectItem>
                       {(teamMembers.data ?? []).map((member) => (
                         <SelectItem key={member.userId} value={member.userId}>
@@ -305,7 +305,7 @@ export default function AnnotationTaskDetail() {
                 ) : (
                   <Input
                     className="w-56"
-                    placeholder={t('tgcAihub.annotations.assign.userPlaceholder')}
+                    placeholder={t('data.annotations.assign.userPlaceholder')}
                     value={r.userId}
                     onChange={(e) =>
                       setRows((prev) => prev.map((x, i) => (i === idx ? { ...x, userId: e.target.value } : x)))
@@ -316,7 +316,7 @@ export default function AnnotationTaskDetail() {
                   className="w-24"
                   type="number"
                   min={1}
-                  placeholder={t('tgcAihub.annotations.assign.quota')}
+                  placeholder={t('data.annotations.assign.quota')}
                   value={r.quota || ''}
                   onChange={(e) =>
                     setRows((prev) =>
@@ -339,11 +339,11 @@ export default function AnnotationTaskDetail() {
                       }
                     >
                       <SelectTrigger className="w-56">
-                        <SelectValue placeholder={t('tgcAihub.annotations.assign.reviewerPlaceholder')} />
+                        <SelectValue placeholder={t('data.annotations.assign.reviewerPlaceholder')} />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="none">
-                          {t('tgcAihub.annotations.assign.reviewerPlaceholder')}
+                          {t('data.annotations.assign.reviewerPlaceholder')}
                         </SelectItem>
                         {(teamMembers.data ?? []).map((member) => (
                           <SelectItem key={member.userId} value={member.userId}>
@@ -355,7 +355,7 @@ export default function AnnotationTaskDetail() {
                   ) : (
                     <Input
                       className="w-56"
-                      placeholder={t('tgcAihub.annotations.assign.reviewerPlaceholder')}
+                      placeholder={t('data.annotations.assign.reviewerPlaceholder')}
                       value={r.reviewerId}
                       onChange={(e) =>
                         setRows((prev) =>
@@ -370,7 +370,7 @@ export default function AnnotationTaskDetail() {
                   size="sm"
                   onClick={() => setRows((prev) => prev.filter((_, i) => i !== idx))}
                 >
-                  {t('tgcAihub.annotations.assign.remove')}
+                  {t('data.annotations.assign.remove')}
                 </Button>
               </div>
             ))}
@@ -381,10 +381,10 @@ export default function AnnotationTaskDetail() {
               size="sm"
               onClick={() => setRows((prev) => [...prev, { userId: '', quota: 0, reviewerId: '' }])}
             >
-              {t('tgcAihub.annotations.assign.add')}
+              {t('data.annotations.assign.add')}
             </Button>
             <span className="text-text-secondary">
-              {t('tgcAihub.annotations.assign.quotaSum', { sum: totalQuota, total: task.itemCount })}
+              {t('data.annotations.assign.quotaSum', { sum: totalQuota, total: task.itemCount })}
             </span>
             <Button
               size="sm"
@@ -402,12 +402,12 @@ export default function AnnotationTaskDetail() {
                           reviewerId: task.reviewEnabled ? r.reviewerId.trim() : undefined,
                         })),
                     ),
-                  t('tgcAihub.annotations.assign.saved'),
+                  t('data.annotations.assign.saved'),
                 )
               }
               data-testid="annotation-assign-save"
             >
-              {t('tgcAihub.annotations.assign.save')}
+              {t('data.annotations.assign.save')}
             </Button>
           </div>
 
@@ -415,11 +415,11 @@ export default function AnnotationTaskDetail() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t('tgcAihub.annotations.assign.user')}</TableHead>
-                  <TableHead className="w-20">{t('tgcAihub.annotations.assign.quota')}</TableHead>
-                  <TableHead className="w-40">{t('tgcAihub.annotations.assign.reviewer')}</TableHead>
-                  <TableHead className="w-24">{t('tgcAihub.annotations.col.status')}</TableHead>
-                  <TableHead className="w-40">{t('tgcAihub.annotations.col.actions')}</TableHead>
+                  <TableHead>{t('data.annotations.assign.user')}</TableHead>
+                  <TableHead className="w-20">{t('data.annotations.assign.quota')}</TableHead>
+                  <TableHead className="w-40">{t('data.annotations.assign.reviewer')}</TableHead>
+                  <TableHead className="w-24">{t('data.annotations.col.status')}</TableHead>
+                  <TableHead className="w-40">{t('data.annotations.col.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -429,7 +429,7 @@ export default function AnnotationTaskDetail() {
                     <TableCell>{a.quota}</TableCell>
                     <TableCell>{a.reviewerId || '—'}</TableCell>
                     <TableCell>
-                      {t(`tgcAihub.annotations.assignment.${a.status}`, { defaultValue: a.status })}
+                      {t(`data.annotations.assignment.${a.status}`, { defaultValue: a.status })}
                     </TableCell>
                     <TableCell>
                       <div className="flex gap-1">
@@ -440,11 +440,11 @@ export default function AnnotationTaskDetail() {
                           onClick={() =>
                             void run(
                               () => closeAnnotationAssignment(taskId, a.userId),
-                              t('tgcAihub.annotations.assign.closed'),
+                              t('data.annotations.assign.closed'),
                             )
                           }
                         >
-                          {t('tgcAihub.annotations.assign.close')}
+                          {t('data.annotations.assign.close')}
                         </Button>
                         <Button
                           variant="ghost"
@@ -453,11 +453,11 @@ export default function AnnotationTaskDetail() {
                           onClick={() =>
                             void run(
                               () => cancelAnnotationAssignment(taskId, a.userId),
-                              t('tgcAihub.annotations.assign.canceled'),
+                              t('data.annotations.assign.canceled'),
                             )
                           }
                         >
-                          {t('tgcAihub.annotations.assign.cancel')}
+                          {t('data.annotations.assign.cancel')}
                         </Button>
                       </div>
                     </TableCell>
@@ -472,7 +472,7 @@ export default function AnnotationTaskDetail() {
         <TabsContent value="progress" className="flex flex-col gap-3 pt-3">
           {progress && (
             <p className="text-sm text-text-secondary" data-testid="annotation-progress-summary">
-              {t('tgcAihub.annotations.progress.summary', {
+              {t('data.annotations.progress.summary', {
                 done: progress.completedItems,
                 total: progress.itemCount,
                 pct: Math.round((progress.totalProgress ?? 0) * 100),
@@ -480,22 +480,22 @@ export default function AnnotationTaskDetail() {
             </p>
           )}
           {progress && progress.assignees.length === 0 && (
-            <p className="text-sm text-text-secondary">{t('tgcAihub.annotations.progress.empty')}</p>
+            <p className="text-sm text-text-secondary">{t('data.annotations.progress.empty')}</p>
           )}
           {progress && progress.assignees.length > 0 && (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t('tgcAihub.annotations.progress.user')}</TableHead>
-                  <TableHead className="w-24">{t('tgcAihub.annotations.progress.submitted')}</TableHead>
-                  <TableHead className="w-20">{t('tgcAihub.annotations.progress.quota')}</TableHead>
-                  <TableHead className="w-24">{t('tgcAihub.annotations.progress.progress')}</TableHead>
+                  <TableHead>{t('data.annotations.progress.user')}</TableHead>
+                  <TableHead className="w-24">{t('data.annotations.progress.submitted')}</TableHead>
+                  <TableHead className="w-20">{t('data.annotations.progress.quota')}</TableHead>
+                  <TableHead className="w-24">{t('data.annotations.progress.progress')}</TableHead>
                   {task.reviewEnabled && (
                     <>
-                      <TableHead className="w-40">{t('tgcAihub.annotations.progress.reviewer')}</TableHead>
-                      <TableHead className="w-28">{t('tgcAihub.annotations.progress.reviewProgress')}</TableHead>
-                      <TableHead className="w-28">{t('tgcAihub.annotations.progress.passRate')}</TableHead>
-                      <TableHead className="w-28">{t('tgcAihub.annotations.progress.reviewStatus')}</TableHead>
+                      <TableHead className="w-40">{t('data.annotations.progress.reviewer')}</TableHead>
+                      <TableHead className="w-28">{t('data.annotations.progress.reviewProgress')}</TableHead>
+                      <TableHead className="w-28">{t('data.annotations.progress.passRate')}</TableHead>
+                      <TableHead className="w-28">{t('data.annotations.progress.reviewStatus')}</TableHead>
                     </>
                   )}
                 </TableRow>
@@ -513,7 +513,7 @@ export default function AnnotationTaskDetail() {
                         <TableCell>{Math.round((p.reviewProgress ?? 0) * 100)}%</TableCell>
                         <TableCell>{Math.round((p.passRate ?? 0) * 100)}%</TableCell>
                         <TableCell>
-                          {t(`tgcAihub.annotations.reviewStatus.${p.reviewStatus ?? 'pending'}`, {
+                          {t(`data.annotations.reviewStatus.${p.reviewStatus ?? 'pending'}`, {
                             defaultValue: p.reviewStatus ?? 'pending',
                           })}
                         </TableCell>
@@ -535,7 +535,7 @@ export default function AnnotationTaskDetail() {
         {/* 设置 */}
         <TabsContent value="settings" className="flex flex-col gap-3 pt-3">
           <label className="flex flex-col gap-1 text-sm">
-            <span>{t('tgcAihub.annotations.settings.title')}</span>
+            <span>{t('data.annotations.settings.title')}</span>
             <Input
               value={editTitle}
               onChange={(e) => setEditTitle(e.target.value)}
@@ -543,7 +543,7 @@ export default function AnnotationTaskDetail() {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            <span>{t('tgcAihub.annotations.settings.instruction')}</span>
+            <span>{t('data.annotations.settings.instruction')}</span>
             <Textarea
               value={editInstruction}
               onChange={(e) => setEditInstruction(e.target.value)}
@@ -551,7 +551,7 @@ export default function AnnotationTaskDetail() {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            <span>{t('tgcAihub.annotations.settings.deadline')}</span>
+            <span>{t('data.annotations.settings.deadline')}</span>
             <Input
               type="date"
               value={editDeadline}
@@ -571,32 +571,32 @@ export default function AnnotationTaskDetail() {
                       instruction: editInstruction,
                       deadlineAt: editDeadline || undefined,
                     }),
-                  t('tgcAihub.annotations.settings.saved'),
+                  t('data.annotations.settings.saved'),
                 )
               }
               data-testid="annotation-settings-save"
             >
-              {t('tgcAihub.annotations.settings.save')}
+              {t('data.annotations.settings.save')}
             </Button>
             <Button
               variant="outline"
               size="sm"
               disabled={busy || !canWrite}
               onClick={() => {
-                if (window.confirm(t('tgcAihub.annotations.settings.stopConfirm'))) {
-                  void run(() => stopAnnotationTask(taskId), t('tgcAihub.annotations.settings.stopped'));
+                if (window.confirm(t('data.annotations.settings.stopConfirm'))) {
+                  void run(() => stopAnnotationTask(taskId), t('data.annotations.settings.stopped'));
                 }
               }}
               data-testid="annotation-settings-stop"
             >
-              {t('tgcAihub.annotations.settings.stop')}
+              {t('data.annotations.settings.stop')}
             </Button>
             <Button
               variant="outline"
               size="sm"
               disabled={busy}
               onClick={() => {
-                if (window.confirm(t('tgcAihub.annotations.settings.deleteConfirm'))) {
+                if (window.confirm(t('data.annotations.settings.deleteConfirm'))) {
                   void deleteAnnotationTask(taskId)
                     .then(() => navigate('..'))
                     .catch((e) => setError((e as Error).message || String(e)));
@@ -604,7 +604,7 @@ export default function AnnotationTaskDetail() {
               }}
               data-testid="annotation-settings-delete"
             >
-              {t('tgcAihub.annotations.settings.delete')}
+              {t('data.annotations.settings.delete')}
             </Button>
           </div>
         </TabsContent>

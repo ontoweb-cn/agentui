@@ -1,10 +1,73 @@
 export default {
   models: {
+    tasks: {
+      title: 'Task Center',
+      subtitle:
+        'Unified view of KG, training and annotation tasks (read & stop)',
+      refresh: 'Refresh',
+      loadMore: 'Load more',
+      loading: 'Loading tasks…',
+      empty: 'No tasks.',
+      degraded: 'Showing mirror snapshot; upstream unavailable',
+      events: 'Event timeline',
+      eventsEmpty: 'No events for this task.',
+      filter: {
+        keyword: 'Search title or id',
+        allStatus: 'All statuses',
+        allSource: 'All sources',
+        allDomain: 'All domains',
+      },
+      status: {
+        queued: 'Queued',
+        running: 'Running',
+        succeeded: 'Succeeded',
+        failed: 'Failed',
+        cancelled: 'Cancelled',
+        paused: 'Paused',
+        unknown: 'Unknown',
+      },
+      source: {
+        ontoweb: 'Knowledge Graph',
+        aidevops: 'Training',
+        aihub: 'AI Hub',
+      },
+      domain: {
+        kg: 'Knowledge Graph',
+        training: 'Training',
+        annotation: 'Annotation',
+      },
+      col: {
+        title: 'Task',
+        source: 'Source',
+        type: 'Type',
+        status: 'Status',
+        progress: 'Progress',
+        createdAt: 'Created',
+        actions: 'Actions',
+      },
+      action: {
+        detail: 'Details',
+        close: 'Close',
+      },
+      op: {
+        cancel: 'Stop',
+        pause: 'Pause',
+        resume: 'Resume',
+        retry: 'Retry',
+      },
+      warning: {
+        OWNER_FILTER_UNAVAILABLE:
+          '“Only mine” is unavailable (owner mapping pending); showing all tasks',
+        ANNOTATION_PAGING_EXCLUDED:
+          'Annotation tasks are excluded when paging across sources',
+      },
+    },
     center: {
       title: 'Model Center',
       nav: {
         overview: 'Overview',
         resources: 'Resource overview',
+        tasks: 'Task center',
         overviewDesc:
           'Review cluster resources, system load, model usage and top token consumers.',
         models: 'Models',

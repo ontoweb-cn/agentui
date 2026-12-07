@@ -9,7 +9,6 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
-
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (k: string, opts?: Record<string, unknown>) => {
@@ -28,7 +27,6 @@ jest.mock('@/services/knowledge-service', () => ({
 
 import kbService, { listDataset, listDocument } from '@/services/knowledge-service';
 
-import Home from '../home';
 import TaskList from '../qa-list';
 import TaskNew from '../qa-new';
 import TaskDetail from '../qa-detail';
@@ -57,22 +55,6 @@ const task = (over: Partial<AnnotationTask> = {}): AnnotationTask => ({
   createdAt: '2026-12-03T10:00:00Z',
   updatedAt: '2026-12-03T10:00:00Z',
   ...over,
-});
-
-describe('标注中心首页', () => {
-  it('渲染数据标注、多人标注、图谱语料卡片与最近任务', async () => {
-    render(
-      <MemoryRouter>
-        <Home loader={async () => [task()]} />
-      </MemoryRouter>,
-    );
-    expect(screen.getByTestId('annotation-track-data')).toBeTruthy();
-    expect(screen.getByTestId('annotation-track-multi')).toBeTruthy();
-    expect(screen.getByTestId('annotation-track-graph')).toBeTruthy();
-    await waitFor(() => {
-      expect(screen.getByTestId('annotation-recent-1')).toBeTruthy();
-    });
-  });
 });
 
 describe('QA 任务列表', () => {
@@ -144,7 +126,7 @@ describe('新建任务', () => {
       </MemoryRouter>,
     );
     await userEvent.click(screen.getByTestId('annotation-new-submit'));
-    expect(await screen.findByText('tgcAihub.annotations.new.titleRequired')).toBeTruthy();
+    expect(await screen.findByText('data.annotations.new.titleRequired')).toBeTruthy();
   });
 
   it('未选数据集提示必填', async () => {
@@ -155,7 +137,7 @@ describe('新建任务', () => {
     );
     await userEvent.type(screen.getByTestId('annotation-new-title'), 'e2e-任务');
     await userEvent.click(screen.getByTestId('annotation-new-submit'));
-    expect(await screen.findByText('tgcAihub.annotations.new.datasetRequired')).toBeTruthy();
+    expect(await screen.findByText('data.annotations.new.datasetRequired')).toBeTruthy();
   });
 
   it('选数据集+文档后列出条目，未选条目提示必填', async () => {
@@ -188,10 +170,10 @@ describe('任务详情', () => {
       </QueryClientProvider>,
     );
     await waitFor(() => expect(screen.getByTestId('annotation-detail')).toBeTruthy());
-    expect(screen.getByText('tgcAihub.annotations.tab.assign')).toBeTruthy();
-    expect(screen.getByText('tgcAihub.annotations.tab.progress')).toBeTruthy();
-    expect(screen.getByText('tgcAihub.annotations.tab.settings')).toBeTruthy();
-    expect(screen.getByText('tgcAihub.annotations.tab.review')).toBeTruthy();
+    expect(screen.getByText('data.annotations.tab.assign')).toBeTruthy();
+    expect(screen.getByText('data.annotations.tab.progress')).toBeTruthy();
+    expect(screen.getByText('data.annotations.tab.settings')).toBeTruthy();
+    expect(screen.getByText('data.annotations.tab.review')).toBeTruthy();
     delete (global as unknown as { fetch?: unknown }).fetch;
   });
 });

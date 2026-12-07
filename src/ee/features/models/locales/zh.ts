@@ -1,10 +1,71 @@
 export default {
   models: {
+    tasks: {
+      title: '任务中心',
+      subtitle: '知识图谱、训练与标注任务的统一视图（可查看、可停止）',
+      refresh: '刷新',
+      loadMore: '加载更多',
+      loading: '正在加载任务…',
+      empty: '暂无任务。',
+      degraded: '数据来自镜像快照，上游暂不可用',
+      events: '事件时间线',
+      eventsEmpty: '该任务暂无事件记录。',
+      filter: {
+        keyword: '搜索任务名称或编号',
+        allStatus: '全部状态',
+        allSource: '全部来源',
+        allDomain: '全部域',
+      },
+      status: {
+        queued: '排队中',
+        running: '运行中',
+        succeeded: '已完成',
+        failed: '已失败',
+        cancelled: '已取消',
+        paused: '已暂停',
+        unknown: '未知',
+      },
+      source: {
+        ontoweb: '知识图谱',
+        aidevops: '训练',
+        aihub: 'AI 中台',
+      },
+      domain: {
+        kg: '知识图谱',
+        training: '训练',
+        annotation: '标注',
+      },
+      col: {
+        title: '任务',
+        source: '来源',
+        type: '类型',
+        status: '状态',
+        progress: '进度',
+        createdAt: '创建时间',
+        actions: '操作',
+      },
+      action: {
+        detail: '详情',
+        close: '收起',
+      },
+      op: {
+        cancel: '停止',
+        pause: '暂停',
+        resume: '恢复',
+        retry: '重试',
+      },
+      warning: {
+        OWNER_FILTER_UNAVAILABLE:
+          '「只看我的」暂不可用（归属映射未就绪），已返回全部任务',
+        ANNOTATION_PAGING_EXCLUDED: '翻页时不含标注任务（跨源分页限制）',
+      },
+    },
     center: {
       title: '模型中心',
       nav: {
         overview: '概览',
         resources: '资源概览',
+        tasks: '任务中心',
         overviewDesc: '查看集群资源、系统负载、模型用量和 Token 使用排行。',
         models: '模型',
         myModels: '我的模型',

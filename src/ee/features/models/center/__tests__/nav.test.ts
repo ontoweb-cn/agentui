@@ -28,11 +28,12 @@ describe('模型中心三级导航', () => {
     ).toBe(false);
   });
 
-  it('模型节点下包含我的模型、模型管理和模型评估', () => {
+  it('模型节点下包含我的模型、模型管理、模型评估与任务中心', () => {
     expect(MODEL_CENTER_NAV[1].children?.map((item) => item.key)).toEqual([
       'myModels',
       'management',
       'evaluation',
+      'tasks',
     ]);
   });
 
@@ -84,6 +85,7 @@ describe('模型中心三级导航', () => {
     expect(visible[1].children?.map((item) => item.key)).toEqual([
       'myModels',
       'evaluation',
+      'tasks',
     ]);
   });
 

@@ -49,6 +49,11 @@ const definition: ModuleDefinition = {
                   Component: () => import('./center/pages/evaluation'),
                 },
                 {
+                  // 统一任务中心（原 /aihub/dev/tasks），消费 tgc-aihub-backend。
+                  path: 'tasks',
+                  Component: () => import('@/ee/features/tasks'),
+                },
+                {
                   path: 'management/service',
                   Component: () => import('./center/pages/management-service'),
                 },

@@ -4,7 +4,6 @@ import { Link, useLocation } from 'react-router';
 
 import { LucideHouse } from 'lucide-react';
 
-import { shouldReloadDocument } from '@/aihub/portal-navigation';
 import { Routes } from '@/constants/routes';
 // 顶栏菜单统一来自各 feature manifest 的 collectNav()：
 // tgc 门户实例（features.tgcAihub === true）与 agentui 本体共用同一套导航。
@@ -130,7 +129,6 @@ const GlobalNavbar = supportsCssAnchor
           <ul className="relative flex w-max items-center rounded-full p-1">
             {menuItems.map(({ path, name, icon: Icon, ...props }) => {
               const isActive = path === activePath;
-              const reloadDocument = shouldReloadDocument(path);
               const anchorName = `--${navbarAnchorNamePrefix}${path === Routes.Root ? '-root' : path.replace(/\//g, '-')}`;
 
               return (
@@ -138,7 +136,6 @@ const GlobalNavbar = supportsCssAnchor
                   <Link
                     {...props}
                     to={path}
-                    reloadDocument={reloadDocument}
                     className={cn(
                       'h-10 whitespace-nowrap px-4 text-base inline-flex items-center justify-center gap-2',
                       'hover:text-current focus-visible:text-current rounded-full transition-all',
@@ -204,7 +201,6 @@ const GlobalNavbar = supportsCssAnchor
                   <Link
                     {...props}
                     to={path}
-                    reloadDocument={shouldReloadDocument(path)}
                     className={cn(
                       'h-10 whitespace-nowrap px-4 text-base inline-flex items-center justify-center gap-2',
                       'hover:text-current focus-visible:text-current rounded-full transition-all',

@@ -100,6 +100,8 @@ export function canAccessModelCenterModule(
       return permissions.canAccessManagement;
     case 'evaluation':
       return permissions.canAccessEvaluation;
+    case 'tasks':
+      return true;
     // 资源域（aistack 资源视图）沿用 models 模块原有可见性，不受模型中心角色限制。
     case 'resources':
     case 'market':

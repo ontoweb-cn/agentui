@@ -119,7 +119,7 @@ export default function AnnotationAnnotate() {
     async (submit: boolean) => {
       if (!activeId) return;
       if (!prompt.trim() && !response.trim()) {
-        setError(t('tgcAihub.annotations.annotate.emptyContent'));
+        setError(t('data.annotations.annotate.emptyContent'));
         return;
       }
       setBusy(true);
@@ -137,15 +137,15 @@ export default function AnnotationAnnotate() {
             );
             setInfo(
               write.supported
-                ? t('tgcAihub.annotations.annotate.submitted')
-                : t('tgcAihub.annotations.annotate.syncUnsupported'),
+                ? t('data.annotations.annotate.submitted')
+                : t('data.annotations.annotate.syncUnsupported'),
             );
           } catch (writeError) {
-            setInfo(t('tgcAihub.annotations.annotate.syncFailed'));
+            setInfo(t('data.annotations.annotate.syncFailed'));
             setError((writeError as Error).message);
           }
         } else {
-          setInfo(t('tgcAihub.annotations.annotate.draftSaved'));
+          setInfo(t('data.annotations.annotate.draftSaved'));
         }
         await loadItems();
       } catch (e) {
@@ -162,13 +162,13 @@ export default function AnnotationAnnotate() {
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col gap-1">
           <h2 className="text-lg font-medium">
-            {task ? task.title : t('tgcAihub.annotations.annotate.title')}
+            {task ? task.title : t('data.annotations.annotate.title')}
           </h2>
-          <p className="text-sm text-text-secondary">{t('tgcAihub.annotations.annotate.subtitle')}</p>
+          <p className="text-sm text-text-secondary">{t('data.annotations.annotate.subtitle')}</p>
         </div>
         <div className="flex gap-2">
           <Button variant="ghost" size="sm" onClick={() => navigate('..', { relative: 'path' })}>
-            {t('tgcAihub.annotations.back')}
+            {t('data.annotations.back')}
           </Button>
         </div>
       </header>
@@ -188,7 +188,7 @@ export default function AnnotationAnnotate() {
         <aside className="flex max-h-[36rem] flex-col gap-1 overflow-auto rounded-lg border border-border-button p-2">
           {items.length === 0 && (
             <p className="p-2 text-sm text-text-secondary" data-testid="annotation-my-items-empty">
-              {t('tgcAihub.annotations.annotate.noItems')}
+              {t('data.annotations.annotate.noItems')}
             </p>
           )}
           {items.map((it) => (
@@ -211,14 +211,14 @@ export default function AnnotationAnnotate() {
                   ITEM_STATUS_BADGE[it.status] ?? '',
                 )}
               >
-                {t(`tgcAihub.annotations.itemStatus.${it.status}`, { defaultValue: it.status })}
+                {t(`data.annotations.itemStatus.${it.status}`, { defaultValue: it.status })}
               </span>
             </button>
           ))}
         </aside>
 
         <section className="flex flex-col gap-3 rounded-lg border border-border-button p-3">
-          {!active && <p className="text-sm text-text-secondary">{t('tgcAihub.annotations.annotate.pick')}</p>}
+          {!active && <p className="text-sm text-text-secondary">{t('data.annotations.annotate.pick')}</p>}
           {active && (
             <>
               <div className="flex items-center gap-2">
@@ -226,12 +226,12 @@ export default function AnnotationAnnotate() {
                 <span className="text-xs text-text-secondary">{active.datasetItemId}</span>
                 {recordStatus && (
                   <span className="text-xs text-text-secondary">
-                    {t('tgcAihub.annotations.annotate.recordStatus')}: {recordStatus}
+                    {t('data.annotations.annotate.recordStatus')}: {recordStatus}
                   </span>
                 )}
               </div>
               <label className="flex flex-col gap-1 text-sm">
-                <span>{t('tgcAihub.annotations.annotate.prompt')}</span>
+                <span>{t('data.annotations.annotate.prompt')}</span>
                 <Textarea
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
@@ -240,13 +240,13 @@ export default function AnnotationAnnotate() {
                   placeholder={
                     prompt
                       ? undefined
-                      : t('tgcAihub.annotations.annotate.noSnapshot')
+                      : t('data.annotations.annotate.noSnapshot')
                   }
                   data-testid="annotation-prompt"
                 />
               </label>
               <label className="flex flex-col gap-1 text-sm">
-                <span>{t('tgcAihub.annotations.annotate.response')}</span>
+                <span>{t('data.annotations.annotate.response')}</span>
                 <Textarea
                   value={response}
                   onChange={(e) => setResponse(e.target.value)}
@@ -257,7 +257,7 @@ export default function AnnotationAnnotate() {
               </label>
               {readOnly && (
                 <p className="text-xs text-text-secondary">
-                  {t('tgcAihub.annotations.annotate.readOnly')}
+                  {t('data.annotations.annotate.readOnly')}
                 </p>
               )}
               <div className="flex gap-2">
@@ -268,19 +268,19 @@ export default function AnnotationAnnotate() {
                   onClick={() => void save(false)}
                   data-testid="annotation-save-draft"
                 >
-                  {t('tgcAihub.annotations.annotate.saveDraft')}
+                  {t('data.annotations.annotate.saveDraft')}
                 </Button>
                 <Button
                   size="sm"
                   disabled={busy || readOnly}
                   onClick={() => {
-                    if (window.confirm(t('tgcAihub.annotations.annotate.submitConfirm'))) {
+                    if (window.confirm(t('data.annotations.annotate.submitConfirm'))) {
                       void save(true);
                     }
                   }}
                   data-testid="annotation-submit"
                 >
-                  {t('tgcAihub.annotations.annotate.submit')}
+                  {t('data.annotations.annotate.submit')}
                 </Button>
               </div>
             </>

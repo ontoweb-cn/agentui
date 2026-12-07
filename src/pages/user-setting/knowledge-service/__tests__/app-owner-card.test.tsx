@@ -6,7 +6,7 @@ const mockSave = jest.fn();
 const mockProbe = jest.fn();
 const mockSetToken = jest.fn();
 
-jest.mock('@/ee/features/tgc-aihub/app-owner/api', () => ({
+jest.mock('@/ee/features/app-owner/api', () => ({
   getAppOwnerState: () => mockGetState(),
   saveAppOwner: (payload: unknown) => mockSave(payload),
   probeAppOwner: (payload: unknown) => mockProbe(payload),

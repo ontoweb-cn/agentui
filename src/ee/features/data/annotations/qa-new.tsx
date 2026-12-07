@@ -154,15 +154,15 @@ export default function AnnotationTaskNew({ loaders }: Props) {
   const submit = useCallback(async () => {
     setError('');
     if (!title.trim()) {
-      setError(t('tgcAihub.annotations.new.titleRequired'));
+      setError(t('data.annotations.new.titleRequired'));
       return;
     }
     if (!datasetId) {
-      setError(t('tgcAihub.annotations.new.datasetRequired'));
+      setError(t('data.annotations.new.datasetRequired'));
       return;
     }
     if (selectedCount === 0) {
-      setError(t('tgcAihub.annotations.new.itemsRequired'));
+      setError(t('data.annotations.new.itemsRequired'));
       return;
     }
     const itemIds = Object.values(selected).map((chunk) =>
@@ -195,8 +195,8 @@ export default function AnnotationTaskNew({ loaders }: Props) {
   return (
     <div className="flex max-w-3xl flex-col gap-4 p-4 md:p-6" data-testid="annotation-new-task-page">
       <header className="flex flex-col gap-1">
-        <h2 className="text-lg font-medium">{t('tgcAihub.annotations.new.title')}</h2>
-        <p className="text-sm text-text-secondary">{t('tgcAihub.annotations.new.subtitle')}</p>
+        <h2 className="text-lg font-medium">{t('data.annotations.new.title')}</h2>
+        <p className="text-sm text-text-secondary">{t('data.annotations.new.subtitle')}</p>
       </header>
 
       {error && (
@@ -207,13 +207,13 @@ export default function AnnotationTaskNew({ loaders }: Props) {
 
       <label className="flex flex-col gap-1 text-sm">
         <span>
-          {t('tgcAihub.annotations.new.name')}
+          {t('data.annotations.new.name')}
           <span className="text-state-error"> *</span>
         </span>
         <Input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder={t('tgcAihub.annotations.new.namePlaceholder')}
+          placeholder={t('data.annotations.new.namePlaceholder')}
           data-testid="annotation-new-title"
         />
       </label>
@@ -221,7 +221,7 @@ export default function AnnotationTaskNew({ loaders }: Props) {
       <div className="grid gap-3 md:grid-cols-2">
         <label className="flex flex-col gap-1 text-sm">
           <span>
-            {t('tgcAihub.annotations.new.dataset')}
+            {t('data.annotations.new.dataset')}
             <span className="text-state-error"> *</span>
           </span>
           <Select
@@ -230,10 +230,10 @@ export default function AnnotationTaskNew({ loaders }: Props) {
             disabled={datasetLoading}
           >
             <SelectTrigger data-testid="annotation-new-dataset">
-              <SelectValue placeholder={t('tgcAihub.annotations.new.datasetPlaceholder')} />
+              <SelectValue placeholder={t('data.annotations.new.datasetPlaceholder')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="none">{t('tgcAihub.annotations.new.datasetPlaceholder')}</SelectItem>
+              <SelectItem value="none">{t('data.annotations.new.datasetPlaceholder')}</SelectItem>
               {datasets.map((d) => (
                 <SelectItem key={d.id} value={d.id}>
                   {d.name}
@@ -260,7 +260,7 @@ export default function AnnotationTaskNew({ loaders }: Props) {
         </label>
 
         <label className="flex flex-col gap-1 text-sm">
-          <span>{t('tgcAihub.annotations.new.document')}</span>
+          <span>{t('data.annotations.new.document')}</span>
           <Select
             value={documentId || 'none'}
             onValueChange={(v) => setDocumentId(v === 'none' ? '' : v)}
@@ -272,10 +272,10 @@ export default function AnnotationTaskNew({ loaders }: Props) {
             }
           >
             <SelectTrigger data-testid="annotation-new-document">
-              <SelectValue placeholder={t('tgcAihub.annotations.new.documentPlaceholder')} />
+              <SelectValue placeholder={t('data.annotations.new.documentPlaceholder')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="none">{t('tgcAihub.annotations.new.documentPlaceholder')}</SelectItem>
+              <SelectItem value="none">{t('data.annotations.new.documentPlaceholder')}</SelectItem>
               {documents.map((d) => (
                 <SelectItem key={d.id} value={d.id}>
                   {d.name}
@@ -299,20 +299,20 @@ export default function AnnotationTaskNew({ loaders }: Props) {
 
       <div className="grid gap-3 md:grid-cols-3">
         <label className="flex flex-col gap-1 text-sm">
-          <span>{t('tgcAihub.annotations.new.mode')}</span>
+          <span>{t('data.annotations.new.mode')}</span>
           <Select value={mode} onValueChange={(v) => setMode(v as 'single' | 'split')}>
             <SelectTrigger data-testid="annotation-new-mode">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="split">{t('tgcAihub.annotations.mode.split')}</SelectItem>
-              <SelectItem value="single">{t('tgcAihub.annotations.mode.single')}</SelectItem>
+              <SelectItem value="split">{t('data.annotations.mode.split')}</SelectItem>
+              <SelectItem value="single">{t('data.annotations.mode.single')}</SelectItem>
             </SelectContent>
           </Select>
         </label>
 
         <label className="flex flex-col gap-1 text-sm">
-          <span>{t('tgcAihub.annotations.new.deadline')}</span>
+          <span>{t('data.annotations.new.deadline')}</span>
           <Input
             type="date"
             value={deadline}
@@ -327,33 +327,33 @@ export default function AnnotationTaskNew({ loaders }: Props) {
             onCheckedChange={(v) => setReviewEnabled(Boolean(v))}
             data-testid="annotation-new-review"
           />
-          <span>{t('tgcAihub.annotations.new.reviewEnabled')}</span>
+          <span>{t('data.annotations.new.reviewEnabled')}</span>
         </label>
       </div>
 
       <label className="flex flex-col gap-1 text-sm">
-        <span>{t('tgcAihub.annotations.new.instruction')}</span>
+        <span>{t('data.annotations.new.instruction')}</span>
         <Textarea
           value={instruction}
           onChange={(e) => setInstruction(e.target.value)}
           rows={3}
-          placeholder={t('tgcAihub.annotations.new.instructionPlaceholder')}
+          placeholder={t('data.annotations.new.instructionPlaceholder')}
           data-testid="annotation-new-instruction"
         />
       </label>
 
       <section className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-medium">{t('tgcAihub.annotations.new.items')}</h3>
+          <h3 className="text-sm font-medium">{t('data.annotations.new.items')}</h3>
           <span className="text-xs text-text-secondary">
-            {t('tgcAihub.annotations.new.selected', { count: selectedCount })}
+            {t('data.annotations.new.selected', { count: selectedCount })}
           </span>
         </div>
         {!documentId && (
-          <p className="text-sm text-text-secondary">{t('tgcAihub.annotations.new.pickDocFirst')}</p>
+          <p className="text-sm text-text-secondary">{t('data.annotations.new.pickDocFirst')}</p>
         )}
         {documentId && chunks.length === 0 && (
-          <p className="text-sm text-text-secondary">{t('tgcAihub.annotations.new.noChunks')}</p>
+          <p className="text-sm text-text-secondary">{t('data.annotations.new.noChunks')}</p>
         )}
         <ul className="flex max-h-80 flex-col gap-1 overflow-auto rounded-md border border-border-button p-2">
           {chunks.map((c) => (
@@ -379,10 +379,10 @@ export default function AnnotationTaskNew({ loaders }: Props) {
 
       <div className="flex justify-end gap-2">
         <Button variant="outline" onClick={() => navigate('..')}>
-          {t('tgcAihub.annotations.cancel')}
+          {t('data.annotations.cancel')}
         </Button>
         <Button onClick={() => void submit()} disabled={loading} data-testid="annotation-new-submit">
-          {t('tgcAihub.annotations.new.create')}
+          {t('data.annotations.new.create')}
         </Button>
       </div>
     </div>

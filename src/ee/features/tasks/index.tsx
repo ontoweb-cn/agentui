@@ -48,27 +48,27 @@ const ALL = 'all';
 const PAGE_SIZE = 20;
 
 const STATUS_OPTIONS = [
-  { value: '', labelKey: 'tgcAihub.tasks.filter.allStatus' },
-  { value: 'queued', labelKey: 'tgcAihub.tasks.status.queued' },
-  { value: 'running', labelKey: 'tgcAihub.tasks.status.running' },
-  { value: 'succeeded', labelKey: 'tgcAihub.tasks.status.succeeded' },
-  { value: 'failed', labelKey: 'tgcAihub.tasks.status.failed' },
-  { value: 'cancelled', labelKey: 'tgcAihub.tasks.status.cancelled' },
-  { value: 'paused', labelKey: 'tgcAihub.tasks.status.paused' },
+  { value: '', labelKey: 'models.tasks.filter.allStatus' },
+  { value: 'queued', labelKey: 'models.tasks.status.queued' },
+  { value: 'running', labelKey: 'models.tasks.status.running' },
+  { value: 'succeeded', labelKey: 'models.tasks.status.succeeded' },
+  { value: 'failed', labelKey: 'models.tasks.status.failed' },
+  { value: 'cancelled', labelKey: 'models.tasks.status.cancelled' },
+  { value: 'paused', labelKey: 'models.tasks.status.paused' },
 ];
 
 const SOURCE_OPTIONS = [
-  { value: '', labelKey: 'tgcAihub.tasks.filter.allSource' },
-  { value: 'ontoweb', labelKey: 'tgcAihub.tasks.source.ontoweb' },
-  { value: 'aidevops', labelKey: 'tgcAihub.tasks.source.aidevops' },
-  { value: 'aihub', labelKey: 'tgcAihub.tasks.source.aihub' },
+  { value: '', labelKey: 'models.tasks.filter.allSource' },
+  { value: 'ontoweb', labelKey: 'models.tasks.source.ontoweb' },
+  { value: 'aidevops', labelKey: 'models.tasks.source.aidevops' },
+  { value: 'aihub', labelKey: 'models.tasks.source.aihub' },
 ];
 
 const DOMAIN_OPTIONS = [
-  { value: '', labelKey: 'tgcAihub.tasks.filter.allDomain' },
-  { value: 'kg', labelKey: 'tgcAihub.tasks.domain.kg' },
-  { value: 'training', labelKey: 'tgcAihub.tasks.domain.training' },
-  { value: 'annotation', labelKey: 'tgcAihub.tasks.domain.annotation' },
+  { value: '', labelKey: 'models.tasks.filter.allDomain' },
+  { value: 'kg', labelKey: 'models.tasks.domain.kg' },
+  { value: 'training', labelKey: 'models.tasks.domain.training' },
+  { value: 'annotation', labelKey: 'models.tasks.domain.annotation' },
 ];
 
 const STATUS_BADGE: Record<string, string> = {
@@ -83,10 +83,10 @@ const STATUS_BADGE: Record<string, string> = {
 
 /** 操作按钮的可用键序（与后端 capability 同名）。 */
 const OPS: { key: TaskCapabilityKey; labelKey: string }[] = [
-  { key: 'cancel', labelKey: 'tgcAihub.tasks.op.cancel' },
-  { key: 'pause', labelKey: 'tgcAihub.tasks.op.pause' },
-  { key: 'resume', labelKey: 'tgcAihub.tasks.op.resume' },
-  { key: 'retry', labelKey: 'tgcAihub.tasks.op.retry' },
+  { key: 'cancel', labelKey: 'models.tasks.op.cancel' },
+  { key: 'pause', labelKey: 'models.tasks.op.pause' },
+  { key: 'resume', labelKey: 'models.tasks.op.resume' },
+  { key: 'retry', labelKey: 'models.tasks.op.retry' },
 ];
 
 function statusClass(status: string): string {
@@ -220,14 +220,14 @@ export default function TgcTaskCenterPage() {
   return (
     <div className="flex flex-col gap-4 p-4 md:p-6">
       <header className="flex flex-col gap-1">
-        <h2 className="text-lg font-medium">{t('tgcAihub.tasks.title')}</h2>
-        <p className="text-sm text-text-secondary">{t('tgcAihub.tasks.subtitle')}</p>
+        <h2 className="text-lg font-medium">{t('models.tasks.title')}</h2>
+        <p className="text-sm text-text-secondary">{t('models.tasks.subtitle')}</p>
       </header>
 
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput
           className="w-56"
-          placeholder={t('tgcAihub.tasks.filter.keyword')}
+          placeholder={t('models.tasks.filter.keyword')}
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
           data-testid="tgc-task-keyword"
@@ -236,7 +236,7 @@ export default function TgcTaskCenterPage() {
         <FilterSelect value={source} options={SOURCE_OPTIONS} onChange={setSource} testId="tgc-task-source" />
         <FilterSelect value={domain} options={DOMAIN_OPTIONS} onChange={setDomain} testId="tgc-task-domain" />
         <Button variant="outline" size="sm" onClick={() => void load()} data-testid="tgc-task-refresh">
-          {t('tgcAihub.tasks.refresh')}
+          {t('models.tasks.refresh')}
         </Button>
       </div>
 
@@ -248,12 +248,12 @@ export default function TgcTaskCenterPage() {
           {sources.map((s) => {
             const disabled = s.enabled === false;
             const label = disabled
-              ? t('tgcAihub.tasks.sourceState.disabled', { defaultValue: '未启用' })
+              ? t('models.tasks.sourceState.disabled', { defaultValue: '未启用' })
               : s.degraded
-                ? t('tgcAihub.tasks.sourceState.degraded', { defaultValue: '降级' })
+                ? t('models.tasks.sourceState.degraded', { defaultValue: '降级' })
                 : s.healthy
-                  ? t('tgcAihub.tasks.sourceState.healthy', { defaultValue: '正常' })
-                  : t('tgcAihub.tasks.sourceState.unknown', { defaultValue: '未知' });
+                  ? t('models.tasks.sourceState.healthy', { defaultValue: '正常' })
+                  : t('models.tasks.sourceState.unknown', { defaultValue: '未知' });
             return (
               <span
                 key={s.name}
@@ -278,7 +278,7 @@ export default function TgcTaskCenterPage() {
       {warnings.length > 0 && (
         <div className="rounded-md border border-state-warning/40 bg-state-warning/5 px-3 py-2 text-sm text-state-warning">
           {warnings.map((w) => (
-            <div key={w}>{t(`tgcAihub.tasks.warning.${w}`, { defaultValue: w })}</div>
+            <div key={w}>{t(`models.tasks.warning.${w}`, { defaultValue: w })}</div>
           ))}
         </div>
       )}
@@ -293,13 +293,13 @@ export default function TgcTaskCenterPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>{t('tgcAihub.tasks.col.title')}</TableHead>
-              <TableHead className="w-24">{t('tgcAihub.tasks.col.source')}</TableHead>
-              <TableHead className="w-28">{t('tgcAihub.tasks.col.type')}</TableHead>
-              <TableHead className="w-24">{t('tgcAihub.tasks.col.status')}</TableHead>
-              <TableHead className="w-24">{t('tgcAihub.tasks.col.progress')}</TableHead>
-              <TableHead className="w-40">{t('tgcAihub.tasks.col.createdAt')}</TableHead>
-              <TableHead className="w-44">{t('tgcAihub.tasks.col.actions')}</TableHead>
+              <TableHead>{t('models.tasks.col.title')}</TableHead>
+              <TableHead className="w-24">{t('models.tasks.col.source')}</TableHead>
+              <TableHead className="w-28">{t('models.tasks.col.type')}</TableHead>
+              <TableHead className="w-24">{t('models.tasks.col.status')}</TableHead>
+              <TableHead className="w-24">{t('models.tasks.col.progress')}</TableHead>
+              <TableHead className="w-40">{t('models.tasks.col.createdAt')}</TableHead>
+              <TableHead className="w-44">{t('models.tasks.col.actions')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -316,7 +316,7 @@ export default function TgcTaskCenterPage() {
                 </TableCell>
                 <TableCell>
                   <span className={cn('rounded px-1.5 py-0.5 text-xs', statusClass(task.displayStatus || task.status))}>
-                    {t(`tgcAihub.tasks.status.${task.status}`, { defaultValue: task.status })}
+                    {t(`models.tasks.status.${task.status}`, { defaultValue: task.status })}
                   </span>
                 </TableCell>
                 <TableCell>{task.progress ?? '—'}{task.progress != null ? '%' : ''}</TableCell>
@@ -329,7 +329,7 @@ export default function TgcTaskCenterPage() {
                       onClick={() => void openDetail(task.taskUid)}
                       data-testid={`tgc-task-detail-${task.taskUid}`}
                     >
-                      {t('tgcAihub.tasks.action.detail')}
+                      {t('models.tasks.action.detail')}
                     </Button>
                     <Button
                       variant="ghost"
@@ -344,13 +344,13 @@ export default function TgcTaskCenterPage() {
                       title={
                         rowCaps[task.taskUid]?.cancel === true
                           ? undefined
-                          : t('tgcAihub.tasks.denied.cancel', {
+                          : t('models.tasks.denied.cancel', {
                               defaultValue: '当前任务不支持停止',
                             })
                       }
                       data-testid={`tgc-task-cancel-${task.taskUid}`}
                     >
-                      {t('tgcAihub.tasks.op.cancel')}
+                      {t('models.tasks.op.cancel')}
                     </Button>
                   </div>
                 </TableCell>
@@ -361,12 +361,12 @@ export default function TgcTaskCenterPage() {
 
         {empty && (
           <div className="px-4 py-10 text-center text-sm text-text-secondary">
-            {t('tgcAihub.tasks.empty')}
+            {t('models.tasks.empty')}
           </div>
         )}
         {loading && (
           <div className="px-4 py-6 text-center text-sm text-text-secondary">
-            {t('tgcAihub.tasks.loading')}
+            {t('models.tasks.loading')}
           </div>
         )}
         {hasMore && (
@@ -378,7 +378,7 @@ export default function TgcTaskCenterPage() {
               onClick={() => void load(nextCursor)}
               data-testid="tgc-task-more"
             >
-              {t('tgcAihub.tasks.loadMore')}
+              {t('models.tasks.loadMore')}
             </Button>
           </div>
         )}
@@ -397,13 +397,13 @@ export default function TgcTaskCenterPage() {
               </p>
             </div>
             <Button variant="ghost" size="sm" onClick={() => setDetail(null)}>
-              {t('tgcAihub.tasks.action.close')}
+              {t('models.tasks.action.close')}
             </Button>
           </header>
 
           {detail.degraded && (
             <p className="rounded border border-state-warning/40 bg-state-warning/5 px-2 py-1 text-xs text-state-warning">
-              {t('tgcAihub.tasks.degraded')}
+              {t('models.tasks.degraded')}
               {detail.dataAsOf ? ` (${formatTime(detail.dataAsOf)})` : ''}
             </p>
           )}
@@ -429,10 +429,10 @@ export default function TgcTaskCenterPage() {
 
           <div>
             <p className="mb-1 text-xs font-medium text-text-secondary">
-              {t('tgcAihub.tasks.events')}
+              {t('models.tasks.events')}
             </p>
             {events.length === 0 ? (
-              <p className="text-xs text-text-secondary">{t('tgcAihub.tasks.eventsEmpty')}</p>
+              <p className="text-xs text-text-secondary">{t('models.tasks.eventsEmpty')}</p>
             ) : (
               <ul className="flex flex-col gap-1 text-xs">
                 {events.map((ev) => (
