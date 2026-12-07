@@ -31,9 +31,11 @@ export interface ModelRecord {
   source?: string | null;
   sourceRef?: string | null;
   contextLength?: number | null;
+  clusterId?: string | null;
   replicas?: number | null;
   meta?: Record<string, unknown>;
   ownerName?: string | null;
+  ownerPrincipalId?: string | null;
   createdAt?: string | null;
   updatedAt?: string | null;
   routeId?: string | null;

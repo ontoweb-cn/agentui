@@ -30,6 +30,7 @@ const DEFAULT_FORM: CreateModelPayload = {
   source: 'huggingface',
   sourceRef: '',
   contextLength: 32768,
+  clusterId: '1',
   replicas: 1,
 };
 
@@ -122,7 +123,10 @@ export function CreateModelDialog({
                 type="number"
                 value={form.contextLength ?? ''}
                 onChange={(event) =>
-                  update('contextLength', Number(event.target.value) || undefined)
+                  update(
+                    'contextLength',
+                    Number(event.target.value) || undefined,
+                  )
                 }
               />
             </label>
@@ -152,6 +156,17 @@ export function CreateModelDialog({
             </label>
             <label className="grid gap-1.5 text-sm">
               <span className="text-text-secondary">
+                {t('tgcAihub.modelCenter.create.cluster')}
+              </span>
+              <Input
+                type="number"
+                min="1"
+                value={form.clusterId ?? '1'}
+                onChange={(event) => update('clusterId', event.target.value)}
+              />
+            </label>
+            <label className="grid gap-1.5 text-sm">
+              <span className="text-text-secondary">
                 {t('tgcAihub.modelCenter.create.replicas')}
               </span>
               <Input
@@ -171,7 +186,9 @@ export function CreateModelDialog({
             <Input
               value={form.sourceRef}
               onChange={(event) => update('sourceRef', event.target.value)}
-              placeholder={t('tgcAihub.modelCenter.create.sourceRefPlaceholder')}
+              placeholder={t(
+                'tgcAihub.modelCenter.create.sourceRefPlaceholder',
+              )}
             />
           </label>
           <label className="grid gap-1.5 text-sm">

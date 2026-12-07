@@ -13,6 +13,12 @@ jest.mock('react-i18next', () => ({
 
 import { ModelPlaygroundSheet } from '../components/model-playground-sheet';
 
+// Playground 会话按 modelId 持久化到 localStorage；不清空会让上一个用例的
+// 历史消息串到下一个用例（复用同一 model id）。
+beforeEach(() => {
+  localStorage.clear();
+});
+
 function responseWithJson(payload: unknown): Response {
   return {
     ok: true,

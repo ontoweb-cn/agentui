@@ -21,6 +21,9 @@ import {
   type TaskCapabilityKey,
   type TgcJobCreateInput,
 } from '../../tasks/api';
+import { toModelTask } from '../job-utils';
+import { modelCenterKeys } from '../query-keys';
+import { useModelCenterPermissions } from '../use-permissions';
 import { JobCreateDialog } from './job-create-dialog';
 import { JobDetailSheet } from './job-detail-sheet';
 import { JobFilters } from './job-filters';
@@ -28,15 +31,8 @@ import { JobSourceStatus } from './job-source-status';
 import { ModelCenterPageFrame } from './page-frame';
 import { ModelCenterSectionState } from './section-state';
 import { ModelCenterStatusBadge } from './status-badge';
-import { toModelTask } from '../job-utils';
-import { modelCenterKeys } from '../query-keys';
-import { useModelCenterPermissions } from '../use-permissions';
 
-export function ModelJobPage({
-  kind,
-}: {
-  kind: 'fineTuning' | 'evaluation';
-}) {
+export function ModelJobPage({ kind }: { kind: 'fineTuning' | 'evaluation' }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { permissions } = useModelCenterPermissions();
@@ -154,7 +150,11 @@ export function ModelJobPage({
           title={t('tgcAihub.modelCenter.jobs.loadFailed')}
           description={(query.error as Error).message}
           action={
-            <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void query.refetch()}
+            >
               {t('tgcAihub.modelCenter.common.retry')}
             </Button>
           }
@@ -171,11 +171,21 @@ export function ModelJobPage({
             <TableHeader>
               <TableRow>
                 <TableHead>{t('tgcAihub.modelCenter.jobs.name')}</TableHead>
-                <TableHead className="w-40">{t('tgcAihub.modelCenter.jobs.source')}</TableHead>
-                <TableHead className="w-36">{t('tgcAihub.modelCenter.jobs.owner')}</TableHead>
-                <TableHead className="w-28">{t('tgcAihub.modelCenter.jobs.status')}</TableHead>
-                <TableHead className="w-28">{t('tgcAihub.modelCenter.jobs.progress')}</TableHead>
-                <TableHead className="w-48">{t('tgcAihub.modelCenter.jobs.createdAt')}</TableHead>
+                <TableHead className="w-40">
+                  {t('tgcAihub.modelCenter.jobs.source')}
+                </TableHead>
+                <TableHead className="w-36">
+                  {t('tgcAihub.modelCenter.jobs.owner')}
+                </TableHead>
+                <TableHead className="w-28">
+                  {t('tgcAihub.modelCenter.jobs.status')}
+                </TableHead>
+                <TableHead className="w-28">
+                  {t('tgcAihub.modelCenter.jobs.progress')}
+                </TableHead>
+                <TableHead className="w-48">
+                  {t('tgcAihub.modelCenter.jobs.createdAt')}
+                </TableHead>
                 <TableHead className="w-24">
                   {t('tgcAihub.modelCenter.jobs.actions')}
                 </TableHead>
@@ -194,8 +204,12 @@ export function ModelJobPage({
                       </div>
                     ) : null}
                   </TableCell>
-                  <TableCell className="truncate">{task.source || '-'}</TableCell>
-                  <TableCell className="truncate">{task.createdBy || '-'}</TableCell>
+                  <TableCell className="truncate">
+                    {task.source || '-'}
+                  </TableCell>
+                  <TableCell className="truncate">
+                    {task.createdBy || '-'}
+                  </TableCell>
                   <TableCell>
                     <ModelCenterStatusBadge status={task.status} />
                   </TableCell>
@@ -212,9 +226,11 @@ export function ModelJobPage({
                       >
                         {t('tgcAihub.modelCenter.jobs.details')}
                       </Button>
-                      {parseRowCapabilities(
-                        query.data?.items.find((item) => item.taskUid === task.id) ??
-                          {},
+                      {permissions.canOperateJobs &&
+                      parseRowCapabilities(
+                        query.data?.items.find(
+                          (item) => item.taskUid === task.id,
+                        ) ?? {},
                       ).cancel ? (
                         <Button
                           variant="ghost"
@@ -239,9 +255,11 @@ export function ModelJobPage({
                           {t('tgcAihub.modelCenter.jobs.cancel')}
                         </Button>
                       ) : null}
-                      {parseRowCapabilities(
-                        query.data?.items.find((item) => item.taskUid === task.id) ??
-                          {},
+                      {permissions.canOperateJobs &&
+                      parseRowCapabilities(
+                        query.data?.items.find(
+                          (item) => item.taskUid === task.id,
+                        ) ?? {},
                       ).start ? (
                         <Button
                           variant="outline"
@@ -257,9 +275,11 @@ export function ModelJobPage({
                           {t('tgcAihub.modelCenter.jobs.start')}
                         </Button>
                       ) : null}
-                      {parseRowCapabilities(
-                        query.data?.items.find((item) => item.taskUid === task.id) ??
-                          {},
+                      {permissions.canOperateJobs &&
+                      parseRowCapabilities(
+                        query.data?.items.find(
+                          (item) => item.taskUid === task.id,
+                        ) ?? {},
                       ).delete ? (
                         <Button
                           variant="ghost"

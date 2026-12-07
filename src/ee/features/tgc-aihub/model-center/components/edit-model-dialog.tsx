@@ -60,6 +60,7 @@ export function EditModelDialog({
       source: normalizedSource(model.source),
       sourceRef: model.sourceRef ?? '',
       contextLength: model.contextLength ?? undefined,
+      clusterId: model.clusterId ?? '1',
       replicas: model.replicas ?? 1,
       meta: model.meta,
     });
@@ -173,6 +174,17 @@ export function EditModelDialog({
             </label>
             <label className="grid gap-1.5 text-sm">
               <span className="text-text-secondary">
+                {t('tgcAihub.modelCenter.create.cluster')}
+              </span>
+              <Input
+                type="number"
+                min="1"
+                value={form.clusterId ?? '1'}
+                onChange={(event) => update('clusterId', event.target.value)}
+              />
+            </label>
+            <label className="grid gap-1.5 text-sm">
+              <span className="text-text-secondary">
                 {t('tgcAihub.modelCenter.create.replicas')}
               </span>
               <Input
@@ -193,7 +205,9 @@ export function EditModelDialog({
             <Input
               value={form.sourceRef ?? ''}
               onChange={(event) => update('sourceRef', event.target.value)}
-              placeholder={t('tgcAihub.modelCenter.create.sourceRefPlaceholder')}
+              placeholder={t(
+                'tgcAihub.modelCenter.create.sourceRefPlaceholder',
+              )}
             />
           </label>
 

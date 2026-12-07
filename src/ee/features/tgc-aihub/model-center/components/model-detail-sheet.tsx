@@ -19,9 +19,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LucidePencil, LucidePlay, LucideRefreshCw } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { bffPath } from '@/utils/bff-base';
 import {
   createModelFile,
   deleteModelFile,
@@ -40,6 +41,10 @@ import {
 import { modelCenterKeys } from '../query-keys';
 import type { ModelRecord } from '../types';
 import { EditModelDialog } from './edit-model-dialog';
+import {
+  ModelApiDocumentationEditor,
+  type ModelApiDocument,
+} from './model-api-documentation';
 import { ModelFileDialog } from './model-file-dialog';
 import { ModelCenterSectionState } from './section-state';
 import { ModelCenterStatusBadge } from './status-badge';
@@ -58,6 +63,13 @@ function formatBytes(value?: number | null) {
     return `${(value / (1024 * 1024)).toFixed(1)} MB`;
   }
   return `${(value / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+}
+
+function normalizedSource(
+  source?: string | null,
+): UpdateModelPayload['source'] {
+  if (source === 'model_scope' || source === 'local_path') return source;
+  return 'huggingface';
 }
 
 function DetailRow({
@@ -113,11 +125,7 @@ export function ModelDetailSheet({
   const publicationQuery = useQuery({
     queryKey: modelCenterKeys.publication(modelId),
     queryFn: () => getModelPublication(modelId!),
-    enabled:
-      open &&
-      Boolean(modelId) &&
-      mode === 'owned' &&
-      canMutate,
+    enabled: open && Boolean(modelId) && mode === 'owned' && canMutate,
     retry: false,
   });
   const filesQuery = useQuery({
@@ -185,6 +193,30 @@ export function ModelDetailSheet({
       onRefresh?.();
     },
   });
+  const apiDocumentMutation = useMutation({
+    mutationFn: (document: ModelApiDocument) => {
+      if (!modelId || !detail) throw new Error('Missing model');
+      return updateModel(modelId, {
+        name: detail.name,
+        version: detail.version ?? undefined,
+        description: detail.description ?? undefined,
+        categories: detail.tags ?? [],
+        source: normalizedSource(detail.source),
+        sourceRef: detail.sourceRef ?? undefined,
+        contextLength: detail.contextLength ?? undefined,
+        clusterId: detail.clusterId ?? '1',
+        replicas: detail.replicas ?? 1,
+        meta: {
+          ...detail.meta,
+          api_document: document,
+        },
+      });
+    },
+    onSuccess: async () => {
+      await detailQuery.refetch();
+      onRefresh?.();
+    },
+  });
 
   const publishMutation = useMutation({
     mutationFn: async () => {
@@ -205,24 +237,6 @@ export function ModelDetailSheet({
     },
   });
 
-  const endpoint = useMemo(() => {
-    return `${window.location.origin}/api/bff/aistack/v1/chat/completions`;
-  }, []);
-
-  const apiRequest = useMemo(
-    () =>
-      JSON.stringify(
-        {
-          model: model?.id,
-          messages: [{ role: 'user', content: 'Hello' }],
-          stream: false,
-        },
-        null,
-        2,
-      ),
-    [model?.id],
-  );
-
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -238,7 +252,8 @@ export function ModelDetailSheet({
             {detail ? <ModelCenterStatusBadge status={detail.status} /> : null}
           </div>
           <SheetDescription className="line-clamp-2">
-            {detail?.description || t('tgcAihub.modelCenter.common.noDescription')}
+            {detail?.description ||
+              t('tgcAihub.modelCenter.common.noDescription')}
           </SheetDescription>
         </SheetHeader>
 
@@ -279,15 +294,42 @@ export function ModelDetailSheet({
                 />
               ) : (
                 <dl>
-                  <DetailRow label={t('tgcAihub.modelCenter.common.id')} value={detail?.id} />
-                  <DetailRow label={t('tgcAihub.modelCenter.common.version')} value={detail?.version} />
-                  <DetailRow label={t('tgcAihub.modelCenter.common.type')} value={detail?.modelType} />
-                  <DetailRow label={t('tgcAihub.modelCenter.common.source')} value={detail?.source} />
+                  <DetailRow
+                    label={t('tgcAihub.modelCenter.common.id')}
+                    value={detail?.id}
+                  />
+                  <DetailRow
+                    label={t('tgcAihub.modelCenter.common.version')}
+                    value={detail?.version}
+                  />
+                  <DetailRow
+                    label={t('tgcAihub.modelCenter.common.type')}
+                    value={detail?.modelType}
+                  />
+                  <DetailRow
+                    label={t('tgcAihub.modelCenter.common.source')}
+                    value={detail?.source}
+                  />
                   <DetailRow
                     label={t('tgcAihub.modelCenter.common.context')}
-                    value={detail?.contextLength ? `${detail.contextLength} tokens` : '-'}
+                    value={
+                      detail?.contextLength
+                        ? `${detail.contextLength} tokens`
+                        : '-'
+                    }
                   />
-                  <DetailRow label={t('tgcAihub.modelCenter.common.owner')} value={detail?.ownerName} />
+                  <DetailRow
+                    label={t('tgcAihub.modelCenter.common.owner')}
+                    value={detail?.ownerName}
+                  />
+                  <DetailRow
+                    label={t('tgcAihub.modelCenter.filters.tags')}
+                    value={(detail?.tags ?? []).join(', ')}
+                  />
+                  <DetailRow
+                    label={t('tgcAihub.modelCenter.detail.httpEndpoint')}
+                    value={`${window.location.origin}${bffPath('/aistack/v1/chat/completions')}`}
+                  />
                   <DetailRow
                     label={t('tgcAihub.modelCenter.common.createdAt')}
                     value={formatDate(detail?.createdAt)}
@@ -360,14 +402,20 @@ export function ModelDetailSheet({
                     <div className="mt-3 grid gap-3">
                       <Input
                         value={publishVersion}
-                        onChange={(event) => setPublishVersion(event.target.value)}
-                        placeholder={t('tgcAihub.modelCenter.detail.publishVersion')}
+                        onChange={(event) =>
+                          setPublishVersion(event.target.value)
+                        }
+                        placeholder={t(
+                          'tgcAihub.modelCenter.detail.publishVersion',
+                        )}
                       />
                       <Textarea
                         value={publishNote}
                         onChange={(event) => setPublishNote(event.target.value)}
                         rows={2}
-                        placeholder={t('tgcAihub.modelCenter.detail.publishNote')}
+                        placeholder={t(
+                          'tgcAihub.modelCenter.detail.publishNote',
+                        )}
                       />
                       <div className="flex justify-end">
                         <Button
@@ -376,9 +424,12 @@ export function ModelDetailSheet({
                           onClick={() => {
                             if (
                               window.confirm(
-                                t('tgcAihub.modelCenter.detail.publishConfirm', {
-                                  version: publishVersion,
-                                }),
+                                t(
+                                  'tgcAihub.modelCenter.detail.publishConfirm',
+                                  {
+                                    version: publishVersion,
+                                  },
+                                ),
                               )
                             ) {
                               publishMutation.mutate();
@@ -413,27 +464,45 @@ export function ModelDetailSheet({
                 </div>
               ) : null}
               {filesQuery.isLoading ? (
-                <ModelCenterSectionState kind="loading" title={t('tgcAihub.modelCenter.common.loading')} />
+                <ModelCenterSectionState
+                  kind="loading"
+                  title={t('tgcAihub.modelCenter.common.loading')}
+                />
               ) : filesQuery.isError ? (
                 <ModelCenterSectionState
                   kind="error"
                   title={t('tgcAihub.modelCenter.detail.filesError')}
                   action={
-                    <Button variant="outline" size="sm" onClick={() => void filesQuery.refetch()}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void filesQuery.refetch()}
+                    >
                       {t('tgcAihub.modelCenter.common.retry')}
                     </Button>
                   }
                 />
               ) : (filesQuery.data ?? []).length === 0 ? (
-                <ModelCenterSectionState kind="empty" title={t('tgcAihub.modelCenter.detail.noFiles')} />
+                <ModelCenterSectionState
+                  kind="empty"
+                  title={t('tgcAihub.modelCenter.detail.noFiles')}
+                />
               ) : (
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>{t('tgcAihub.modelCenter.common.name')}</TableHead>
-                      <TableHead className="w-28">{t('tgcAihub.modelCenter.common.size')}</TableHead>
-                      <TableHead className="w-32">{t('tgcAihub.modelCenter.common.status')}</TableHead>
-                      <TableHead className="w-44">{t('tgcAihub.modelCenter.common.updatedAt')}</TableHead>
+                      <TableHead>
+                        {t('tgcAihub.modelCenter.common.name')}
+                      </TableHead>
+                      <TableHead className="w-28">
+                        {t('tgcAihub.modelCenter.common.size')}
+                      </TableHead>
+                      <TableHead className="w-32">
+                        {t('tgcAihub.modelCenter.common.status')}
+                      </TableHead>
+                      <TableHead className="w-44">
+                        {t('tgcAihub.modelCenter.common.updatedAt')}
+                      </TableHead>
                       {mode === 'owned' ? (
                         <TableHead className="w-20">
                           {t('tgcAihub.modelCenter.common.delete')}
@@ -458,9 +527,12 @@ export function ModelDetailSheet({
                               onClick={() => {
                                 if (
                                   window.confirm(
-                                    t('tgcAihub.modelCenter.detail.deleteFileConfirm', {
-                                      name: file.name,
-                                    }),
+                                    t(
+                                      'tgcAihub.modelCenter.detail.deleteFileConfirm',
+                                      {
+                                        name: file.name,
+                                      },
+                                    ),
                                   )
                                 ) {
                                   deleteFileMutation.mutate(file.id);
@@ -480,24 +552,53 @@ export function ModelDetailSheet({
 
             <TabsContent value="releases">
               {releasesQuery.isLoading ? (
-                <ModelCenterSectionState kind="loading" title={t('tgcAihub.modelCenter.common.loading')} />
+                <ModelCenterSectionState
+                  kind="loading"
+                  title={t('tgcAihub.modelCenter.common.loading')}
+                />
               ) : (releasesQuery.data ?? []).length === 0 ? (
-                <ModelCenterSectionState kind="empty" title={t('tgcAihub.modelCenter.detail.noReleases')} />
+                <ModelCenterSectionState
+                  kind="empty"
+                  title={t('tgcAihub.modelCenter.detail.noReleases')}
+                />
               ) : (
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>{t('tgcAihub.modelCenter.common.version')}</TableHead>
-                      <TableHead>{t('tgcAihub.modelCenter.common.image')}</TableHead>
-                      <TableHead className="w-24">{t('tgcAihub.modelCenter.common.status')}</TableHead>
-                      <TableHead className="w-44">{t('tgcAihub.modelCenter.common.publishedAt')}</TableHead>
+                      <TableHead>
+                        {t('tgcAihub.modelCenter.common.version')}
+                      </TableHead>
+                      <TableHead>
+                        {t('tgcAihub.modelCenter.common.image')}
+                      </TableHead>
+                      <TableHead>
+                        {t('tgcAihub.modelCenter.common.owner')}
+                      </TableHead>
+                      <TableHead>
+                        {t('tgcAihub.modelCenter.detail.releaseNote')}
+                      </TableHead>
+                      <TableHead className="w-24">
+                        {t('tgcAihub.modelCenter.common.status')}
+                      </TableHead>
+                      <TableHead className="w-44">
+                        {t('tgcAihub.modelCenter.common.publishedAt')}
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {(releasesQuery.data ?? []).map((release) => (
                       <TableRow key={release.id}>
                         <TableCell>{release.version || '-'}</TableCell>
-                        <TableCell className="break-all">{release.image || '-'}</TableCell>
+                        <TableCell className="break-all">
+                          {release.image || '-'}
+                        </TableCell>
+                        <TableCell>{release.publishedBy || '-'}</TableCell>
+                        <TableCell
+                          className="max-w-56 truncate"
+                          title={release.note ?? undefined}
+                        >
+                          {release.note || '-'}
+                        </TableCell>
                         <TableCell>{release.status || '-'}</TableCell>
                         <TableCell>{formatDate(release.publishedAt)}</TableCell>
                       </TableRow>
@@ -521,19 +622,31 @@ export function ModelDetailSheet({
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>{t('tgcAihub.modelCenter.common.name')}</TableHead>
-                          <TableHead>{t('tgcAihub.modelCenter.common.status')}</TableHead>
-                          <TableHead>{t('tgcAihub.modelCenter.detail.worker')}</TableHead>
-                          <TableHead>{t('tgcAihub.modelCenter.common.createdAt')}</TableHead>
+                          <TableHead>
+                            {t('tgcAihub.modelCenter.common.name')}
+                          </TableHead>
+                          <TableHead>
+                            {t('tgcAihub.modelCenter.common.status')}
+                          </TableHead>
+                          <TableHead>
+                            {t('tgcAihub.modelCenter.detail.worker')}
+                          </TableHead>
+                          <TableHead>
+                            {t('tgcAihub.modelCenter.common.createdAt')}
+                          </TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {(instancesQuery.data ?? []).map((instance) => (
                           <TableRow key={instance.id}>
-                            <TableCell>{instance.name || instance.id}</TableCell>
+                            <TableCell>
+                              {instance.name || instance.id}
+                            </TableCell>
                             <TableCell>{instance.state || '-'}</TableCell>
                             <TableCell>{instance.worker || '-'}</TableCell>
-                            <TableCell>{formatDate(instance.createdAt)}</TableCell>
+                            <TableCell>
+                              {formatDate(instance.createdAt)}
+                            </TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
@@ -542,8 +655,11 @@ export function ModelDetailSheet({
                 </section>
                 <section>
                   <h3 className="mb-2 text-sm font-medium">
-                    {t('tgcAihub.modelCenter.detail.accessLogs')}
+                    {t('tgcAihub.modelCenter.detail.usageStats')}
                   </h3>
+                  <p className="mb-2 text-xs text-text-secondary">
+                    {t('tgcAihub.modelCenter.detail.aggregateLogHint')}
+                  </p>
                   {(usageQuery.data ?? []).length === 0 ? (
                     <p className="text-sm text-text-secondary">
                       {t('tgcAihub.modelCenter.detail.noLogs')}
@@ -552,7 +668,9 @@ export function ModelDetailSheet({
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>{t('tgcAihub.modelCenter.common.startedAt')}</TableHead>
+                          <TableHead>
+                            {t('tgcAihub.modelCenter.common.startedAt')}
+                          </TableHead>
                           <TableHead className="w-36">
                             {t('tgcAihub.modelCenter.detail.apiRequests')}
                           </TableHead>
@@ -577,28 +695,18 @@ export function ModelDetailSheet({
             </TabsContent>
 
             <TabsContent value="api">
-              <div className="space-y-4 text-sm">
-                <div>
-                  <p className="text-text-secondary">Endpoint</p>
-                  <code className="mt-1 block break-all rounded-md bg-bg-card p-2 text-xs">
-                    POST /v1/chat/completions
-                  </code>
-                </div>
-                <div>
-                  <p className="text-text-secondary">Model ID</p>
-                  <code className="mt-1 block break-all rounded-md bg-bg-card p-2 text-xs">
-                    {modelId}
-                  </code>
-                </div>
-                <div>
-                  <p className="text-text-secondary">cURL</p>
-                  <pre className="mt-1 overflow-x-auto rounded-md bg-bg-card p-3 text-xs">
-{`curl ${endpoint} \\
-  -H "Content-Type: application/json" \\
-  -d '${apiRequest}'`}
-                  </pre>
-                </div>
-              </div>
+              {detail ? (
+                <ModelApiDocumentationEditor
+                  model={detail}
+                  busy={apiDocumentMutation.isPending}
+                  canEdit={canMutate}
+                  onSave={(document) =>
+                    apiDocumentMutation
+                      .mutateAsync(document)
+                      .then(() => undefined)
+                  }
+                />
+              ) : null}
             </TabsContent>
 
             <TabsContent value="debug">

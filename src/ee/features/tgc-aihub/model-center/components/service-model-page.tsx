@@ -18,7 +18,7 @@ import { ModelCenterSectionState } from './section-state';
 export function ServiceModelPage() {
   const { t } = useTranslation();
   const { features, isLoading: featuresLoading } = useFeatureFlags();
-  const { permissions } = useModelCenterPermissions();
+  const { permissions, principalId } = useModelCenterPermissions();
   const [keyword, setKeyword] = useState('');
   const [status, setStatus] = useState('');
   const [tags, setTags] = useState<string[]>([]);
@@ -77,6 +77,12 @@ export function ServiceModelPage() {
 
   const items = modelsQuery.data?.items ?? [];
   const inferenceOnly = modelsQuery.data?.readOnly === true;
+  const canManageModel = (model: ModelRecord) =>
+    permissions.canManageModels &&
+    !inferenceOnly &&
+    !model.readOnly &&
+    Boolean(principalId) &&
+    (!model.ownerPrincipalId || principalId === model.ownerPrincipalId);
   return (
     <div className="space-y-4">
       <ModelFilters
@@ -180,7 +186,7 @@ export function ServiceModelPage() {
           if (!open) setSelected(null);
         }}
         onRefresh={() => void modelsQuery.refetch()}
-        canManage={permissions.canManageModels && !inferenceOnly}
+        canManage={selected ? canManageModel(selected) : false}
       />
       <ModelPlaygroundSheet
         model={playgroundModel}

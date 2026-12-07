@@ -90,11 +90,14 @@ export interface CreateModelPayload {
   source: 'huggingface' | 'model_scope' | 'local_path';
   sourceRef?: string;
   contextLength?: number;
+  clusterId?: string;
   replicas?: number;
 }
 
-export interface UpdateModelPayload
-  extends Omit<CreateModelPayload, 'name' | 'source'> {
+export interface UpdateModelPayload extends Omit<
+  CreateModelPayload,
+  'name' | 'source'
+> {
   name: string;
   source: CreateModelPayload['source'];
   meta?: Record<string, unknown>;
@@ -217,7 +220,7 @@ function asStringList(value: unknown): string[] {
       .map((item) =>
         typeof item === 'string'
           ? item
-          : asString(asRecord(item).name) ?? asString(asRecord(item).label),
+          : (asString(asRecord(item).name) ?? asString(asRecord(item).label)),
       )
       .filter((item): item is string => Boolean(item));
   }
@@ -286,30 +289,43 @@ export function normalizeModel(rawValue: unknown): ModelRecord {
       asString(raw.model_name) ??
       'Unnamed model',
     description:
-      asString(raw.description) ??
-      asString(meta.description) ??
-      null,
+      asString(raw.description) ?? asString(meta.description) ?? null,
     status,
     rawStatus: rawStatus ?? null,
     tags: [...new Set(tags)],
     version: asString(raw.version) ?? asString(meta.version) ?? null,
     modelType:
-      asString(raw.model_type) ??
-      asString(raw.type) ??
-      categories[0] ??
-      null,
+      asString(raw.model_type) ?? asString(raw.type) ?? categories[0] ?? null,
     source: asString(raw.source) ?? asString(meta.source) ?? null,
     sourceRef: modelSourceRef(raw) ?? null,
     contextLength:
       asNumber(raw.context_length) ??
       asNumber(meta.context_length) ??
       asNumber(meta.max_context_length),
+    clusterId:
+      asString(raw.cluster_id) ??
+      (asNumber(raw.cluster_id) !== undefined
+        ? String(asNumber(raw.cluster_id))
+        : undefined) ??
+      null,
     replicas: asNumber(raw.replicas),
     meta: Object.keys(meta).length > 0 ? meta : undefined,
     ownerName:
       asString(raw.owner_name) ??
       asString(raw.created_by_name) ??
       asString(asRecord(raw.created_by).name) ??
+      asString(raw.owner_principal_id) ??
+      (asNumber(raw.owner_principal_id) !== undefined
+        ? `#${String(asNumber(raw.owner_principal_id))}`
+        : undefined) ??
+      null,
+    ownerPrincipalId:
+      asString(raw.owner_principal_id) ??
+      (asNumber(raw.owner_principal_id) !== undefined
+        ? String(asNumber(raw.owner_principal_id))
+        : undefined) ??
+      asString(raw.owner_id) ??
+      asString(asRecord(raw.created_by).principal_id) ??
       null,
     createdAt: asString(raw.created_at) ?? null,
     updatedAt: asString(raw.updated_at) ?? asString(raw.modified_at) ?? null,
@@ -324,9 +340,7 @@ export function normalizeModel(rawValue: unknown): ModelRecord {
       asString(asRecord(raw.model_route).access_policy) ??
       null,
     providerId:
-      asString(raw.provider_id) ??
-      asString(asRecord(raw.provider).id) ??
-      null,
+      asString(raw.provider_id) ?? asString(asRecord(raw.provider).id) ?? null,
   };
 }
 
@@ -529,9 +543,7 @@ function normalizeUsage(body: unknown): ModelUsageRecord[] {
       durationMs: asNumber(raw.duration_ms) ?? asNumber(raw.latency_ms),
       status: asString(raw.status) ?? asString(raw.state) ?? null,
       requestPreview:
-        asString(raw.request_preview) ??
-        asString(raw.request_message) ??
-        null,
+        asString(raw.request_preview) ?? asString(raw.request_message) ?? null,
       responsePreview:
         asString(raw.response_preview) ??
         asString(raw.response_message) ??
@@ -622,9 +634,7 @@ export function normalizeModelDashboard(body: unknown): ModelDashboardSnapshot {
 function parseUsageDate(value: unknown): Date | undefined {
   const text = asString(value);
   if (!text) return undefined;
-  const parsed = new Date(
-    text.includes('T') ? text : `${text}T00:00:00`,
-  );
+  const parsed = new Date(text.includes('T') ? text : `${text}T00:00:00`);
   return Number.isNaN(parsed.getTime()) ? undefined : parsed;
 }
 
@@ -635,11 +645,9 @@ export function summarizeModelUsage(
 ): ModelUsageSummary {
   const record = asRecord(body);
   const data = asRecord(record.data);
-  const rows = [
-    record.items,
-    data.items,
-    Array.isArray(body) ? body : [],
-  ].find(Array.isArray) as unknown[] | undefined;
+  const rows = [record.items, data.items, Array.isArray(body) ? body : []].find(
+    Array.isArray,
+  ) as unknown[] | undefined;
   const cutoff = new Date(now);
   cutoff.setHours(0, 0, 0, 0);
   cutoff.setDate(cutoff.getDate() - Math.max(1, days) + 1);
@@ -659,13 +667,9 @@ export function summarizeModelUsage(
       asNumber(raw.total_tokens) ?? promptTokens + completionTokens;
     if (!Number.isFinite(tokens) || tokens <= 0) continue;
     const modelName =
-      asString(raw.model_name) ??
-      asString(raw.model_route_name) ??
-      'unknown';
+      asString(raw.model_name) ?? asString(raw.model_route_name) ?? 'unknown';
     const userName =
-      asString(raw.user_name) ??
-      asString(raw.consumer_name) ??
-      'unknown';
+      asString(raw.user_name) ?? asString(raw.consumer_name) ?? 'unknown';
     models.set(modelName, (models.get(modelName) ?? 0) + tokens);
     users.set(userName, (users.get(userName) ?? 0) + tokens);
     totalTokens += tokens;
@@ -718,7 +722,9 @@ async function requestAistack<T>(
   if (!response.ok) {
     const record = asRecord(body);
     throw new AistackApiError(
-      asString(record.message) ?? response.statusText ?? 'AIStack request failed',
+      asString(record.message) ??
+        response.statusText ??
+        'AIStack request failed',
       response.status,
       asString(record.error) ?? asString(record.code),
     );
@@ -772,6 +778,7 @@ function modelCreateBody(payload: CreateModelPayload) {
     name: payload.name,
     description: payload.description || null,
     categories: payload.categories ?? payload.tags ?? [],
+    cluster_id: Number(payload.clusterId || 1),
     replicas: payload.replicas ?? 1,
     meta: {
       ...(payload.version ? { version: payload.version } : {}),
@@ -812,6 +819,7 @@ function modelUpdateBody(payload: UpdateModelPayload) {
       ? { categories: payload.categories ?? payload.tags ?? [] }
       : {}),
     ...(payload.replicas !== undefined ? { replicas: payload.replicas } : {}),
+    ...(payload.clusterId ? { cluster_id: Number(payload.clusterId) } : {}),
     ...(Object.keys(meta).length > 0 ? { meta } : {}),
   };
 }
@@ -833,9 +841,7 @@ export async function deleteModel(modelId: string): Promise<void> {
 export async function listExternalProviders(): Promise<
   ExternalProviderRecord[]
 > {
-  const body = await requestAistack(
-    '/v2/model-providers?page=1&perPage=100',
-  );
+  const body = await requestAistack('/v2/model-providers?page=1&perPage=100');
   return normalizeExternalProviders(body);
 }
 
@@ -871,9 +877,7 @@ export async function createExternalProvider(
           category: payload.category || 'llm',
         },
       ],
-      api_tokens: payload.apiKey
-        ? [{ input: payload.apiKey, hash: null }]
-        : [],
+      ...(payload.apiKey ? { api_tokens: [{ input: payload.apiKey }] } : {}),
     }),
   });
   return normalizeExternalProviders([body])[0];
@@ -976,9 +980,9 @@ export async function listModelUsage(
   return normalizeUsage(body);
 }
 
-async function listModelRouteTargets(modelId: string): Promise<
-  Record<string, unknown>[]
-> {
+async function listModelRouteTargets(
+  modelId: string,
+): Promise<Record<string, unknown>[]> {
   const body = await requestAistack(
     `/v2/model-route-targets?model_id=${encodeURIComponent(modelId)}&page=1&perPage=100`,
   );
@@ -1082,21 +1086,27 @@ export async function publishModel(
       'MODEL_ROUTE_ID_MISSING',
     );
   }
-  await requestAistack(`/v2/model-routes/${encodeURIComponent(routeId)}/access`, {
-    method: 'POST',
-    body: JSON.stringify({
-      access_policy: 'authed',
-    }),
-  });
+  await requestAistack(
+    `/v2/model-routes/${encodeURIComponent(routeId)}/access`,
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        access_policy: 'authed',
+      }),
+    },
+  );
 }
 
 export async function unpublishModel(model: ModelRecord): Promise<void> {
   const routeId = await resolveModelRouteId(model);
-  await requestAistack(`/v2/model-routes/${encodeURIComponent(routeId)}/access`, {
-    method: 'POST',
-    body: JSON.stringify({
-      access_policy: 'allowed_principals',
-      principals: [],
-    }),
-  });
+  await requestAistack(
+    `/v2/model-routes/${encodeURIComponent(routeId)}/access`,
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        access_policy: 'allowed_principals',
+        principals: [],
+      }),
+    },
+  );
 }
