@@ -15,15 +15,17 @@ import { cn } from '@/lib/utils';
 
 import {
   AnnotationApiError,
-  finishMyAnnotations,
   getAnnotationTask,
   getMyAnnotationRecord,
-  itemPrompt,
   listAnnotationItems,
   saveMyAnnotationRecord,
   type AnnotationItem,
   type AnnotationTask,
 } from './api';
+import {
+  loadAnnotationItemContent,
+  writeAnnotationItemContent,
+} from './source/dataset-source';
 
 const ITEM_STATUS_BADGE: Record<string, string> = {
   pending: 'bg-bg-secondary text-text-secondary',
@@ -75,13 +77,26 @@ export default function AnnotationAnnotate() {
   }, [loadItems]);
 
   useEffect(() => {
-    if (!activeId) return;
+    if (!activeId || !task) return;
     const item = items.find((it) => it.id === activeId);
-    setPrompt(item ? itemPrompt(item) : '');
-    void getMyAnnotationRecord(activeId)
-      .then(({ record }) => {
+    if (!item) return;
+    setPrompt('');
+    setResponse('');
+    void Promise.all([
+      loadAnnotationItemContent({
+        datasetId: task.datasetId,
+        datasetItemId: item.datasetItemId,
+        contentSnapshot: item.contentSnapshot,
+      }),
+      getMyAnnotationRecord(activeId),
+    ])
+      .then(([content, { record }]) => {
+        setPrompt(content.prompt);
+        setResponse(content.response);
+        if (!content.supported) {
+          setInfo(content.reason || '当前条目内容读取受限');
+        }
         if (!record) {
-          setResponse('');
           setRecordStatus('');
           return;
         }
@@ -92,13 +107,13 @@ export default function AnnotationAnnotate() {
             response?: string;
           };
           if (payload.prompt) setPrompt(payload.prompt);
-          setResponse(payload.response ?? '');
+          if (payload.response !== undefined) setResponse(payload.response);
         } catch {
-          setResponse('');
+          // 记录 payload 非法时保留数据集中的真实内容
         }
       })
       .catch((e) => setError((e as AnnotationApiError).message || String(e)));
-  }, [activeId, items]);
+  }, [activeId, items, task]);
 
   const save = useCallback(
     async (submit: boolean) => {
@@ -113,11 +128,25 @@ export default function AnnotationAnnotate() {
       try {
         const rec = await saveMyAnnotationRecord(activeId, { prompt, response }, submit);
         setRecordStatus(rec.status);
-        setInfo(
-          submit
-            ? t('tgcAihub.annotations.annotate.submitted')
-            : t('tgcAihub.annotations.annotate.draftSaved'),
-        );
+        if (submit && active && task) {
+          try {
+            const write = await writeAnnotationItemContent(
+              { datasetId: task.datasetId, datasetItemId: active.datasetItemId },
+              prompt,
+              response,
+            );
+            setInfo(
+              write.supported
+                ? t('tgcAihub.annotations.annotate.submitted')
+                : t('tgcAihub.annotations.annotate.syncUnsupported'),
+            );
+          } catch (writeError) {
+            setInfo(t('tgcAihub.annotations.annotate.syncFailed'));
+            setError((writeError as Error).message);
+          }
+        } else {
+          setInfo(t('tgcAihub.annotations.annotate.draftSaved'));
+        }
         await loadItems();
       } catch (e) {
         setError((e as AnnotationApiError).message || String(e));
@@ -125,22 +154,8 @@ export default function AnnotationAnnotate() {
         setBusy(false);
       }
     },
-    [activeId, prompt, response, loadItems, t],
+    [active, activeId, task, prompt, response, loadItems, t],
   );
-
-  const finish = useCallback(async () => {
-    setBusy(true);
-    setError('');
-    try {
-      const r = await finishMyAnnotations(taskId);
-      setInfo(t('tgcAihub.annotations.annotate.finished', { count: r.submitted }));
-      await loadItems();
-    } catch (e) {
-      setError((e as AnnotationApiError).message || String(e));
-    } finally {
-      setBusy(false);
-    }
-  }, [taskId, loadItems, t]);
 
   return (
     <div className="flex flex-col gap-4 p-4 md:p-6" data-testid="annotation-annotate">
@@ -152,15 +167,6 @@ export default function AnnotationAnnotate() {
           <p className="text-sm text-text-secondary">{t('tgcAihub.annotations.annotate.subtitle')}</p>
         </div>
         <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={busy || items.length === 0}
-            onClick={() => void finish()}
-            data-testid="annotation-finish-mine"
-          >
-            {t('tgcAihub.annotations.annotate.finish')}
-          </Button>
           <Button variant="ghost" size="sm" onClick={() => navigate('..', { relative: 'path' })}>
             {t('tgcAihub.annotations.back')}
           </Button>
@@ -197,7 +203,7 @@ export default function AnnotationAnnotate() {
               )}
             >
               <span className="truncate">
-                #{it.seq} {itemPrompt(it) || it.datasetItemId}
+                #{it.seq} {it.datasetItemId}
               </span>
               <span
                 className={cn(

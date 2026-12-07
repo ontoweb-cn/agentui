@@ -1,5 +1,17 @@
 export default {
   translation: {
+    skin: {
+      title: '外观',
+      mode: '明暗模式',
+      skins: '皮肤',
+      light: '浅色',
+      dark: '深色',
+      system: '跟随系统',
+      lightOnly: '浅色专属',
+      darkOnly: '深色专属',
+      previewing: '预览中',
+      previewHint: '悬停卡片可预览',
+    },
     portal: {
       nav: {
         dashboard: '工作台',
@@ -165,12 +177,14 @@ export default {
       dataset: '知识库',
       memories: '记忆',
       applications: '应用',
+      system: '系统',
       kg: '知识图谱',
       portal: '门户',
       devCenter: '开发中心',
       appCenter: '应用中心',
       componentCenter: '组件中心',
       models: '模型',
+      data: '数据',
       modelCenter: '模型中心',
       modelManagement: '模型管理',
       serviceStatus: {

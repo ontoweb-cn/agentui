@@ -1,9 +1,6 @@
-import type { HubMenuItem } from '@/layouts/components/hub-layout';
-import { HubLayout } from '@/layouts/components/hub-layout';
-import { Routes } from '@/constants/routes';
 import {
-  LucideChartNoAxesCombined,
   LucideBookTemplate,
+  LucideChartNoAxesCombined,
   LucideContainer,
   LucideCpu,
   LucideDatabase,
@@ -19,21 +16,38 @@ import {
   LucideStore,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Outlet } from 'react-router';
 
-export function ModelsLayout() {
+import { Routes } from '@/constants/routes';
+import { enabledModules } from '@/features/_registry';
+import type { HubMenuItem } from '@/layouts/components/hub-layout';
+
+import { useModelsAvailability } from './availability';
+
+/**
+ * 模型域二级菜单：定义归属 models 模块，与 `/models/*` 路由同源维护。
+ *
+ * 门控与 `ModelsGate` 完全一致（`useModelsAvailability`），任一条件不满足即
+ * 返回空数组，保证侧栏入口与页面可用性始终一致；models 模块被 `enabled()`
+ * 关闭时路由未注册，同样不返回入口，避免死链。
+ */
+export function useModelsMenuItems(): HubMenuItem[] {
   const { t } = useTranslation();
+  const { available } = useModelsAvailability();
+  const moduleEnabled = enabledModules.some((m) => m.name === 'models');
+
+  if (!moduleEnabled || !available) return [];
+
   const groups = {
-    overview: { key: 'overview', label: t('models.groups.overview') },
     service: { key: 'service', label: t('models.groups.service') },
     gpu: { key: 'gpu', label: t('models.groups.gpu') },
   };
-  const items: HubMenuItem[] = [
+
+  return [
     {
+      // 「概览」不设分组标题，避免与分组名重复出现两行「概览」。
       key: Routes.ModelsOverview,
       label: t('models.nav.overview'),
       icon: <LucideChartNoAxesCombined className="size-[1em]" />,
-      group: groups.overview,
       testId: 'models-nav-overview',
     },
     {
@@ -135,15 +149,4 @@ export function ModelsLayout() {
       testId: 'models-nav-public-keys',
     },
   ];
-
-  return (
-    <HubLayout
-      title={t('models.layout.title')}
-      icon={<LucideCpu className="size-5 shrink-0 stroke-[1.5]" />}
-      items={items}
-      testIdPrefix="models"
-    >
-      <Outlet />
-    </HubLayout>
-  );
 }

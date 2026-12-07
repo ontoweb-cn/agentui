@@ -140,7 +140,8 @@ pipeline {
           sh 'echo "$HARBOR_SECRET" | docker login hub.wust.edu.cn -u "$HARBOR_USER" --password-stdin'
           sh '''
             IMG=hub.wust.edu.cn/intellect/node:20-alpine
-            if docker manifest inspect "$IMG" >/dev/null 2>&1; then
+            # 老版本 Docker CLI 不带 manifest 子命令(需 experimental),直接试拉取判定存在
+            if docker pull "$IMG" >/dev/null 2>&1; then
               echo "基础镜像已存在: $IMG"
               exit 0
             fi
@@ -307,7 +308,10 @@ pipeline {
             // Harbor 偶发 EOF(2026-10-13 本机实测),自动重试一次(评审 Q3)
             retry(2) {
               sh "docker push ${pushRef}"
-              sh "docker manifest inspect ${pushRef} >/dev/null"
+              // 推送后自检:用 pull 校验镜像已可拉取。
+              // 不用 `docker manifest inspect`——镜像构建机 CLI 较旧,该子命令需 experimental,
+              // 会在推送成功后误报失败(v0.5.9 首次发版即因此变红,镜像实际已入库)。
+              sh "docker pull ${pushRef} >/dev/null"
             }
           }
         }

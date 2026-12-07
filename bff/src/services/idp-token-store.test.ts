@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { randomBytes } from 'node:crypto';
 import {
   __resetIdpTokenStoreForTest,
   deleteIdpTokens,
@@ -11,17 +12,32 @@ import {
 } from './idp-token-store';
 
 let dir = '';
+let storePath = '';
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'idp-token-store-'));
-  process.env.BFF_IDP_TOKEN_STORE_FILE = join(dir, 'map.json');
+  storePath = join(dir, 'map.json');
+  process.env.BFF_IDP_TOKEN_STORE_FILE = storePath;
   __resetIdpTokenStoreForTest();
 });
 
 afterEach(() => {
   delete process.env.BFF_IDP_TOKEN_STORE_FILE;
+  delete process.env.BFF_IDP_TOKEN_STORE_KEY;
   rmSync(dir, { recursive: true, force: true });
 });
+
+function sampleTokens() {
+  return {
+    accessToken: 'access-1',
+    refreshToken: 'refresh-1',
+    expiresAt: Date.now() + 900_000,
+    issuer: 'https://ai.example/auth',
+    sid: 'sid-1',
+    subject: 'e2epwd001',
+    updatedAt: new Date().toISOString(),
+  };
+}
 
 describe('D2 IdP token 服务端存储', () => {
   it('put/get/delete 按 tenant:subject 存取', () => {
@@ -51,5 +67,51 @@ describe('D2 IdP token 服务端存储', () => {
       updatedAt: '',
     });
     expect(getIdpTokens(key)).toBeNull();
+  });
+
+  it('配置密钥后落盘为 AES-256-GCM 密文且可回读', () => {
+    process.env.BFF_IDP_TOKEN_STORE_KEY = randomBytes(32).toString('base64');
+    const key = idpSessionKey('0', 'e2epwd001');
+    putIdpTokens(key, sampleTokens());
+
+    const raw = readFileSync(storePath, 'utf-8');
+    expect(raw).not.toContain('access-1');
+    expect(raw).not.toContain('sessions');
+    expect(JSON.parse(raw)).toMatchObject({ v: 1, alg: 'aes-256-gcm' });
+    expect(getIdpTokens(key)?.accessToken).toBe('access-1');
+    expect(getIdpTokens(key)?.subject).toBe('e2epwd001');
+  });
+
+  it('密钥错误时读取为空且不崩溃', () => {
+    process.env.BFF_IDP_TOKEN_STORE_KEY = randomBytes(32).toString('base64');
+    const key = idpSessionKey('0', 'e2epwd001');
+    putIdpTokens(key, sampleTokens());
+
+    process.env.BFF_IDP_TOKEN_STORE_KEY = randomBytes(32).toString('base64');
+    expect(getIdpTokens(key)).toBeNull();
+  });
+
+  it('加密文件缺少密钥时按空存储处理', () => {
+    process.env.BFF_IDP_TOKEN_STORE_KEY = randomBytes(32).toString('base64');
+    const key = idpSessionKey('0', 'e2epwd001');
+    putIdpTokens(key, sampleTokens());
+
+    delete process.env.BFF_IDP_TOKEN_STORE_KEY;
+    expect(getIdpTokens(key)).toBeNull();
+  });
+
+  it('密钥长度非法时立即报错', () => {
+    process.env.BFF_IDP_TOKEN_STORE_KEY = Buffer.from('short').toString('base64');
+    expect(() => putIdpTokens(idpSessionKey('0', 'x'), sampleTokens())).toThrow(
+      /32 bytes/,
+    );
+  });
+
+  it('未配置密钥时保持明文（向后兼容）', () => {
+    const key = idpSessionKey('0', 'e2epwd001');
+    putIdpTokens(key, sampleTokens());
+    expect(JSON.parse(readFileSync(storePath, 'utf-8')).sessions[key].accessToken).toBe(
+      'access-1',
+    );
   });
 });

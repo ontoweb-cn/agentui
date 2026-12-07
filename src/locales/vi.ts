@@ -1,5 +1,17 @@
 export default {
   translation: {
+    skin: {
+      title: 'Giao diện',
+      mode: 'Chế độ màu',
+      skins: 'Bộ giao diện',
+      light: 'Sáng',
+      dark: 'Tối',
+      system: 'Hệ thống',
+      lightOnly: 'Chỉ sáng',
+      darkOnly: 'Chỉ tối',
+      previewing: 'Đang xem trước',
+      previewHint: 'Di chuột lên thẻ để xem trước',
+    },
     common: {
       delete: 'Xóa',
       deleteModalTitle: 'Bạn có chắc chắn muốn xóa mục này?',

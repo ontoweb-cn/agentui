@@ -1,10 +1,12 @@
 import { Hono } from 'hono';
+import { getCookie } from 'hono/cookie';
 import { proxy as proxyToUpstream, type ProxyRequest } from '../services/intellect-rag-client';
 import { streamResponse } from '../utils/response';
 import { resolveMemberInfoFromContext } from '../services/member-id-resolver';
 import { getAuthSession } from '../middleware/auth-session';
 import type { BackendStore, HarnessStore } from '../types';
 import { resolveRagBackendId } from '../services/rag-plugin-backend';
+import { IDP_SESSION_COOKIE, resolveUidAssertion } from '../services/uid-assertion-exchange';
 import {
   getModelMgmtServiceTokenMode,
   isImtCanvasAgentsEnabled,
@@ -206,6 +208,17 @@ proxyRoutes.all('/proxy/v1/*', async (c) => {
   }
 
   // 构造透传请求
+  // B1：开启 IdP 直通且当前会话持有 IdP 令牌时，换取目标 audience 的 uid
+  // 断言并注入；任何失败都返回 null，保持原有身份头/服务令牌行为。
+  const idpSessionKey = getCookie(c, IDP_SESSION_COOKIE);
+  const uidAssertion =
+    idpSessionKey && !forceServiceToken
+      ? (await resolveUidAssertion(
+          idpSessionKey,
+          (process.env.BFF_UID_ASSERTION_AUD_RAG ?? '').trim() || 'kb-app',
+        )) ?? undefined
+      : undefined;
+
   const proxyReq: ProxyRequest = {
     method,
     headers: c.req.raw.headers,
@@ -220,6 +233,7 @@ proxyRoutes.all('/proxy/v1/*', async (c) => {
     forceServiceToken,
     ragBaseUrl,
     ragAdminToken,
+    uidAssertion,
   };
 
   let upstream: Response;
@@ -255,7 +269,20 @@ proxyRoutes.all('/proxy/v1/*', async (c) => {
     console.warn(
       `[proxy] upstream 401 ${method} ${fullPath}: ${bodyText.slice(0, 500)}`,
     );
-    if (sessionToken && isModelMgmtPath) {
+    const isDatasetPath =
+      relativePath === 'datasets' || relativePath.startsWith('datasets/');
+    // Identity failures are recoverable by re-authenticating, so surface the
+    // real 401 (upstream message: rag `identity required`, kb-app
+    // `<Unauthorized '401...>`). Admin/service-token failures (`unauthorized`)
+    // are NOT fixed by login — passing those through would cause a logout
+    // loop, so they keep the empty-data rewrite below.
+    // 数据集路径与模型管理同属成员身份请求：静默改写会让前端拿到空下拉，
+    // 因此同样透传 401。
+    const isIdentityFailure = /identity required|Unauthorized '401/i.test(bodyText);
+    if (
+      (sessionToken && (isModelMgmtPath || isDatasetPath)) ||
+      isIdentityFailure
+    ) {
       // 注(评审 #8):P1-b 强制服务令牌时,上游 401(ragAdminToken 失效)同样
       // 走此透传——企业模式前端拦截器对 401 静默,错误由模型页呈现,方向与
       // P1-a 错误可见化一致;社区模式(sessionToken 无)保持改写,无登出循环。

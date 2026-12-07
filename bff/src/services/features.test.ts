@@ -82,7 +82,7 @@ const allDisabled = [
 ] as const;
 
 describe('resolveFeatures', () => {
-  it('缺省（未设置任何开关）：aihub 缺省开启为 true，其余四项 false', () => {
+  it('缺省（未设置任何开关）：intellect-uid / aihub 缺省开启为 true，其余三项 false', () => {
     expect(
       resolveFeatures(
         {},
@@ -92,9 +92,28 @@ describe('resolveFeatures', () => {
         () => disabledTgcAihub,
         () => disabledAistack,
       ),
-    ).toEqual({
-      'intellect-uid': false,
+    ).toMatchObject({
+      'intellect-uid': true,
       aihub: true,
+      kg: false,
+      tgcAihub: false,
+      aistack: false,
+    });
+  });
+
+  it('intellect-uid 缺省开启但配置不完整时仍为 false（fail-closed）', () => {
+    expect(
+      resolveFeatures(
+        {},
+        () => disabledConfig,
+        () => disabledAihub,
+        () => okKg,
+        () => disabledTgcAihub,
+        () => disabledAistack,
+      ),
+    ).toMatchObject({
+      'intellect-uid': false,
+      aihub: false,
       kg: false,
       tgcAihub: false,
       aistack: false,
@@ -104,14 +123,15 @@ describe('resolveFeatures', () => {
   it('aihub 缺省开启但配置不完整时仍为 false（fail-closed）', () => {
     expect(
       resolveFeatures(
-        {},
+        // intellect-uid 缺省开启，本用例只验证 aihub 语义，显式关闭以隔离
+        { INTELLECT_UID_ENABLED: 'false' },
         () => okConfig,
         () => disabledAihub,
         () => okKg,
         () => disabledTgcAihub,
         () => disabledAistack,
       ),
-    ).toEqual({
+    ).toMatchObject({
       'intellect-uid': false,
       aihub: false,
       kg: false,
@@ -136,7 +156,7 @@ describe('resolveFeatures', () => {
         () => okKg,
         () => okAistack,
       ),
-    ).toEqual({
+    ).toMatchObject({
       'intellect-uid': false,
       aihub: false,
       kg: false,
@@ -157,7 +177,7 @@ describe('resolveFeatures', () => {
         },
         ...allDisabled,
       ),
-    ).toEqual({
+    ).toMatchObject({
       'intellect-uid': false,
       aihub: false,
       kg: false,
@@ -182,7 +202,7 @@ describe('resolveFeatures', () => {
         () => okKg,
         () => okAistack,
       ),
-    ).toEqual({
+    ).toMatchObject({
       'intellect-uid': true,
       aihub: true,
       kg: true,
@@ -201,7 +221,7 @@ describe('resolveFeatures', () => {
         () => disabledTgcAihub,
         () => disabledAistack,
       ),
-    ).toEqual({
+    ).toMatchObject({
       'intellect-uid': false,
       aihub: true,
       kg: false,
@@ -220,7 +240,7 @@ describe('resolveFeatures', () => {
         () => disabledTgcAihub,
         () => disabledAistack,
       ),
-    ).toEqual({
+    ).toMatchObject({
       'intellect-uid': false,
       aihub: false,
       kg: true,
@@ -239,7 +259,7 @@ describe('resolveFeatures', () => {
         () => okKg,
         () => disabledAistack,
       ),
-    ).toEqual({
+    ).toMatchObject({
       'intellect-uid': false,
       aihub: false,
       kg: false,
@@ -258,7 +278,7 @@ describe('resolveFeatures', () => {
         () => disabledTgcAihub,
         () => okAistack,
       ),
-    ).toEqual({
+    ).toMatchObject({
       'intellect-uid': false,
       aihub: false,
       kg: false,
@@ -272,8 +292,9 @@ describe('resolveFeatures', () => {
       resolveFeatures(
         {
           ONTOWEB_KG_BASE_URL: 'http://ontoweb.test:8089',
-          // aihub 缺省开启，本用例只验证 kg 语义，显式关闭以隔离
+          // aihub / intellect-uid 缺省开启，本用例只验证 kg 语义，显式关闭以隔离
           AIHUB_ENABLED: 'false',
+          INTELLECT_UID_ENABLED: 'false',
         },
         () => okConfig,
         () => okAihub,
@@ -281,12 +302,44 @@ describe('resolveFeatures', () => {
         () => disabledTgcAihub,
         () => disabledAistack,
       ),
-    ).toEqual({
+    ).toMatchObject({
       'intellect-uid': false,
       aihub: false,
       kg: false,
       tgcAihub: false,
       aistack: false,
     });
+  });
+
+  it('aidevops 需要开关、合法地址和联调凭据齐备', () => {
+    const loaders = [
+      () => okConfig,
+      () => okAihub,
+      () => okKg,
+      () => disabledTgcAihub,
+      () => disabledAistack,
+    ] as const;
+
+    expect(
+      resolveFeatures(
+        {
+          AIDEVOPS_ENABLED: 'true',
+          AIDEVOPS_BASE_URL: 'http://aidevops.test',
+          AIDEVOPS_USERNAME: 'admin',
+          AIDEVOPS_PASSWORD: 'secret',
+        },
+        ...loaders,
+      ).aidevops,
+    ).toBe(true);
+
+    expect(
+      resolveFeatures(
+        {
+          AIDEVOPS_ENABLED: 'true',
+          AIDEVOPS_BASE_URL: 'http://aidevops.test',
+        },
+        ...loaders,
+      ).aidevops,
+    ).toBe(false);
   });
 });

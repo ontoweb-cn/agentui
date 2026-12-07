@@ -14,6 +14,7 @@ describe('GET /features', () => {
           kg: false,
           tgcAihub: false,
           aistack: false,
+          aidevops: false,
         }),
       }),
     );
@@ -30,6 +31,7 @@ describe('GET /features', () => {
           kg: false,
           tgcAihub: false,
           aistack: false,
+          aidevops: false,
         },
       },
     });
@@ -46,6 +48,7 @@ describe('GET /features', () => {
           kg: true,
           tgcAihub: true,
           aistack: true,
+          aidevops: true,
         }),
       }),
     );
@@ -56,5 +59,6 @@ describe('GET /features', () => {
     expect(body.data.features.kg).toBe(true);
     expect(body.data.features.tgcAihub).toBe(true);
     expect(body.data.features.aistack).toBe(true);
+    expect(body.data.features.aidevops).toBe(true);
   });
 });

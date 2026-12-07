@@ -30,7 +30,7 @@ export interface PluginAppRegistration {
 export type PluginHostEventMap = {
   localechange: { lng: string };
   /** 主题值同宿主 ThemeEnum('light' | 'dark' | 'system'),插件自行归一化。 */
-  themechange: { theme: string };
+  themechange: { theme: string; skin?: string };
 };
 
 // ---------------------------------------------------------------------------

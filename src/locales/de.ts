@@ -1,5 +1,17 @@
 export default {
   translation: {
+    skin: {
+      title: 'Darstellung',
+      mode: 'Farbmodus',
+      skins: 'Skins',
+      light: 'Hell',
+      dark: 'Dunkel',
+      system: 'System',
+      lightOnly: 'Nur hell',
+      darkOnly: 'Nur dunkel',
+      previewing: 'Vorschau',
+      previewHint: 'Zum Vorschauen über die Karte fahren',
+    },
     common: {
       confirm: 'Bestätigen',
       back: 'Zurück',

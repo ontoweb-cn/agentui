@@ -1,5 +1,17 @@
 export default {
   translation: {
+    skin: {
+      title: 'Tampilan',
+      mode: 'Mode warna',
+      skins: 'Tema',
+      light: 'Terang',
+      dark: 'Gelap',
+      system: 'Sistem',
+      lightOnly: 'Hanya terang',
+      darkOnly: 'Hanya gelap',
+      previewing: 'Pratinjau',
+      previewHint: 'Arahkan kursor ke kartu untuk pratinjau',
+    },
     common: {
       indonesia: 'Indonesia',
       delete: 'Hapus',

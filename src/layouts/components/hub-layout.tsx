@@ -1,9 +1,7 @@
+import { navigatePortalTarget } from '@/aihub/portal-navigation';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import {
-  LucidePanelLeftClose,
-  LucidePanelLeftOpen,
-} from 'lucide-react';
+import { LucidePanelLeftClose, LucidePanelLeftOpen } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
@@ -180,7 +178,9 @@ export function HubLayout({
                       active && 'bg-bg-card text-text-primary',
                     )}
                     onClick={() =>
-                      onSelect ? onSelect(item.key) : navigate(item.key)
+                      onSelect
+                        ? onSelect(item.key)
+                        : navigatePortalTarget(navigate, item.key)
                     }
                   >
                     <span

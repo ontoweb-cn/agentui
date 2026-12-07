@@ -17,6 +17,10 @@ export default {
       knowledge: {
         subtitle: 'FAQ and document knowledge bases (Knowledge Center)',
       },
+      data: {
+        subtitle:
+          'Unified entry for datasets, metadata and annotation (Data Center)',
+      },
       models: {
         subtitle: 'Model catalog, release and playground entry (Model Center)',
       },
@@ -24,7 +28,8 @@ export default {
     entries: {
       annotations: {
         label: 'Annotation Center',
-        description: 'Annotation tasks: split work, review and export',
+        description:
+          'Dataset item annotation and multi-annotator task assignment',
       },
       myApps: {
         label: 'My Apps',
@@ -787,10 +792,13 @@ export default {
           'Configure test sets and metrics, monitor jobs and review results.',
       },
     },
+    knowledge: {
+      knowledgeBase: 'Knowledge base',
+    },
     annotations: {
       title: 'Annotation Center',
       subtitle:
-        'Split dataset items across annotators, review and export training data',
+        'Maintain dataset Prompt/Response items, split work, review and export',
       refresh: 'Refresh',
       loading: 'Loading…',
       loadMore: 'Load more',
@@ -800,6 +808,13 @@ export default {
       cancel: 'Cancel',
       back: 'Back',
       track: {
+        data: 'Data annotation',
+        dataDesc:
+          'Maintain training dataset Prompt/Response items, imports and releases',
+        requiresAidevops: 'Requires Aidevops plugin',
+        multi: 'Multi-annotator',
+        multiDesc:
+          'Assign dataset items by team and quota, track progress, review and pass rate',
         qa: 'QA Annotation',
         available: 'Available',
         qaDesc:
@@ -853,7 +868,7 @@ export default {
       },
       action: { view: 'View' },
       qa: {
-        title: 'QA annotation tasks',
+        title: 'Multi-annotator tasks',
         subtitle:
           'Admins see all tasks; others see only tasks they participate in',
         new: 'New task',
@@ -861,7 +876,7 @@ export default {
         emptyFiltered: 'No tasks match the filters',
       },
       new: {
-        title: 'New annotation task',
+        title: 'New multi-annotator task',
         subtitle:
           'Pick dataset items and set the split mode; the task starts as a draft',
         name: 'Task name',
@@ -897,6 +912,8 @@ export default {
         settings: 'Settings',
       },
       assign: {
+        team: 'Annotation team',
+        teamPlaceholder: 'Select annotation team',
         userPlaceholder: 'Annotator user id',
         quota: 'Quota',
         reviewerPlaceholder: 'Reviewer user id',
@@ -972,6 +989,10 @@ export default {
         submitConfirm: 'This record becomes read-only. Submit?',
         draftSaved: 'Draft saved',
         submitted: 'Submitted',
+        syncUnsupported:
+          'Annotation submitted, but this data source cannot be written back',
+        syncFailed:
+          'Annotation submitted, but syncing to the dataset failed. Retry required',
         finish: 'Finish my part',
         finished: '{{count}} submitted',
         emptyContent: 'Content cannot be empty',

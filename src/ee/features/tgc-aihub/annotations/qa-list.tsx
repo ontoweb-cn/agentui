@@ -35,6 +35,7 @@ import {
   type AnnotationTask,
   type AnnotationTaskStatus,
 } from './api';
+import { listTgcTasks, type TgcTask } from '../tasks/api';
 
 const PAGE_SIZE = 20;
 
@@ -85,12 +86,16 @@ export default function AnnotationTaskList({ lister }: Props) {
       setLoading(true);
       setError('');
       try {
-        const res = await (lister ?? listAnnotationTasks)({
-          status: status || undefined,
-          keyword: keyword.trim() || undefined,
-          cursor: nextCursor,
-          limit: PAGE_SIZE,
-        });
+        const res = lister
+          ? await lister({
+              status: status || undefined,
+              keyword: keyword.trim() || undefined,
+              cursor: nextCursor,
+              limit: PAGE_SIZE,
+            })
+          : status || keyword.trim()
+            ? await searchAnnotationTasks(status, keyword.trim(), nextCursor)
+            : await listAnnotationTasks({ cursor: nextCursor, limit: PAGE_SIZE });
         setItems((prev) => (nextCursor ? [...prev, ...res.items] : res.items));
         setCursor(res.nextCursor ?? '');
         setHasMore(Boolean(res.hasMore));
@@ -277,4 +282,58 @@ export default function AnnotationTaskList({ lister }: Props) {
       )}
     </div>
   );
+}
+
+function mapTaskCenterStatus(task: TgcTask): AnnotationTaskStatus {
+  if (task.status === 'succeeded') return 'completed';
+  if (task.status === 'cancelled') return 'stopped';
+  if (task.status === 'running') return 'annotating';
+  return 'draft';
+}
+
+async function searchAnnotationTasks(
+  status: string,
+  keyword: string,
+  cursor: string,
+): Promise<{ items: AnnotationTask[]; nextCursor: string; hasMore: boolean }> {
+  const result = await listTgcTasks({
+    source: 'aihub',
+    bizType: 'qa_annotation',
+    keyword: keyword || undefined,
+    status: toTaskCenterStatus(status),
+    cursor: cursor || undefined,
+    limit: PAGE_SIZE,
+  });
+  const items = result.items.flatMap((task) => {
+    const id = Number(task.externalId);
+    if (!Number.isFinite(id) || id <= 0) return [];
+    return [
+      {
+        id,
+        title: task.title,
+        datasetId: '—',
+        instruction: '',
+        mode: 'split' as const,
+        reviewEnabled: false,
+        status: mapTaskCenterStatus(task),
+        itemCount: 0,
+        createdBy: task.createdBy ?? '',
+        createdAt: task.createdAt ?? '',
+        updatedAt: task.createdAt ?? '',
+      },
+    ];
+  });
+  return {
+    items,
+    nextCursor: result.nextCursor ?? '',
+    hasMore: Boolean(result.hasMore),
+  };
+}
+
+function toTaskCenterStatus(status: string): string | undefined {
+  if (status === 'draft' || status === 'assigned') return 'queued';
+  if (status === 'annotating' || status === 'reviewing') return 'running';
+  if (status === 'completed') return 'succeeded';
+  if (status === 'stopped') return 'cancelled';
+  return undefined;
 }

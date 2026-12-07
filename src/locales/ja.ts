@@ -1,5 +1,17 @@
 export default {
   translation: {
+    skin: {
+      title: '外観',
+      mode: 'カラーモード',
+      skins: 'スキン',
+      light: 'ライト',
+      dark: 'ダーク',
+      system: 'システム',
+      lightOnly: 'ライト専用',
+      darkOnly: 'ダーク専用',
+      previewing: 'プレビュー中',
+      previewHint: 'カードにカーソルを合わせるとプレビュー',
+    },
     common: {
       selectPlaceholder: '選択してください',
       delete: '削除',

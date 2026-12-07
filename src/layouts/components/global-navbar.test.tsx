@@ -32,7 +32,17 @@ jest.mock('@/hooks/use-service-health', () => ({
 jest.mock('@/features/_registry', () => ({
   collectNav: () => [
     { path: '/tasks', labelKey: 'header.tasks', testId: 'nav-tasks' },
-    { path: '/knowledge', labelKey: 'header.knowledge', testId: 'nav-knowledge' },
+    {
+      path: '/knowledge',
+      labelKey: 'header.knowledge',
+      testId: 'nav-knowledge',
+    },
+    {
+      path: '/data',
+      labelKey: 'header.data',
+      testId: 'nav-data',
+      feature: 'aidevops',
+    },
     {
       path: '/hub',
       labelKey: 'header.resources',
@@ -79,12 +89,19 @@ describe('GlobalNavbar 按实例形态分流', () => {
 
   it('tgc 门户（tgcAihub=true）：渲染五中心', () => {
     mockFeatures.mockReturnValue({
-      features: { tgcAihub: true, aihub: false },
+      features: { tgcAihub: true, aihub: false, aidevops: true },
       isLoading: false,
     });
     renderNavbar();
     // 五中心的 testId 是 nav-aihub-<key>（nav.ts 的 AihubCenter.key）
-    for (const key of ['dev', 'apps', 'components', 'knowledge', 'models']) {
+    for (const key of [
+      'dev',
+      'apps',
+      'components',
+      'knowledge',
+      'data',
+      'models',
+    ]) {
       expect(screen.getByTestId(`nav-aihub-${key}`)).toBeInTheDocument();
     }
     // 存量 manifest 导航不出现
@@ -93,7 +110,7 @@ describe('GlobalNavbar 按实例形态分流', () => {
 
   it('根门户（tgcAihub 缺省 false）：用 collectNav，不出现五中心', () => {
     mockFeatures.mockReturnValue({
-      features: { tgcAihub: false, aihub: true },
+      features: { tgcAihub: false, aihub: true, aidevops: true },
       isLoading: false,
     });
     renderNavbar();
@@ -101,6 +118,7 @@ describe('GlobalNavbar 按实例形态分流', () => {
     expect(screen.queryByTestId('nav-aihub-models')).not.toBeInTheDocument();
     expect(screen.getByTestId('nav-tasks')).toBeInTheDocument();
     expect(screen.getByTestId('nav-knowledge')).toBeInTheDocument();
+    expect(screen.getByTestId('nav-data')).toBeInTheDocument();
   });
 
   it('根门户：features 未加载时不闪出五中心（fail-closed）', () => {
@@ -112,11 +130,12 @@ describe('GlobalNavbar 按实例形态分流', () => {
 
   it('根门户：feature 门控的存量入口按开关隐藏（aihub=false）', () => {
     mockFeatures.mockReturnValue({
-      features: { tgcAihub: false, aihub: false },
+      features: { tgcAihub: false, aihub: false, aidevops: false },
       isLoading: false,
     });
     renderNavbar();
     expect(screen.queryByTestId('nav-resources')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('nav-data')).not.toBeInTheDocument();
     // 未门控的入口仍在
     expect(screen.getByTestId('nav-tasks')).toBeInTheDocument();
   });
@@ -143,7 +162,12 @@ describe('GlobalNavbar 按实例形态分流', () => {
 
   it('tgc 门户：在五中心旁插入服务驱动的「模型」入口', () => {
     mockFeatures.mockReturnValue({
-      features: { tgcAihub: true, aihub: false, aistack: true },
+      features: {
+        tgcAihub: true,
+        aihub: false,
+        aistack: true,
+        aidevops: true,
+      },
       isLoading: false,
     });
     renderNavbar();

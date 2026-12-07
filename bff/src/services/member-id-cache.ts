@@ -25,6 +25,8 @@
 export interface MemberCacheEntry {
   memberId: string;
   role: string;
+  /** 是否在任一所属 Team 中拥有 owner/admin 角色。 */
+  teamAdmin: boolean;
   expiresAt: number;
 }
 
@@ -68,7 +70,13 @@ class MemberIdCache {
    * 写入 (backendId, token) → { memberId, role } 映射。
    * 超过 MAX_ENTRIES 时清理最早过期的条目。
    */
-  set(backendId: string, token: string, memberId: string, role: string): void {
+  set(
+    backendId: string,
+    token: string,
+    memberId: string,
+    role: string,
+    teamAdmin = false,
+  ): void {
     const key = this.buildKey(backendId, token);
     if (this.cache.size >= MAX_ENTRIES) {
       this.evictExpired();
@@ -83,6 +91,7 @@ class MemberIdCache {
     this.cache.set(key, {
       memberId,
       role,
+      teamAdmin,
       expiresAt: Date.now() + this.ttlMs,
     });
   }

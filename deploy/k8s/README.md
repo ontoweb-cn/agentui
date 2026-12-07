@@ -43,8 +43,9 @@
      --from-file=private-key-pem=/path/to/ed25519-pkcs8.pem
    ```
 
-   开启能力：将 `deploy/k8s/agentui.yaml` 的 `INTELLECT_UID_ENABLED` 改为 `'true'`
-   并确认 `UID_BASE_URL` 指向集群内 intellect-uid Service（示例 `http://intellect-uid:8099`，以实际服务名为准）。
+   开启能力：`INTELLECT_UID_ENABLED` 缺省即为 `'true'`，确认其未被改为 `'false'`
+   并完成 uid 断言密钥 Secret；同时确认 `UID_BASE_URL` 指向集群内 intellect-uid Service
+   （示例 `http://intellect-uid:8099`，以实际服务名为准）。
 
 3. 镜像拉取凭证（**必需**，清单已启用 `imagePullSecrets`）：已建最小权限机器人
    `robot$intellect+agentui-pull`(仅 pull,密钥在发版机
@@ -94,7 +95,7 @@ kubectl apply -f deploy/k8s/
 | `BFF_PLUGIN_BACKEND_OVERRIDES` | 插件代理 target 覆盖,install 时应用并重过 SSRF 白名单 |
 | `BFF_PLUGIN_INSTALL_TOKEN` | 插件安装 token(Secret 注入);BFF 本身绑定容器内回环 |
 | `BFF_PLUGIN_INSTALL_SOURCES` | 安装来源开关(默认 `local,zip`,zip 上传通道 2026-10-21 起默认启用;设 `local` 收回) |
-| `INTELLECT_UID_ENABLED` | 门户（intellect-uid）能力总闸，默认 `false`；`true` 且 uid 断言配置完整时，一级菜单「门户」出现，`/api/bff/uid/*` 可用 |
+| `INTELLECT_UID_ENABLED` | 门户（intellect-uid）能力总闸，默认 `true`（未设置亦视为开启，清单已显式写出）；开关开启且 uid 断言配置完整时，一级菜单「门户」出现，`/api/bff/uid/*` 可用；置 `false` 可临时下线 |
 | `UID_AUTH_MODE` / `UID_BASE_URL` | 断言代理模式（仅 `gateway`）与 uid API 基址（集群内示例 `http://intellect-uid:8099`，以实际 Service 为准） |
 | `UID_ASSERT_ORG_CODE` | 断言组织编码，默认 `wust`，须与 uid 侧组织一致 |
 | `UID_TIMEOUT_MS` | 上游请求超时（毫秒，1000-120000，默认 15000） |

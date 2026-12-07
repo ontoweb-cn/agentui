@@ -1,5 +1,17 @@
 export default {
   translation: {
+    skin: {
+      title: '外觀',
+      mode: '明暗模式',
+      skins: '面板',
+      light: '淺色',
+      dark: '深色',
+      system: '跟隨系統',
+      lightOnly: '淺色專屬',
+      darkOnly: '深色專屬',
+      previewing: '預覽中',
+      previewHint: '懸停卡片可預覽',
+    },
     plugins: {
       updatedToast: '應用列表已更新，刷新頁面後生效',
       incompatibleBadge: '不相容',

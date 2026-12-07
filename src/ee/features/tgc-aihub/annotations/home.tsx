@@ -1,7 +1,8 @@
 /**
- * 标注中心首页（D39-A）：两个轨道卡片 + 最近任务。
+ * 标注中心首页：数据标注、多人标注、图谱语料标注三条轨道 + 最近任务。
  *
- * - QA 标注（本期可用）：进入 /aihub/dev/annotations/qa
+ * - 数据标注：进入 /aihub/dev/annotations/data
+ * - 多人标注：进入 /aihub/dev/annotations/multi
  * - 图谱语料标注（未接入）：静态「即将上线」徽章
  * - 多模态标注：部署配置 LabelStudio 后由后续版本加入，本期不渲染
  */
@@ -50,21 +51,38 @@ export default function AnnotationCenterHome({ loader }: Props) {
         <p className="text-sm text-text-secondary">{t('tgcAihub.annotations.subtitle')}</p>
       </header>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-3">
         <Link
-          to="qa"
+          to="data"
           className={cn(
             'rounded-lg border border-border-button p-4 transition-colors',
             'hover:border-accent-primary/60 hover:bg-bg-secondary',
           )}
-          data-testid="annotation-track-qa"
+          data-testid="annotation-track-data"
         >
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-medium">{t('tgcAihub.annotations.track.qa')}</h3>
+            <h3 className="text-base font-medium">{t('tgcAihub.annotations.track.data')}</h3>
+            <Badge variant="outline">{t('tgcAihub.annotations.track.requiresAidevops')}</Badge>
+          </div>
+          <p className="mt-2 text-sm text-text-secondary">
+            {t('tgcAihub.annotations.track.dataDesc')}
+          </p>
+        </Link>
+
+        <Link
+          to="multi"
+          className={cn(
+            'rounded-lg border border-border-button p-4 transition-colors',
+            'hover:border-accent-primary/60 hover:bg-bg-secondary',
+          )}
+          data-testid="annotation-track-multi"
+        >
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-medium">{t('tgcAihub.annotations.track.multi')}</h3>
             <Badge variant="secondary">{t('tgcAihub.annotations.track.available')}</Badge>
           </div>
           <p className="mt-2 text-sm text-text-secondary">
-            {t('tgcAihub.annotations.track.qaDesc')}
+            {t('tgcAihub.annotations.track.multiDesc')}
           </p>
         </Link>
 
@@ -99,7 +117,7 @@ export default function AnnotationCenterHome({ loader }: Props) {
           {recent.map((task) => (
             <li key={task.id}>
               <Link
-                to={`qa/${task.id}`}
+                to={`multi/${task.id}`}
                 className="flex items-center justify-between rounded-md px-2 py-1.5 text-sm hover:bg-bg-secondary"
                 data-testid={`annotation-recent-${task.id}`}
               >

@@ -15,6 +15,9 @@ export default {
       knowledge: {
         subtitle: 'FAQ 与文档知识库（知识中心）',
       },
+      data: {
+        subtitle: '数据集、元数据与标注的统一入口（数据中心）',
+      },
       models: {
         subtitle: '模型清单、发布与体验入口（模型中心）',
       },
@@ -22,7 +25,7 @@ export default {
     entries: {
       annotations: {
         label: '标注中心',
-        description: '数据标注任务：多人分工、审核与导出',
+        description: '数据集数据标注与多人任务分工',
       },
       myApps: {
         label: '我的应用',
@@ -751,9 +754,12 @@ export default {
         description: '配置测试集和评估指标，监控任务并查看评估结果。',
       },
     },
+    knowledge: {
+      knowledgeBase: '知识库',
+    },
     annotations: {
       title: '标注中心',
-      subtitle: '把数据集条目分给多人标注、逐条审核并导出训练语料',
+      subtitle: '维护数据集 Prompt/Response，支持多人分配、审核与训练语料导出',
       refresh: '刷新',
       loading: '正在加载…',
       loadMore: '加载更多',
@@ -763,6 +769,11 @@ export default {
       cancel: '取消',
       back: '返回',
       track: {
+        data: '数据标注',
+        dataDesc: '直接维护训练数据集的 Prompt/Response、导入和发布',
+        requiresAidevops: '需 Aidevops 插件',
+        multi: '多人标注',
+        multiDesc: '按团队和配额分配数据集条目，跟踪进度、审核和通过率',
         qa: 'QA 标注',
         available: '可用',
         qaDesc: '数据集问答条目的多人标注：按配额分工、逐条审核、导出训练语料',
@@ -811,14 +822,14 @@ export default {
       },
       action: { view: '查看' },
       qa: {
-        title: 'QA 标注任务',
+        title: '多人标注任务',
         subtitle: '管理员可见全部；其他人只看到自己参与的任务',
         new: '新建任务',
         empty: '暂无标注任务',
         emptyFiltered: '没有符合条件的任务',
       },
       new: {
-        title: '新建标注任务',
+        title: '新建多人标注任务',
         subtitle: '选择数据集条目并设置分配模式；创建后为草稿',
         name: '任务名称',
         namePlaceholder: '例如：客服问答首轮标注',
@@ -853,6 +864,8 @@ export default {
         settings: '设置',
       },
       assign: {
+        team: '标注团队',
+        teamPlaceholder: '选择标注团队',
         userPlaceholder: '标注员用户 ID',
         quota: '配额',
         reviewerPlaceholder: '审核员用户 ID',
@@ -927,6 +940,8 @@ export default {
         submitConfirm: '提交后本条不可再改，确认提交？',
         draftSaved: '草稿已保存',
         submitted: '已提交',
+        syncUnsupported: '标注已提交，但当前数据源不支持自动写回',
+        syncFailed: '标注已提交，但同步数据集失败，请重试',
         finish: '结束标注（提交我的部分）',
         finished: '已提交 {{count}} 条',
         emptyContent: '内容不能为空',

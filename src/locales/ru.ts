@@ -1,5 +1,17 @@
 export default {
   translation: {
+    skin: {
+      title: 'Внешний вид',
+      mode: 'Цветовая схема',
+      skins: 'Оформления',
+      light: 'Светлая',
+      dark: 'Тёмная',
+      system: 'Системная',
+      lightOnly: 'Только светлая',
+      darkOnly: 'Только тёмная',
+      previewing: 'Предпросмотр',
+      previewHint: 'Наведите курсор на карточку для предпросмотра',
+    },
     common: {
       confirm: 'Подтвердить',
       back: 'Назад',

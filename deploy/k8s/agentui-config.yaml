@@ -38,6 +38,25 @@ data:
   # （2026-12-04 核对 IdP DB：application.name='ia-intellect-team' → client_id）。
   # 旧值 ia-intellect-webui 指向的应用已于 2026-11-23 备份下线。
   BFF_OAUTH_CLIENT_ID: "f42c9d8c9edd28818e8a"
+  # ── B1：BFF 自有 IdP 登录 + token exchange（默认关闭）──────────────────
+  # 开启顺序：
+  #   1) IdP 应用登记回调 https://ai.wust.edu.cn/api/bff/auth/idp/callback；
+  #   2) 集群 Secret 注入 UID_SIGNER_EXCHANGE_SECRET（与 uid-signer 同值）；
+  #   3) 把 BFF_IDP_PASSTHROUGH_ENABLED 改为 "true" 并滚动重启。
+  # 关闭时所有调用方保持 imt_token / 服务令牌行为不变。
+  BFF_IDP_PASSTHROUGH_ENABLED: "true"
+  BFF_IDP_ISSUER: "https://ai.wust.edu.cn/auth"
+  BFF_IDP_CLIENT_ID: "f42c9d8c9edd28818e8a"
+  # 授权端点取自 discovery 的 authorization_endpoint（Casdoor 该路径不带 /api，
+  # 写成 /auth/api/login/oauth/authorize 会 404；2026-12-07 实测）。
+  BFF_IDP_AUTHORIZE_URL: "https://ai.wust.edu.cn/auth/login/oauth/authorize"
+  BFF_IDP_TOKEN_URL: "https://ai.wust.edu.cn/auth/api/login/oauth/access_token"
+  UID_SIGNER_EXCHANGE_URL: "http://uid-signer.intellect.svc.cluster.local:8080/api/token/exchange"
+  # 换取断言的目标 audience（须在 signer 的 UID_SIGNER_ALLOWED_AUDIENCES 内）。
+  # kb 组身份已收口为 kb-app（2026-12-07），此处必须同步，否则 passthrough 调 kb 会 401。
+  BFF_UID_ASSERTION_AUD_RAG: "kb-app"
+  # 注：UID_SIGNER_EXCHANGE_SECRET 与 BFF_IDP_TOKEN_STORE_KEY（32 字节 base64，
+  # IdP 令牌落盘加密）必须由集群 Secret 注入，切勿写入本 ConfigMap。
   # 会话 Cookie 的 Secure 标记（评审 N1，2026-12-04）：镜像未设 NODE_ENV，
   # 旧实现 `NODE_ENV === 'production'` 在生产也为 false。BFF 现改为
   # 「BFF_COOKIE_SECURE → BFF_OAUTH_REDIRECT_URI 是否 https → NODE_ENV」三级取值，
@@ -53,10 +72,14 @@ data:
   # ONTOWEB_KG_BASE_URL: "http://<kg-service>.<namespace>:8089"
   # AIHub（intellect-aihub 资源市场）内置模块：缺省开启（不设置即为 true，显式 false 才关闭）。
   # 能力真正可用还要求 AIHUB_BASE_URL 与断言密钥（AIHUB_BFF_ASSERT_*）就绪，否则仍为
-  # false（fail-closed：/hub 禁用态、代理 503）。当前 aihub 后端尚未部署，故只显式声明缺省值。
+  # false（fail-closed：/hub 禁用态、代理 503）。
+  # 2026-12-07：aihub 后端已部署到同命名空间（intellect-aihub:9396），这里补齐地址与
+  # 断言 kid；私钥由 Secret agentui-secrets 的 AIHUB_BFF_ASSERT_PRIVATE_KEY_PEM 注入。
   AIHUB_ENABLED: "true"
-  # AIHUB_BASE_URL: "http://<aihub-service>.<namespace>:9396"
-  # AIHUB_BFF_ASSERT_KID: "aihub-2026-11"
+  AIHUB_BASE_URL: "http://intellect-aihub.intellect.svc.cluster.local:9396"
+  AIHUB_BFF_ASSERT_KID: "aihub-2026-11"
+  AIHUB_BFF_ASSERT_ISS: "gateway"
+  AIHUB_BFF_ASSERT_AUD: "aihub"
   # AIHUB_BFF_ASSERT_PRIVATE_KEY_PEM 由 Secret 注入，不进 ConfigMap
 
   # --- tgc-aihub 代理：本实例（根路径 /）不启用 ---

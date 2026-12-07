@@ -41,7 +41,7 @@ spec:
         app: agentui
       annotations:
         # 变更 ConfigMap 环境变量后用于触发滚动重启（更新该时间戳即可）
-        kubectl.kubernetes.io/restartedAt: "2026-12-02T04:40:00Z"
+        kubectl.kubernetes.io/restartedAt: "2026-12-07T03:45:00Z"
     spec:
       # 私有 Harbor 必须带拉取凭证（Secret 创建命令见 README §3）
       imagePullSecrets:
@@ -49,7 +49,7 @@ spec:
       containers:
         - name: agentui
           # 内网制品库 hub.wust.edu.cn;tag 与插件 bundle 版本一一对应
-          image: hub.wust.edu.cn/intellect/agentui:0.5.7
+          image: hub.wust.edu.cn/intellect/agentui:0.5.9
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80
@@ -58,6 +58,12 @@ spec:
           envFrom:
             - configMapRef:
                 name: agentui-config
+            # 敏感项（B1 的 UID_SIGNER_EXCHANGE_SECRET / BFF_IDP_TOKEN_STORE_KEY、
+            # B6 的 BFF_SYSTEM_SERVICES_ADMIN_TOKEN）只从 Secret 注入，不落仓库；
+            # optional 保证 Secret 未创建时 Pod 仍可启动（对应能力自然关闭）。
+            - secretRef:
+                name: agentui-secrets
+                optional: true
           env:
             # 网关化拓扑(2026-10-14 决策):三后端经 ai.wust.edu.cn 公网网关访问,
             # 集群需放行 egress 443(前提核验见 deploy/cluster-rollout.md)
@@ -86,14 +92,17 @@ spec:
               value: cognitive-wargame=https://ai.wust.edu.cn/wargame
             - name: BFF_PORT
               value: '9390'
-            # 门户（intellect-uid）能力：默认关闭；试点验证后改为 'true'，并完成 uid 断言密钥 Secret。
+            # 门户（intellect-uid）能力：总闸默认开启（未设置亦为 true，此处显式写出）。
+            # 能力可用还需 uid 断言密钥 Secret（agentui-uid-assertion）配置完整；
+            # 需要临时下线时改为 'false' 并重启 Pod。
             - name: INTELLECT_UID_ENABLED
-              value: 'false'
+              value: 'true'
             # uid 断言代理（BFF → uid API）；ISS/AUD/ORG 缺省为 gateway/intellect-uid/wust。
             - name: UID_AUTH_MODE
               value: 'gateway'
             - name: UID_BASE_URL
-              value: 'http://intellect-uid:8099'
+              # 实际 Service 名为 uid（intellect 命名空间）；原值 intellect-uid 不存在 → DNS 解析失败
+              value: 'http://uid:8099'
             # 生产建议 https/mTLS；至少用 NetworkPolicy 限制仅 BFF 可访问该 Service。
             # 组织编码须与 uid 侧组织一致（缺省 wust）。
             - name: UID_ASSERT_ORG_CODE
@@ -104,6 +113,14 @@ spec:
             - name: UID_TENANT_ORG_MAP
               value: ''
             # kid + Ed25519 私钥（PKCS#8 PEM）从 Secret 注入。
+            # BFF 自签断言供 uid/kb-app 验签，因此 key 必须与 uid-signer 同源：
+            #   kid = uid-1，pem = intellect/uid-signer 的 UID_ASSERT_PRIVATE_KEY_PEM。
+            # 否则 uid/kb-app 从 uid-signer 的 JWKS 找不到对应公钥，一律 401。
+            # iss/aud 必须与 uid 侧 UID_AUTH_ISSUER / UID_AUTH_AUDIENCE 对齐。
+            - name: UID_BFF_ASSERT_ISS
+              value: 'https://ai.wust.edu.cn/uid-assertion'
+            - name: UID_BFF_ASSERT_AUD
+              value: 'uid'
             - name: UID_BFF_ASSERT_KID
               valueFrom:
                 secretKeyRef:

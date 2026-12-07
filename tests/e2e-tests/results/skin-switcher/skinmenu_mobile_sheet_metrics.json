@@ -1,0 +1,25 @@
+{
+  "viewport": {
+    "w": 390,
+    "h": 844
+  },
+  "isMobileMatched": true,
+  "dialog": {
+    "top": 482,
+    "bottom": 844,
+    "left": 0,
+    "right": 390,
+    "height": 362,
+    "distanceToBottom": 0,
+    "borderRadius": "8px",
+    "paddingBottom": "24px"
+  },
+  "modeSegments": [
+    "Light",
+    "Dark",
+    "System"
+  ],
+  "modeActive": "Dark",
+  "skinCards": 3,
+  "hasGrabber": true
+}

@@ -13,7 +13,7 @@ export default function ApplicationList() {
   const { t } = useTranslation();
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <div className="flex flex-col gap-1">
         <h1 className="text-xl font-medium">{t('applications.title')}</h1>
         <p className="text-sm text-text-secondary">

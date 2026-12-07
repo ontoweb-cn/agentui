@@ -1,5 +1,17 @@
 export default {
   translation: {
+    skin: {
+      title: 'Aspetto',
+      mode: 'Modalità colore',
+      skins: 'Stili',
+      light: 'Chiaro',
+      dark: 'Scuro',
+      system: 'Sistema',
+      lightOnly: 'Solo chiaro',
+      darkOnly: 'Solo scuro',
+      previewing: 'Anteprima',
+      previewHint: 'Passa il cursore su una scheda per l\'anteprima',
+    },
     common: {
       confirm: 'Conferma',
       back: 'Indietro',

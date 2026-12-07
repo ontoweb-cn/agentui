@@ -25,11 +25,15 @@ interface MemberInfoResponse {
   id: string;
   role?: string;
   team_id?: string;
+  // v10:成员在各 Team 的角色,用于团队级 owner/admin 判定
+  teams?: Array<{ team_id?: string; role?: string }> | null;
 }
 
 export interface MemberInfo {
   memberId: string;
   role: string;
+  /** 是否在任一所属 Team 中拥有 owner/admin 角色。 */
+  teamAdmin?: boolean;
 }
 
 /**
@@ -48,7 +52,11 @@ export async function resolveMemberInfo(
   // 1. 查缓存(v9 BFF-P2-4:复合 key `${backendId}:${token}`)
   const cached = memberIdCache.get(backendId, token);
   if (cached) {
-    return { memberId: cached.memberId, role: cached.role };
+    return {
+      memberId: cached.memberId,
+      role: cached.role,
+      teamAdmin: cached.teamAdmin,
+    };
   }
 
   // 2. 调 intellect-team /api/members/me
@@ -104,9 +112,12 @@ export async function resolveMemberInfo(
 
   // 4. 写入缓存(role 缺失时兜底为 'member')
   const role = data.role || 'member';
-  memberIdCache.set(backendId, token, data.id, role);
+  const teamAdmin = Array.isArray(data.teams)
+    ? data.teams.some((t) => t?.role === 'admin' || t?.role === 'owner')
+    : false;
+  memberIdCache.set(backendId, token, data.id, role, teamAdmin);
 
-  return { memberId: data.id, role };
+  return { memberId: data.id, role, teamAdmin };
 }
 
 /**

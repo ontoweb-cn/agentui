@@ -30,7 +30,6 @@ import {
   LucidePuzzle,
   LucideShieldCheck,
   LucideSlidersHorizontal,
-  LucideTags,
   LucideUsers,
   LucideWebhook,
   type LucideIcon,
@@ -57,7 +56,7 @@ export interface AihubCenterEntry {
 }
 
 export interface AihubCenter {
-  key: 'dev' | 'apps' | 'components' | 'knowledge' | 'models';
+  key: 'dev' | 'apps' | 'components' | 'knowledge' | 'data' | 'models';
   /** 顶栏落地路由(知识中心直接复用既有 /knowledge hub,无门户页) */
   path: string;
   labelKey: string;
@@ -67,6 +66,8 @@ export interface AihubCenter {
   pathMap: string[];
   /** 二级功能入口(需求表二级功能);知识中心为空(既有 hub 自带侧栏) */
   entries: AihubCenterEntry[];
+  /** 顶级中心能力门控；缺省始终展示。 */
+  feature?: keyof Features;
 }
 
 export const AIHUB_CENTERS: AihubCenter[] = [
@@ -121,22 +122,6 @@ export const AIHUB_CENTERS: AihubCenter[] = [
         descriptionKey: 'tgcAihub.modelCenter.nav.fineTuningDesc',
         icon: LucideSlidersHorizontal,
         feature: 'tgcAihub',
-      },
-      {
-        // D39-A：标注中心（QA 轨 F0）。与任务中心同门控：后端能力未开时入口隐藏。
-        key: 'annotations',
-        route: 'annotations',
-        labelKey: 'tgcAihub.entries.annotations.label',
-        descriptionKey: 'tgcAihub.entries.annotations.description',
-        icon: LucideTags,
-        feature: 'tgcAihub',
-      },
-      {
-        key: 'datasets',
-        path: Routes.KnowledgeDataset,
-        labelKey: 'tgcAihub.entries.datasets.label',
-        descriptionKey: 'tgcAihub.entries.datasets.description',
-        icon: LucideDatabase,
       },
       {
         key: 'team',
@@ -244,6 +229,16 @@ export const AIHUB_CENTERS: AihubCenter[] = [
       Routes.MemorySetting,
       Routes.DatasetTesting,
     ],
+    entries: [],
+  },
+  {
+    key: 'data',
+    path: Routes.Data,
+    labelKey: 'header.data',
+    subtitleKey: 'tgcAihub.centers.data.subtitle',
+    icon: LucideDatabase,
+    feature: 'aidevops',
+    pathMap: [Routes.Data],
     entries: [],
   },
   {

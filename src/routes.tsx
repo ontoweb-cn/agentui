@@ -12,8 +12,6 @@ import type { LazyRouteConfig } from './features/_types';
 import { IS_ENTERPRISE } from './pages/admin/utils';
 import authorizationUtil from './utils/authorization-util';
 import AuthWrapper from './wrappers/auth';
-// spec-010 v8 B-6 (P3-m3):WizardGuard 路由守卫,首次安装时重定向到 /wizard
-import WizardGuard from './wrappers/wizard-guard';
 // Routes enum 抽取到无副作用模块，供 routes.tsx 内部及外部模块使用。
 // 优先从 @/constants/routes import 可避免触发 createBrowserRouter 副作用。
 import { Routes } from './constants/routes';
@@ -56,16 +54,11 @@ const routeConfigOptions = [
     path: '/login',
     Component: () => import('@/pages/login-next'),
     layout: false,
-    // 首次安装（needsSetup=true）时必须停在 /wizard，不能落到邮箱登录页。
-    // 只挂 WizardGuard、不挂 AuthWrapper —— 登录页本身就是未登录态入口，
-    // 再包一层认证守卫会被弹回自己。
-    wizardGuard: true,
   },
   {
     path: '/login-next',
     Component: () => import('@/pages/login-next'),
     layout: false,
-    wizardGuard: true,
   },
   {
     // spec-010 v8 B-6: Wizard 首次安装向导(不经过 AuthWrapper,首次安装无 admin token)。
@@ -397,7 +390,7 @@ const wrapRoutes = (
   parentHasAuthWrapper = false,
 ): RouteObject[] =>
   routes.map((item) => {
-    const { Component, children, authRequired, wizardGuard, ...rest } = item;
+    const { Component, children, authRequired, ...rest } = item;
     const next: RouteObject = { ...rest, errorElement: <FallbackComponent /> };
     // 子路由继承父路由的 authRequired(除非显式覆盖)
     const needAuth = authRequired ?? parentAuthRequired;
@@ -407,22 +400,10 @@ const wrapRoutes = (
     if (Component) {
       const LazyComp = withLazyRoute(Component);
       if (shouldWrap) {
-        // spec-010 v8 B-6 (P3-m3):WizardGuard 在 AuthWrapper 之前执行,
-        // 首次安装(needsSetup=true)时重定向到 /wizard,不进入认证流程
         next.element = (
-          <WizardGuard>
-            <AuthWrapper>
-              <LazyComp />
-            </AuthWrapper>
-          </WizardGuard>
-        );
-      } else if (wizardGuard) {
-        // 只需防「首次安装掉进登录页」的公开路由（/login、/login-next）：
-        // 挂 WizardGuard 但不挂 AuthWrapper。二者正交，见 LazyRouteConfig.wizardGuard。
-        next.element = (
-          <WizardGuard>
+          <AuthWrapper>
             <LazyComp />
-          </WizardGuard>
+          </AuthWrapper>
         );
       } else {
         next.Component = LazyComp;

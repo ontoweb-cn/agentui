@@ -1,0 +1,62 @@
+{
+  "defaultSkinId": "default",
+  "skins": [
+    {
+      "id": "default",
+      "name": "Default",
+      "preview": ["#ffffff", "#11c566"],
+      "palette": {
+        "light": {
+          "base": "#ffffff",
+          "surface": "#f6f6f7",
+          "accent": "#11c566",
+          "text": "#161618"
+        },
+        "dark": {
+          "base": "#161618",
+          "surface": "#202025",
+          "accent": "#11c566",
+          "text": "#f6f6f7"
+        }
+      }
+    },
+    {
+      "id": "ocean",
+      "name": "Ocean",
+      "preview": ["#f7faff", "#2563eb"],
+      "palette": {
+        "light": {
+          "base": "#f7faff",
+          "surface": "#ffffff",
+          "accent": "#2563eb",
+          "text": "#162033"
+        },
+        "dark": {
+          "base": "#080d16",
+          "surface": "#111a28",
+          "accent": "#60a5fa",
+          "text": "#e9f0f9"
+        }
+      }
+    },
+    {
+      "id": "graphite",
+      "name": "Graphite",
+      "preview": ["#f6f5f3", "#c86a08"],
+      "palette": {
+        "light": {
+          "base": "#f6f5f3",
+          "surface": "#ffffff",
+          "accent": "#c86a08",
+          "text": "#1c1b19"
+        },
+        "dark": {
+          "base": "#131311",
+          "surface": "#1c1c19",
+          "accent": "#f59e0b",
+          "text": "#f4f3f0"
+        }
+      }
+    }
+  ]
+}

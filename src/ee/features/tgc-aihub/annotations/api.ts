@@ -124,11 +124,6 @@ export interface AnnotationTaskPage {
   total?: number;
 }
 
-export interface CreateTaskItem {
-  itemId: string;
-  prompt?: string;
-}
-
 export interface CreateAnnotationTaskInput {
   title: string;
   datasetId: string;
@@ -136,7 +131,7 @@ export interface CreateAnnotationTaskInput {
   instruction?: string;
   mode?: 'single' | 'split';
   reviewEnabled?: boolean;
-  items: CreateTaskItem[];
+  itemIds: string[];
   payloadSchema?: string;
   deadlineAt?: string;
 }

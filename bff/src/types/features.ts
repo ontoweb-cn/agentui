@@ -3,14 +3,14 @@
  *
  * 与 harness 后端能力（HarnessCapabilities）解耦：这里描述宿主自身集成的
  * 外部领域能力，例如统一身份门户（intellect-uid）。
- * 缺省口径：除 `aihub` 外一律 false；`aihub` 缺省开启（未设置即视为 true），
- * 但配置不完整时仍为 false（fail-closed）。
+ * 缺省口径：`intellect-uid` 与 `aihub` 缺省开启（未设置对应开关即视为 true），
+ * 其余一律 false；缺省开启的能力在配置不完整时仍为 false（fail-closed）。
  */
 export interface Features {
   /**
    * 统一身份门户能力。按产品约定 JSON 键名使用连字符 `intellect-uid`。
-   * 仅当 INTELLECT_UID_ENABLED=true、UID_BASE_URL 合法且断言配置完整
-   * （UID_AUTH_MODE=gateway + KID/私钥）时为 true。
+   * 未设置 INTELLECT_UID_ENABLED 时缺省开启（显式 false 关闭）；且 UID_BASE_URL
+   * 合法、断言配置完整（UID_AUTH_MODE=gateway + KID/私钥）时才为 true。
    */
   'intellect-uid': boolean;
   /**
@@ -36,6 +36,11 @@ export interface Features {
    * 控制 `/api/bff/aistack/*` 代理总闸（模型管理域：部署/目录/路由/实例/提供商）。
    */
   aistack: boolean;
+  /**
+   * AI DevOps 数据集能力。AIDEVOPS_ENABLED=true、服务地址合法且当前联调
+   * 管理员凭据齐备时为 true。生产用户 IdP 透传是后续阶段。
+   */
+  aidevops: boolean;
 }
 
 export interface FeaturesResponse {

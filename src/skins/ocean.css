@@ -1,0 +1,93 @@
+/**
+ * 皮肤 Ocean(深海蓝)—— 仅覆盖 token,不改变明暗模式语义。
+ *
+ * 约束(由 scripts/check-skins.mjs 强制):
+ * 1. 必须同时提供 light 段与 .dark 段,两段都覆盖全部 L1 变量;
+ *    light 段选择器必须带 :not(.dark):深色下若 light 段仍命中,其特异性(0,3,0)
+ *    会压过 tailwind.css 的 .dark(0,1,0),把默认值静默改掉;
+ * 2. 三种值格式不可混用:
+ *      --bg-base              完整色值(#hex / rgba() / hsl())
+ *      --text-primary         rgb 三元组 "R G B"(消费侧写 rgb(var(--x)))
+ *      --primary              hsl 三元组 "H S% L%"(消费侧写 hsl(var(--x)))
+ * 3. 品牌色有两份镜像,改 --accent-primary 必须同步 --trae-green 系列;
+ * 4. 不要覆盖 --background/--foreground/--card/--secondary/--border:
+ *    它们在 tailwind.config.js 里被映射到别的键,覆盖不生效。
+ */
+
+:root[data-skin='ocean']:not(.dark) {
+  /* 背景 */
+  --bg-base: #f7faff;
+  --bg-component: #ffffff;
+  --bg-card: rgba(31, 78, 158, 0.05);
+  --bg-canvas: 247 250 255;
+  --bg-list: 238 244 253;
+  --background-inverse-standard: rgba(37, 99, 235, 0.08);
+  --background-inverse-strong: rgba(37, 99, 235, 0.14);
+
+  /* 文本 */
+  --text-primary: 22 32 51;
+  --text-secondary: 104 118 140;
+  --text-disabled: #aeb9ca;
+  --colors-text-neutral-strong: rgba(22, 32, 51, 1);
+
+  /* 描边 */
+  --border-default: rgba(22, 32, 51, 0.2);
+  --border-accent: #12243d;
+  --border-button: rgba(22, 32, 51, 0.1);
+
+  /* 强调色(品牌镜像同步) */
+  --accent-primary: 37 99 235;
+  --accent-primary-text: 29 78 216;
+  --trae-green: #2563eb;
+  --trae-green-bright: #60a5fa;
+  --trae-green-glow: rgba(37, 99, 235, 0.5);
+  --trae-green-soft: rgba(37, 99, 235, 0.12);
+
+  /* shadcn 兼容层:仅覆盖仍然生效的键 */
+  --primary: 218 62% 22%;
+  --muted: 214 46% 96%;
+  --accent: 214 46% 96%;
+  --popover: 0 0% 100%;
+  --destructive: 0 84% 60%;
+  --sidebar-background: 216 40% 97%;
+  --sidebar-foreground: 218 30% 26%;
+}
+
+:root[data-skin='ocean'].dark {
+  /* 背景 */
+  --bg-base: #080d16;
+  --bg-component: #111a28;
+  --bg-card: rgba(255, 255, 255, 0.06);
+  --bg-canvas: 8 13 22;
+  --bg-list: 27 38 55;
+  --background-inverse-standard: rgba(255, 255, 255, 0.06);
+  --background-inverse-strong: rgba(255, 255, 255, 0.12);
+
+  /* 文本 */
+  --text-primary: 233 240 249;
+  --text-secondary: 150 165 187;
+  --text-disabled: #5a6678;
+  --colors-text-neutral-strong: rgba(255, 255, 255, 1);
+
+  /* 描边 */
+  --border-default: rgba(255, 255, 255, 0.2);
+  --border-accent: #ffffff;
+  --border-button: rgba(255, 255, 255, 0.1);
+
+  /* 强调色(品牌镜像同步) */
+  --accent-primary: 96 165 250;
+  --accent-primary-text: 147 197 253;
+  --trae-green: #3b82f6;
+  --trae-green-bright: #93c5fd;
+  --trae-green-glow: rgba(59, 130, 246, 0.5);
+  --trae-green-soft: rgba(59, 130, 246, 0.14);
+
+  /* shadcn 兼容层:仅覆盖仍然生效的键 */
+  --primary: 214 40% 96%;
+  --muted: 217 36% 14%;
+  --accent: 217 36% 18%;
+  --popover: 219 44% 8%;
+  --destructive: 0 62% 45%;
+  --sidebar-background: 219 40% 9%;
+  --sidebar-foreground: 215 30% 88%;
+}

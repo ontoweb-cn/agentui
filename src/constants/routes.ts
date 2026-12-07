@@ -117,6 +117,8 @@ export enum Routes {
   PortalProfile = `${Routes.Portal}/profile`,
   PortalRoleDetail = `${Routes.Portal}/roles/:code`,
   Applications = '/applications',
+  // 应用内「系统服务」子页(unified-app-access §2.6)。
+  ApplicationsServices = `${Routes.Applications}/services`,
   DataSetOverview = '/logs',
   DataSetSetting = '/configuration',
   DatasetVersions = '/versions',
@@ -156,6 +158,10 @@ export enum Routes {
   // 详见 src/ee/features/tgc-aihub/nav.ts(菜单单一真源)。
   AihubPortal = '/aihub',
   AihubDevCenter = '/aihub/dev',
+  AihubDevDatasets = `${Routes.AihubDevCenter}/datasets`,
+  AihubAnnotations = `${Routes.AihubDevCenter}/annotations`,
+  AihubDataAnnotations = `${Routes.AihubAnnotations}/data`,
+  AihubMultiAnnotations = `${Routes.AihubAnnotations}/multi`,
   AihubAppsCenter = '/aihub/apps',
   AihubComponentsCenter = '/aihub/components',
   AihubModelsCenter = '/aihub/models',
@@ -172,4 +178,13 @@ export enum Routes {
   AihubModelsManagementCacheServices = `${Routes.AihubModelsManagement}/cache-services`,
   AihubModelsEvaluation = `${Routes.AihubModelsCenter}/evaluation`,
   AihubDevFineTuning = `${Routes.AihubDevCenter}/fine-tuning`,
+  // 数据一级菜单（当前可落地范围：只读元数据 + 只读数据集）。
+  Data = '/data',
+  DataMediaDatasets = '/data/media/datasets',
+  DataDatasetNew = '/data/media/datasets/new',
+  DataMetadataTables = '/data/metadata/tables',
+  DataMetadataMetrics = '/data/metadata/metrics',
+  DataMetadataDimensions = '/data/metadata/dimensions',
+  DataAnnotations = '/data/annotations',
+  DataMultiAnnotations = '/data/multi-annotation',
 }

@@ -7,6 +7,23 @@ import 'dayjs/locale/zh-tw';
 import 'dayjs/locale/pt-br';
 import 'dayjs/locale/ja';
 import { LanguageAbbreviation } from '@/constants/common';
+import ar from './ar';
+import bg from './bg';
+import de from './de';
+import en from './en';
+import es from './es';
+import fr from './fr';
+import id from './id';
+// 注意:it 是 jest 全局函数,意大利语包必须别名导入,否则会遮蔽 it()
+import itLocale from './it';
+import ja from './ja';
+import ko from './ko';
+import ptBr from './pt-br';
+import ru from './ru';
+import tr from './tr';
+import vi from './vi';
+import zh from './zh';
+import zhTraditional from './zh-traditional';
 import {
   mapBrowserLanguage,
   updateDocumentLocale,
@@ -180,5 +197,54 @@ describe('locales/config', () => {
       updateDocumentLocale('en');
       expect(document.documentElement.dir).toBe('ltr');
     });
+  });
+});
+
+// 外观面板词条一致性:16 个语言包都必须有完整 skin.*,否则会静默回退英文
+// (D-06 曾只有 zh/en 有词条,补完后再无回归网)。
+describe('外观面板词条一致性', () => {
+  type LocaleModule = { translation: { skin?: Record<string, unknown> } };
+
+  const LOCALES = {
+    ar,
+    bg,
+    de,
+    en,
+    es,
+    fr,
+    id,
+    it: itLocale,
+    ja,
+    ko,
+    'pt-BR': ptBr,
+    ru,
+    tr,
+    vi,
+    zh,
+    'zh-Hant': zhTraditional,
+  } as unknown as Record<string, LocaleModule>;
+
+  const REQUIRED_KEYS = [
+    'title',
+    'mode',
+    'skins',
+    'light',
+    'dark',
+    'system',
+    'lightOnly',
+    'darkOnly',
+    'previewing',
+    'previewHint',
+  ];
+
+  it.each(Object.entries(LOCALES))('%s 含完整且非空的 skin 词条', (lang, mod) => {
+    const skin = mod.translation.skin;
+
+    expect(skin).toBeDefined();
+    const missing = REQUIRED_KEYS.filter((key) => {
+      const value = skin?.[key];
+      return typeof value !== 'string' || value.trim() === '';
+    });
+    expect({ lang, missing }).toEqual({ lang, missing: [] });
   });
 });

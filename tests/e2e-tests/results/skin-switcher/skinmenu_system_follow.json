@@ -1,0 +1,21 @@
+{
+  "systemLight": {
+    "preference": "system",
+    "actual": "light",
+    "systemMatched": false,
+    "activeSegment": "System"
+  },
+  "systemDark": {
+    "preference": "system",
+    "actual": "dark",
+    "systemMatched": true,
+    "activeSegment": "System"
+  },
+  "explicitLightWhileSystemDark": {
+    "preference": "light",
+    "actual": "light",
+    "systemMatched": true,
+    "activeSegment": "Light"
+  },
+  "pass": true
+}

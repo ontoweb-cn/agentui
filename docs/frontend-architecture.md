@@ -522,11 +522,13 @@ export default {
 ## 十三、主题系统
 
 - **实现**：[src/components/theme-provider.tsx](file:///Users/simon/workspace/agentui/src/components/theme-provider.tsx) 自实现 `ThemeProvider`（思路同 `next-themes`）
-- **存储**：`localStorage['vite-ui-theme']`，默认 `ThemeEnum.Dark`
+- **存储**：`localStorage['vite-ui-theme']`，存的是**明暗偏好** `light | dark | system`，默认 `ThemeEnum.Dark`
+- **解析**：偏好为 `system` 时读 `matchMedia('(prefers-color-scheme: dark)')` 并监听变化；`useTheme().theme` 始终返回解析后的实际明暗（`themePreference` 才是偏好）
 - **切换**：写 `document.documentElement.classList`，Tailwind 的 `dark:` 变体响应
 - **默认值**：`defaultTheme = ThemeEnum.Dark`
-- **辅助 hooks**：`useTheme`、`useIsDarkTheme`、`useSwitchToDarkThemeOnMount`、`useSyncThemeFromParams`
-- **切换组件**：`src/components/theme-switch.tsx`
+- **皮肤**：`localStorage['vite-ui-theme-skin']` + `documentElement[data-skin]`，见 `src/skins`
+- **辅助 hooks**：`useTheme`、`useSkin`、`useIsDarkTheme`、`useSwitchToDarkThemeOnMount`、`useSyncThemeFromParams`
+- **切换组件**：`src/layouts/components/skin-menu.tsx`（外观入口，三档明暗 + 皮肤网格）、`src/components/theme-switch.tsx`
 
 ---
 
