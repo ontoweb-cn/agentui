@@ -2,6 +2,10 @@ import type { Config } from 'jest';
 
 const config: Config = {
   testEnvironment: 'jsdom',
+  // 缓存目录收敛到 node_modules：CI 每次 `npm ci` 会重建该目录，避免跨构建
+  // 复用已失效的 `import.meta.glob` 静态展开结果（默认 /tmp/jest_* 在 agent
+  // 上跨构建保留，v0.6.1 首次构建即因引用已删除的 tgc-aihub/manifest.ts 失败）。
+  cacheDirectory: '<rootDir>/node_modules/.cache/jest',
   transform: {
     '^.+\\.(ts|tsx|js|jsx)$': [
       // 自定义 wrapper：包装 esbuild-jest，预处理 import.meta.env 和
