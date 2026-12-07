@@ -33,7 +33,8 @@ spec:
           image: agentui:subpath
           imagePullPolicy: IfNotPresent
           ports:
-            - containerPort: 80
+            # 镜像以非 root 运行，nginx 监听 8080（见 deploy/subpath/Dockerfile）。
+            - containerPort: 8080
               name: http
           env:
             # 子目录名(必须与构建时 --build-arg SUBPATH 一致)
@@ -96,14 +97,14 @@ spec:
           livenessProbe:
             httpGet:
               path: /agentui/
-              port: 80
+              port: http
             initialDelaySeconds: 15
             periodSeconds: 30
             timeoutSeconds: 5
           readinessProbe:
             httpGet:
               path: /agentui/
-              port: 80
+              port: http
             initialDelaySeconds: 5
             periodSeconds: 10
             timeoutSeconds: 3
@@ -131,5 +132,5 @@ spec:
   ports:
     - name: http
       port: 80
-      targetPort: 80
+      targetPort: http
       protocol: TCP
