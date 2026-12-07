@@ -7,13 +7,30 @@
 
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import {
+  LucideActivity,
+  LucideBookOpen,
+  LucideFolderKanban,
+  LucideInbox,
+  LucideLayers3,
+  LucideLayoutDashboard,
+  LucideLayoutGrid,
+  LucideListChecks,
+  LucideNetwork,
+  LucideRefreshCw,
+  LucideShieldCheck,
+  LucideUpload,
+  LucideUser,
+  LucideUsers,
+  type LucideIcon,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { NavLink, Outlet } from 'react-router';
+import { Outlet } from 'react-router';
 
 import { Button } from '@/components/ui/button';
-import { useFeatureFlags } from '@/hooks/use-feature-flags';
-import { cn } from '@/lib/utils';
 import { Routes } from '@/constants/routes';
+import { useFeatureFlags } from '@/hooks/use-feature-flags';
+import { HubLayout, type HubMenuItem } from '@/layouts/components/hub-layout';
 import {
   api,
   isApiError,
@@ -32,6 +49,7 @@ interface NavItem {
   to: string;
   /** i18n key，取值见 locales 的 portal.nav.*。 */
   labelKey: string;
+  icon: LucideIcon;
   permission?: string;
   anyOf?: string[];
   /** 需要校级数据范围（与 uid 独立门户的 requireOrgScope 一致）。 */
@@ -39,67 +57,91 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { to: Routes.PortalDashboard, labelKey: 'portal.nav.dashboard' },
-  { to: Routes.PortalUnits, labelKey: 'portal.nav.units', permission: 'unit:read' },
+  {
+    to: Routes.PortalDashboard,
+    labelKey: 'portal.nav.dashboard',
+    icon: LucideLayoutDashboard,
+  },
+  {
+    to: Routes.PortalUnits,
+    labelKey: 'portal.nav.units',
+    icon: LucideNetwork,
+    permission: 'unit:read',
+  },
   {
     to: Routes.PortalRoles,
     labelKey: 'portal.nav.roles',
+    icon: LucideShieldCheck,
     permission: 'role:admin',
     orgScope: true,
   },
   {
     to: Routes.PortalApps,
     labelKey: 'portal.nav.apps',
+    icon: LucideLayoutGrid,
     permission: 'role:admin',
     orgScope: true,
   },
   {
     to: Routes.PortalPersons,
     labelKey: 'portal.nav.persons',
+    icon: LucideUsers,
     permission: 'person:read',
   },
   {
     to: Routes.PortalProjects,
     labelKey: 'portal.nav.projects',
+    icon: LucideFolderKanban,
     anyOf: ['project:read', 'project:read:own'],
   },
   {
     to: Routes.PortalClasses,
     labelKey: 'portal.nav.classes',
+    icon: LucideBookOpen,
     permission: 'class:read',
   },
   {
     to: Routes.PortalDicts,
     labelKey: 'portal.nav.dicts',
+    icon: LucideLayers3,
     permission: 'dict:read',
   },
   {
     to: Routes.PortalJobs,
     labelKey: 'portal.nav.jobs',
+    icon: LucideRefreshCw,
     permission: 'sync:write',
   },
   {
     to: Routes.PortalReconcile,
     labelKey: 'portal.nav.reconcile',
+    icon: LucideActivity,
     permission: 'reconcile:read',
   },
   {
     to: Routes.PortalAuditLogs,
     labelKey: 'portal.nav.auditLogs',
+    icon: LucideListChecks,
     permission: 'audit:read',
   },
   {
     to: Routes.PortalImports,
     labelKey: 'portal.nav.imports',
+    icon: LucideUpload,
     permission: 'system:import',
   },
   {
     to: Routes.PortalSmtpSettings,
     labelKey: 'portal.nav.smtpSettings',
+    icon: LucideInbox,
     permission: 'role:admin',
     orgScope: true,
   },
-  { to: Routes.PortalProfile, labelKey: 'portal.nav.profile' },
+  {
+    to: Routes.PortalProfile,
+    labelKey: 'portal.nav.profile',
+    icon: LucideUser,
+  },
 ];
 
 export function FeatureDisabledState() {
@@ -209,42 +251,25 @@ export default function PortalLayout() {
 
   const nav = visibleNav(me);
 
+  // 二级菜单沿用「知识 / 资源」hub 的两栏壳：左侧菜单 + 右侧内容。
+  const items: HubMenuItem[] = nav.map((item) => {
+    const Icon = item.icon;
+    return {
+      key: item.to,
+      label: t(item.labelKey),
+      icon: <Icon className="size-[1em]" />,
+      testId: `portal-submenu-${item.to.split('/').pop()}`,
+    };
+  });
+
   return (
-    <div className="flex size-full min-w-0 flex-col gap-3 overflow-hidden">
-      <header className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-button bg-bg-card px-4 py-3">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-text-primary">门户</p>
-          <p className="text-xs text-text-secondary">
-            {me.org_code} · {me.person.name}
-            {me.pii.read ? ' · PII 可查看' : ''}
-            {me.bound ? '' : ' · 未绑定'}
-          </p>
-        </div>
-      </header>
-
-      <nav
-        className="flex w-full gap-1 overflow-x-auto rounded-lg border border-border-button bg-bg-card p-1"
-        aria-label="门户二级导航"
-      >
-        {nav.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            className={({ isActive }) =>
-              cn(
-                'shrink-0 rounded-md px-3 py-1.5 text-sm text-text-secondary transition-colors hover:bg-bg-secondary hover:text-text-primary',
-                isActive && 'bg-bg-primary font-medium text-text-primary',
-              )
-            }
-          >
-            {t(item.labelKey)}
-          </NavLink>
-        ))}
-      </nav>
-
-      <div className="min-h-0 flex-1 overflow-auto pr-0.5">
-        <Outlet context={me} />
-      </div>
-    </div>
+    <HubLayout
+      testIdPrefix="portal"
+      title={t('header.portal')}
+      icon={<LucideLayoutDashboard className="size-5 shrink-0 stroke-[1.5]" />}
+      items={items}
+    >
+      <Outlet context={me} />
+    </HubLayout>
   );
 }

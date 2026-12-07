@@ -1,6 +1,5 @@
 import { Routes } from '@/constants/routes';
 import type { ModuleDefinition } from '@/features/_types';
-import { LucideCpu } from 'lucide-react';
 import { redirect } from 'react-router';
 
 const definition: ModuleDefinition = {
@@ -20,9 +19,10 @@ const definition: ModuleDefinition = {
           authRequired: true,
           children: [
             {
-              Component: () => import('./layout').then((m) => ({
-                default: m.ModelsLayout,
-              })),
+              Component: () =>
+                import('@/ee/features/system/system-layout').then((m) => ({
+                  default: m.SystemLayout,
+                })),
               children: [
                 {
                   index: true,
@@ -154,18 +154,7 @@ const definition: ModuleDefinition = {
       ],
     },
   ],
-  nav: [
-    {
-      path: Routes.Models,
-      labelKey: 'header.models',
-      icon: LucideCpu,
-      order: 105,
-      feature: 'aistack',
-      service: 'aistack',
-      pathMap: [Routes.Models],
-      testId: 'nav-models',
-    },
-  ],
+  // 一级入口并入「系统」（见 applications manifest 的 nav），此处不再声明。
   i18n: {
     namespaces: ['models'],
     lazy: {

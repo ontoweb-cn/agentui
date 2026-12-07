@@ -5,9 +5,6 @@ export default {
       service: 'Model service',
       gpu: 'GPU service',
     },
-    layout: {
-      title: 'Model service and GPU compute',
-    },
     common: {
       loading: 'Loading',
       loadFailed: 'Failed to load',

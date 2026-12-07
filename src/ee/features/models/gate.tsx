@@ -1,18 +1,20 @@
 import { Button } from '@/components/ui/button';
-import { useFeatureFlags } from '@/hooks/use-feature-flags';
-import { useServiceAvailability } from '@/hooks/use-service-health';
 import { LucideRefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 
+import { useModelsAvailability } from './availability';
 import { ModelsSectionState } from './components/section-state';
 
+/**
+ * `/models/*` 页面门控。判定统一走 `useModelsAvailability`，与侧栏菜单同源，
+ * 避免出现「菜单可见但页面不可用」。
+ */
 export function ModelsGate() {
   const { t } = useTranslation();
-  const { features, isLoading: featuresLoading } = useFeatureFlags();
-  const health = useServiceAvailability('aistack');
+  const { enabled, available, isLoading, health } = useModelsAvailability();
 
-  if (featuresLoading || health.isLoading) {
+  if (isLoading) {
     return (
       <ModelsSectionState
         kind="loading"
@@ -21,10 +23,7 @@ export function ModelsGate() {
     );
   }
 
-  if (
-    features?.aistack !== true ||
-    features?.['intellect-uid'] !== true
-  ) {
+  if (!enabled) {
     return (
       <ModelsSectionState
         kind="disabled"
@@ -34,7 +33,7 @@ export function ModelsGate() {
     );
   }
 
-  if (!health.isAvailable) {
+  if (!available) {
     return (
       <ModelsSectionState
         kind="disabled"

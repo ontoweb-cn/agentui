@@ -200,6 +200,7 @@ export default {
       dataset: 'Dataset',
       memories: 'Memory',
       applications: 'Apps',
+      system: 'System',
       kg: 'Knowledge Graph',
       portal: 'Portal',
       devCenter: 'Dev Center',

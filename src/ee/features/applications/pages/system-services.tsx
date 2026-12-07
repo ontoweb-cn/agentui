@@ -262,7 +262,7 @@ export default function SystemServicesPage() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-6">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
         <p className="text-sm text-text-secondary" data-testid="system-services-loading">
           {t('applications.services.loading')}
         </p>
@@ -272,7 +272,7 @@ export default function SystemServicesPage() {
 
   if (isError || !data) {
     return (
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 p-6">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-3">
         <p className="text-sm text-destructive" role="alert">
           {(error as Error)?.message || t('applications.services.loadFailed')}
         </p>
@@ -287,7 +287,7 @@ export default function SystemServicesPage() {
 
   return (
     <div
-      className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-6"
+      className="mx-auto flex w-full max-w-6xl flex-col gap-4"
       data-testid="system-services-page"
     >
       <div className="flex flex-col gap-1">
