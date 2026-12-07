@@ -25,6 +25,8 @@ export interface Features {
   tgcAihub: boolean;
   /** AIStack 模型服务能力（BFF `/api/bff/aistack/*`），缺省关闭。 */
   aistack: boolean;
+  /** AI DevOps 数据集与数据标注能力（BFF `/api/bff/aidevops/*`）。 */
+  aidevops: boolean;
 }
 
 export interface FeaturesResponse {

@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router';
 
 import { LucideHouse } from 'lucide-react';
 
+import { shouldReloadDocument } from '@/aihub/portal-navigation';
 import { Routes } from '@/constants/routes';
 // tgc-aihub 五中心:顶栏菜单单一真源(需求《3.9软件开发（AI中台）》五大中心)。
 // **仅在 tgc 门户形态启用**（BFF features.tgcAihub === true，即 TGC_AIHUB_ENABLED）。
@@ -75,14 +76,18 @@ function useNavMenu() {
       }));
 
     if (isTgcPortal) {
-      const centers = AIHUB_CENTERS.map((center) => ({
-        path: center.path,
-        name: center.labelKey,
-        icon: center.icon,
-        'data-testid': `nav-aihub-${center.key}`,
-      }));
+      const visibleCenters = AIHUB_CENTERS.filter(
+        (center) =>
+          !center.feature || features?.[center.feature] === true,
+      );
+      const centers = visibleCenters.map((center) => ({
+          path: center.path,
+          name: center.labelKey,
+          icon: center.icon,
+          'data-testid': `nav-aihub-${center.key}`,
+        }));
       const modelCenterIndex = centers.findIndex(
-        (_center, index) => AIHUB_CENTERS[index]?.key === 'models',
+        (_center, index) => visibleCenters[index]?.key === 'models',
       );
       const insertAt =
         modelCenterIndex >= 0 ? modelCenterIndex : centers.length;
@@ -184,6 +189,7 @@ const GlobalNavbar = supportsCssAnchor
           <ul className="relative flex w-max items-center rounded-full p-1">
             {menuItems.map(({ path, name, icon: Icon, ...props }) => {
               const isActive = path === activePath;
+              const reloadDocument = shouldReloadDocument(path);
               const anchorName = `--${navbarAnchorNamePrefix}${path === Routes.Root ? '-root' : path.replace(/\//g, '-')}`;
 
               return (
@@ -191,6 +197,7 @@ const GlobalNavbar = supportsCssAnchor
                   <Link
                     {...props}
                     to={path}
+                    reloadDocument={reloadDocument}
                     className={cn(
                       'h-10 whitespace-nowrap px-4 text-base inline-flex items-center justify-center gap-2',
                       'hover:text-current focus-visible:text-current rounded-full transition-all',
@@ -256,6 +263,7 @@ const GlobalNavbar = supportsCssAnchor
                   <Link
                     {...props}
                     to={path}
+                    reloadDocument={shouldReloadDocument(path)}
                     className={cn(
                       'h-10 whitespace-nowrap px-4 text-base inline-flex items-center justify-center gap-2',
                       'hover:text-current focus-visible:text-current rounded-full transition-all',

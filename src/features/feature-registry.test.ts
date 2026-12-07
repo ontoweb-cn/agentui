@@ -1,14 +1,17 @@
-import { collectApps, enabledModules } from './_registry';
-import mainEn from '@/locales/en';
-import mainZh from '@/locales/zh';
 import appEn from '@/ee/features/applications/locales/en';
 import appZh from '@/ee/features/applications/locales/zh';
 import aihubPortalEn from '@/ee/features/tgc-aihub/locales/en';
 import aihubPortalZh from '@/ee/features/tgc-aihub/locales/zh';
-import { AIHUB_CENTERS, visibleCenterEntries } from '@/ee/features/tgc-aihub/nav';
+import {
+  AIHUB_CENTERS,
+  visibleCenterEntries,
+} from '@/ee/features/tgc-aihub/nav';
+import mainEn from '@/locales/en';
+import mainZh from '@/locales/zh';
+import { collectApps, enabledModules } from './_registry';
 
-// 菜单需求(2026-12 起顶栏替换为 tgc-aihub 五中心,需求《3.9软件开发(AI中台)》):
-// 首页(静态项)+ 开发中心→应用中心→组件中心→知识中心→模型中心。
+// 菜单需求(2026-12 起顶栏替换为 tgc-aihub 中心):
+// 首页(静态项)+ 开发中心→应用中心→组件中心→知识中心→数据中心→模型中心。
 // 顶栏不再消费 collectNav(存量 feature manifest nav[] 保留但不渲染),
 // 菜单真源为 src/ee/features/tgc-aihub/nav.ts,此测试锁中心顺序与高亮映射。
 //
@@ -17,12 +20,13 @@ import { AIHUB_CENTERS, visibleCenterEntries } from '@/ee/features/tgc-aihub/nav
 // 编译期不再有 wargame 模块,应用卡片与路由由运行时 registry 注入,
 // 其词条/断言随插件仓库测试维护。
 describe('feature registry:顶部导航与应用插件', () => {
-  it('顶栏五中心顺序符合 AI 中台菜单需求', () => {
+  it('顶栏中心顺序符合 AI 中台菜单需求', () => {
     expect(AIHUB_CENTERS.map((c) => c.path)).toEqual([
       '/aihub/dev',
       '/aihub/apps',
       '/aihub/components',
       '/knowledge',
+      '/data',
       '/aihub/models',
     ]);
   });
@@ -68,13 +72,10 @@ describe('feature registry:顶部导航与应用插件', () => {
       expect(entry?.path).toBeUndefined();
     });
 
-    it('开发中心含标注中心入口且指向门户内 /aihub/dev/annotations（D39-A/F0）', () => {
-      const dev = AIHUB_CENTERS.find((c) => c.key === 'dev');
-      const entry = dev?.entries.find((e) => e.key === 'annotations');
-      expect(entry).toBeDefined();
-      expect(entry?.route).toBe('annotations');
-      expect(entry?.path).toBeUndefined();
-      expect(entry?.feature).toBe('tgcAihub');
+    it('数据入口是独立中心，并按 aidevops feature 门控', () => {
+      const data = AIHUB_CENTERS.find((c) => c.key === 'data');
+      expect(data?.path).toBe('/data');
+      expect(data?.feature).toBe('aidevops');
     });
 
     it('visibleCenterEntries：能力未开启/缺失时隐藏，开启时展示', () => {
@@ -115,83 +116,84 @@ describe('feature registry:顶部导航与应用插件', () => {
 
   // 防止重命名 i18n key 导致页面显示裸 key(如 header.applications)
   describe('导航与页面引用的 i18n key 存在', () => {
-  it('header.applications 在主词条 zh/en 中存在', () => {
-    // 主词条默认导出包裹在 translation 命名空间下
-    expect(mainZh.translation.header.applications).toBeTruthy();
-    expect(mainEn.translation.header.applications).toBeTruthy();
-  });
+    it('header.applications 在主词条 zh/en 中存在', () => {
+      // 主词条默认导出包裹在 translation 命名空间下
+      expect(mainZh.translation.header.applications).toBeTruthy();
+      expect(mainEn.translation.header.applications).toBeTruthy();
+    });
 
-  it('header.tasks(任务导航项)在主词条 zh/en 中存在', () => {
-    expect(mainZh.translation.header.tasks).toBeTruthy();
-    expect(mainEn.translation.header.tasks).toBeTruthy();
-  });
+    it('header.tasks(任务导航项)在主词条 zh/en 中存在', () => {
+      expect(mainZh.translation.header.tasks).toBeTruthy();
+      expect(mainEn.translation.header.tasks).toBeTruthy();
+    });
 
-  it('header.knowledge(知识导航项)在主词条 zh/en 中存在', () => {
-    expect(mainZh.translation.header.knowledge).toBeTruthy();
-    expect(mainEn.translation.header.knowledge).toBeTruthy();
-  });
+    it('header.knowledge(知识导航项)在主词条 zh/en 中存在', () => {
+      expect(mainZh.translation.header.knowledge).toBeTruthy();
+      expect(mainEn.translation.header.knowledge).toBeTruthy();
+    });
 
-  it('header.resources(AIHub「资源」导航项)在主词条 zh/en 中存在', () => {
-    expect(mainZh.translation.header.resources).toBeTruthy();
-    expect(mainEn.translation.header.resources).toBeTruthy();
-  });
+    it('header.resources(AIHub「资源」导航项)在主词条 zh/en 中存在', () => {
+      expect(mainZh.translation.header.resources).toBeTruthy();
+      expect(mainEn.translation.header.resources).toBeTruthy();
+    });
 
-  it('header.models(新增「模型」一级菜单)在主词条 zh/en 中存在', () => {
-    expect(mainZh.translation.header.models).toBe('模型');
-    expect(mainEn.translation.header.models).toBe('Models');
-  });
+    it('header.models(新增「模型」一级菜单)在主词条 zh/en 中存在', () => {
+      expect(mainZh.translation.header.models).toBe('模型');
+      expect(mainEn.translation.header.models).toBe('Models');
+    });
 
-  it('五中心导航标签在主词条 zh/en 中存在', () => {
-    for (const key of [
-      'devCenter',
-      'appCenter',
-      'componentCenter',
-      'knowledge',
-      'modelCenter',
-    ] as const) {
-      expect(mainZh.translation.header[key]).toBeTruthy();
-      expect(mainEn.translation.header[key]).toBeTruthy();
-    }
-  });
+    it('中心导航标签在主词条 zh/en 中存在', () => {
+      for (const key of [
+        'devCenter',
+        'appCenter',
+        'componentCenter',
+        'knowledge',
+        'data',
+        'modelCenter',
+      ] as const) {
+        expect(mainZh.translation.header[key]).toBeTruthy();
+        expect(mainEn.translation.header[key]).toBeTruthy();
+      }
+    });
 
-  it('tgc-aihub 门户词条 zh/en 与 nav.ts labelKey 对齐', () => {
-    for (const bundle of [aihubPortalZh, aihubPortalEn]) {
-      const entries = bundle.tgcAihub.entries as Record<
-        string,
-        { label: string; description: string }
-      >;
-      for (const center of AIHUB_CENTERS) {
-        // subtitleKey 形如 tgcAihub.centers.<key>.subtitle
-        expect(bundle.tgcAihub.centers[center.key]?.subtitle).toBeTruthy();
-        for (const entry of center.entries) {
-          if (entry.labelKey.startsWith('tgcAihub.entries.')) {
-            // labelKey/descriptionKey 形如 tgcAihub.entries.<key>.<field>
+    it('tgc-aihub 门户词条 zh/en 与 nav.ts labelKey 对齐', () => {
+      for (const bundle of [aihubPortalZh, aihubPortalEn]) {
+        const entries = bundle.tgcAihub.entries as Record<
+          string,
+          { label: string; description: string }
+        >;
+        for (const center of AIHUB_CENTERS) {
+          // subtitleKey 形如 tgcAihub.centers.<key>.subtitle
+          expect(bundle.tgcAihub.centers[center.key]?.subtitle).toBeTruthy();
+          for (const entry of center.entries) {
+            if (entry.labelKey.startsWith('tgcAihub.entries.')) {
+              // labelKey/descriptionKey 形如 tgcAihub.entries.<key>.<field>
+              const match = entry.labelKey.match(
+                /^tgcAihub\.entries\.([^.]+)\.label$/,
+              );
+              expect(match).toBeTruthy();
+              const entryKey = match![1];
+              expect(entries[entryKey]?.label).toBeTruthy();
+              expect(entries[entryKey]?.description).toBeTruthy();
+              continue;
+            }
+
+            // 模型中心使用专用侧边栏登记：tgcAihub.modelCenter.nav.<key>
+            const modelNav = bundle.tgcAihub.modelCenter.nav as Record<
+              string,
+              string
+            >;
             const match = entry.labelKey.match(
-              /^tgcAihub\.entries\.([^.]+)\.label$/,
+              /^tgcAihub\.modelCenter\.nav\.([^.]+)$/,
             );
             expect(match).toBeTruthy();
             const entryKey = match![1];
-            expect(entries[entryKey]?.label).toBeTruthy();
-            expect(entries[entryKey]?.description).toBeTruthy();
-            continue;
+            expect(modelNav[entryKey]).toBeTruthy();
+            expect(modelNav[`${entryKey}Desc`]).toBeTruthy();
           }
-
-          // 模型中心使用专用侧边栏登记：tgcAihub.modelCenter.nav.<key>
-          const modelNav = bundle.tgcAihub.modelCenter.nav as Record<
-            string,
-            string
-          >;
-          const match = entry.labelKey.match(
-            /^tgcAihub\.modelCenter\.nav\.([^.]+)$/,
-          );
-          expect(match).toBeTruthy();
-          const entryKey = match![1];
-          expect(modelNav[entryKey]).toBeTruthy();
-          expect(modelNav[`${entryKey}Desc`]).toBeTruthy();
         }
       }
-    }
-  });
+    });
 
     it('应用页文案在模块词条 zh/en 中存在', () => {
       for (const bundle of [appZh, appEn]) {

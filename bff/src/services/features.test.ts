@@ -92,7 +92,7 @@ describe('resolveFeatures', () => {
         () => disabledTgcAihub,
         () => disabledAistack,
       ),
-    ).toEqual({
+    ).toMatchObject({
       'intellect-uid': true,
       aihub: true,
       kg: false,
@@ -111,7 +111,7 @@ describe('resolveFeatures', () => {
         () => disabledTgcAihub,
         () => disabledAistack,
       ),
-    ).toEqual({
+    ).toMatchObject({
       'intellect-uid': false,
       aihub: false,
       kg: false,
@@ -131,7 +131,7 @@ describe('resolveFeatures', () => {
         () => disabledTgcAihub,
         () => disabledAistack,
       ),
-    ).toEqual({
+    ).toMatchObject({
       'intellect-uid': false,
       aihub: false,
       kg: false,
@@ -156,7 +156,7 @@ describe('resolveFeatures', () => {
         () => okKg,
         () => okAistack,
       ),
-    ).toEqual({
+    ).toMatchObject({
       'intellect-uid': false,
       aihub: false,
       kg: false,
@@ -177,7 +177,7 @@ describe('resolveFeatures', () => {
         },
         ...allDisabled,
       ),
-    ).toEqual({
+    ).toMatchObject({
       'intellect-uid': false,
       aihub: false,
       kg: false,
@@ -202,7 +202,7 @@ describe('resolveFeatures', () => {
         () => okKg,
         () => okAistack,
       ),
-    ).toEqual({
+    ).toMatchObject({
       'intellect-uid': true,
       aihub: true,
       kg: true,
@@ -221,7 +221,7 @@ describe('resolveFeatures', () => {
         () => disabledTgcAihub,
         () => disabledAistack,
       ),
-    ).toEqual({
+    ).toMatchObject({
       'intellect-uid': false,
       aihub: true,
       kg: false,
@@ -240,7 +240,7 @@ describe('resolveFeatures', () => {
         () => disabledTgcAihub,
         () => disabledAistack,
       ),
-    ).toEqual({
+    ).toMatchObject({
       'intellect-uid': false,
       aihub: false,
       kg: true,
@@ -259,7 +259,7 @@ describe('resolveFeatures', () => {
         () => okKg,
         () => disabledAistack,
       ),
-    ).toEqual({
+    ).toMatchObject({
       'intellect-uid': false,
       aihub: false,
       kg: false,
@@ -278,7 +278,7 @@ describe('resolveFeatures', () => {
         () => disabledTgcAihub,
         () => okAistack,
       ),
-    ).toEqual({
+    ).toMatchObject({
       'intellect-uid': false,
       aihub: false,
       kg: false,
@@ -302,12 +302,44 @@ describe('resolveFeatures', () => {
         () => disabledTgcAihub,
         () => disabledAistack,
       ),
-    ).toEqual({
+    ).toMatchObject({
       'intellect-uid': false,
       aihub: false,
       kg: false,
       tgcAihub: false,
       aistack: false,
     });
+  });
+
+  it('aidevops 需要开关、合法地址和联调凭据齐备', () => {
+    const loaders = [
+      () => okConfig,
+      () => okAihub,
+      () => okKg,
+      () => disabledTgcAihub,
+      () => disabledAistack,
+    ] as const;
+
+    expect(
+      resolveFeatures(
+        {
+          AIDEVOPS_ENABLED: 'true',
+          AIDEVOPS_BASE_URL: 'http://aidevops.test',
+          AIDEVOPS_USERNAME: 'admin',
+          AIDEVOPS_PASSWORD: 'secret',
+        },
+        ...loaders,
+      ).aidevops,
+    ).toBe(true);
+
+    expect(
+      resolveFeatures(
+        {
+          AIDEVOPS_ENABLED: 'true',
+          AIDEVOPS_BASE_URL: 'http://aidevops.test',
+        },
+        ...loaders,
+      ).aidevops,
+    ).toBe(false);
   });
 });

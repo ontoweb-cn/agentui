@@ -184,6 +184,7 @@ export default {
       appCenter: '应用中心',
       componentCenter: '组件中心',
       models: '模型',
+      data: '数据',
       modelCenter: '模型中心',
       modelManagement: '模型管理',
       serviceStatus: {

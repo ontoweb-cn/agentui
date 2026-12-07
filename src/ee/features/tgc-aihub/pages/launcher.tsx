@@ -2,6 +2,7 @@
 // 卡片点击与左侧菜单一致:route 型进入门户内嵌页,path 型跳转存量页面
 // (顶栏经 pathMap 保持中心高亮,见 nav.ts 注释)。
 
+import { navigatePortalTarget } from '@/aihub/portal-navigation';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useFeatureFlags } from '@/hooks/use-feature-flags';
@@ -48,11 +49,13 @@ const Launcher = () => {
                 'group h-auto flex-col items-start gap-2 p-4 text-left',
                 'hover:border-accent-primary hover:bg-bg-card',
               )}
-              onClick={() => navigate(target)}
+              onClick={() => navigatePortalTarget(navigate, target)}
             >
               <span className="flex w-full items-center gap-2.5">
                 <Icon className="size-5 shrink-0 stroke-[1.5] text-text-secondary group-hover:text-text-primary" />
-                <span className="text-base font-medium">{t(entry.labelKey)}</span>
+                <span className="text-base font-medium">
+                  {t(entry.labelKey)}
+                </span>
                 {entry.route && (
                   <Badge variant="secondary" className="ml-auto shrink-0">
                     {t('tgcAihub.portal.embedded')}

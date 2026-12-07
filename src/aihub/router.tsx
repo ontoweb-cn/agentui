@@ -26,22 +26,8 @@ const LazyApplicationList = lazy(
 );
 // B6c：统一任务中心（与主 SPA manifest 的路由声明保持同步）
 const LazyTgcTasks = lazy(() => import('@/ee/features/tgc-aihub/tasks'));
-// D39-A/F0：标注中心（与主 SPA manifest 的路由声明保持同步）
-const LazyAnnotationHome = lazy(
-  () => import('@/ee/features/tgc-aihub/annotations/home'),
-);
-const LazyAnnotationList = lazy(
-  () => import('@/ee/features/tgc-aihub/annotations/qa-list'),
-);
-const LazyAnnotationNew = lazy(
-  () => import('@/ee/features/tgc-aihub/annotations/qa-new'),
-);
-const LazyAnnotationDetail = lazy(
-  () => import('@/ee/features/tgc-aihub/annotations/qa-detail'),
-);
-const LazyAnnotationAnnotate = lazy(
-  () => import('@/ee/features/tgc-aihub/annotations/qa-annotate'),
-);
+// 标注中心（与主 SPA manifest 的路由声明保持同步）
+const LazyAnnotationHome = lazy(() => import('@/ee/features/tgc-aihub/annotations/home'));
 const LazyAnnotationLayout = lazy(
   () => import('@/ee/features/tgc-aihub/annotations'),
 );
@@ -114,17 +100,91 @@ export const portalRouters = createBrowserRouter(
             { path: 'tasks', element: leaf(<LazyTgcTasks />) },
             { path: 'fine-tuning', element: leaf(<LazyFineTuning />) },
             {
-              // D39-A/F0：标注中心（QA 轨）
+              path: 'datasets',
+              children: [
+                {
+                  index: true,
+                  loader: () => redirect(Routes.DataMediaDatasets),
+                },
+                {
+                  path: 'new',
+                  loader: () => redirect(Routes.DataDatasetNew),
+                },
+                {
+                  path: ':datasetId',
+                  loader: ({ params }) =>
+                    redirect(`${Routes.DataMediaDatasets}/${params.datasetId}`),
+                },
+                {
+                  path: ':datasetId/versions',
+                  loader: ({ params }) =>
+                    redirect(
+                      `${Routes.DataMediaDatasets}/${params.datasetId}/versions`,
+                    ),
+                },
+                {
+                  path: ':datasetId/members',
+                  loader: ({ params }) =>
+                    redirect(
+                      `${Routes.DataMediaDatasets}/${params.datasetId}/members`,
+                    ),
+                },
+              ],
+            },
+            {
+              // 标注中心：数据标注 + 多人标注
               path: 'annotations',
               element: leaf(<LazyAnnotationLayout />),
               children: [
                 { index: true, element: leaf(<LazyAnnotationHome />) },
-                { path: 'qa', element: leaf(<LazyAnnotationList />) },
-                { path: 'qa/new', element: leaf(<LazyAnnotationNew />) },
-                { path: 'qa/:id', element: leaf(<LazyAnnotationDetail />) },
+                {
+                  path: 'data',
+                  loader: () => redirect(Routes.DataAnnotations),
+                },
+                {
+                  path: 'data/:datasetId',
+                  loader: ({ params }) =>
+                    redirect(`${Routes.DataAnnotations}/${params.datasetId}`),
+                },
+                {
+                  path: 'multi',
+                  loader: () => redirect(Routes.DataMultiAnnotations),
+                },
+                {
+                  path: 'multi/new',
+                  loader: () => redirect(`${Routes.DataMultiAnnotations}/new`),
+                },
+                {
+                  path: 'multi/:id',
+                  loader: ({ params }) =>
+                    redirect(`${Routes.DataMultiAnnotations}/${params.id}`),
+                },
+                {
+                  path: 'multi/:id/annotate',
+                  loader: ({ params }) =>
+                    redirect(
+                      `${Routes.DataMultiAnnotations}/${params.id}/annotate`,
+                    ),
+                },
+                {
+                  path: 'qa',
+                  loader: () => redirect(Routes.DataMultiAnnotations),
+                },
+                {
+                  path: 'qa/new',
+                  loader: () => redirect(`${Routes.DataMultiAnnotations}/new`),
+                },
+                {
+                  path: 'qa/:id',
+                  loader: ({ params }) =>
+                    redirect(`${Routes.DataMultiAnnotations}/${params.id}`),
+                },
                 {
                   path: 'qa/:id/annotate',
-                  element: leaf(<LazyAnnotationAnnotate />),
+                  loader: ({ params }) =>
+                    redirect(
+                      `${Routes.DataMultiAnnotations}/${params.id}/annotate`,
+                    ),
                 },
               ],
             },

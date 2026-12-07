@@ -32,6 +32,15 @@ export interface ResourceMember {
   createdAt: string;
 }
 
+interface DatasetMemberCompat {
+  id: number;
+  datasetId?: string;
+  memberId: string;
+  role: ResourceMemberRole;
+  grantedBy: string;
+  createdAt: string;
+}
+
 export class ResourceMemberApiError extends Error {
   readonly code: string;
   readonly status: number;
@@ -102,6 +111,27 @@ export async function listResourceMembers(
   return data.items ?? [];
 }
 
+/**
+ * 通用资源接口会要求调用者先成为资源成员，导致首次管理时只能得到 403。
+ * 数据集旧接口保持租户内可读，用于成员列表的兼容回退；写操作仍走通用资源接口。
+ */
+export async function listDatasetMembersCompat(
+  resourceId: string,
+): Promise<ResourceMember[]> {
+  const data = await request<{ items?: DatasetMemberCompat[] }>(
+    `/api/v1/datasets/${encodeURIComponent(resourceId)}/members`,
+  );
+  return (data.items ?? []).map((member) => ({
+    id: member.id,
+    resourceType: 'dataset',
+    resourceId: member.datasetId || resourceId,
+    memberId: member.memberId,
+    role: member.role,
+    grantedBy: member.grantedBy,
+    createdAt: member.createdAt,
+  }));
+}
+
 /** 添加/更新成员（后端 upsert 幂等；撤销后重授权会复用同一行）。 */
 export async function upsertResourceMember(
   type: ResourceType,
@@ -149,8 +179,8 @@ export async function batchJoinResources(
   items: { type: ResourceType; id: string }[],
   role: ResourceMemberRole = 'viewer',
 ): Promise<{ ok: string[]; skipped: string[]; failed: BatchJoinFailedItem[] }> {
-  return request(
-    '/api/v1/resources/members/batch',
-    { method: 'POST', body: JSON.stringify({ memberIds, items, role }) },
-  );
+  return request('/api/v1/resources/members/batch', {
+    method: 'POST',
+    body: JSON.stringify({ memberIds, items, role }),
+  });
 }

@@ -207,6 +207,7 @@ export default {
       appCenter: 'App Center',
       componentCenter: 'Component Center',
       models: 'Models',
+      data: 'Data',
       modelCenter: 'Model Center',
       modelManagement: 'Model Management',
       serviceStatus: {
@@ -531,7 +532,8 @@ Example: A 1 KB message with 1024-dim embedding uses ~9 KB. The 5 MB default lim
       loadFailed: 'Failed to load versions.',
       retry: 'Retry',
       forbidden: 'You do not have permission to view versions of this dataset.',
-      forbiddenWrite: 'Creating or deleting versions requires admin permission.',
+      forbiddenWrite:
+        'Creating or deleting versions requires admin permission.',
       createTitle: 'Create version',
       version: 'Version',
       versionRequired: 'Version is required.',
@@ -1845,7 +1847,8 @@ Example: Virtual Hosted Style`,
         loading: 'Loading application owner settings…',
         loadFailed: 'Unable to load application owner settings.',
         retry: 'Retry',
-        forbidden: 'You do not have permission to manage this setting (instance owner role required).',
+        forbidden:
+          'You do not have permission to manage this setting (instance owner role required).',
         baseLabel: 'Endpoint',
         tokenLabel: 'Service credential',
         switchLabel: 'Auto-registration',
@@ -1877,7 +1880,8 @@ Example: Virtual Hosted Style`,
         probeOwner: 'Returned creator',
         probeMatched: 'matches input',
         probeNotMatched: 'does not match input',
-        probeRequired: 'Enter both the application id and the creator member id.',
+        probeRequired:
+          'Enter both the application id and the creator member id.',
         probeFailed: 'Probe failed.',
         probeSameOwnerWarning:
           'Both probes returned the same creator: this looks like a shared-tenant deployment, so auto-registration must stay off.',

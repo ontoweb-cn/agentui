@@ -36,6 +36,11 @@ export interface Features {
    * 控制 `/api/bff/aistack/*` 代理总闸（模型管理域：部署/目录/路由/实例/提供商）。
    */
   aistack: boolean;
+  /**
+   * AI DevOps 数据集能力。AIDEVOPS_ENABLED=true、服务地址合法且当前联调
+   * 管理员凭据齐备时为 true。生产用户 IdP 透传是后续阶段。
+   */
+  aidevops: boolean;
 }
 
 export interface FeaturesResponse {

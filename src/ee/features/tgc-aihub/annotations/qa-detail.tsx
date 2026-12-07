@@ -1,10 +1,11 @@
 /**
  * 标注任务详情（/aihub/dev/annotations/qa/:id）。
  *
- * 四个页签：分配 / 进度 / 审核（审核开启时）/ 设置（管理员或创建者）。
+ * 三个页签：分配 / 进度 / 设置（管理员或创建者）。
  * 权限由后端判定；前端只按返回的 403/409 提示，不自行推断角色。
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 
@@ -37,19 +38,19 @@ import {
   closeAnnotationAssignment,
   deleteAnnotationTask,
   downloadAnnotationExport,
-  finishMyAnnotations,
   getAnnotationProgress,
   getAnnotationTask,
-  listAnnotationRecords,
-  reviewAnnotationBatch,
-  reviewAnnotationRecord,
   stopAnnotationTask,
   updateAnnotationTask,
   type AnnotationAssignment,
   type AnnotationProgress,
-  type AnnotationRecordView,
   type AnnotationTask,
 } from './api';
+import { AnnotationReviewPanel } from './components/review-panel';
+import {
+  listAidevopsTeamMembers,
+  listAidevopsTeams,
+} from '../datasets/aidevops-api';
 
 const STATUS_BADGE: Record<string, string> = {
   draft: 'bg-bg-secondary text-text-secondary',
@@ -75,9 +76,8 @@ export default function AnnotationTaskDetail() {
   const [task, setTask] = useState<AnnotationTask | null>(null);
   const [assignees, setAssignees] = useState<AnnotationAssignment[]>([]);
   const [progress, setProgress] = useState<AnnotationProgress | null>(null);
-  const [records, setRecords] = useState<AnnotationRecordView[]>([]);
-  const [reviewerOf, setReviewerOf] = useState('');
   const [rows, setRows] = useState<AssignRow[]>([{ userId: '', quota: 0, reviewerId: '' }]);
+  const [teamId, setTeamId] = useState('');
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
@@ -85,6 +85,15 @@ export default function AnnotationTaskDetail() {
   const [editTitle, setEditTitle] = useState('');
   const [editInstruction, setEditInstruction] = useState('');
   const [editDeadline, setEditDeadline] = useState('');
+  const teams = useQuery({
+    queryKey: ['aidevops-teams'],
+    queryFn: listAidevopsTeams,
+  });
+  const teamMembers = useQuery({
+    queryKey: ['aidevops-team-members', teamId],
+    queryFn: () => listAidevopsTeamMembers(Number(teamId)),
+    enabled: Boolean(teamId),
+  });
 
   const load = useCallback(async () => {
     if (!Number.isFinite(taskId) || taskId <= 0) {
@@ -109,7 +118,6 @@ export default function AnnotationTaskDetail() {
             reviewerId: a.reviewerId ?? '',
           })),
         );
-        setReviewerOf(d.assignees[0].userId);
       }
     } catch (e) {
       setError((e as AnnotationApiError).message || String(e));
@@ -119,22 +127,6 @@ export default function AnnotationTaskDetail() {
   useEffect(() => {
     void load();
   }, [load]);
-
-  const loadRecords = useCallback(
-    async (annotatorId?: string) => {
-      if (!taskId) return;
-      try {
-        const res = await listAnnotationRecords(taskId, {
-          annotatorId: annotatorId || undefined,
-          limit: 200,
-        });
-        setRecords(res.items ?? []);
-      } catch (e) {
-        setError((e as AnnotationApiError).message || String(e));
-      }
-    },
-    [taskId],
-  );
 
   const run = useCallback(
     async (action: () => Promise<unknown>, okMessage: string) => {
@@ -202,6 +194,32 @@ export default function AnnotationTaskDetail() {
           <Button variant="outline" size="sm" onClick={() => navigate('annotate')}>
             {t('tgcAihub.annotations.detail.annotate')}
           </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={() =>
+              void run(
+                () => downloadAnnotationExport(taskId, 'jsonl'),
+                t('tgcAihub.annotations.settings.exportJsonl'),
+              )
+            }
+          >
+            {t('tgcAihub.annotations.settings.exportJsonl')}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={() =>
+              void run(
+                () => downloadAnnotationExport(taskId, 'csv'),
+                t('tgcAihub.annotations.settings.exportCsv'),
+              )
+            }
+          >
+            {t('tgcAihub.annotations.settings.exportCsv')}
+          </Button>
           <Button variant="outline" size="sm" onClick={() => void load()} data-testid="annotation-detail-refresh">
             {t('tgcAihub.annotations.refresh')}
           </Button>
@@ -219,13 +237,7 @@ export default function AnnotationTaskDetail() {
         </div>
       )}
 
-      <Tabs
-        defaultValue="assign"
-        onValueChange={(v) => {
-          // 审核页签首次进入时自动拉一次记录（否则显示空态，用户以为没数据）
-          if (v === 'review') void loadRecords(reviewerOf || undefined);
-        }}
-      >
+      <Tabs defaultValue="assign">
         <TabsList>
           <TabsTrigger value="assign">{t('tgcAihub.annotations.tab.assign')}</TabsTrigger>
           <TabsTrigger value="progress">{t('tgcAihub.annotations.tab.progress')}</TabsTrigger>
@@ -237,17 +249,69 @@ export default function AnnotationTaskDetail() {
 
         {/* 分配 */}
         <TabsContent value="assign" className="flex flex-col gap-3 pt-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm text-text-secondary">
+              {t('tgcAihub.annotations.assign.team')}
+            </span>
+            <Select
+              value={teamId || 'none'}
+              onValueChange={(value) => setTeamId(value === 'none' ? '' : value)}
+            >
+              <SelectTrigger className="w-56">
+                <SelectValue placeholder={t('tgcAihub.annotations.assign.teamPlaceholder')} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">
+                  {t('tgcAihub.annotations.assign.teamPlaceholder')}
+                </SelectItem>
+                {(teams.data ?? []).map((team) => (
+                  <SelectItem key={team.id} value={String(team.id)}>
+                    {team.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <div className="flex flex-col gap-2">
             {rows.map((r, idx) => (
               <div key={idx} className="flex flex-wrap items-center gap-2" data-testid={`annotation-assign-row-${idx}`}>
-                <Input
-                  className="w-56"
-                  placeholder={t('tgcAihub.annotations.assign.userPlaceholder')}
-                  value={r.userId}
-                  onChange={(e) =>
-                    setRows((prev) => prev.map((x, i) => (i === idx ? { ...x, userId: e.target.value } : x)))
-                  }
-                />
+                {(teamMembers.data ?? []).length > 0 ? (
+                  <Select
+                    value={r.userId || 'none'}
+                    onValueChange={(value) =>
+                      setRows((prev) =>
+                        prev.map((x, i) =>
+                          i === idx
+                            ? { ...x, userId: value === 'none' ? '' : value }
+                            : x,
+                        ),
+                      )
+                    }
+                  >
+                    <SelectTrigger className="w-56">
+                      <SelectValue placeholder={t('tgcAihub.annotations.assign.userPlaceholder')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">
+                        {t('tgcAihub.annotations.assign.userPlaceholder')}
+                      </SelectItem>
+                      {(teamMembers.data ?? []).map((member) => (
+                        <SelectItem key={member.userId} value={member.userId}>
+                          {member.username || member.userId}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Input
+                    className="w-56"
+                    placeholder={t('tgcAihub.annotations.assign.userPlaceholder')}
+                    value={r.userId}
+                    onChange={(e) =>
+                      setRows((prev) => prev.map((x, i) => (i === idx ? { ...x, userId: e.target.value } : x)))
+                    }
+                  />
+                )}
                 <Input
                   className="w-24"
                   type="number"
@@ -261,16 +325,45 @@ export default function AnnotationTaskDetail() {
                   }
                 />
                 {task.reviewEnabled && (
-                  <Input
-                    className="w-56"
-                    placeholder={t('tgcAihub.annotations.assign.reviewerPlaceholder')}
-                    value={r.reviewerId}
-                    onChange={(e) =>
-                      setRows((prev) =>
-                        prev.map((x, i) => (i === idx ? { ...x, reviewerId: e.target.value } : x)),
-                      )
-                    }
-                  />
+                  (teamMembers.data ?? []).length > 0 ? (
+                    <Select
+                      value={r.reviewerId || 'none'}
+                      onValueChange={(value) =>
+                        setRows((prev) =>
+                          prev.map((x, i) =>
+                            i === idx
+                              ? { ...x, reviewerId: value === 'none' ? '' : value }
+                              : x,
+                          ),
+                        )
+                      }
+                    >
+                      <SelectTrigger className="w-56">
+                        <SelectValue placeholder={t('tgcAihub.annotations.assign.reviewerPlaceholder')} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">
+                          {t('tgcAihub.annotations.assign.reviewerPlaceholder')}
+                        </SelectItem>
+                        {(teamMembers.data ?? []).map((member) => (
+                          <SelectItem key={member.userId} value={member.userId}>
+                            {member.username || member.userId}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <Input
+                      className="w-56"
+                      placeholder={t('tgcAihub.annotations.assign.reviewerPlaceholder')}
+                      value={r.reviewerId}
+                      onChange={(e) =>
+                        setRows((prev) =>
+                          prev.map((x, i) => (i === idx ? { ...x, reviewerId: e.target.value } : x)),
+                        )
+                      }
+                    />
+                  )
                 )}
                 <Button
                   variant="ghost"
@@ -433,124 +526,9 @@ export default function AnnotationTaskDetail() {
           )}
         </TabsContent>
 
-        {/* 审核 */}
         {task.reviewEnabled && (
-          <TabsContent value="review" className="flex flex-col gap-3 pt-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <Select
-                value={reviewerOf || 'all'}
-                onValueChange={(v) => {
-                  const val = v === 'all' ? '' : v;
-                  setReviewerOf(val);
-                  void loadRecords(val);
-                }}
-              >
-                <SelectTrigger className="h-8 w-56" data-testid="annotation-review-annotator">
-                  <SelectValue placeholder={t('tgcAihub.annotations.review.pickAnnotator')} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t('tgcAihub.annotations.review.all')}</SelectItem>
-                  {assignees.map((a) => (
-                    <SelectItem key={a.userId} value={a.userId}>
-                      {a.userId}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => void loadRecords(reviewerOf || undefined)}
-                data-testid="annotation-review-load"
-              >
-                {t('tgcAihub.annotations.review.load')}
-              </Button>
-            </div>
-
-            {records.length === 0 && (
-              <p className="text-sm text-text-secondary">{t('tgcAihub.annotations.review.empty')}</p>
-            )}
-
-            {records.length > 0 && (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-16">#</TableHead>
-                    <TableHead>{t('tgcAihub.annotations.review.prompt')}</TableHead>
-                    <TableHead>{t('tgcAihub.annotations.review.answer')}</TableHead>
-                    <TableHead className="w-20">{t('tgcAihub.annotations.review.round')}</TableHead>
-                    <TableHead className="w-24">{t('tgcAihub.annotations.col.status')}</TableHead>
-                    <TableHead className="w-40">{t('tgcAihub.annotations.col.actions')}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {records.map((r) => (
-                    <TableRow key={r.id} data-testid={`annotation-review-row-${r.id}`}>
-                      <TableCell>{r.seq}</TableCell>
-                      <TableCell className="max-w-[16rem] truncate" title={r.contentPrompt ?? ''}>
-                        {r.contentPrompt || '—'}
-                      </TableCell>
-                      <TableCell className="max-w-[24rem] truncate" title={r.payload ?? ''}>
-                        {r.payload || '—'}
-                      </TableCell>
-                      <TableCell>{r.round}</TableCell>
-                      <TableCell>{r.status}</TableCell>
-                      <TableCell>
-                        <div className="flex gap-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            disabled={busy || !canWrite || r.status === 'approved'}
-                            onClick={() =>
-                              void run(
-                                () => reviewAnnotationRecord(r.id, 'approved'),
-                                t('tgcAihub.annotations.review.approved'),
-                              ).then(() => loadRecords(reviewerOf || undefined))
-                            }
-                          >
-                            {t('tgcAihub.annotations.review.approve')}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            disabled={busy || !canWrite}
-                            onClick={() => {
-                              const comment = window.prompt(
-                                t('tgcAihub.annotations.review.rejectReason'),
-                              );
-                              if (comment == null) return;
-                              void run(
-                                () => reviewAnnotationRecord(r.id, 'rejected', comment),
-                                t('tgcAihub.annotations.review.rejected'),
-                              ).then(() => loadRecords(reviewerOf || undefined));
-                            }}
-                          >
-                            {t('tgcAihub.annotations.review.reject')}
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-
-            {records.length > 1 && (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={busy || !canWrite}
-                onClick={() =>
-                  void run(
-                    () => reviewAnnotationBatch(records.map((r) => r.id), 'approved'),
-                    t('tgcAihub.annotations.review.batchApproved'),
-                  ).then(() => loadRecords(reviewerOf || undefined))
-                }
-                data-testid="annotation-review-batch-approve"
-              >
-                {t('tgcAihub.annotations.review.batchApprove')}
-              </Button>
-            )}
+          <TabsContent value="review">
+            <AnnotationReviewPanel taskId={taskId} />
           </TabsContent>
         )}
 
@@ -627,46 +605,6 @@ export default function AnnotationTaskDetail() {
               data-testid="annotation-settings-delete"
             >
               {t('tgcAihub.annotations.settings.delete')}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={busy}
-              onClick={() =>
-                void downloadAnnotationExport(taskId, 'jsonl').catch((e) =>
-                  setError((e as Error).message || String(e)),
-                )
-              }
-              data-testid="annotation-export-jsonl"
-            >
-              {t('tgcAihub.annotations.settings.exportJsonl')}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={busy}
-              onClick={() =>
-                void downloadAnnotationExport(taskId, 'csv').catch((e) =>
-                  setError((e as Error).message || String(e)),
-                )
-              }
-              data-testid="annotation-export-csv"
-            >
-              {t('tgcAihub.annotations.settings.exportCsv')}
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={busy || !canWrite}
-              onClick={() => {
-                if (window.confirm(t('tgcAihub.annotations.settings.finishConfirm'))) {
-                  void finishMyAnnotations(taskId).then((r) =>
-                    setInfo(t('tgcAihub.annotations.settings.finished', { count: r.submitted })),
-                  );
-                }
-              }}
-            >
-              {t('tgcAihub.annotations.settings.finishMine')}
             </Button>
           </div>
         </TabsContent>

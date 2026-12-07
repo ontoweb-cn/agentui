@@ -7,6 +7,7 @@
  */
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 
 jest.mock('react-i18next', () => ({
@@ -59,13 +60,14 @@ const task = (over: Partial<AnnotationTask> = {}): AnnotationTask => ({
 });
 
 describe('标注中心首页', () => {
-  it('渲染两条轨道卡片与最近任务', async () => {
+  it('渲染数据标注、多人标注、图谱语料卡片与最近任务', async () => {
     render(
       <MemoryRouter>
         <Home loader={async () => [task()]} />
       </MemoryRouter>,
     );
-    expect(screen.getByTestId('annotation-track-qa')).toBeTruthy();
+    expect(screen.getByTestId('annotation-track-data')).toBeTruthy();
+    expect(screen.getByTestId('annotation-track-multi')).toBeTruthy();
     expect(screen.getByTestId('annotation-track-graph')).toBeTruthy();
     await waitFor(() => {
       expect(screen.getByTestId('annotation-recent-1')).toBeTruthy();
@@ -169,19 +171,26 @@ describe('新建任务', () => {
 });
 
 describe('任务详情', () => {
-  it('渲染页签（审核开启时含审核页签）', async () => {
+  it('渲染分配、进度、审核和设置页签', async () => {
     (global.fetch as jest.Mock) = jest
       .fn()
       .mockResolvedValue(jsonResponse({ task: task(), assignees: [] }));
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
     render(
-      <MemoryRouter initialEntries={['/1']}>
-        <Routes>
-          <Route path="/:id" element={<TaskDetail />} />
-        </Routes>
-      </MemoryRouter>,
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/1']}>
+          <Routes>
+            <Route path="/:id" element={<TaskDetail />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
     await waitFor(() => expect(screen.getByTestId('annotation-detail')).toBeTruthy());
     expect(screen.getByText('tgcAihub.annotations.tab.assign')).toBeTruthy();
+    expect(screen.getByText('tgcAihub.annotations.tab.progress')).toBeTruthy();
+    expect(screen.getByText('tgcAihub.annotations.tab.settings')).toBeTruthy();
     expect(screen.getByText('tgcAihub.annotations.tab.review')).toBeTruthy();
     delete (global as unknown as { fetch?: unknown }).fetch;
   });
