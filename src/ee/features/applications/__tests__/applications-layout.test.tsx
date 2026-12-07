@@ -1,4 +1,4 @@
-// 「应用 / 系统服务」顶部页签布局测试。
+// 「系统服务 / 应用」左侧二级菜单布局测试。
 
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -23,6 +23,17 @@ function renderLayout(initialEntry: string) {
 }
 
 describe('ApplicationsLayout', () => {
+  it('左侧菜单把「系统服务」排在「应用」之前', () => {
+    renderLayout('/applications');
+
+    const services = screen.getByTestId('applications-tab-services');
+    const apps = screen.getByTestId('applications-tab-apps');
+    expect(
+      services.compareDocumentPosition(apps) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('renders the apps list tab as active on the index route', () => {
     renderLayout('/applications');
 
