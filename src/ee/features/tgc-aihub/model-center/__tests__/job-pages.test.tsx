@@ -198,7 +198,7 @@ describe('模型微调与评估页面', () => {
     );
   });
 
-  it('只读角色继承普通用户的任务创建入口', async () => {
+  it('只读角色不渲染任务创建入口', async () => {
     mockUseModelCenterPermissions.mockReturnValue({
       permissions: buildModelCenterPermissions('viewer'),
       isLoading: false,
@@ -207,7 +207,7 @@ describe('模型微调与评估页面', () => {
     renderPage(<ModelJobPage kind="fineTuning" />);
 
     expect(
-      await screen.findByText('tgcAihub.modelCenter.jobs.create'),
-    ).toBeInTheDocument();
+      screen.queryByText('tgcAihub.modelCenter.jobs.create'),
+    ).not.toBeInTheDocument();
   });
 });

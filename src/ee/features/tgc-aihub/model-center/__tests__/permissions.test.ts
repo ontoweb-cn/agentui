@@ -61,7 +61,7 @@ describe('模型中心前端权限矩阵', () => {
     expect(permissions.canManageCatalog).toBe(true);
   });
 
-  it('只读用户继承原普通用户界面但不能管理模型', () => {
+  it('只读用户可查看但无模型管理与任务创建/操作权限', () => {
     const permissions = buildModelCenterPermissions('viewer');
     expect(permissions.canAccessMyModels).toBe(true);
     expect(permissions.canAccessFineTuning).toBe(true);
@@ -69,8 +69,8 @@ describe('模型中心前端权限矩阵', () => {
     expect(permissions.canAccessManagement).toBe(false);
     expect(permissions.canManageModels).toBe(false);
     expect(permissions.canConfigureProviders).toBe(false);
-    expect(permissions.canCreateJobs).toBe(true);
-    expect(permissions.canOperateJobs).toBe(true);
+    expect(permissions.canCreateJobs).toBe(false);
+    expect(permissions.canOperateJobs).toBe(false);
     expect(permissions.canUsePlayground).toBe(true);
   });
 
