@@ -23,8 +23,8 @@ const definition: ModuleDefinition = {
       path: Routes.Portal,
       labelKey: 'header.portal',
       icon: LucideLayoutDashboard,
-      // 默认导航项 order=100；「门户」与知识等入口相邻，置于其前。
-      order: 30,
+      // 「门户」置于全部存量入口之后（资源 order=110）。
+      order: 120,
       feature: 'intellect-uid',
       pathMap: [Routes.Portal],
       testId: 'nav-portal',
