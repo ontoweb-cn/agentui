@@ -59,7 +59,7 @@ const DataLayout = () => {
 
   const mlItems: HubMenuItem[] = [
     {
-      key: Routes.AihubDevFineTuning,
+      key: Routes.ModelsFineTuning,
       label: t('header.fineTuning'),
       group: groups.ml,
       icon: <LucideCpu className="size-[1em]" />,

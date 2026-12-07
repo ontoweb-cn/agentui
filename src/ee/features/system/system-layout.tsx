@@ -7,23 +7,17 @@ import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 
 import { Routes } from '@/constants/routes';
-import { useModelsMenuItems } from '@/ee/features/models/menu';
 import { HubLayout, type HubMenuItem } from '@/layouts/components/hub-layout';
 
 /**
- * 系统：一级菜单「系统」的两栏壳，合并原「应用」与「模型」两个一级入口。
+ * 系统：一级菜单「系统」的两栏壳，承载应用域（系统服务 / 应用）。
  *
- * - 应用域（系统服务 / 应用）常驻；
- * - 模型域子菜单由 models 模块提供（`useModelsMenuItems`），门控与 `/models`
- *   页面完全同源：能力/feature/服务健康任一不满足即不渲染，避免死链与
- *   「菜单可见但页面不可用」。
- *
- * 路由地址保持不变（沿用 /applications 与 /models），本组件同时挂在这两棵
- * 路由树上，使顶栏「系统」在两类页面下都保持高亮。
+ * 模型域自 v0.9 起由 models 模块自己的布局（`models/center/layout`）承载
+ * 整棵 /models 路由树，二者不再共用侧栏，避免双层菜单；顶栏「系统」的
+ * 高亮范围仍由 applications manifest 的 pathMap 覆盖 /models。
  */
 export function SystemLayout() {
   const { t } = useTranslation();
-  const modelsItems = useModelsMenuItems();
 
   const items: HubMenuItem[] = [
     {
@@ -38,7 +32,6 @@ export function SystemLayout() {
       icon: <LucideLayoutGrid className="size-[1em]" />,
       testId: 'applications-tab-apps',
     },
-    ...modelsItems,
   ];
 
   return (

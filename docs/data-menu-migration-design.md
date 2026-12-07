@@ -99,9 +99,22 @@ tgc 门户顶栏的五中心已下线，两个实例统一使用各 feature mani
 | 阶段 | 范围 | 状态 |
 |---|---|---|
 | PR A | `tgc-aihub/{datasets,annotations}` → `data/{datasets,annotations}`，纯目录搬家（6185 行，git 100% rename） | 已完成 |
-| PR B | `model-center` + `tasks` 迁出：模型中心路由 `/models/center/*`（系统→模型下），门控换 `useModelsAvailability()`，旧 `/aihub/models/*` 302 | 待做 |
-| PR C | 与 `models` 模块去重：overview / deployments / routes / providers / backends / kv-cache 六页二选一；`market / benchmark / modelfiles / gpu/*` 并入模型中心资源组 | 待做 |
+| PR B | `model-center` → `models/center`、`tasks` → 中立层 `tasks`；`/models` 整棵树由 `models/center/layout` 单一承载；旧 `/aihub/models/*` 302；与 `models` 轻量页去重 | 已完成 |
+| PR C | 与 `models` 模块去重中「服务管理」之外的资源域收敛（如有遗漏项） | 并入 PR B 完成 |
 | PR D | 删除 tgc-aihub 门户壳（`nav.ts`、`pages/center`、`pages/launcher`、`aihub.html` 双入口、`tgcAihub` 前端门控） | 待做 |
+
+PR B 落地后的模型域结构（`/models/*`，单一侧栏、单一门控 `useModelsAvailability`）：
+
+| 菜单 | 路由 | 来源 |
+|---|---|---|
+| 概览 | `/models/overview` | 原模型中心 |
+| 模型 → 我的模型 / 微调 / 评测 | `/models/my-models`、`/models/fine-tuning`、`/models/evaluation` | 原模型中心 |
+| 模型 → 服务管理（服务/部署/路由/提供方/推理后端/缓存服务） | `/models/management/*` | 原模型中心（带操作，取代轻量只读页） |
+| 资源 → 资源概览 / 市场 / 基准 / 模型文件 / GPU 六项 | `/models/resources`、`/models/service/*`、`/models/gpu/*` | 原 models 轻量页 |
+
+去重删除清单（与服务管理页重复且功能更弱）：`models` 的 `service/deployments`、`service/routes`、`service/providers`、`service/backends`、`service/kv-cache`（含 kv-cache 详情页）及其 resource 配置与路由常量。
+文案收敛：模型中心 776 处 `tgcAihub.modelCenter.*` 改为 `models.center.*`，词条（zh 676 行 / en 707 行）并入 `models` 命名空间，PR D 删门户时不再丢文案。
+「开发 → 机器学习 → 模型微调」与 `/data` 落点同步改为 `/models/fine-tuning`。
 
 依赖方向约定（PR A 评审结论）：
 

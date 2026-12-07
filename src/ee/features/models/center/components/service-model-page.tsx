@@ -1,0 +1,200 @@
+import { Button } from '@/components/ui/button';
+import { useFeatureFlags } from '@/hooks/use-feature-flags';
+import { useQuery } from '@tanstack/react-query';
+import { LucideRefreshCw } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { listModels } from '../api';
+import { modelCenterKeys } from '../query-keys';
+import type { ModelRecord } from '../types';
+import { useModelCenterPermissions } from '../use-permissions';
+import { ModelCard } from './model-card';
+import { ModelDetailSheet } from './model-detail-sheet';
+import { ModelFilters } from './model-filters';
+import { ModelPlaygroundSheet } from './model-playground-sheet';
+import { ModelCenterSectionState } from './section-state';
+
+export function ServiceModelPage() {
+  const { t } = useTranslation();
+  const { features, isLoading: featuresLoading } = useFeatureFlags();
+  const { permissions, principalId } = useModelCenterPermissions();
+  const [keyword, setKeyword] = useState('');
+  const [status, setStatus] = useState('');
+  const [tags, setTags] = useState<string[]>([]);
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<ModelRecord | null>(null);
+  const [playgroundModel, setPlaygroundModel] = useState<ModelRecord | null>(
+    null,
+  );
+
+  const modelsQuery = useQuery({
+    queryKey: modelCenterKeys.serviceModels({ keyword, status, tags, page }),
+    queryFn: () => listModels({ keyword, status, tags, page }),
+    enabled: features?.aistack === true,
+    retry: false,
+  });
+
+  const availableTags = useMemo(
+    () =>
+      [
+        ...new Set(
+          (modelsQuery.data?.items ?? []).flatMap((model) => model.tags ?? []),
+        ),
+      ]
+        .sort()
+        .slice(0, 24),
+    [modelsQuery.data],
+  );
+
+  const clearFilters = () => {
+    setKeyword('');
+    setStatus('');
+    setTags([]);
+    setPage(1);
+  };
+
+  if (featuresLoading) {
+    return (
+      <ModelCenterSectionState
+        kind="loading"
+        title={t('models.center.common.loading')}
+      />
+    );
+  }
+
+  if (features?.aistack !== true) {
+    return (
+      <ModelCenterSectionState
+        kind="disabled"
+        title={t('models.center.featureDisabled.aistackTitle')}
+        description={t(
+          'models.center.featureDisabled.aistackDescription',
+        )}
+      />
+    );
+  }
+
+  const items = modelsQuery.data?.items ?? [];
+  const inferenceOnly = modelsQuery.data?.readOnly === true;
+  const canManageModel = (model: ModelRecord) =>
+    permissions.canManageModels &&
+    !inferenceOnly &&
+    !model.readOnly &&
+    Boolean(principalId) &&
+    (!model.ownerPrincipalId || principalId === model.ownerPrincipalId);
+  return (
+    <div className="space-y-4">
+      <ModelFilters
+        keyword={keyword}
+        status={status}
+        tags={tags}
+        availableTags={availableTags}
+        onKeywordChange={(value) => {
+          setKeyword(value);
+          setPage(1);
+        }}
+        onStatusChange={(value) => {
+          setStatus(value);
+          setPage(1);
+        }}
+        onTagToggle={(tag) => {
+          setTags((current) =>
+            current.includes(tag)
+              ? current.filter((item) => item !== tag)
+              : [...current, tag],
+          );
+          setPage(1);
+        }}
+        onClear={clearFilters}
+      />
+
+      {modelsQuery.isLoading ? (
+        <ModelCenterSectionState
+          kind="loading"
+          title={t('models.center.common.loading')}
+        />
+      ) : modelsQuery.isError ? (
+        <ModelCenterSectionState
+          kind="error"
+          title={t('models.center.management.loadFailed')}
+          description={(modelsQuery.error as Error).message}
+          action={
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void modelsQuery.refetch()}
+            >
+              <LucideRefreshCw className="size-4" />
+              {t('models.center.common.retry')}
+            </Button>
+          }
+        />
+      ) : items.length === 0 ? (
+        <ModelCenterSectionState
+          kind="empty"
+          title={t('models.center.management.empty')}
+          description={t('models.center.management.emptyDescription')}
+        />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {items.map((model) => (
+            <ModelCard
+              key={model.id}
+              model={model}
+              onOpen={setSelected}
+              onTry={setPlaygroundModel}
+            />
+          ))}
+        </div>
+      )}
+
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs text-text-secondary">
+          {t('models.center.common.total', {
+            total: modelsQuery.data?.total ?? 0,
+          })}
+        </span>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page <= 1}
+            onClick={() => setPage((current) => Math.max(1, current - 1))}
+          >
+            {t('models.center.common.previous')}
+          </Button>
+          <span className="text-xs text-text-secondary">
+            {t('models.center.common.page', { page })}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page >= (modelsQuery.data?.totalPages ?? page)}
+            onClick={() => setPage((current) => current + 1)}
+          >
+            {t('models.center.common.next')}
+          </Button>
+        </div>
+      </div>
+
+      <ModelDetailSheet
+        model={selected}
+        open={Boolean(selected)}
+        mode="owned"
+        onOpenChange={(open) => {
+          if (!open) setSelected(null);
+        }}
+        onRefresh={() => void modelsQuery.refetch()}
+        canManage={selected ? canManageModel(selected) : false}
+      />
+      <ModelPlaygroundSheet
+        model={playgroundModel}
+        open={Boolean(playgroundModel)}
+        onOpenChange={(open) => {
+          if (!open) setPlaygroundModel(null);
+        }}
+      />
+    </div>
+  );
+}

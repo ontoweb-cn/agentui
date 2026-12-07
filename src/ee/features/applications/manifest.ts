@@ -14,8 +14,9 @@ const definition: ModuleDefinition = {
       Component: () => import('@/layouts/root-layout'),
       children: [
         {
-          // /applications 为「系统」模块布局：二级菜单「系统服务 / 应用」
-          // 与模型域共用同一份 SystemLayout（unified-app-access §2.6）。
+          // /applications 为「系统」一级菜单的应用域布局（系统服务 / 应用）。
+          // 模型域自 v0.9 起由 models 模块的 center/layout 独立承载，
+          // 不再共用 SystemLayout（unified-app-access §2.6 已调整）。
           path: ApplicationsRoutes.Applications,
           Component: () =>
             import('@/ee/features/system/system-layout').then((m) => ({

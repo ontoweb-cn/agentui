@@ -17,20 +17,8 @@ const common = {
 };
 
 export const MODEL_RESOURCE_CONFIGS = {
-  deployments: {
-    key: 'deployments',
-    titleKey: 'models.deployments.title',
-    descriptionKey: 'models.deployments.description',
-    endpoint: '/v2/models',
-    emptyKey: 'models.deployments.empty',
-    columns: [
-      common.name,
-      { key: 'id', labelKey: 'models.columns.id', width: 'w-24' },
-      common.state,
-      { key: 'replicas', labelKey: 'models.columns.replicas', kind: 'number' },
-      common.updatedAt,
-    ],
-  },
+  // deployments / routes / providers / backends / kvCache 已由模型中心的
+  // 「服务管理」页面（带操作）取代，v0.9 删除对应只读列表页与配置。
   market: {
     key: 'market',
     titleKey: 'models.market.title',
@@ -45,32 +33,6 @@ export const MODEL_RESOURCE_CONFIGS = {
       common.updatedAt,
     ],
   },
-  routes: {
-    key: 'routes',
-    titleKey: 'models.routes.title',
-    descriptionKey: 'models.routes.description',
-    endpoint: '/v2/model-routes',
-    emptyKey: 'models.routes.empty',
-    columns: [
-      common.name,
-      { key: 'access_policy', labelKey: 'models.columns.access' },
-      common.state,
-      common.updatedAt,
-    ],
-  },
-  providers: {
-    key: 'providers',
-    titleKey: 'models.providers.title',
-    descriptionKey: 'models.providers.description',
-    endpoint: '/v2/model-providers',
-    emptyKey: 'models.providers.empty',
-    columns: [
-      common.name,
-      { key: 'provider_type', labelKey: 'models.columns.type' },
-      { key: 'base_url', labelKey: 'models.columns.endpoint' },
-      common.updatedAt,
-    ],
-  },
   benchmark: {
     key: 'benchmark',
     titleKey: 'models.benchmark.title',
@@ -82,32 +44,6 @@ export const MODEL_RESOURCE_CONFIGS = {
       { key: 'profile', labelKey: 'models.columns.profile' },
       common.state,
       { key: 'created_at', labelKey: 'models.columns.createdAt', kind: 'date' },
-    ],
-  },
-  backends: {
-    key: 'backends',
-    titleKey: 'models.backends.title',
-    descriptionKey: 'models.backends.description',
-    endpoint: '/v2/inference-backends',
-    emptyKey: 'models.backends.empty',
-    columns: [
-      common.name,
-      { key: 'backend_type', labelKey: 'models.columns.type' },
-      common.state,
-      common.updatedAt,
-    ],
-  },
-  kvCache: {
-    key: 'kvCache',
-    titleKey: 'models.kvCache.title',
-    descriptionKey: 'models.kvCache.description',
-    endpoint: '/v2/cache-services',
-    emptyKey: 'models.kvCache.empty',
-    columns: [
-      common.name,
-      { key: 'provider', labelKey: 'models.columns.provider' },
-      common.state,
-      common.updatedAt,
     ],
   },
   files: {

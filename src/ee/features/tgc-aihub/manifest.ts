@@ -45,13 +45,14 @@ const definition: ModuleDefinition = {
             },
             {
               // D12/B6c：统一任务中心（消费 tgc-aihub-backend /api/v1/tasks）
+              // 页面自 v0.9 起归属中立层 src/ee/features/tasks。
               path: 'tasks',
-              Component: () => import('./tasks'),
+              Component: () => import('@/ee/features/tasks'),
             },
             {
-              // 模型微调原属模型中心，现迁移为开发中心二级入口。
+              // 模型微调已并入 models 模块（/models/fine-tuning），这里只留 302。
               path: 'fine-tuning',
-              Component: () => import('./model-center/pages/fine-tuning'),
+              loader: () => redirect(Routes.ModelsFineTuning),
             },
             {
               path: 'datasets',
@@ -179,24 +180,25 @@ const definition: ModuleDefinition = {
           ],
         },
         {
+          // 模型中心自 v0.9 起归属 models 模块（src/ee/features/models/center，
+          // 路由 /models/*）。此处只保留旧深链的 302，页面与布局不再引用。
           path: Routes.AihubModelsCenter,
-          Component: () => import('./model-center/layout'),
           children: [
             {
               index: true,
-              loader: () => redirect(Routes.AihubModelsOverview),
+              loader: () => redirect(Routes.ModelsOverview),
             },
             {
               path: 'overview',
-              Component: () => import('./model-center/pages/overview'),
+              loader: () => redirect(Routes.ModelsOverview),
             },
             {
               path: 'my-models',
-              Component: () => import('./model-center/pages/my-models'),
+              loader: () => redirect(Routes.ModelsMyModels),
             },
             {
               path: 'fine-tuning',
-              loader: () => redirect(Routes.AihubDevFineTuning),
+              loader: () => redirect(Routes.ModelsFineTuning),
             },
             {
               path: 'management',
@@ -207,45 +209,41 @@ const definition: ModuleDefinition = {
                     const tab = new URL(request.url).searchParams.get('tab');
                     return redirect(
                       tab === 'overview'
-                        ? Routes.AihubModelsOverview
-                        : Routes.AihubModelsManagementService,
+                        ? Routes.ModelsOverview
+                        : Routes.ModelsManagementService,
                     );
                   },
                 },
                 {
                   path: 'service',
-                  Component: () =>
-                    import('./model-center/pages/management-service'),
+                  loader: () => redirect(Routes.ModelsManagementService),
                 },
                 {
                   path: 'deployments',
-                  Component: () =>
-                    import('./model-center/service/deployments-page'),
+                  loader: () => redirect(Routes.ModelsManagementDeployments),
                 },
                 {
                   path: 'routes',
-                  Component: () => import('./model-center/service/routes-page'),
+                  loader: () => redirect(Routes.ModelsManagementRoutes),
                 },
                 {
                   path: 'providers',
-                  Component: () =>
-                    import('./model-center/service/providers-page'),
+                  loader: () => redirect(Routes.ModelsManagementProviders),
                 },
                 {
                   path: 'inference-backends',
-                  Component: () =>
-                    import('./model-center/service/inference-backends-page'),
+                  loader: () =>
+                    redirect(Routes.ModelsManagementInferenceBackends),
                 },
                 {
                   path: 'cache-services',
-                  Component: () =>
-                    import('./model-center/service/cache-services-page'),
+                  loader: () => redirect(Routes.ModelsManagementCacheServices),
                 },
               ],
             },
             {
               path: 'evaluation',
-              Component: () => import('./model-center/pages/evaluation'),
+              loader: () => redirect(Routes.ModelsEvaluation),
             },
           ],
         },

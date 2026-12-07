@@ -86,7 +86,7 @@ describe('SystemLayout', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('能力与健康均可用时追加模型域子菜单', () => {
+  it('能力与健康均可用时，模型域也不再出现在系统侧栏', () => {
     mockFeatures.mockReturnValue({
       features: { aistack: true, 'intellect-uid': true },
       isLoading: false,
@@ -100,8 +100,14 @@ describe('SystemLayout', () => {
 
     renderLayout('/applications');
 
-    expect(screen.getByTestId('models-nav-overview')).toBeInTheDocument();
-    expect(screen.getByTestId('models-nav-public-keys')).toBeInTheDocument();
+    // 模型域自 v0.9 起由 models/center/layout 独立承载，不再共用系统侧栏
+    expect(
+      screen.queryByTestId('models-nav-overview'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('models-nav-public-keys'),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId('applications-tab-apps')).toBeInTheDocument();
   });
 
   it('应用索引页高亮「应用」', () => {
@@ -129,26 +135,12 @@ describe('SystemLayout', () => {
     ).not.toHaveAttribute('aria-current');
   });
 
-  it('/models 子路由高亮对应模型菜单项', () => {
-    mockFeatures.mockReturnValue({
-      features: { aistack: true, 'intellect-uid': true },
-      isLoading: false,
-    });
-    mockAvailability.mockReturnValue({
-      entry: { name: 'aistack', status: 'healthy' },
-      isLoading: false,
-      isAvailable: true,
-      refetch: jest.fn(),
-    });
+  it('系统布局不再挂载 /models 路由树', () => {
+    renderLayout('/applications');
 
-    renderLayout('/models/overview');
-
-    expect(screen.getByText('overview content')).toBeInTheDocument();
+    expect(screen.queryByText('overview content')).not.toBeInTheDocument();
     expect(
-      screen.getByTestId('models-nav-overview'),
-    ).toHaveAttribute('aria-current', 'page');
-    expect(
-      screen.getByTestId('applications-tab-apps'),
-    ).not.toHaveAttribute('aria-current');
+      screen.queryByTestId('models-nav-overview'),
+    ).not.toBeInTheDocument();
   });
 });
