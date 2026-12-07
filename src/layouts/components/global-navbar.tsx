@@ -6,12 +6,10 @@ import { LucideHouse } from 'lucide-react';
 
 import { shouldReloadDocument } from '@/aihub/portal-navigation';
 import { Routes } from '@/constants/routes';
-// tgc-aihub 五中心:顶栏菜单单一真源(需求《3.9软件开发（AI中台）》五大中心)。
-// **仅在 tgc 门户形态启用**（BFF features.tgcAihub === true，即 TGC_AIHUB_ENABLED）。
-// 根门户（ai.wust.edu.cn/，agentui 本体）必须回到各 manifest 声明的 collectNav()，
-// 否则两个实例共用同一套 TGC 信息架构 —— 2026-12-04 实测：根门户自 0.5.2-tgc.1
-// 起顶栏即为「开发/应用/组件/知识/模型中心」，与 /tgc 完全一致。
-import { AIHUB_CENTERS } from '@/ee/features/tgc-aihub/nav';
+// 顶栏菜单统一来自各 feature manifest 的 collectNav()：
+// tgc 门户实例（features.tgcAihub === true）与 agentui 本体共用同一套导航。
+// 原 tgc-aihub 五中心（开发/应用/组件/知识/模型）顶栏已下线；nav.ts 保留给
+// /aihub 中心页的二级入口使用，后续在此基础上按备份内容重做。
 import { collectNav } from '@/features/_registry';
 import { useFeatureFlags, type FeatureName } from '@/hooks/use-feature-flags';
 import {
@@ -39,11 +37,8 @@ const navCapabilityMap: Record<string, CapabilityName> = {
 };
 
 /**
- * 组装导航菜单，按实例形态分流：
- *
- * - `features.tgcAihub === true`（/tgc 子路径实例）：五中心静态配置；
- * - 否则（根门户 = agentui 本体）：各 feature manifest 的 `nav`，
- *   并按 feature / 能力过滤（缺省 false，fail-closed）。
+ * 组装导航菜单：始终使用各 feature manifest 声明的 `nav`，
+ * 并按 feature / 能力过滤（缺省 false，fail-closed）。
  *
  * 必须在组件内调用（依赖能力 hook 与 features 查询结果），
  * 不能在模块加载时求值一次，否则会固化空能力/未加载态下的空菜单。
@@ -51,54 +46,11 @@ const navCapabilityMap: Record<string, CapabilityName> = {
 function useNavMenu() {
   const { features } = useFeatureFlags();
   const { snapshot: serviceHealth } = useServiceHealth();
-  const isTgcPortal = features?.tgcAihub === true;
   const knowledgeBase = useIsCapabilityEnabled('knowledgeBase');
   const memory = useIsCapabilityEnabled('memory');
 
   const menuItems = useMemo(() => {
     const featureItems = collectNav();
-    const serviceItems = featureItems
-      .filter((item) => Boolean(item.service))
-      .filter(
-        (item) =>
-          (!item.feature || features?.[item.feature as FeatureName] === true) &&
-          isServiceEntryUsable(
-            item.service ? serviceHealth?.services[item.service] : undefined,
-          ),
-      )
-      .map((item) => ({
-        path: item.path,
-        name: item.labelKey,
-        ...(item.icon ? { icon: item.icon } : {}),
-        ...(item.testId ? { 'data-testid': item.testId } : {}),
-        ...(item.feature ? { feature: item.feature } : {}),
-        ...(item.service ? { service: item.service } : {}),
-      }));
-
-    if (isTgcPortal) {
-      const visibleCenters = AIHUB_CENTERS.filter(
-        (center) =>
-          !center.feature || features?.[center.feature] === true,
-      );
-      const centers = visibleCenters.map((center) => ({
-          path: center.path,
-          name: center.labelKey,
-          icon: center.icon,
-          'data-testid': `nav-aihub-${center.key}`,
-        }));
-      const modelCenterIndex = centers.findIndex(
-        (_center, index) => visibleCenters[index]?.key === 'models',
-      );
-      const insertAt =
-        modelCenterIndex >= 0 ? modelCenterIndex : centers.length;
-      return [
-        ...staticMenuItems,
-        ...centers.slice(0, insertAt),
-        ...serviceItems,
-        ...centers.slice(insertAt),
-      ];
-    }
-
     const capabilityValues: Partial<Record<CapabilityName, boolean>> = {
       knowledgeBase,
       memory,
@@ -126,33 +78,19 @@ function useNavMenu() {
       const cap = navCapabilityMap[item.path];
       return !cap || capabilityValues[cap] === true;
     });
-  }, [isTgcPortal, knowledgeBase, memory, features, serviceHealth]);
+  }, [knowledgeBase, memory, features, serviceHealth]);
 
   const pathMap = useMemo(() => {
     const map: Record<string, string[]> = {
       [Routes.Root]: [Routes.Root],
     };
-    if (isTgcPortal) {
-      for (const center of AIHUB_CENTERS) {
-        // 与菜单项同源过滤：被 feature 隐藏的中心不参与高亮匹配，
-        // 否则停在该中心页面时顶栏会没有任何高亮。
-        if (center.feature && features?.[center.feature] !== true) continue;
-        map[center.path] = center.pathMap;
-      }
-      for (const item of collectNav()) {
-        if (item.service) {
-          map[item.path] = item.pathMap ?? [item.path];
-        }
-      }
-      return map;
-    }
     const featureItems = collectNav();
     for (const item of menuItems) {
       const featureItem = featureItems.find((f) => f.path === item.path);
       map[item.path] = featureItem?.pathMap ?? [item.path];
     }
     return map;
-  }, [isTgcPortal, menuItems, features]);
+  }, [menuItems]);
 
   return { menuItems, pathMap };
 }

@@ -1,19 +1,23 @@
-// tgc-aihub(AI 中台门户)五中心菜单单一真源。
+// tgc-aihub(AI 中台门户)五中心菜单定义。
 //
 // 需求来源:《3.9软件开发（AI中台）-自评.xlsx》五大中心
 // (开发中心/应用中心/组件中心/知识中心/模型中心),对照矩阵见
 // 对照矩阵：tgc-aihub-web 仓 docs/requirement-mapping.md。
 //
-// 职责:
-// - global-navbar 顶栏五中心项(替代原 collectNav 聚合的存量导航,
-//   存量 feature manifest 的 nav[] 保留但不再被顶栏消费);
-// - /aihub/<center> 门户页的二级菜单与入口卡片(组件化读取 entries)。
+// 现状(2026-12-07):顶栏五中心已下线,两个实例统一使用各 feature manifest 的
+// collectNav() 导航。本文件现在只服务 /aihub/<center> 中心页的二级菜单与入口卡片。
+//
+// 过渡态遗留(需清理):顶栏下线后 /aihub/{dev,apps,components,knowledge,models}
+// 已无任何 UI 入口,只能直输 URL 访问;AIHUB_CENTERS 也仅被本文件与
+// feature-registry.test.ts 引用。中心页内容的承接方是「开发」一级菜单的四专区
+// (智能体/机器学习/知识图谱/数据)与「系统/资源/知识」既有页面,见
+// docs/data-menu-migration-design.md §0.1。迁移完成后本文件与五个中心页应一并
+// 删除,不得在新导航里重新引用。
 //
 // 约束:
-// - 数组顺序 = 顶栏顺序 = pathMap 匹配优先级(navbar 按键序 find,
-//   组件中心须排在知识中心之前,'/files/skills' 才不会被 '/files' 抢走高亮);
-// - pathMap 覆盖「门户自身 + 既有存量路由」,保证从门户跳到存量页面后
-//   顶栏中心高亮不丢。
+// - 数组顺序 = pathMap 匹配优先级(组件中心须排在知识中心之前,
+//   '/files/skills' 才不会被 '/files' 抢走高亮);
+// - pathMap 覆盖「门户自身 + 既有存量路由」,便于中心页跳转后维持归属。
 
 import {
   LucideBookOpen,

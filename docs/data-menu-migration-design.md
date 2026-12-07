@@ -2,7 +2,9 @@
 
 > 目标：在 AgentUI 新增一级菜单「数据」，承接 intellect-aidevops「数据资产」下的**数据集 / 数据标注**，并把多人标注统一到同一个数据域下；UI 全部按 AgentUI 组件与视觉规范**全量重构**，只消费 aidevops 后端 API，不依赖其 FAB / antd 前端。
 >
-> 版本：v0.7 · 日期：2026-12-06 · 范围：AgentUI 前端与 BFF。Axios 后端不修改；Aidevops 与 tgc-aihub-backend 仅作为真实接口依赖。
+> 版本：v0.8 · 日期：2026-12-07 · 范围：AgentUI 前端与 BFF。Axios 后端不修改；Aidevops 与 tgc-aihub-backend 仅作为真实接口依赖。
+>
+> v0.8 变更摘要：一级菜单「数据」改名「开发」，侧栏改为智能体 / 机器学习 / 知识图谱 / 数据四专区，`/data` 落点按能力选择。实现细节见 §0.1。
 >
 > 本轮输入：Excel 自评表序号 46-79、`datasets-annotation-multi-annotation-plan-v5.md`、AgentUI/Aidevops/AIHub 最新代码与实际接口返回。关联方案：[models-menu-migration-design.md](./models-menu-migration-design.md)（uid 健康探测与服务门控机制在该方案定义，本方案复用）。
 
@@ -10,6 +12,7 @@
 
 | 版本 | 变更 |
 |---|---|
+| v0.8 | 2026-12-07：一级菜单「数据」改名「开发」（`header.dev`，`order` 仍为 95），侧栏改为四专区（智能体常驻 / 机器学习 `aistack` / 知识图谱 `kg` / 数据 `aidevops`）；nav 去掉 `feature: 'aidevops'`，一级入口常驻；`/data` 落点改为按能力选择（`index-redirect`），不再无条件跳数据集；菜单文案迁入 i18n（`header.*`）；补 `data/__tests__/{layout,index-redirect}.test.tsx`。遗留：`/aihub` 五中心页在顶栏下线后暂无 UI 入口，见 §0.1.3 |
 | v0.7 | 依 Label Studio 账号集成分析结论：**账号集成另立项目**，本方案不做 SSO/账号映射；§9.8 改为「结论与移交」，阶段 D 移除 LS 账号任务，D-32/D-33 改为移交决策，R-26/R-27 标注由独立项目承接；本方案仅保留 LS 能力探测与禁用态；⑥ §9.8.3 补 A/B/C 精简对照表 |
 | v0.6 | ① 明确范围排除：ontoweb-kg 知识图谱数据能力延后，团队管理另立方案（§2.0）；② 新增「UI 全量重构：页面级规格」§7.5-§7.14，逐页定义字段、操作、校验与状态，并声明与 aidevops 前端解耦的硬约束；③ 新增 §10「RBAC 现状与改进」，系统分析数据集管理与数据标注的权限模型，给出 RBAC-01～RBAC-12 缺陷与 P0/P1/P2 改进；④ 决策台账新增 D-26～D-31，风险新增 R-20～R-25；⑤ 新增 §9.8「LabelStudio 账号集成可行性」：Community/Enterprise 能力边界、四条路径对比、P1 账号映射落地设计与验收口径，新增 D-32/D-33 与 R-26/R-27 |
 | v0.5 | 吸收 v5 实测结论：① 本期范围收窄为数据集 / 数据标注 / 多人标注，SQL 工作台与查询历史移出；② 路由改为 `/data/media/datasets`、`/data/annotations`、`/data/multi-annotation` 三棵树，旧 `/aihub/dev/annotations/*` 分别重定向；③ 如实记录当前 BFF 为固定管理员服务会话，IdP 透传降级为生产目标态；④ 记录 Aidevops 详情/预览 500、items 404、团队排序 400、LabelStudio 不可用等实测；⑤ 删除、上传、发布、自动标注改为能力探测后禁用；⑥ 新增业务对象边界、Excel 46-79 映射、阶段 A-D、前端/后端两档验收 |
@@ -40,6 +43,54 @@
 12. **UI 全量重构**：不复用 aidevops 的 FAB ModelView / antd 页面与其 `*_html` 渲染，只消费后端 JSON API；逐页规格见 §7.5-§7.14，衔接受限能力一律阻断态。
 13. **RBAC 结论**：aidevops 现状是「FAB 视图级角色权限 + `owner` 字符串行级过滤 + 部分自暴露端点无门」的混合模型，存在子串匹配越权、下载/预览 IDOR、动作端点跨所有者执行、创建即默认公开、权限信息不可信等问题；改进建议分 P0（阻塞集成前修复）/P1（结构升级）/P2（目标模型）三档，见 §10。
 14. **Label Studio 账号集成不在本方案**：分析表明 Community 无 SSO/项目级 RBAC，Enterprise 仅 SAML/LDAP 而本项目 IdP 为 OIDC，存在双重障碍；**另立项目解决**（§9.8）。本方案只保留 LS 能力探测、状态展示与入口禁用。
+
+---
+
+## 0.1 2026-12-07 实现变更：数据 → 开发（四专区）
+
+> 本节记录 v0.8 已落地的实现。与下文 v0.7「数据」单菜单方案冲突之处，以本节为准；§1 起的接口实测、页面规格与 RBAC 结论仍然有效。
+
+### 0.1.1 菜单结构
+
+一级菜单标题由「数据」改为「开发」（`header.dev`），`order` 仍为 95（紧跟「知识」之后），并**去掉** nav 上的 `feature: 'aidevops'` —— 一级入口常驻，能力开关只作用于侧栏分组。
+
+| 分组 | 门控 | 子菜单 | 路由 |
+|---|---|---|---|
+| 智能体 | 常驻 | 智能体 / 智能体模板 | `/tasks/agent`（`/agents` 仅剩兼容重定向）、`/agent-templates` |
+| 机器学习 | `features.aistack` | 模型微调 | `/aihub/dev/fine-tuning` |
+| 知识图谱 | `features.kg` | 知识图谱 | `/knowledge/kg` |
+| 数据 | `features.aidevops` | 数据集 / 库表 / 指标 / 维表 / 数据标注 / 多人标注 | `/data/media/datasets`、`/data/metadata/*`、`/data/annotations`、`/data/multi-annotation` |
+
+- 除数据组外，其余三组都是**跨模块直达**既有路由，不迁移 URL、不新增三级侧栏；进入后由目标模块布局接管，`/data` 两栏壳退出。
+- 侧栏文案全部走 i18n（`header.flow / agentTemplates / machineLearning / fineTuning / kg / datasets / tables / metrics / dimensions / dataAnnotations / multiAnnotations`），不再硬编码中文。
+- 门控实现：`src/ee/features/data/layout.tsx`；菜单契约测试：`src/ee/features/data/__tests__/layout.test.tsx`。
+
+### 0.1.2 `/data` 落点
+
+`/data` 的 index 不再无条件 `redirect('/data/media/datasets')`，改由 `src/ee/features/data/index-redirect.tsx` 按能力选落点：
+
+1. `features.aidevops` → `/data/media/datasets`
+2. 否则 `features.aistack` → `/aihub/dev/fine-tuning`
+3. 否则 `features.kg` → `/knowledge/kg`
+4. 否则 → `/tasks/agent`（常驻智能体列表）
+
+原因：一级入口常驻后，aidevops 未启用的部署（当前线上即如此）不应被送到会被 BFF 503（`AIDEVOPS_DISABLED`）拦下的数据集页，否则点「开发」直接看到错误条且侧栏无选中项。
+
+### 0.1.3 过渡态遗留：`/aihub` 五中心页已无入口
+
+tgc 门户顶栏的五中心已下线，两个实例统一使用各 feature manifest 的 `collectNav()`。随之而来的遗留：
+
+- `/aihub/{dev,apps,components,knowledge,models}` 五个中心页**当前没有任何 UI 入口**，只能直输 URL；
+- `AIHUB_CENTERS` 仅被 `src/ee/features/tgc-aihub/nav.ts` 自身与 `feature-registry.test.ts` 引用；
+- 中心页内容的承接方是 §0.1.1 的四专区与「系统 / 资源 / 知识」既有页面。
+
+处置约定：迁移完成前不得在新导航里重新引用 `AIHUB_CENTERS`；迁移完成后一并删除 `nav.ts` 与五个中心页。该过渡态已在 `nav.ts`、`feature-registry.test.ts` 的文件头注释中登记。
+
+### 0.1.4 验证
+
+- `npx tsc --noEmit` 通过；
+- `npx jest src/layouts/components/global-navbar.test.tsx src/features/feature-registry.test.ts` 通过（顶栏统一 `collectNav`、「开发」不受 feature 门控、五中心不再出现）；
+- `npx jest src/ee/features/data` 覆盖分组顺序、三组能力门控、组标题唯一、最长前缀高亮与 `/data` 落点回退。
 
 ---
 

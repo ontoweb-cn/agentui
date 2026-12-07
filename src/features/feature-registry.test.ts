@@ -10,17 +10,19 @@ import mainEn from '@/locales/en';
 import mainZh from '@/locales/zh';
 import { collectApps, enabledModules } from './_registry';
 
-// 菜单需求(2026-12 起顶栏替换为 tgc-aihub 中心):
-// 首页(静态项)+ 开发中心→应用中心→组件中心→知识中心→数据中心→模型中心。
-// 顶栏不再消费 collectNav(存量 feature manifest nav[] 保留但不渲染),
-// 菜单真源为 src/ee/features/tgc-aihub/nav.ts,此测试锁中心顺序与高亮映射。
+// 菜单定义(2026-12-07 起顶栏恢复为 collectNav 原生导航;五中心仅保留给
+// /aihub 中心页的二级菜单与入口卡片,需求《3.9软件开发(AI中台)》):
+// 开发中心→应用中心→组件中心→知识中心→模型中心。
+// 顶栏导航的真源是各 feature manifest 的 nav[]；本文件锁的是五中心定义
+// (src/ee/features/tgc-aihub/nav.ts)的顺序与 pathMap 高亮映射——该文件目前
+// 只服务 /aihub 中心页，属过渡态遗留，见其文件头注释。
 //
 // cognitive-wargame 已迁出为运行时插件(cognitive-wargame 仓库 web/agentui,
 // 经 BFF /plugins 元数据 + src/plugins 装载,见 docs/cognitive-wargame-plugin-migration-design.md):
 // 编译期不再有 wargame 模块,应用卡片与路由由运行时 registry 注入,
 // 其词条/断言随插件仓库测试维护。
 describe('feature registry:顶部导航与应用插件', () => {
-  it('顶栏中心顺序符合 AI 中台菜单需求', () => {
+  it('五中心定义顺序符合 AI 中台菜单需求', () => {
     expect(AIHUB_CENTERS.map((c) => c.path)).toEqual([
       '/aihub/dev',
       '/aihub/apps',
