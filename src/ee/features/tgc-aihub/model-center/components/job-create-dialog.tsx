@@ -20,8 +20,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { listDatasetOptions } from '../../datasets/catalog-api';
-import { listDatasetVersions } from '../../datasets/versions-api';
+// 数据集目录与版本接口自 v0.8 起归属 data 模块；微调任务创建时按目录选数据集。
+import { listDatasetOptions } from '@/ee/features/data/datasets/catalog-api';
+import { listDatasetVersions } from '@/ee/features/data/datasets/versions-api';
 import type { TgcJobCreateInput } from '../../tasks/api';
 import { listModels } from '../api';
 

@@ -30,12 +30,12 @@ const definition: ModuleDefinition = {
             {
               path: 'media/datasets/new',
               Component: () =>
-                import('@/ee/features/tgc-aihub/datasets/pages/new'),
+                import('./datasets/pages/new'),
             },
             {
               path: 'media/datasets/:datasetId/edit',
               Component: () =>
-                import('@/ee/features/tgc-aihub/datasets/pages/edit'),
+                import('./datasets/pages/edit'),
             },
             {
               path: 'media/datasets/:datasetId',
@@ -44,42 +44,42 @@ const definition: ModuleDefinition = {
             {
               path: 'media/datasets/:datasetId/versions',
               Component: () =>
-                import('@/ee/features/tgc-aihub/datasets/pages/versions'),
+                import('./datasets/pages/versions'),
             },
             {
               path: 'media/datasets/:datasetId/members',
               Component: () =>
-                import('@/ee/features/tgc-aihub/datasets/pages/members'),
+                import('./datasets/pages/members'),
             },
             {
               path: 'annotations',
               Component: () =>
-                import('@/ee/features/tgc-aihub/annotations/data/list'),
+                import('./annotations/data/list'),
             },
             {
               path: 'annotations/:datasetId',
               Component: () =>
-                import('@/ee/features/tgc-aihub/annotations/data/workspace'),
+                import('./annotations/data/workspace'),
             },
             {
               path: 'multi-annotation',
               Component: () =>
-                import('@/ee/features/tgc-aihub/annotations/qa-list'),
+                import('./annotations/qa-list'),
             },
             {
               path: 'multi-annotation/new',
               Component: () =>
-                import('@/ee/features/tgc-aihub/annotations/qa-new'),
+                import('./annotations/qa-new'),
             },
             {
               path: 'multi-annotation/:id',
               Component: () =>
-                import('@/ee/features/tgc-aihub/annotations/qa-detail'),
+                import('./annotations/qa-detail'),
             },
             {
               path: 'multi-annotation/:id/annotate',
               Component: () =>
-                import('@/ee/features/tgc-aihub/annotations/qa-annotate'),
+                import('./annotations/qa-annotate'),
             },
             {
               path: 'metadata/tables',

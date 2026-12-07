@@ -26,7 +26,7 @@ import { JoinProjectDialog, type ResourceMap } from './join-project-dialog';
 import {
   batchJoinResources,
   listMyResources,
-} from '@/ee/features/tgc-aihub/datasets/members-api';
+} from '@/ee/features/data/datasets/members-api';
 import { useFetchAllAgentList } from '@/hooks/use-agent-request';
 import { toFlowCandidates } from '@/pages/next-chats/chat/app-settings/related-flow-selector';
 import { listDataset } from '@/services/knowledge-service';

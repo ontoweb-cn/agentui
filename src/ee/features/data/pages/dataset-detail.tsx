@@ -1,4 +1,4 @@
-import DatasetDetailPage from '@/ee/features/tgc-aihub/datasets/pages/detail';
+import DatasetDetailPage from '../datasets/pages/detail';
 
 export default function DataDatasetDetailPage() {
   return <DatasetDetailPage />;

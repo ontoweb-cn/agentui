@@ -5,6 +5,9 @@
  * - 多人标注：进入 /aihub/dev/annotations/multi
  * - 图谱语料标注（未接入）：静态「即将上线」徽章
  * - 多模态标注：部署配置 LabelStudio 后由后续版本加入，本期不渲染
+ *
+ * LEGACY(v0.8)：只被 tgc-aihub 门户旧入口 `/aihub/dev/annotations` 与
+ * 独立 MPA 使用，data 模块（/data/annotations）不引用；随 PR D 删除。
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
