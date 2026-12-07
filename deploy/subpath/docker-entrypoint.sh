@@ -36,8 +36,9 @@ export BFF_COOKIE_NAME="${BFF_COOKIE_NAME:-imt_token_${SUBPATH}}"
 export BFF_COOKIE_PATH="${BFF_COOKIE_PATH:-/${SUBPATH}}"
 
 # 注入 Nginx 配置
+# 评审 P2-21：模板移到 /app/nginx，输出目录由 k8s emptyDir 挂载（非 root 可写）。
 envsubst '${SUBPATH} ${INTELLECT_RAG_HOST} ${PYTHON_API_PORT} ${PYTHON_ADMIN_PORT} ${BFF_PORT} ${WARGAME_HOST} ${WARGAME_PORT}' \
-  < /etc/nginx/http.d/default.conf.template \
+  < /app/nginx/default.conf.template \
   > /etc/nginx/http.d/default.conf
 
 # 启动 BFF(后台)

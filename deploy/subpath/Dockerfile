@@ -68,7 +68,9 @@ ENV SUBPATH=${SUBPATH}
 # Nginx config(使用 subpath 版本)
 COPY nginx/nginx.conf /etc/nginx/nginx.conf
 COPY nginx/proxy.conf /etc/nginx/proxy.conf
-COPY deploy/subpath/default.conf /etc/nginx/http.d/default.conf.template
+# 评审 P2-21：模板放 /app/nginx，不放进 http.d —— k8s 会用 emptyDir 挂载
+# /etc/nginx/http.d（非 root 需要可写），模板若在同目录会被挂载遮住。
+COPY deploy/subpath/default.conf /app/nginx/default.conf.template
 
 # Frontend static assets(放到子目录下,与 VITE_BASE_URL 对齐)
 COPY --from=frontend-builder /app/dist /usr/share/nginx/html/${SUBPATH}
@@ -82,6 +84,14 @@ RUN cd /app/bff && npm install --omit=dev --no-audit --no-fund
 COPY deploy/subpath/docker-entrypoint.sh /docker-entrypoint.sh
 RUN chmod +x /docker-entrypoint.sh
 
-EXPOSE 80
+# 评审 P2-21：以非 root 运行。nginx 监听 8080（>1024 无需 NET_BIND_SERVICE），
+# 所有运行期可写目录归 nginx 用户；k8s 侧再用 emptyDir 覆盖一遍以兼容只读根文件系统。
+RUN mkdir -p /var/cache/nginx /var/log/nginx /var/run /etc/nginx/http.d /app/data \
+    && chown -R nginx:nginx \
+        /var/cache/nginx /var/log/nginx /var/run /etc/nginx/http.d \
+        /usr/share/nginx/html /app
+USER nginx
+
+EXPOSE 8080
 
 ENTRYPOINT ["/docker-entrypoint.sh"]
