@@ -87,12 +87,14 @@ const definition: ModuleDefinition = {
             },
             {
               // 标注中心：数据标注 + 多人标注 + 图谱语料占位
+              // 页面自 v0.8 起归属 data 模块（src/ee/features/data/annotations），
+              // 此处仅保留 /aihub/dev/annotations 旧入口与下游重定向。
               path: 'annotations',
-              Component: () => import('./annotations'),
+              Component: () => import('@/ee/features/data/annotations'),
               children: [
                 {
                   index: true,
-                  Component: () => import('./annotations/home'),
+                  Component: () => import('@/ee/features/data/annotations/home'),
                 },
                 {
                   path: 'data',

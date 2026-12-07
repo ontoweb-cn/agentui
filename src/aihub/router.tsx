@@ -27,9 +27,9 @@ const LazyApplicationList = lazy(
 // B6c：统一任务中心（与主 SPA manifest 的路由声明保持同步）
 const LazyTgcTasks = lazy(() => import('@/ee/features/tgc-aihub/tasks'));
 // 标注中心（与主 SPA manifest 的路由声明保持同步）
-const LazyAnnotationHome = lazy(() => import('@/ee/features/tgc-aihub/annotations/home'));
+const LazyAnnotationHome = lazy(() => import('@/ee/features/data/annotations/home'));
 const LazyAnnotationLayout = lazy(
-  () => import('@/ee/features/tgc-aihub/annotations'),
+  () => import('@/ee/features/data/annotations'),
 );
 const LazyModelCenterLayout = lazy(
   () => import('@/ee/features/tgc-aihub/model-center/layout'),

@@ -18,7 +18,7 @@ import {
   deleteDatasetVersion,
   listDatasetVersions,
   type DatasetVersion,
-} from '@/ee/features/tgc-aihub/datasets/versions-api';
+} from '@/ee/features/data/datasets/versions-api';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';

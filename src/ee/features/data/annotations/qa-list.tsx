@@ -35,7 +35,9 @@ import {
   type AnnotationTask,
   type AnnotationTaskStatus,
 } from './api';
-import { listTgcTasks, type TgcTask } from '../tasks/api';
+// 任务列表复用 tgc-aihub 任务中心的任务快照；tasks 目录随模型中心在后续
+// PR 迁入 models 模块，届时改为 @/ee/features/models/tasks/api。
+import { listTgcTasks, type TgcTask } from '@/ee/features/tgc-aihub/tasks/api';
 
 const PAGE_SIZE = 20;
 

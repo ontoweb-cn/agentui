@@ -5,7 +5,7 @@ const mockList = jest.fn();
 const mockCreate = jest.fn();
 const mockDelete = jest.fn();
 
-jest.mock('@/ee/features/tgc-aihub/datasets/versions-api', () => {
+jest.mock('@/ee/features/data/datasets/versions-api', () => {
   class DatasetVersionApiError extends Error {
     code: string;
     status: number;
@@ -28,7 +28,7 @@ jest.mock('react-router', () => ({
   useParams: () => ({ id: 'ds-1' }),
 }));
 
-import { DatasetVersionApiError } from '@/ee/features/tgc-aihub/datasets/versions-api';
+import { DatasetVersionApiError } from '@/ee/features/data/datasets/versions-api';
 
 const page = (overrides: Record<string, unknown> = {}) => ({
   items: [
