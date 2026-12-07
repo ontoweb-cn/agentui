@@ -133,6 +133,31 @@ spec:
                   name: agentui-uid-assertion
                   key: private-key-pem
                   optional: true
+            # 资源市场（intellect-aihub）能力：总闸缺省 true，显式 false 才关闭。
+            # BFF 自签 Ed25519 断言调用 aihub，公钥登记在 aihub 侧
+            # intellect-aihub-secrets/AIHUB_BFF_ASSERT_PUBLIC_KEYS（kid 为键）。
+            # BASE_URL/KID/私钥任一缺失或非法时能力判定为 false，代理 503 fail-closed，
+            # 前端「资源」菜单不出现；iss/aud 须与 aihub 的 AIHUB_BFF_ASSERT_ISS/AUD 对齐。
+            - name: AIHUB_ENABLED
+              value: 'true'
+            - name: AIHUB_BASE_URL
+              value: 'http://intellect-aihub:9396'
+            - name: AIHUB_BFF_ASSERT_ISS
+              value: 'gateway'
+            - name: AIHUB_BFF_ASSERT_AUD
+              value: 'aihub'
+            - name: AIHUB_BFF_ASSERT_KID
+              valueFrom:
+                secretKeyRef:
+                  name: agentui-aihub-assertion
+                  key: kid
+                  optional: true
+            - name: AIHUB_BFF_ASSERT_PRIVATE_KEY_PEM
+              valueFrom:
+                secretKeyRef:
+                  name: agentui-aihub-assertion
+                  key: private-key-pem
+                  optional: true
             # GAP-11：RAG 服务配置了 RAG_SERVICE_TOKEN 后，拒绝「只有 X-Intellect-*
             # 身份头、没有服务令牌」的请求（kb-app api/utils/service_token.py）。
             # BFF 注入身份头时须同时下发同一个令牌，否则知识库/文件上传全部 401
