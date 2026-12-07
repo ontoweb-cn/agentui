@@ -5,9 +5,6 @@ export default {
       service: '模型服务',
       gpu: 'GPU 服务',
     },
-    layout: {
-      title: '模型服务与 GPU 算力',
-    },
     common: {
       loading: '正在加载',
       loadFailed: '加载失败',

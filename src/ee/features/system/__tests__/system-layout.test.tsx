@@ -1,4 +1,4 @@
-// 「系统」两栏壳：应用域常驻、模型域按 features.aistack 门控。
+// 「系统」两栏壳：应用域常驻、模型域按统一门控追加。
 
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -7,9 +7,18 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-const mockIsFeatureEnabled = jest.fn();
+const mockFeatures = jest.fn();
 jest.mock('@/hooks/use-feature-flags', () => ({
-  useIsFeatureEnabled: (feature: string) => mockIsFeatureEnabled(feature),
+  useFeatureFlags: () => mockFeatures(),
+}));
+
+const mockAvailability = jest.fn();
+jest.mock('@/hooks/use-service-health', () => ({
+  useServiceAvailability: () => mockAvailability(),
+}));
+
+jest.mock('@/features/_registry', () => ({
+  enabledModules: [{ name: 'models' }],
 }));
 
 import { SystemLayout } from '../system-layout';
@@ -22,6 +31,9 @@ function renderLayout(initialEntry: string) {
           <Route index element={<div>apps content</div>} />
           <Route path="services" element={<div>services content</div>} />
         </Route>
+        <Route path="/models" element={<SystemLayout />}>
+          <Route path="overview" element={<div>overview content</div>} />
+        </Route>
       </Routes>
     </MemoryRouter>,
   );
@@ -29,10 +41,19 @@ function renderLayout(initialEntry: string) {
 
 describe('SystemLayout', () => {
   beforeEach(() => {
-    mockIsFeatureEnabled.mockReturnValue(false);
+    mockFeatures.mockReturnValue({
+      features: { aistack: false, 'intellect-uid': true },
+      isLoading: false,
+    });
+    mockAvailability.mockReturnValue({
+      entry: undefined,
+      isLoading: false,
+      isAvailable: false,
+      refetch: jest.fn(),
+    });
   });
 
-  it('aistack 关闭时只渲染应用域，且系统服务排在应用之前', () => {
+  it('模型能力关闭时只渲染应用域，且系统服务排在应用之前', () => {
     renderLayout('/applications');
 
     const services = screen.getByTestId('applications-tab-services');
@@ -46,8 +67,37 @@ describe('SystemLayout', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('aistack 开启时追加模型域子菜单', () => {
-    mockIsFeatureEnabled.mockReturnValue(true);
+  it('能力开启但服务健康不可用时同样不渲染模型菜单', () => {
+    mockFeatures.mockReturnValue({
+      features: { aistack: true, 'intellect-uid': true },
+      isLoading: false,
+    });
+    mockAvailability.mockReturnValue({
+      entry: { name: 'aistack', status: 'unhealthy' },
+      isLoading: false,
+      isAvailable: false,
+      refetch: jest.fn(),
+    });
+
+    renderLayout('/applications');
+
+    expect(
+      screen.queryByTestId('models-nav-overview'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('能力与健康均可用时追加模型域子菜单', () => {
+    mockFeatures.mockReturnValue({
+      features: { aistack: true, 'intellect-uid': true },
+      isLoading: false,
+    });
+    mockAvailability.mockReturnValue({
+      entry: { name: 'aistack', status: 'healthy' },
+      isLoading: false,
+      isAvailable: true,
+      refetch: jest.fn(),
+    });
+
     renderLayout('/applications');
 
     expect(screen.getByTestId('models-nav-overview')).toBeInTheDocument();
@@ -73,6 +123,29 @@ describe('SystemLayout', () => {
     expect(screen.getByText('services content')).toBeInTheDocument();
     expect(
       screen.getByTestId('applications-tab-services'),
+    ).toHaveAttribute('aria-current', 'page');
+    expect(
+      screen.getByTestId('applications-tab-apps'),
+    ).not.toHaveAttribute('aria-current');
+  });
+
+  it('/models 子路由高亮对应模型菜单项', () => {
+    mockFeatures.mockReturnValue({
+      features: { aistack: true, 'intellect-uid': true },
+      isLoading: false,
+    });
+    mockAvailability.mockReturnValue({
+      entry: { name: 'aistack', status: 'healthy' },
+      isLoading: false,
+      isAvailable: true,
+      refetch: jest.fn(),
+    });
+
+    renderLayout('/models/overview');
+
+    expect(screen.getByText('overview content')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('models-nav-overview'),
     ).toHaveAttribute('aria-current', 'page');
     expect(
       screen.getByTestId('applications-tab-apps'),

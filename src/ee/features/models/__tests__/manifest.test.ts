@@ -39,7 +39,9 @@ describe('models feature manifest', () => {
 
   it('ships aligned Chinese and English navigation labels', () => {
     for (const bundle of [modelsZh, modelsEn]) {
-      expect(bundle.models.layout.title).toBeTruthy();
+      expect(bundle.models.groups.overview).toBeTruthy();
+      expect(bundle.models.groups.service).toBeTruthy();
+      expect(bundle.models.groups.gpu).toBeTruthy();
       expect(bundle.models.overview.title).toBeTruthy();
       expect(bundle.models.nav.overview).toBeTruthy();
       expect(bundle.models.nav.publicKeys).toBeTruthy();
