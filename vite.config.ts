@@ -46,6 +46,10 @@ export default defineConfig(({ mode }) => {
   // Backend proxy targets (configurable via env for remote/local dev)
   const apiHost = env.API_HOST || 'localhost';
   const pythonApiPort = env.PYTHON_API_PORT || '9380';
+  const ragUrl = (env.INTELLECT_RAG_URL || `http://${apiHost}:${pythonApiPort}`).replace(
+    /\/+$/,
+    '',
+  );
   // admin 整段走 BFF（P2-9），Flask 地址由 BFF 的 INTELLECT_ADMIN_URL 决定，
   // dev 侧不再需要 PYTHON_ADMIN_PORT。
   const wargamePort = env.WARGAME_PORT || '9385';
@@ -54,7 +58,9 @@ export default defineConfig(({ mode }) => {
   const bffHost = env.BFF_HOST || 'localhost';
   const bffPort = env.BFF_PORT || '9390';
 
-  console.log(`[vite.config] mode: ${mode}, API_HOST: ${apiHost}, BFF_HOST: ${bffHost}`);
+  console.log(
+    `[vite.config] mode: ${mode}, API_HOST: ${apiHost}, RAG_URL: ${ragUrl}, BFF_HOST: ${bffHost}`,
+  );
 
   // 插件代理条目(中期任务 #6 去硬编码):按「BFF 已装插件 + dev 热更插件
   // (VITE_PLUGIN_DEV_ENTRIES,格式 id@port,后端仍走 BFF 代理)」的并集,
@@ -215,12 +221,12 @@ export default defineConfig(({ mode }) => {
       rewrite: (path: string) => path.replace(/^\/api\/v1\/wargame/, '/api/v1'),
     },
     '/api': {
-      target: `http://${apiHost}:${pythonApiPort}`,
+      target: ragUrl,
       changeOrigin: true,
       ws: true,
     },
     '/v1': {
-      target: `http://${apiHost}:${pythonApiPort}`,
+      target: ragUrl,
       changeOrigin: true,
       ws: true,
     },

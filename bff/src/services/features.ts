@@ -53,6 +53,22 @@ function isEnabledByDefault(value: string | undefined): boolean {
   return normalized === '' || normalized === 'true';
 }
 
+function isAidevopsConfigured(env: NodeJS.ProcessEnv): boolean {
+  if (!isEnabledFlag(env.AIDEVOPS_ENABLED)) return false;
+  const rawBaseUrl = env.AIDEVOPS_BASE_URL?.trim();
+  if (!rawBaseUrl) return false;
+  try {
+    const url = new URL(rawBaseUrl);
+    if (!['http:', 'https:'].includes(url.protocol)) return false;
+  } catch {
+    return false;
+  }
+  return Boolean(
+    env.AIDEVOPS_USERNAME?.trim() &&
+      env.AIDEVOPS_PASSWORD?.trim(),
+  );
+}
+
 /**
  * 纯函数解析（供测试注入 env / config loader）。
  */
@@ -75,6 +91,7 @@ export function resolveFeatures(
     kg: kgEnabled && kgLoader(env).ok,
     tgcAihub: tgcAihubEnabled && tgcAihubLoader(env).ok,
     aistack: aistackEnabled && aistackLoader(env).ok,
+    aidevops: isAidevopsConfigured(env),
   };
 }
 
@@ -155,6 +172,11 @@ export function describeTgcAihubFeature(
 /** aistack 总闸判定：false 时 `/api/bff/aistack/*` 代理整段不可用。 */
 export function isAistackEnabled(): boolean {
   return getFeatures().aistack;
+}
+
+/** Aidevops 总闸：关闭时数据菜单与 `/api/bff/aidevops/*` 均不可用。 */
+export function isAidevopsEnabled(): boolean {
+  return getFeatures().aidevops;
 }
 
 /** aistack 关闭原因（仅用于埋点/启动诊断，不对外暴露）。 */

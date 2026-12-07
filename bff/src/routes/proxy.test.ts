@@ -164,9 +164,18 @@ describe('proxy 401 handling (P1-a)', () => {
     fetchMock.mockResolvedValue(adminToken401());
     const app = createTestApp(stores, { session: true });
 
-    const res = await app.request('/proxy/v1/datasets');
+    const res = await app.request('/proxy/v1/files');
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ code: 0, data: null, message: 'success' });
+  });
+
+  it('成员身份 + 数据集路径:透传 401,避免静默空下拉', async () => {
+    fetchMock.mockResolvedValue(upstream401());
+    const app = createTestApp(stores, { session: true });
+
+    const res = await app.request('/proxy/v1/datasets');
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual(RAG_401_ENVELOPE);
   });
 
   it('无会话(社区模式)+ 模型路径 + 管理令牌失败:改写为空数据信封(防登出循环)', async () => {
@@ -223,7 +232,7 @@ describe('proxy 401 handling (P1-a)', () => {
     );
     const app = createTestApp(stores, { session: true });
 
-    const res = await app.request('/proxy/v1/datasets');
+    const res = await app.request('/proxy/v1/files');
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ code: 0, data: null, message: 'success' });
   });
@@ -502,7 +511,8 @@ describe('proxy 身份头与服务令牌成对下发 (GAP-11)', () => {
     const app = createTestApp(createStores(), { session: true });
     const res = await app.request('/proxy/v1/files', { method: 'POST' });
     expect(res.status).toBe(200);
-    expect(upstreamHeaders().get('X-Intellect-Service-Token')).toBeNull();
+    const headers = upstreamHeaders();
+    expect(headers.get('X-Intellect-Service-Token')).toBeNull();
   });
 
   it('客户端自带的 X-Intellect-Service-Token 被丢弃，不能绕过闸门', async () => {

@@ -54,7 +54,39 @@ const definition: ModuleDefinition = {
               Component: () => import('./model-center/pages/fine-tuning'),
             },
             {
-              // D39-A/F0：标注中心（QA 轨；图谱语料轨与多模态轨后续版本接入）
+              path: 'datasets',
+              children: [
+                {
+                  index: true,
+                  loader: () => redirect(Routes.DataMediaDatasets),
+                },
+                {
+                  path: 'new',
+                  loader: () => redirect(Routes.DataDatasetNew),
+                },
+                {
+                  path: ':datasetId',
+                  loader: ({ params }) =>
+                    redirect(`${Routes.DataMediaDatasets}/${params.datasetId}`),
+                },
+                {
+                  path: ':datasetId/versions',
+                  loader: ({ params }) =>
+                    redirect(
+                      `${Routes.DataMediaDatasets}/${params.datasetId}/versions`,
+                    ),
+                },
+                {
+                  path: ':datasetId/members',
+                  loader: ({ params }) =>
+                    redirect(
+                      `${Routes.DataMediaDatasets}/${params.datasetId}/members`,
+                    ),
+                },
+              ],
+            },
+            {
+              // 标注中心：数据标注 + 多人标注 + 图谱语料占位
               path: 'annotations',
               Component: () => import('./annotations'),
               children: [
@@ -63,20 +95,53 @@ const definition: ModuleDefinition = {
                   Component: () => import('./annotations/home'),
                 },
                 {
+                  path: 'data',
+                  loader: () => redirect(Routes.DataAnnotations),
+                },
+                {
+                  path: 'data/:datasetId',
+                  loader: ({ params }) =>
+                    redirect(`${Routes.DataAnnotations}/${params.datasetId}`),
+                },
+                {
+                  path: 'multi',
+                  loader: () => redirect(Routes.DataMultiAnnotations),
+                },
+                {
+                  path: 'multi/new',
+                  loader: () => redirect(`${Routes.DataMultiAnnotations}/new`),
+                },
+                {
+                  path: 'multi/:id',
+                  loader: ({ params }) =>
+                    redirect(`${Routes.DataMultiAnnotations}/${params.id}`),
+                },
+                {
+                  path: 'multi/:id/annotate',
+                  loader: ({ params }) =>
+                    redirect(
+                      `${Routes.DataMultiAnnotations}/${params.id}/annotate`,
+                    ),
+                },
+                {
                   path: 'qa',
-                  Component: () => import('./annotations/qa-list'),
+                  loader: () => redirect(Routes.DataMultiAnnotations),
                 },
                 {
                   path: 'qa/new',
-                  Component: () => import('./annotations/qa-new'),
+                  loader: () => redirect(`${Routes.DataMultiAnnotations}/new`),
                 },
                 {
                   path: 'qa/:id',
-                  Component: () => import('./annotations/qa-detail'),
+                  loader: ({ params }) =>
+                    redirect(`${Routes.DataMultiAnnotations}/${params.id}`),
                 },
                 {
                   path: 'qa/:id/annotate',
-                  Component: () => import('./annotations/qa-annotate'),
+                  loader: ({ params }) =>
+                    redirect(
+                      `${Routes.DataMultiAnnotations}/${params.id}/annotate`,
+                    ),
                 },
               ],
             },

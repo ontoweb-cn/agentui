@@ -269,13 +269,20 @@ proxyRoutes.all('/proxy/v1/*', async (c) => {
     console.warn(
       `[proxy] upstream 401 ${method} ${fullPath}: ${bodyText.slice(0, 500)}`,
     );
+    const isDatasetPath =
+      relativePath === 'datasets' || relativePath.startsWith('datasets/');
     // Identity failures are recoverable by re-authenticating, so surface the
     // real 401 (upstream message: rag `identity required`, kb-app
     // `<Unauthorized '401...>`). Admin/service-token failures (`unauthorized`)
     // are NOT fixed by login — passing those through would cause a logout
     // loop, so they keep the empty-data rewrite below.
+    // 数据集路径与模型管理同属成员身份请求：静默改写会让前端拿到空下拉，
+    // 因此同样透传 401。
     const isIdentityFailure = /identity required|Unauthorized '401/i.test(bodyText);
-    if ((sessionToken && isModelMgmtPath) || isIdentityFailure) {
+    if (
+      (sessionToken && (isModelMgmtPath || isDatasetPath)) ||
+      isIdentityFailure
+    ) {
       // 注(评审 #8):P1-b 强制服务令牌时,上游 401(ragAdminToken 失效)同样
       // 走此透传——企业模式前端拦截器对 401 静默,错误由模型页呈现,方向与
       // P1-a 错误可见化一致;社区模式(sessionToken 无)保持改写,无登出循环。

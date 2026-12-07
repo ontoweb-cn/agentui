@@ -23,7 +23,8 @@ import { Textarea } from '@/components/ui/textarea';
 
 import kbService, { listDataset, listDocument } from '@/services/knowledge-service';
 
-import { AnnotationApiError, createAnnotationTask, type CreateTaskItem } from './api';
+import { AnnotationApiError, createAnnotationTask } from './api';
+import { encodeKnowledgeItemRef } from './source/dataset-source';
 
 interface DocOption {
   id: string;
@@ -58,6 +59,11 @@ export default function AnnotationTaskNew({ loaders }: Props) {
   const [datasets, setDatasets] = useState<{ id: string; name: string }[]>([]);
   const [documents, setDocuments] = useState<DocOption[]>([]);
   const [chunks, setChunks] = useState<ChunkOption[]>([]);
+  const [datasetLoading, setDatasetLoading] = useState(false);
+  const [datasetError, setDatasetError] = useState('');
+  const [datasetRetry, setDatasetRetry] = useState(0);
+  const [documentLoading, setDocumentLoading] = useState(false);
+  const [documentError, setDocumentError] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -71,16 +77,24 @@ export default function AnnotationTaskNew({ loaders }: Props) {
         const list = (res?.data?.data ?? []) as { id: string; name: string }[];
         return list.map((d) => ({ id: String(d.id), name: d.name }));
       });
+    setDatasetLoading(true);
+    setDatasetError('');
     void loader()
       .then(setDatasets)
-      .catch((e) => setError((e as Error).message || String(e)));
-  }, [loaders]);
+      .catch((e) => {
+        setDatasets([]);
+        setDatasetError((e as Error).message || String(e));
+      })
+      .finally(() => setDatasetLoading(false));
+  }, [datasetRetry, loaders]);
 
   useEffect(() => {
     if (!datasetId) {
       setDocuments([]);
       setDocumentId('');
       setChunks([]);
+      setDocumentError('');
+      setDocumentLoading(false);
       return;
     }
     const loader =
@@ -90,12 +104,20 @@ export default function AnnotationTaskNew({ loaders }: Props) {
         const docs = (res?.data?.data?.docs ?? []) as { id: string; name: string }[];
         return docs.map((d) => ({ id: String(d.id), name: d.name }));
       });
+    setDocumentLoading(true);
+    setDocumentError('');
     void loader(datasetId)
       .then((docs) => {
         setDocuments(docs);
         setDocumentId(docs[0]?.id ?? '');
       })
-      .catch((e) => setError((e as Error).message || String(e)));
+      .catch((e) => {
+        setDocuments([]);
+        setDocumentId('');
+        setChunks([]);
+        setDocumentError((e as Error).message || String(e));
+      })
+      .finally(() => setDocumentLoading(false));
   }, [datasetId, loaders]);
 
   useEffect(() => {
@@ -143,10 +165,13 @@ export default function AnnotationTaskNew({ loaders }: Props) {
       setError(t('tgcAihub.annotations.new.itemsRequired'));
       return;
     }
-    const items: CreateTaskItem[] = Object.values(selected).map((c) => ({
-      itemId: c.id,
-      prompt: c.content,
-    }));
+    const itemIds = Object.values(selected).map((chunk) =>
+      encodeKnowledgeItemRef({
+        datasetId,
+        documentId,
+        chunkId: chunk.id,
+      }),
+    );
     setLoading(true);
     try {
       const task = await createAnnotationTask({
@@ -155,7 +180,7 @@ export default function AnnotationTaskNew({ loaders }: Props) {
         instruction: instruction.trim() || undefined,
         mode,
         reviewEnabled,
-        items,
+        itemIds,
         deadlineAt: deadline || undefined,
       });
       navigate(`../${task.id}`, { relative: 'path' });
@@ -165,7 +190,7 @@ export default function AnnotationTaskNew({ loaders }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [title, datasetId, instruction, mode, reviewEnabled, selected, selectedCount, deadline, navigate, t]);
+  }, [title, datasetId, documentId, instruction, mode, reviewEnabled, selected, selectedCount, deadline, navigate, t]);
 
   return (
     <div className="flex max-w-3xl flex-col gap-4 p-4 md:p-6" data-testid="annotation-new-task-page">
@@ -199,7 +224,11 @@ export default function AnnotationTaskNew({ loaders }: Props) {
             {t('tgcAihub.annotations.new.dataset')}
             <span className="text-state-error"> *</span>
           </span>
-          <Select value={datasetId || 'none'} onValueChange={(v) => setDatasetId(v === 'none' ? '' : v)}>
+          <Select
+            value={datasetId || 'none'}
+            onValueChange={(v) => setDatasetId(v === 'none' ? '' : v)}
+            disabled={datasetLoading}
+          >
             <SelectTrigger data-testid="annotation-new-dataset">
               <SelectValue placeholder={t('tgcAihub.annotations.new.datasetPlaceholder')} />
             </SelectTrigger>
@@ -212,6 +241,22 @@ export default function AnnotationTaskNew({ loaders }: Props) {
               ))}
             </SelectContent>
           </Select>
+          {datasetLoading && (
+            <span className="text-xs text-text-secondary">正在加载可用数据集…</span>
+          )}
+          {datasetError && (
+            <div className="flex items-center justify-between gap-2 text-xs text-state-error">
+              <span>数据集加载失败：{datasetError}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setDatasetRetry((value) => value + 1)}
+              >
+                重试
+              </Button>
+            </div>
+          )}
         </label>
 
         <label className="flex flex-col gap-1 text-sm">
@@ -219,7 +264,12 @@ export default function AnnotationTaskNew({ loaders }: Props) {
           <Select
             value={documentId || 'none'}
             onValueChange={(v) => setDocumentId(v === 'none' ? '' : v)}
-            disabled={!datasetId}
+            disabled={
+              !datasetId ||
+              documentLoading ||
+              Boolean(documentError) ||
+              documents.length === 0
+            }
           >
             <SelectTrigger data-testid="annotation-new-document">
               <SelectValue placeholder={t('tgcAihub.annotations.new.documentPlaceholder')} />
@@ -233,6 +283,17 @@ export default function AnnotationTaskNew({ loaders }: Props) {
               ))}
             </SelectContent>
           </Select>
+          {documentLoading && (
+            <span className="text-xs text-text-secondary">正在加载文档…</span>
+          )}
+          {!documentLoading && !documentError && datasetId && documents.length === 0 && (
+            <span className="text-xs text-text-secondary">该数据集暂无可标注文档</span>
+          )}
+          {documentError && (
+            <span className="text-xs text-state-error">
+              文档加载失败：{documentError}
+            </span>
+          )}
         </label>
       </div>
 

@@ -25,6 +25,7 @@ import { tenantBindingRoutes } from './routes/tenant-bindings';
 import { uidRoutes } from './routes/uid';
 import { aihubRoutes } from './routes/aihub';
 import { kgRoutes } from './routes/kg';
+import { aidevopsRoutes } from './routes/aidevops';
 import { tgcAihubRoutes } from './routes/tgc-aihub';
 import { aistackRoutes } from './routes/aistack';
 import { serviceHealthRoutes } from './routes/service-health';
@@ -185,6 +186,14 @@ app.use('/api/bff/kg/*', authMiddleware);
 app.use('/kg/*', authSessionMiddleware);
 app.use('/api/bff/kg/*', authSessionMiddleware);
 app.route('/', kgRoutes);
+
+// AI DevOps 数据集代理：BFF 代持本地/部署服务会话，浏览器不接触 Aidevops 管理凭据。
+// 注入 authSession 供写操作做企业版角色校验（canWrite）。
+app.use('/aidevops/*', authMiddleware);
+app.use('/api/bff/aidevops/*', authMiddleware);
+app.use('/aidevops/*', authSessionMiddleware);
+app.use('/api/bff/aidevops/*', authSessionMiddleware);
+app.route('/', aidevopsRoutes);
 
 // tgc-aihub（AI 中台）代理（P1 管道）：/api/bff/tgc-aihub/* → ${TGC_AIHUB_BASE_URL}/*。
 // 与 kg 同层级挂载：能力总闸（关闭时 404，默认关闭）→ 宿主鉴权 → 会话注入
