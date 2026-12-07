@@ -92,6 +92,24 @@ tgc 门户顶栏的五中心已下线，两个实例统一使用各 feature mani
 - `npx jest src/layouts/components/global-navbar.test.tsx src/features/feature-registry.test.ts` 通过（顶栏统一 `collectNav`、「开发」不受 feature 门控、五中心不再出现）；
 - `npx jest src/ee/features/data` 覆盖分组顺序、三组能力门控、组标题唯一、最长前缀高亮与 `/data` 落点回退。
 
+### 0.1.5 模块迁移进度（数据 / 标注 / 模型中心）
+
+目标：把 tgc-aihub 下的数据、标注、模型中心从门户子模块迁为 agentui 一等模块，门户壳最终删除。
+
+| 阶段 | 范围 | 状态 |
+|---|---|---|
+| PR A | `tgc-aihub/{datasets,annotations}` → `data/{datasets,annotations}`，纯目录搬家（6185 行，git 100% rename） | 已完成 |
+| PR B | `model-center` + `tasks` 迁出：模型中心路由 `/models/center/*`（系统→模型下），门控换 `useModelsAvailability()`，旧 `/aihub/models/*` 302 | 待做 |
+| PR C | 与 `models` 模块去重：overview / deployments / routes / providers / backends / kv-cache 六页二选一；`market / benchmark / modelfiles / gpu/*` 并入模型中心资源组 | 待做 |
+| PR D | 删除 tgc-aihub 门户壳（`nav.ts`、`pages/center`、`pages/launcher`、`aihub.html` 双入口、`tgcAihub` 前端门控） | 待做 |
+
+依赖方向约定（PR A 评审结论）：
+
+- **tasks 迁入中立层 `src/ee/features/tasks`，不放进 `models`**：`data/annotations/qa-list` 已依赖 tasks 快照，而 `model-center/job-create-dialog` 依赖 `data/datasets`；tasks 若归 `models` 会形成 `data ⇄ models` 双向依赖。
+- PR A 遗留的三处过渡依赖均已就地注释，随 PR B/D 收敛：`tgc-aihub/manifest.ts` 与 `src/aihub/router.tsx` 引用 `data/annotations`（门户壳反向依赖）、`data/annotations/qa-list` 引用 `tgc-aihub/tasks`。
+- 旧入口 `/aihub/dev/annotations/*` 只有登录保护、不受 `features.aidevops` 门控，与「开发→数据」菜单语义不一致，PR D 统一 302 到 `/data/*` 后删除。
+- `data/annotations/{index,home}.tsx` 只服务门户壳，已在文件头标记 LEGACY，随 PR D 删除。
+
 ---
 
 ## 1. 调研基线
@@ -155,8 +173,8 @@ tgc 门户顶栏的五中心已下线，两个实例统一使用各 feature mani
 |---|---|---|
 | 「数据」一级菜单 / `src/features/data` | 不存在 | 本仓库尚未落地数据菜单代码 |
 | `/data/*` 路由 | 未占用 | 可新增，不与知识库 `/datasets`、`/dataset/*` 冲突 |
-| 标注 5 页 UI | `src/ee/features/tgc-aihub/annotations/{home,qa-list,qa-new,qa-detail,qa-annotate}.tsx` | 组件可复用，需改路由与 i18n 命名空间 |
-| 标注 API 客户端 | `src/ee/features/tgc-aihub/annotations/api.ts` | 18 个端点封装，可平移 |
+| 标注 5 页 UI | `src/ee/features/data/annotations/{home,qa-list,qa-new,qa-detail,qa-annotate}.tsx` | 组件可复用，需改路由与 i18n 命名空间（v0.8 已从 `tgc-aihub/annotations` 迁入 data 模块） |
+| 标注 API 客户端 | `src/ee/features/data/annotations/api.ts` | 18 个端点封装，可平移（v0.8 已迁入） |
 | tgc-aihub 代理 | `bff/src/routes/tgc-aihub.ts` | 标注通道零新增 |
 | 知识库数据集版本页 | `src/pages/dataset/versions/*` + `features/datasets/*` | 属知识库域，**不是** Aidevops 数据集版本 |
 | `useServiceHealth` / `service-health` 路由 | 未实现 | 仅 models 方案设计 |

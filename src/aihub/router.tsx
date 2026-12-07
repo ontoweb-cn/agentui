@@ -6,6 +6,10 @@
 //
 // 守卫与主入口 routes.tsx 同款:AuthWrapper 包住中心页,
 // 子路由(内嵌存量页)在父守卫内渲染,不重复包裹(与 wrapRoutes 语义一致)。
+//
+// 过渡依赖:标注中心与任务中心页面已分别归属 data 模块与 tgc-aihub/tasks,
+// 本文件为兼容独立入口暂跨模块引用;PR D 下线 aihub.html 双入口时整块删除,
+// 期间不得在此新增对其它模块页面的引用。
 
 import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate, redirect } from 'react-router';
