@@ -16,25 +16,31 @@ describe('models feature manifest', () => {
     expect(manifest.nav).toBeUndefined();
   });
 
-  it('registers 17 visible/detail routes under /models', () => {
+  it('registers 21 routes under /models（模型中心 + 资源域）', () => {
     const paths = manifest.routes.flatMap(collectChildPaths);
-    const modelPaths = paths.filter(
-      (path) => path === 'overview' || path.startsWith('service/') || path.startsWith('gpu/'),
-    );
-    expect(modelPaths).toHaveLength(17);
+    const modelPaths = paths.filter((path) => !path.startsWith('/'));
+    expect(modelPaths).toHaveLength(21);
     expect(modelPaths).toEqual(
       expect.arrayContaining([
         'overview',
-        'service/deployments',
+        'my-models',
+        'fine-tuning',
+        'evaluation',
+        'management/service',
+        'management/inference-backends',
+        'management/cache-services',
+        'resources',
         'service/market',
         'service/benchmark',
         'service/benchmark/:id',
-        'service/kv-cache',
-        'service/kv-cache/:id',
+        'service/modelfiles',
         'gpu/instances',
         'gpu/public-keys',
       ]),
     );
+    // 与模型中心服务管理重复的只读页已删除
+    expect(modelPaths).not.toContain('service/deployments');
+    expect(modelPaths).not.toContain('service/kv-cache');
   });
 
   it('ships aligned Chinese and English navigation labels', () => {
@@ -45,6 +51,8 @@ describe('models feature manifest', () => {
       expect(bundle.models.overview.title).toBeTruthy();
       expect(bundle.models.nav.overview).toBeTruthy();
       expect(bundle.models.nav.publicKeys).toBeTruthy();
+      expect(bundle.models.center.nav.overview).toBeTruthy();
+      expect(bundle.models.center.nav.resources).toBeTruthy();
       expect(bundle.models.gate.unavailableTitle).toBeTruthy();
     }
   });

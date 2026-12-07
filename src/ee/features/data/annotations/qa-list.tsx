@@ -35,10 +35,8 @@ import {
   type AnnotationTask,
   type AnnotationTaskStatus,
 } from './api';
-// 任务列表复用任务中心的任务快照；tasks 目录在 PR B 迁入中立层
-// src/ee/features/tasks（不放进 models，避免 models ⇄ data 双向依赖），
-// 届时改为 @/ee/features/tasks/api。
-import { listTgcTasks, type TgcTask } from '@/ee/features/tgc-aihub/tasks/api';
+// 任务列表复用任务中心（src/ee/features/tasks，中立层）的任务快照。
+import { listTgcTasks, type TgcTask } from '@/ee/features/tasks/api';
 
 const PAGE_SIZE = 20;
 

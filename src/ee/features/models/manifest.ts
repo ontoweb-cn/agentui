@@ -2,6 +2,14 @@ import { Routes } from '@/constants/routes';
 import type { ModuleDefinition } from '@/features/_types';
 import { redirect } from 'react-router';
 
+/**
+ * 模型域（v0.9 起合并原 tgc-aihub 模型中心）。
+ *
+ * 整棵 /models 路由树由 center/layout 单一承载：概览 / 模型（我的模型、服务管理、
+ * 评测）来自模型中心，资源（资源概览、市场、基准、模型文件、GPU）来自原轻量页。
+ * 能力门控仍是 ModelsGate（useModelsAvailability），旧 /aihub/models/* 由
+ * tgc-aihub manifest 统一 302 到本树。
+ */
 const definition: ModuleDefinition = {
   name: 'models',
   order: 95,
@@ -13,16 +21,12 @@ const definition: ModuleDefinition = {
       children: [
         {
           path: Routes.Models,
-          Component: () => import('./gate').then((m) => ({
-            default: m.ModelsGate,
-          })),
+          Component: () =>
+            import('./gate').then((m) => ({ default: m.ModelsGate })),
           authRequired: true,
           children: [
             {
-              Component: () =>
-                import('@/ee/features/system/system-layout').then((m) => ({
-                  default: m.SystemLayout,
-                })),
+              Component: () => import('./center/layout'),
               children: [
                 {
                   index: true,
@@ -30,16 +34,53 @@ const definition: ModuleDefinition = {
                 },
                 {
                   path: 'overview',
+                  Component: () => import('./center/pages/overview'),
+                },
+                {
+                  path: 'my-models',
+                  Component: () => import('./center/pages/my-models'),
+                },
+                {
+                  path: 'fine-tuning',
+                  Component: () => import('./center/pages/fine-tuning'),
+                },
+                {
+                  path: 'evaluation',
+                  Component: () => import('./center/pages/evaluation'),
+                },
+                {
+                  path: 'management/service',
+                  Component: () => import('./center/pages/management-service'),
+                },
+                {
+                  path: 'management/deployments',
+                  Component: () =>
+                    import('./center/service/deployments-page'),
+                },
+                {
+                  path: 'management/routes',
+                  Component: () => import('./center/service/routes-page'),
+                },
+                {
+                  path: 'management/providers',
+                  Component: () => import('./center/service/providers-page'),
+                },
+                {
+                  path: 'management/inference-backends',
+                  Component: () =>
+                    import('./center/service/inference-backends-page'),
+                },
+                {
+                  path: 'management/cache-services',
+                  Component: () =>
+                    import('./center/service/cache-services-page'),
+                },
+                {
+                  // 资源概览：原 models 轻量页的 aistack 资源视角（集群/GPU/实例）。
+                  path: 'resources',
                   Component: () =>
                     import('./pages/overview').then((m) => ({
                       default: m.ModelsOverviewPage,
-                    })),
-                },
-                {
-                  path: 'service/deployments',
-                  Component: () =>
-                    import('./pages/list-deployments').then((m) => ({
-                      default: m.ModelsDeploymentsPage,
                     })),
                 },
                 {
@@ -47,20 +88,6 @@ const definition: ModuleDefinition = {
                   Component: () =>
                     import('./pages/list-market').then((m) => ({
                       default: m.ModelsMarketPage,
-                    })),
-                },
-                {
-                  path: 'service/routes',
-                  Component: () =>
-                    import('./pages/list-routes').then((m) => ({
-                      default: m.ModelsRoutesPage,
-                    })),
-                },
-                {
-                  path: 'service/providers',
-                  Component: () =>
-                    import('./pages/list-providers').then((m) => ({
-                      default: m.ModelsProvidersPage,
                     })),
                 },
                 {
@@ -75,27 +102,6 @@ const definition: ModuleDefinition = {
                   Component: () =>
                     import('./pages/detail-benchmark').then((m) => ({
                       default: m.ModelsBenchmarkDetailPage,
-                    })),
-                },
-                {
-                  path: 'service/backends',
-                  Component: () =>
-                    import('./pages/list-backends').then((m) => ({
-                      default: m.ModelsBackendsPage,
-                    })),
-                },
-                {
-                  path: 'service/kv-cache',
-                  Component: () =>
-                    import('./pages/list-kv-cache').then((m) => ({
-                      default: m.ModelsKvCachePage,
-                    })),
-                },
-                {
-                  path: 'service/kv-cache/:id',
-                  Component: () =>
-                    import('./pages/detail-kv-cache').then((m) => ({
-                      default: m.ModelsKvCacheDetailPage,
                     })),
                 },
                 {

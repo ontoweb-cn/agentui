@@ -19,7 +19,7 @@ export default function DataIndexRedirect() {
     return <Navigate to={Routes.DataMediaDatasets} replace />;
   }
   if (features?.aistack === true) {
-    return <Navigate to={Routes.AihubDevFineTuning} replace />;
+    return <Navigate to={Routes.ModelsFineTuning} replace />;
   }
   if (features?.kg === true) {
     return <Navigate to={Routes.KnowledgeKg} replace />;

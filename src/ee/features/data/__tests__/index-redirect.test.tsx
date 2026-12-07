@@ -24,7 +24,7 @@ function renderRedirect() {
           element={<div>datasets content</div>}
         />
         <Route
-          path={AppRoutes.AihubDevFineTuning}
+          path={AppRoutes.ModelsFineTuning}
           element={<div>fine tuning content</div>}
         />
         <Route path={AppRoutes.KnowledgeKg} element={<div>kg content</div>} />

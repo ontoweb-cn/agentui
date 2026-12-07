@@ -29,46 +29,46 @@ const LazyApplicationList = lazy(
   () => import('@/ee/features/applications/pages/application-list'),
 );
 // B6c：统一任务中心（与主 SPA manifest 的路由声明保持同步）
-const LazyTgcTasks = lazy(() => import('@/ee/features/tgc-aihub/tasks'));
+const LazyTgcTasks = lazy(() => import('@/ee/features/tasks'));
 // 标注中心（与主 SPA manifest 的路由声明保持同步）
 const LazyAnnotationHome = lazy(() => import('@/ee/features/data/annotations/home'));
 const LazyAnnotationLayout = lazy(
   () => import('@/ee/features/data/annotations'),
 );
 const LazyModelCenterLayout = lazy(
-  () => import('@/ee/features/tgc-aihub/model-center/layout'),
+  () => import('@/ee/features/models/center/layout'),
 );
 const LazyModelOverview = lazy(
-  () => import('@/ee/features/tgc-aihub/model-center/pages/overview'),
+  () => import('@/ee/features/models/center/pages/overview'),
 );
 const LazyMyModels = lazy(
-  () => import('@/ee/features/tgc-aihub/model-center/pages/my-models'),
+  () => import('@/ee/features/models/center/pages/my-models'),
 );
 const LazyFineTuning = lazy(
-  () => import('@/ee/features/tgc-aihub/model-center/pages/fine-tuning'),
+  () => import('@/ee/features/models/center/pages/fine-tuning'),
 );
 const LazyModelManagementService = lazy(
-  () => import('@/ee/features/tgc-aihub/model-center/pages/management-service'),
+  () => import('@/ee/features/models/center/pages/management-service'),
 );
 const LazyModelDeployments = lazy(
-  () => import('@/ee/features/tgc-aihub/model-center/service/deployments-page'),
+  () => import('@/ee/features/models/center/service/deployments-page'),
 );
 const LazyModelRoutes = lazy(
-  () => import('@/ee/features/tgc-aihub/model-center/service/routes-page'),
+  () => import('@/ee/features/models/center/service/routes-page'),
 );
 const LazyModelProviders = lazy(
-  () => import('@/ee/features/tgc-aihub/model-center/service/providers-page'),
+  () => import('@/ee/features/models/center/service/providers-page'),
 );
 const LazyInferenceBackends = lazy(
   () =>
-    import('@/ee/features/tgc-aihub/model-center/service/inference-backends-page'),
+    import('@/ee/features/models/center/service/inference-backends-page'),
 );
 const LazyCacheServices = lazy(
   () =>
-    import('@/ee/features/tgc-aihub/model-center/service/cache-services-page'),
+    import('@/ee/features/models/center/service/cache-services-page'),
 );
 const LazyModelEvaluation = lazy(
-  () => import('@/ee/features/tgc-aihub/model-center/pages/evaluation'),
+  () => import('@/ee/features/models/center/pages/evaluation'),
 );
 
 // 组件在守卫(element 方式)中挂起时需 Suspense 兜底,与 routes.tsx withLazyRoute 一致
