@@ -108,8 +108,10 @@ data:
   # 启用三件套：开关 + 集群内基地址 + 服务账号 Key（Key 由 Secret agentui-secrets 注入）。
   # 角色化 Key 池：AISTACK_ADMIN_API_KEY（组织级管理权限）仅供全局 owner/admin 使用，
   # 其余角色统一走 AISTACK_API_KEY（只读）；未配置管理 Key 时二者等价。
-  # AISTACK_ENABLED: "true"
-  # AISTACK_BASE_URL: "http://aistack-server.aistack-system.svc.cluster.local/aistack"
-  # AISTACK_API_KEY / AISTACK_ADMIN_API_KEY 由 Secret 注入，不写入本 ConfigMap
+  # 2026-12-08：AISTACK_API_KEY 暂与 AISTACK_ADMIN_API_KEY 同值（只读 Key 未到），
+  # 因此非管理员角色读管理面也能拿到数据；只读 Key 到位后只改 Secret，不改此处。
+  AISTACK_ENABLED: "true"
+  AISTACK_BASE_URL: "http://aistack-server.aistack-system.svc.cluster.local/aistack"
+  # 服务账号 Key 只从 Secret 注入，不写入本 ConfigMap
   # AISTACK_ALLOW_WRITE: "false"
   # AISTACK_ALLOW_SENSITIVE: "false"
