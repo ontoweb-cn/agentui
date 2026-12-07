@@ -150,6 +150,10 @@ cognitive-wargame@998c6af,冒烟全绿(列表/JS 5.2MB/深链/安装面 fail-clo
 - BFF 新增 `AISTACK_ENABLED`/`AISTACK_BASE_URL`/`AISTACK_API_KEY`(缺省 false,
   模型管理域对接 intellect-aistack,能力映射与鉴权模型见
   tgc-aihub-web 仓 `docs/aistack-integration.md`);
+- 角色化 Key 池:`AISTACK_ADMIN_API_KEY`(可选,由 Secret 注入)仅对全局
+  owner/admin 角色生效,其余角色与匿名一律使用 `AISTACK_API_KEY`;未配置时
+  两者相同。审计日志 `aistack.proxy` 增加 `role` / `keyTier` 字段,便于核对
+  某次请求用的是哪档服务账号;
 - BFF 新增 `AIHUB_ENABLED`(**缺省 true**,显式 false 才关闭)/`AIHUB_BASE_URL`/
   `AIHUB_BFF_ASSERT_KID`/`AIHUB_BFF_ASSERT_PRIVATE_KEY_PEM`(对接 intellect-aihub 资源市场;
   后三项缺失或非法时能力判定仍为 false,代理 503 fail-closed;承接边界见

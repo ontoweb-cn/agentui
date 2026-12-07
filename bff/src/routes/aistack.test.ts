@@ -14,6 +14,7 @@ import {
   resolveAistackReadTimeoutMs,
   resolveAistackUpstreamPath,
 } from './aistack';
+import { selectAistackApiKey } from '../services/aistack-config';
 
 const okConfig: AistackConfigResult = {
   ok: true,
@@ -41,7 +42,8 @@ function buildApp(
     '/',
     createAistackRoutes({
       configLoader: () => okConfig,
-      resolveMemberId: async () => memberId ?? undefined,
+      resolveMemberInfo: async () =>
+        memberId ? { memberId, role: 'member' } : undefined,
       ...deps,
     }),
   );
@@ -156,6 +158,50 @@ describe('loadAistackConfig', () => {
       expect(ok.config.baseUrl).toBe('https://ai.wust.edu.cn/aistack');
     }
   });
+
+  it('keeps the admin key optional', () => {
+    const withAdmin = loadAistackConfig({
+      AISTACK_BASE_URL: 'http://aistack.test',
+      AISTACK_API_KEY: 'sk-read',
+      AISTACK_ADMIN_API_KEY: ' sk-admin ',
+    });
+    expect(withAdmin.ok).toBe(true);
+    if (withAdmin.ok) {
+      expect(withAdmin.config.apiKey).toBe('sk-read');
+      expect(withAdmin.config.adminApiKey).toBe('sk-admin');
+    }
+
+    const withoutAdmin = loadAistackConfig({
+      AISTACK_BASE_URL: 'http://aistack.test',
+      AISTACK_API_KEY: 'sk-read',
+      AISTACK_ADMIN_API_KEY: '  ',
+    });
+    expect(withoutAdmin.ok).toBe(true);
+    if (withoutAdmin.ok) {
+      expect(withoutAdmin.config.adminApiKey).toBeUndefined();
+    }
+  });
+});
+
+describe('selectAistackApiKey', () => {
+  const config = {
+    baseUrl: 'http://aistack.test',
+    apiKey: 'sk-read',
+    adminApiKey: 'sk-admin',
+  };
+
+  it('uses the admin key only for global admin roles', () => {
+    expect(selectAistackApiKey(config, 'owner').tier).toBe('admin');
+    expect(selectAistackApiKey(config, ' ADMIN ').apiKey).toBe('sk-admin');
+    expect(selectAistackApiKey(config, 'member').apiKey).toBe('sk-read');
+    expect(selectAistackApiKey(config, undefined).apiKey).toBe('sk-read');
+  });
+
+  it('falls back to the read key when no admin key is configured', () => {
+    expect(
+      selectAistackApiKey({ baseUrl: config.baseUrl, apiKey: 'sk-read' }, 'owner'),
+    ).toEqual({ apiKey: 'sk-read', tier: 'read' });
+  });
 });
 
 describe('resolveAistackMaxBodyBytes', () => {
@@ -259,6 +305,44 @@ describe('createAistackRoutes', () => {
     expect(accessLogs.join('\n')).toContain('"user":"member-1"');
   });
 
+  it('injects the admin key for admin roles and the read key otherwise', async () => {
+    const seen: string[] = [];
+    const accessLogs: string[] = [];
+    const app = buildApp({
+      configLoader: () => ({
+        ok: true,
+        config: {
+          baseUrl: 'http://aistack.test/aistack',
+          apiKey: 'sk-read',
+          adminApiKey: 'sk-admin',
+        },
+      }),
+      resolveMemberInfo: async (c) => ({
+        memberId: 'member-1',
+        role: c.req.header('X-Test-Role') ?? 'member',
+      }),
+      accessLog: (line) => accessLogs.push(line),
+      fetchImpl: async (_url, init) => {
+        seen.push(new Headers(init?.headers).get('Authorization') ?? '');
+        return new Response(JSON.stringify({ items: [] }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      },
+    });
+
+    await app.request('/aistack/v2/models', {
+      headers: { ...SESSION_HEADERS, 'X-Test-Role': 'owner' },
+    });
+    await app.request('/aistack/v2/models', {
+      headers: { ...SESSION_HEADERS, 'X-Test-Role': 'member' },
+    });
+
+    expect(seen).toEqual(['Bearer sk-admin', 'Bearer sk-read']);
+    expect(accessLogs.join('\n')).toContain('"keyTier":"admin"');
+    expect(accessLogs.join('\n')).toContain('"keyTier":"read"');
+  });
+
   it('streams inference responses without buffering the SSE body', async () => {
     const app = buildApp({
       fetchImpl: async (url, init) => {
@@ -319,7 +403,7 @@ describe('createAistackRoutes', () => {
       '/',
       createAistackRoutes({
         configLoader: () => okConfig,
-        resolveMemberId: async () => undefined,
+        resolveMemberInfo: async () => undefined,
       }),
     );
     const res = await enterprise.request('/aistack/v2/models');

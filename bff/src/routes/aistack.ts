@@ -14,7 +14,9 @@
  *   需显式 AISTACK_ALLOW_SENSITIVE=true；
  * - 鉴权：BFF 代持服务账号 API Key（`Authorization: Bearer sk-…`）注入上游；
  *   浏览器 Cookie / Authorization 不透传；终端用户身份以 `X-Aihub-User` 审计头
- *   记入 BFF 访问日志（上游不解析）；
+ *   记入 BFF 访问日志（上游不解析）。Key 按调用方全局角色分档：管理员/所有者
+ *   使用 `AISTACK_ADMIN_API_KEY`（具备管理面权限），其余使用 `AISTACK_API_KEY`
+ *   （只读）；未配置管理 Key 时回落到单一 Key，行为与此前一致。
  * - 连接 2s、普通读 60s、日志/导出 600s；连续失败 3 次后 30s 内快速失败
  *   （503 + Retry-After），熔断按租户隔离；请求体上限默认 10MB。
  * - P0 默认只读：除 `/v1/chat/completions` 推理 POST 外，写请求必须显式设置
@@ -26,7 +28,10 @@ import { randomUUID } from 'node:crypto';
 
 import { getAuthSession } from '../middleware/auth-session';
 import type { AistackConfigResult } from '../services/aistack-config';
-import { loadAistackConfig } from '../services/aistack-config';
+import {
+  loadAistackConfig,
+  selectAistackApiKey,
+} from '../services/aistack-config';
 import {
   resolveMemberInfoFromContext,
   type MemberInfo,
@@ -361,7 +366,6 @@ function streamWithCleanup(
 
 export interface AistackRouteDeps {
   configLoader?: () => AistackConfigResult;
-  resolveMemberId?: (c: Context) => Promise<string | undefined>;
   resolveMemberInfo?: (c: Context) => Promise<MemberInfo | undefined>;
   /** 租户是否已在 BackendStore 注册（默认为读取 context 中的 backendStore）。 */
   isTenantRegistered?: (tenantId: string) => boolean;
@@ -389,9 +393,6 @@ interface BreakerState {
 
 export function createAistackRoutes(deps: AistackRouteDeps = {}): Hono {
   const configLoader = deps.configLoader ?? defaultConfigLoader;
-  const resolveMemberId =
-    deps.resolveMemberId ??
-    (async (c) => (await resolveMemberInfoFromContext(c))?.memberId);
   const resolveMemberInfo =
     deps.resolveMemberInfo ?? ((c: Context) => resolveMemberInfoFromContext(c));
   const fetchImpl = deps.fetchImpl ?? fetch;
@@ -530,7 +531,8 @@ export function createAistackRoutes(deps: AistackRouteDeps = {}): Hono {
       );
     }
 
-    const memberId = (await resolveMemberId(c))?.trim() || undefined;
+    const memberInfo = await resolveMemberInfo(c);
+    const memberId = memberInfo?.memberId?.trim() || undefined;
     if (session?.authMode === 'intellect-enterprise' && !memberId) {
       return c.json(
         {
@@ -566,7 +568,6 @@ export function createAistackRoutes(deps: AistackRouteDeps = {}): Hono {
       );
     }
     if (!READ_METHODS.has(c.req.method) && !isInferencePost && session) {
-      const memberInfo = await resolveMemberInfo(c);
       const role = memberInfo?.role?.trim().toLowerCase();
       if (
         (role && !AISTACK_WRITE_ROLES.has(role)) ||
@@ -614,6 +615,13 @@ export function createAistackRoutes(deps: AistackRouteDeps = {}): Hono {
         configResult.statusCode,
       );
     }
+
+    // 角色化 Key 池：管理员/所有者走管理面 Key，其余走只读 Key；
+    // 未配置 AISTACK_ADMIN_API_KEY 时两者相同（保持单 Key 行为）。
+    const { apiKey, tier: keyTier } = selectAistackApiKey(
+      configResult.config,
+      memberInfo?.role,
+    );
 
     const declaredLength = Number(c.req.header('Content-Length') ?? '0');
     if (Number.isFinite(declaredLength) && declaredLength > maxBodyBytes) {
@@ -690,7 +698,7 @@ export function createAistackRoutes(deps: AistackRouteDeps = {}): Hono {
         try {
           const readHeaders = new Headers({
             Accept: 'application/json',
-            Authorization: `Bearer ${configResult.config.apiKey}`,
+            Authorization: `Bearer ${apiKey}`,
             'X-Request-Id': requestId,
           });
           const currentResponse = await fetchImpl(
@@ -747,8 +755,8 @@ export function createAistackRoutes(deps: AistackRouteDeps = {}): Hono {
     if (contentType) headers.set('Content-Type', contentType);
     const accept = c.req.header('Accept');
     if (accept) headers.set('Accept', accept);
-    // 宿主身份（Cookie / Authorization）一律不透传；上游鉴权 = 服务账号 API Key。
-    headers.set('Authorization', `Bearer ${configResult.config.apiKey}`);
+    // 宿主身份（Cookie / Authorization）一律不透传；上游鉴权 = 按角色选中的服务账号 Key。
+    headers.set('Authorization', `Bearer ${apiKey}`);
     headers.set('X-Request-Id', requestId);
 
     const query = c.req.url.includes('?') ? `?${c.req.url.split('?')[1]}` : '';
@@ -826,6 +834,8 @@ export function createAistackRoutes(deps: AistackRouteDeps = {}): Hono {
         status: upstream.status,
         tenant: tenantId,
         user: memberId ?? 'anonymous',
+        role: memberInfo?.role ?? 'unknown',
+        keyTier,
         requestId,
       }),
     );

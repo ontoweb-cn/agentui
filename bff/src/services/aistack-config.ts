@@ -19,8 +19,10 @@ export type AistackConfigFailureCode = 'AISTACK_PROXY_MISCONFIGURED';
 export interface AistackConfig {
   /** 去掉末尾斜杠的 http(s) 基地址（可含子路径 base_path） */
   baseUrl: string;
-  /** 服务账号 API Key（BFF 代持，用于上游 /v2 管理面鉴权） */
+  /** 只读服务账号 API Key（所有已登录用户的默认上游身份） */
   apiKey: string;
+  /** 管理面服务账号 API Key（仅全局管理员角色使用）；缺省时回落到 apiKey */
+  adminApiKey?: string;
 }
 
 export type AistackConfigResult =
@@ -79,8 +81,50 @@ export function loadAistackConfig(
     );
   }
 
+  // 管理面 Key 可选：未配置时所有请求都用默认 Key（保持既有单 Key 行为）。
+  const adminApiKey = (env.AISTACK_ADMIN_API_KEY ?? '').trim();
+
   return {
     ok: true,
-    config: { baseUrl: rawBaseUrl.replace(/\/+$/, ''), apiKey },
+    config: {
+      baseUrl: rawBaseUrl.replace(/\/+$/, ''),
+      apiKey,
+      ...(adminApiKey ? { adminApiKey } : {}),
+    },
   };
+}
+
+/**
+ * 允许使用管理面 Key 的全局角色。
+ *
+ * 只认全局角色，不含 Team 级 `teamAdmin`：模型部署/提供商等管理面是组织级资源，
+ * 团队管理员不应借团队身份拿到组织级 Key。
+ */
+export const AISTACK_ADMIN_KEY_ROLES: ReadonlySet<string> = new Set([
+  'owner',
+  'admin',
+  'administrator',
+  'super_admin',
+  'superadmin',
+]);
+
+export type AistackKeyTier = 'admin' | 'read';
+
+/**
+ * 角色化 Key 池：按调用方全局角色选择上游服务账号 Key。
+ *
+ * - 管理员/所有者 → `AISTACK_ADMIN_API_KEY`（具备管理面权限的服务账号）；
+ * - 其他角色、无会话或未配置管理 Key → `AISTACK_API_KEY`（只读服务账号）。
+ *
+ * 上游始终只看到服务账号身份，用户级归因仍由 BFF 审计日志承载。
+ */
+export function selectAistackApiKey(
+  config: AistackConfig,
+  role: string | undefined,
+): { apiKey: string; tier: AistackKeyTier } {
+  const normalized = (role ?? '').trim().toLowerCase();
+  if (config.adminApiKey && AISTACK_ADMIN_KEY_ROLES.has(normalized)) {
+    return { apiKey: config.adminApiKey, tier: 'admin' };
+  }
+  return { apiKey: config.apiKey, tier: 'read' };
 }
