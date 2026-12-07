@@ -16,16 +16,17 @@ describe('models feature manifest', () => {
     expect(manifest.nav).toBeUndefined();
   });
 
-  it('registers 21 routes under /models（模型中心 + 资源域）', () => {
+  it('registers 22 routes under /models（模型中心 + 资源域）', () => {
     const paths = manifest.routes.flatMap(collectChildPaths);
     const modelPaths = paths.filter((path) => !path.startsWith('/'));
-    expect(modelPaths).toHaveLength(21);
+    expect(modelPaths).toHaveLength(22);
     expect(modelPaths).toEqual(
       expect.arrayContaining([
         'overview',
         'my-models',
         'fine-tuning',
         'evaluation',
+        'tasks',
         'management/service',
         'management/inference-backends',
         'management/cache-services',

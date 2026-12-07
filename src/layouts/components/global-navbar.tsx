@@ -4,12 +4,10 @@ import { Link, useLocation } from 'react-router';
 
 import { LucideHouse } from 'lucide-react';
 
-import { shouldReloadDocument } from '@/aihub/portal-navigation';
 import { Routes } from '@/constants/routes';
-// 顶栏菜单统一来自各 feature manifest 的 collectNav()：
-// tgc 门户实例（features.tgcAihub === true）与 agentui 本体共用同一套导航。
-// 原 tgc-aihub 五中心（开发/应用/组件/知识/模型）顶栏已下线；nav.ts 保留给
-// /aihub 中心页的二级入口使用，后续在此基础上按备份内容重做。
+// 顶栏菜单统一来自各 feature manifest 的 collectNav()。
+// tgc-aihub 门户壳已于 v0.9 下线：两个实例共用同一套导航，五中心与
+// aihub.html 双入口均已删除，/aihub/* 只剩 src/features/legacy-aihub 的 302。
 import { collectNav } from '@/features/_registry';
 import { useFeatureFlags, type FeatureName } from '@/hooks/use-feature-flags';
 import {
@@ -130,7 +128,6 @@ const GlobalNavbar = supportsCssAnchor
           <ul className="relative flex w-max items-center rounded-full p-1">
             {menuItems.map(({ path, name, icon: Icon, ...props }) => {
               const isActive = path === activePath;
-              const reloadDocument = shouldReloadDocument(path);
               const anchorName = `--${navbarAnchorNamePrefix}${path === Routes.Root ? '-root' : path.replace(/\//g, '-')}`;
 
               return (
@@ -138,7 +135,6 @@ const GlobalNavbar = supportsCssAnchor
                   <Link
                     {...props}
                     to={path}
-                    reloadDocument={reloadDocument}
                     className={cn(
                       'h-10 whitespace-nowrap px-4 text-base inline-flex items-center justify-center gap-2',
                       'hover:text-current focus-visible:text-current rounded-full transition-all',
@@ -204,7 +200,6 @@ const GlobalNavbar = supportsCssAnchor
                   <Link
                     {...props}
                     to={path}
-                    reloadDocument={shouldReloadDocument(path)}
                     className={cn(
                       'h-10 whitespace-nowrap px-4 text-base inline-flex items-center justify-center gap-2',
                       'hover:text-current focus-visible:text-current rounded-full transition-all',

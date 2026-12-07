@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const mockUseModelCenterPermissions = jest.fn();
@@ -167,34 +173,38 @@ describe('模型微调与评估页面', () => {
   });
 
   it('创建并启动会提交完整 Portal 参数', async () => {
+    // 表单纯受控输入：用 fireEvent 一次性赋值，避免 userEvent 逐字输入在
+    // 全量并行时把用例拖到超时（本用例不需要校验输入过程）。
     renderPage(<ModelJobPage kind="fineTuning" />);
 
-    await userEvent.click(
-      screen.getByText('models.center.jobs.create'),
-    );
-    await userEvent.type(screen.getByTestId('job-create-name'), 'ft-demo');
-    await userEvent.type(
-      screen.getByTestId('job-create-creator'),
-      '202613704094',
-    );
-    await userEvent.type(
-      screen.getByTestId('job-create-model-path'),
-      '/mnt/user/models/qwen',
-    );
-    await userEvent.type(screen.getByTestId('job-create-dataset'), 'dataset1');
-    await userEvent.click(screen.getByTestId('job-create-submit'));
+    fireEvent.click(screen.getByText('models.center.jobs.create'));
+    fireEvent.change(screen.getByTestId('job-create-name'), {
+      target: { value: 'ft-demo' },
+    });
+    fireEvent.change(screen.getByTestId('job-create-creator'), {
+      target: { value: '202613704094' },
+    });
+    fireEvent.change(screen.getByTestId('job-create-model-path'), {
+      target: { value: '/mnt/user/models/qwen' },
+    });
+    fireEvent.change(screen.getByTestId('job-create-dataset'), {
+      target: { value: 'dataset1' },
+    });
+    fireEvent.click(screen.getByTestId('job-create-submit'));
 
-    await expect(createTgcJobMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        template: 'llama-factory-sft',
-        creator: '202613704094',
-        start: true,
-        args: expect.objectContaining({
-          '--model_name_or_path': '/mnt/user/models/qwen',
-          '--dataset_name': 'dataset1',
-          '--stage': 'sft',
+    await waitFor(() =>
+      expect(createTgcJobMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          template: 'llama-factory-sft',
+          creator: '202613704094',
+          start: true,
+          args: expect.objectContaining({
+            '--model_name_or_path': '/mnt/user/models/qwen',
+            '--dataset_name': 'dataset1',
+            '--stage': 'sft',
+          }),
         }),
-      }),
+      ),
     );
   });
 

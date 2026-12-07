@@ -253,29 +253,6 @@ export default defineConfig(({ mode }) => {
       __API_PROXY_SCHEME__: JSON.stringify('python'),
     },
     plugins: [
-      // tgc-aihub 独立入口:dev server 下 /aihub* 路径重写到 aihub.html,
-      // 生产由 nginx try_files 兜底(见 nginx/default.conf),构建产物双 html 共存。
-      // 用 httpServer 原始请求事件改写:vite 内置 htmlFallback(appType=spa,
-      // 无扩展名 → /index.html)注册在 connect 栈内、先于所有插件中间件,
-      // 中间件层抢不到原始 URL;prependListener 保证最先执行。
-      {
-        name: 'aihub-entry-html-rewrite',
-        configureServer(server) {
-          server.httpServer?.prependListener(
-            'request',
-            (req, _res, next) => {
-              const url = req.url ?? '';
-              const q = url.indexOf('?');
-              const path = q === -1 ? url : url.slice(0, q);
-              // 无扩展名的 /aihub* 页面路由 → aihub.html;静态资源与 API 不受影响
-              if (path.startsWith('/aihub') && !path.includes('.')) {
-                req.url = '/aihub.html';
-              }
-              next?.();
-            },
-          );
-        },
-      },
       inspectorBabelPlugin(),
       react(),
       viteStaticCopy({
@@ -291,19 +268,11 @@ export default defineConfig(({ mode }) => {
         ],
       }),
       createHtmlPlugin({
-        // 双入口 MPA：index.html 与 aihub.html 都要注入品牌数据。
-        // 注意 inject.data 只作用于单页模式；用 pages 显式列出两个入口，
-        // 否则 aihub.html 里的 <%- favicon32 %> 等变量不会被替换
-        // （ejs 报 "favicon32 is not defined"）。
+        // 单入口：门户 aihub.html 已随 tgc-aihub 下线（v0.9），只保留主 SPA。
         pages: [
           {
             filename: 'index.html',
             template: 'index.html',
-            injectOptions: { data: htmlInjectData },
-          },
-          {
-            filename: 'aihub.html',
-            template: 'aihub.html',
             injectOptions: { data: htmlInjectData },
           },
         ],
@@ -377,11 +346,9 @@ export default defineConfig(({ mode }) => {
       experimentalMinChunkSize: 30 * 1024,
       chunkSizeWarningLimit: 1000,
       rollupOptions: {
-        // 双入口 MPA:主 SPA(index.html)+ tgc-aihub 门户(aihub.html),
-        // 共享 chunk 天然复用(chunkFileNames 全局唯一)。
+        // 单入口：门户 aihub.html 已随 tgc-aihub 下线（v0.9），只构建主 SPA。
         input: {
           main: path.resolve(__dirname, 'index.html'),
-          aihub: path.resolve(__dirname, 'aihub.html'),
         },
         onwarn(warning, warn) {
           if (warning.code === 'EMPTY_BUNDLE') {

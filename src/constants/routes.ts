@@ -86,6 +86,7 @@ export enum Routes {
   ModelsMyModels = `${Routes.Models}/my-models`,
   ModelsFineTuning = `${Routes.Models}/fine-tuning`,
   ModelsEvaluation = `${Routes.Models}/evaluation`,
+  ModelsTasks = `${Routes.Models}/tasks`,
   ModelsManagement = `${Routes.Models}/management`,
   ModelsManagementService = `${Routes.ModelsManagement}/service`,
   ModelsManagementDeployments = `${Routes.ModelsManagement}/deployments`,
@@ -161,8 +162,8 @@ export enum Routes {
   AdminTenantBindings = `${Routes.Admin}/tenant-bindings`,
   // spec-010 v8 B-6: 首次安装向导页面(不经过 AuthWrapper)。
   Wizard = '/wizard',
-  // tgc-aihub(AI 中台门户):五大中心(开发/应用/组件/知识/模型)一级菜单,
-  // 详见 src/ee/features/tgc-aihub/nav.ts(菜单单一真源)。
+  // tgc-aihub 门户旧路由：v0.9 起仅由 src/features/legacy-aihub 做 302 兼容，
+  // 页面已拆入 models / data / applications 模块。
   AihubPortal = '/aihub',
   AihubDevCenter = '/aihub/dev',
   AihubDevDatasets = `${Routes.AihubDevCenter}/datasets`,
@@ -172,18 +173,6 @@ export enum Routes {
   AihubAppsCenter = '/aihub/apps',
   AihubComponentsCenter = '/aihub/components',
   AihubModelsCenter = '/aihub/models',
-  AihubModelsOverview = `${Routes.AihubModelsCenter}/overview`,
-  AihubModelsMyModels = `${Routes.AihubModelsCenter}/my-models`,
-  /** @deprecated 模型微调已迁移到开发中心，仅保留旧地址兼容。 */
-  AihubModelsFineTuning = `${Routes.AihubModelsCenter}/fine-tuning`,
-  AihubModelsManagement = `${Routes.AihubModelsCenter}/management`,
-  AihubModelsManagementService = `${Routes.AihubModelsManagement}/service`,
-  AihubModelsManagementDeployments = `${Routes.AihubModelsManagement}/deployments`,
-  AihubModelsManagementRoutes = `${Routes.AihubModelsManagement}/routes`,
-  AihubModelsManagementProviders = `${Routes.AihubModelsManagement}/providers`,
-  AihubModelsManagementInferenceBackends = `${Routes.AihubModelsManagement}/inference-backends`,
-  AihubModelsManagementCacheServices = `${Routes.AihubModelsManagement}/cache-services`,
-  AihubModelsEvaluation = `${Routes.AihubModelsCenter}/evaluation`,
   AihubDevFineTuning = `${Routes.AihubDevCenter}/fine-tuning`,
   // 数据一级菜单（当前可落地范围：只读元数据 + 只读数据集）。
   Data = '/data',

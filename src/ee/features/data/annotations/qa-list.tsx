@@ -41,13 +41,13 @@ import { listTgcTasks, type TgcTask } from '@/ee/features/tasks/api';
 const PAGE_SIZE = 20;
 
 const STATUS_OPTIONS: { value: '' | AnnotationTaskStatus; labelKey: string }[] = [
-  { value: '', labelKey: 'tgcAihub.annotations.filter.allStatus' },
-  { value: 'draft', labelKey: 'tgcAihub.annotations.status.draft' },
-  { value: 'assigned', labelKey: 'tgcAihub.annotations.status.assigned' },
-  { value: 'annotating', labelKey: 'tgcAihub.annotations.status.annotating' },
-  { value: 'reviewing', labelKey: 'tgcAihub.annotations.status.reviewing' },
-  { value: 'completed', labelKey: 'tgcAihub.annotations.status.completed' },
-  { value: 'stopped', labelKey: 'tgcAihub.annotations.status.stopped' },
+  { value: '', labelKey: 'data.annotations.filter.allStatus' },
+  { value: 'draft', labelKey: 'data.annotations.status.draft' },
+  { value: 'assigned', labelKey: 'data.annotations.status.assigned' },
+  { value: 'annotating', labelKey: 'data.annotations.status.annotating' },
+  { value: 'reviewing', labelKey: 'data.annotations.status.reviewing' },
+  { value: 'completed', labelKey: 'data.annotations.status.completed' },
+  { value: 'stopped', labelKey: 'data.annotations.status.stopped' },
 ];
 
 const STATUS_BADGE: Record<string, string> = {
@@ -128,12 +128,12 @@ export default function AnnotationTaskList({ lister }: Props) {
     <div className="flex flex-col gap-4 p-4 md:p-6" data-testid="annotation-qa-list">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-medium">{t('tgcAihub.annotations.qa.title')}</h2>
-          <p className="text-sm text-text-secondary">{t('tgcAihub.annotations.qa.subtitle')}</p>
+          <h2 className="text-lg font-medium">{t('data.annotations.qa.title')}</h2>
+          <p className="text-sm text-text-secondary">{t('data.annotations.qa.subtitle')}</p>
         </div>
         {canCreate && (
           <Button size="sm" onClick={() => navigate('new')} data-testid="annotation-new-task">
-            {t('tgcAihub.annotations.qa.new')}
+            {t('data.annotations.qa.new')}
           </Button>
         )}
       </header>
@@ -141,7 +141,7 @@ export default function AnnotationTaskList({ lister }: Props) {
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput
           className="w-56"
-          placeholder={t('tgcAihub.annotations.filter.keyword')}
+          placeholder={t('data.annotations.filter.keyword')}
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
           data-testid="annotation-keyword"
@@ -164,7 +164,7 @@ export default function AnnotationTaskList({ lister }: Props) {
           onClick={() => void load()}
           data-testid="annotation-refresh"
         >
-          {t('tgcAihub.annotations.refresh')}
+          {t('data.annotations.refresh')}
         </Button>
         {(status || keyword) && (
           <Button
@@ -173,7 +173,7 @@ export default function AnnotationTaskList({ lister }: Props) {
             onClick={clearFilters}
             data-testid="annotation-clear-filters"
           >
-            {t('tgcAihub.annotations.filter.clear')}
+            {t('data.annotations.filter.clear')}
           </Button>
         )}
       </div>
@@ -184,10 +184,10 @@ export default function AnnotationTaskList({ lister }: Props) {
           data-testid="annotation-list-error"
         >
           <span>
-            {t('tgcAihub.annotations.loadFailed')}: {error}
+            {t('data.annotations.loadFailed')}: {error}
           </span>
           <Button variant="outline" size="sm" onClick={() => void load()}>
-            {t('tgcAihub.annotations.retry')}
+            {t('data.annotations.retry')}
           </Button>
         </div>
       )}
@@ -196,14 +196,14 @@ export default function AnnotationTaskList({ lister }: Props) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>{t('tgcAihub.annotations.col.title')}</TableHead>
-              <TableHead className="w-40">{t('tgcAihub.annotations.col.dataset')}</TableHead>
-              <TableHead className="w-20">{t('tgcAihub.annotations.col.mode')}</TableHead>
-              <TableHead className="w-20">{t('tgcAihub.annotations.col.items')}</TableHead>
-              <TableHead className="w-24">{t('tgcAihub.annotations.col.status')}</TableHead>
-              <TableHead className="w-40">{t('tgcAihub.annotations.col.createdBy')}</TableHead>
-              <TableHead className="w-40">{t('tgcAihub.annotations.col.createdAt')}</TableHead>
-              <TableHead className="w-24">{t('tgcAihub.annotations.col.actions')}</TableHead>
+              <TableHead>{t('data.annotations.col.title')}</TableHead>
+              <TableHead className="w-40">{t('data.annotations.col.dataset')}</TableHead>
+              <TableHead className="w-20">{t('data.annotations.col.mode')}</TableHead>
+              <TableHead className="w-20">{t('data.annotations.col.items')}</TableHead>
+              <TableHead className="w-24">{t('data.annotations.col.status')}</TableHead>
+              <TableHead className="w-40">{t('data.annotations.col.createdBy')}</TableHead>
+              <TableHead className="w-40">{t('data.annotations.col.createdAt')}</TableHead>
+              <TableHead className="w-24">{t('data.annotations.col.actions')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -226,14 +226,14 @@ export default function AnnotationTaskList({ lister }: Props) {
                       STATUS_BADGE[task.status] ?? STATUS_BADGE.draft,
                     )}
                   >
-                    {t(`tgcAihub.annotations.status.${task.status}`, { defaultValue: task.status })}
+                    {t(`data.annotations.status.${task.status}`, { defaultValue: task.status })}
                   </span>
                 </TableCell>
                 <TableCell className="truncate text-text-secondary">{task.createdBy}</TableCell>
                 <TableCell className="text-text-secondary">{formatTime(task.createdAt)}</TableCell>
                 <TableCell>
                   <Button variant="ghost" size="sm" onClick={() => navigate(`${task.id}`)}>
-                    {t('tgcAihub.annotations.action.view')}
+                    {t('data.annotations.action.view')}
                   </Button>
                 </TableCell>
               </TableRow>
@@ -246,12 +246,12 @@ export default function AnnotationTaskList({ lister }: Props) {
         <div className="flex flex-col items-center gap-2 py-8 text-sm text-text-secondary">
           <p data-testid="annotation-list-empty">
             {status || keyword
-              ? t('tgcAihub.annotations.qa.emptyFiltered')
-              : t('tgcAihub.annotations.qa.empty')}
+              ? t('data.annotations.qa.emptyFiltered')
+              : t('data.annotations.qa.empty')}
           </p>
           {(status || keyword) && (
             <Button variant="outline" size="sm" onClick={clearFilters}>
-              {t('tgcAihub.annotations.filter.clear')}
+              {t('data.annotations.filter.clear')}
             </Button>
           )}
         </div>
@@ -259,7 +259,7 @@ export default function AnnotationTaskList({ lister }: Props) {
 
       {loading && items.length === 0 && (
         <p className="py-6 text-center text-sm text-text-secondary">
-          {t('tgcAihub.annotations.loading')}
+          {t('data.annotations.loading')}
         </p>
       )}
 
@@ -272,13 +272,13 @@ export default function AnnotationTaskList({ lister }: Props) {
             disabled={loading}
             data-testid="annotation-load-more"
           >
-            {t('tgcAihub.annotations.loadMore')}
+            {t('data.annotations.loadMore')}
           </Button>
         </div>
       )}
       {!hasMore && items.length > 0 && (
         <Badge variant="outline" className="sr-only">
-          {t('tgcAihub.annotations.noMore')}
+          {t('data.annotations.noMore')}
         </Badge>
       )}
     </div>

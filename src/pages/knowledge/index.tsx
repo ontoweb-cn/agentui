@@ -34,7 +34,7 @@ const Knowledge = () => {
       ? [
           {
             key: Routes.KnowledgeDataset,
-            label: t('tgcAihub.knowledge.knowledgeBase', { defaultValue: '知识库' }),
+            label: t('header.knowledgeBase'),
             icon: <LucideDatabase className="size-[1em]" />,
             testId: 'knowledge-submenu-dataset',
           },

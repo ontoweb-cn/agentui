@@ -77,7 +77,7 @@ describe('B6c 任务中心页', () => {
   it('空列表展示空态', async () => {
     mockList.mockResolvedValue(emptyList());
     render(<TgcTaskCenterPage />);
-    expect(await screen.findByText('tgcAihub.tasks.empty')).toBeInTheDocument();
+    expect(await screen.findByText('models.tasks.empty')).toBeInTheDocument();
   });
 
   it('warnings 透出后端降级提示', async () => {
