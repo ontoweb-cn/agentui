@@ -1286,8 +1286,8 @@ function WizardPage() {
             defaultValue: 'Backend created successfully',
           }),
         );
-        // 失效 wizard/status 缓存,避免 WizardGuard 读到旧 needsSetup=true
-        // 导致跳转 / 时被重定向回 /wizard 形成死循环
+        // 失效 wizard/status 缓存,避免向导页读到旧 needsSetup=true
+        // 导致 Step 5-6 刷新时回退到连接步骤
         queryClient.invalidateQueries({ queryKey: ['wizard/status'] });
         clearDraft();
         goToStep(6);
