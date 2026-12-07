@@ -39,14 +39,15 @@ describe('ModelsGate', () => {
       refetch: jest.fn(),
     });
 
-    const { container } = renderGate();
+    const { container, queryByTestId } = renderGate();
 
     expect(
       container.querySelector('[data-state="disabled"]'),
     ).toBeInTheDocument();
+    expect(queryByTestId('models-content')).not.toBeInTheDocument();
   });
 
-  it('does not render the page when the healthy service contract is unavailable', () => {
+  it('健康结论不可用时仍渲染页面，只给出降级提示', () => {
     mockFeatures.mockReturnValue({
       features: { aistack: true, 'intellect-uid': true },
       isLoading: false,
@@ -58,15 +59,16 @@ describe('ModelsGate', () => {
       refetch: jest.fn(),
     });
 
-    const { container, queryByTestId } = renderGate();
+    const { container, getByTestId } = renderGate();
 
-    expect(queryByTestId('models-content')).not.toBeInTheDocument();
+    expect(getByTestId('models-content')).toBeInTheDocument();
+    expect(getByTestId('models-health-warning')).toBeInTheDocument();
     expect(
       container.querySelector('[data-state="disabled"]'),
-    ).toBeInTheDocument();
+    ).not.toBeInTheDocument();
   });
 
-  it('renders the nested models page only after both gates pass', () => {
+  it('能力开启且服务健康时直接渲染页面，无告警条', () => {
     mockFeatures.mockReturnValue({
       features: { aistack: true, 'intellect-uid': true },
       isLoading: false,
@@ -78,8 +80,9 @@ describe('ModelsGate', () => {
       refetch: jest.fn(),
     });
 
-    const { getByTestId } = renderGate();
+    const { getByTestId, queryByTestId } = renderGate();
 
     expect(getByTestId('models-content')).toBeInTheDocument();
+    expect(queryByTestId('models-health-warning')).not.toBeInTheDocument();
   });
 });

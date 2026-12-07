@@ -17,9 +17,9 @@ const definition: ModuleDefinition = {
           Component: () => import('./layout'),
           children: [
             {
-              // 落点按能力选择（数据集 → 模型微调 → 知识图谱 → 智能体），
-              // 不能无条件 redirect 到数据集页：aidevops 未启用时该页会被
-              // BFF 503 拦下，而「开发」一级入口是常驻的。
+              // 落点按能力选择（数据集 → 模型微调 → 知识图谱），能力全关时
+              // 停在 /data 空态；不能无条件 redirect 到数据集页：aidevops 未启用
+              // 时该页会被 BFF 503 拦下，而「开发」一级入口是常驻的。
               index: true,
               Component: () => import('./index-redirect'),
             },

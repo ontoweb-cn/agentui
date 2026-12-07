@@ -7,12 +7,12 @@ import { useModelsAvailability } from './availability';
 import { ModelsSectionState } from './components/section-state';
 
 /**
- * `/models/*` 页面门控。判定统一走 `useModelsAvailability`，与侧栏菜单同源，
- * 避免出现「菜单可见但页面不可用」。
+ * `/models/*` 页面门控。硬门控只有能力开关（`useModelsAvailability.enabled`），
+ * 与侧栏入口同源；健康检查降级为页内提示，避免健康源不可用时整域不可达。
  */
 export function ModelsGate() {
   const { t } = useTranslation();
-  const { enabled, available, isLoading, health } = useModelsAvailability();
+  const { enabled, isLoading, health } = useModelsAvailability();
 
   if (isLoading) {
     return (
@@ -33,41 +33,38 @@ export function ModelsGate() {
     );
   }
 
-  if (!available) {
-    return (
-      <ModelsSectionState
-        kind="disabled"
-        title={t('models.gate.unavailableTitle')}
-        description={
-          health.entry?.reason
-            ? t('models.gate.unavailableReason', {
-                reason: health.entry.reason,
-              })
-            : t('models.gate.unavailableDescription')
-        }
-        action={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void health.refetch()}
-          >
-            <LucideRefreshCw className="size-4" />
-            {t('models.actions.retry')}
-          </Button>
-        }
-      />
-    );
-  }
+  const healthWarning = !health.isAvailable ? (
+    <div
+      className="flex items-center justify-between gap-3 rounded-md border border-state-warning/30 bg-state-warning/5 px-3 py-2 text-xs text-state-warning"
+      data-testid="models-health-warning"
+    >
+      <span>
+        {health.entry?.reason
+          ? t('models.gate.unavailableReason', {
+              reason: health.entry.reason,
+            })
+          : t('models.gate.unavailableDescription')}
+      </span>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => void health.refetch()}
+      >
+        <LucideRefreshCw className="size-4" />
+        {t('models.actions.retry')}
+      </Button>
+    </div>
+  ) : health.entry?.degraded || health.entry?.stale ? (
+    <div className="rounded-md border border-state-warning/30 bg-state-warning/5 px-3 py-2 text-xs text-state-warning">
+      {health.entry?.stale
+        ? t('models.gate.stale')
+        : t('models.gate.degraded')}
+    </div>
+  ) : null;
 
   return (
     <div className="space-y-3">
-      {health.entry?.degraded || health.entry?.stale ? (
-        <div className="rounded-md border border-state-warning/30 bg-state-warning/5 px-3 py-2 text-xs text-state-warning">
-          {health.entry?.stale
-            ? t('models.gate.stale')
-            : t('models.gate.degraded')}
-        </div>
-      ) : null}
+      {healthWarning}
       <Outlet />
     </div>
   );

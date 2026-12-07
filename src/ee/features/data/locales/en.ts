@@ -1,5 +1,11 @@
 export default {
   data: {
+    landing: {
+      emptyTitle: 'No development zone is available',
+      emptyDescription:
+        'Machine learning, knowledge graph and data capabilities are not enabled in this deployment. Contact an administrator to check the AIStack / ONTOWEB-KG / AIDevops switches and service URLs.',
+      agents: 'Go to agent list',
+    },
     annotations: {
       title: 'Annotation Center',
       subtitle:

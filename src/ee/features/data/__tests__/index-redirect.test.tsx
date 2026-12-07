@@ -1,7 +1,11 @@
-// `/data` 落点：按能力选第一个可用专区，能力全关时回落到常驻的智能体列表。
+// `/data` 落点：按能力选第一个可用专区，能力全关时停在空态。
 
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
+
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
 
 const mockFeatures = jest.fn();
 jest.mock('@/hooks/use-feature-flags', () => ({
@@ -65,10 +69,15 @@ describe('DataIndexRedirect', () => {
     expect(screen.getByText('kg content')).toBeInTheDocument();
   });
 
-  it('能力全关（或 features 缺失）时回落到智能体列表，不落到数据集页', () => {
+  it('能力全关（或 features 缺失）时停在空态，不跳任务页也不落数据集页', () => {
     mockFeatures.mockReturnValue({ features: ALL_OFF, isLoading: false });
     renderRedirect();
-    expect(screen.getByText('agents content')).toBeInTheDocument();
+
+    expect(screen.getByTestId('data-landing')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('data-landing-agents'),
+    ).toHaveAttribute('href', AppRoutes.TasksAgent);
+    expect(screen.queryByText('agents content')).not.toBeInTheDocument();
     expect(screen.queryByText('datasets content')).not.toBeInTheDocument();
   });
 });

@@ -1,5 +1,11 @@
 export default {
   data: {
+    landing: {
+      emptyTitle: '暂无可用的开发专区',
+      emptyDescription:
+        '机器学习、知识图谱与数据能力均未在部署配置中启用。请联系管理员检查 AIStack / ONTOWEB-KG / AIDevops 的开关与服务地址。',
+      agents: '前往智能体列表',
+    },
     annotations: {
       title: '标注中心',
       subtitle: '维护数据集 Prompt/Response，支持多人分配、审核与训练语料导出',
