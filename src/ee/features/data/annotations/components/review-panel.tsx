@@ -5,6 +5,13 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
+import {
   Table,
   TableBody,
   TableCell,
@@ -14,11 +21,22 @@ import {
 } from '@/components/ui/table';
 
 import {
+  getAnnotationRecord,
   listAnnotationRecords,
   reviewAnnotationBatch,
   reviewAnnotationRecord,
+  type AnnotationRecord,
   type AnnotationRecordView,
 } from '../api';
+
+function prettyPayload(payload?: string | null): string {
+  if (!payload) return '—';
+  try {
+    return JSON.stringify(JSON.parse(payload), null, 2);
+  } catch {
+    return payload;
+  }
+}
 
 export function AnnotationReviewPanel({ taskId }: { taskId: number }) {
   const { t } = useTranslation();
@@ -27,6 +45,10 @@ export function AnnotationReviewPanel({ taskId }: { taskId: number }) {
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [detail, setDetail] = useState<AnnotationRecord | null>(null);
+  const [detailError, setDetailError] = useState('');
+  const [detailLoading, setDetailLoading] = useState(false);
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -48,6 +70,21 @@ export function AnnotationReviewPanel({ taskId }: { taskId: number }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const openDetail = useCallback(async (recordId: number) => {
+    setDetailOpen(true);
+    setDetail(null);
+    setDetailError('');
+    setDetailLoading(true);
+    try {
+      const record = await getAnnotationRecord(recordId);
+      setDetail(record);
+    } catch (e) {
+      setDetailError((e as Error).message || String(e));
+    } finally {
+      setDetailLoading(false);
+    }
+  }, []);
 
   const review = async (
     recordIds: number[],
@@ -172,6 +209,16 @@ export function AnnotationReviewPanel({ taskId }: { taskId: number }) {
                     <Button
                       variant="ghost"
                       size="sm"
+                      onClick={() => void openDetail(record.id)}
+                      data-testid={`annotation-record-detail-${record.id}`}
+                    >
+                      {t('data.annotations.review.detail', {
+                        defaultValue: '详情',
+                      })}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       disabled={
                         busy ||
                         record.status === 'approved' ||
@@ -206,6 +253,61 @@ export function AnnotationReviewPanel({ taskId }: { taskId: number }) {
           {t('data.annotations.review.empty')}
         </p>
       )}
+
+      <Sheet open={detailOpen} onOpenChange={setDetailOpen}>
+        <SheetContent className="w-[min(640px,96vw)] max-w-none overflow-y-auto">
+          <SheetHeader>
+            <SheetTitle>
+              {t('data.annotations.review.detailTitle', {
+                defaultValue: '标注记录详情',
+              })}
+            </SheetTitle>
+            <SheetDescription>
+              {t('data.annotations.review.detailDescription', {
+                defaultValue: '查看该条记录的完整题目与标注内容。',
+              })}
+            </SheetDescription>
+          </SheetHeader>
+          <div className="mt-4 flex flex-col gap-3" data-testid="annotation-record-detail">
+            {detailLoading && (
+              <p className="text-sm text-text-secondary">
+                {t('data.annotations.loading')}
+              </p>
+            )}
+            {detailError && (
+              <p role="alert" className="text-sm text-state-error">
+                {detailError}
+              </p>
+            )}
+            {detail && (
+              <>
+                <dl className="grid grid-cols-2 gap-2 text-sm">
+                  <dt className="text-text-secondary">记录 ID</dt>
+                  <dd>{detail.id}</dd>
+                  <dt className="text-text-secondary">标注员</dt>
+                  <dd>{detail.annotatorId || '—'}</dd>
+                  <dt className="text-text-secondary">轮次</dt>
+                  <dd>{detail.round}</dd>
+                  <dt className="text-text-secondary">状态</dt>
+                  <dd>{detail.status}</dd>
+                  <dt className="text-text-secondary">提交时间</dt>
+                  <dd>{detail.submittedAt || '—'}</dd>
+                  <dt className="text-text-secondary">任务 ID</dt>
+                  <dd>{detail.taskId}</dd>
+                  <dt className="text-text-secondary">条目 ID</dt>
+                  <dd>{detail.itemId}</dd>
+                </dl>
+                <section>
+                  <h3 className="text-sm font-medium">标注内容</h3>
+                  <pre className="mt-1 max-h-80 overflow-auto whitespace-pre-wrap rounded-md bg-bg-card p-2 text-xs">
+                    {prettyPayload(detail.payload)}
+                  </pre>
+                </section>
+              </>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

@@ -2,6 +2,15 @@ import {
   useFetchNextChunkList,
   useSwitchChunk,
 } from '@/hooks/use-chunk-request';
+import { useGetKnowledgeSearchParams } from '@/hooks/route-hook';
+import { useModelCenterPermissions } from '@/ee/features/models/center/use-permissions';
+import {
+  listAutoAnnotateModels,
+  type AutoAnnotateModel,
+} from '@/ee/features/data/annotations/auto-annotate-api';
+import { AutoAnnotateDialog } from '@/ee/features/data/annotations/components/auto-annotate-dialog';
+import { readApiStatus } from '@/utils/tgc-api-client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import classNames from 'classnames';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -73,6 +82,30 @@ const Chunk = () => {
   } = useUpdateChunk();
   const { navigateToDataFile, getQueryString } = useNavigatePage();
   const fileUrl = useGetDocumentUrl(false);
+  const queryClient = useQueryClient();
+  const { knowledgeId } = useGetKnowledgeSearchParams();
+  const { permissions } = useModelCenterPermissions();
+  const [autoOpen, setAutoOpen] = useState(false);
+  // 自动标注：仅管理员可见；后端未配置 kb-app 时路由 404 → 入口隐藏（fail-closed）。
+  const autoModelsQuery = useQuery<AutoAnnotateModel[] | null>({
+    queryKey: ['auto-annotate-models'],
+    enabled: permissions.role === 'admin',
+    retry: false,
+    staleTime: 60_000,
+    queryFn: async () => {
+      try {
+        return await listAutoAnnotateModels();
+      } catch (e) {
+        if (readApiStatus(e) === 404) return null;
+        throw e;
+      }
+    },
+  });
+  const autoAnnotateModels = autoModelsQuery.data ?? null;
+  const canAutoAnnotate =
+    permissions.role === 'admin' &&
+    Array.isArray(autoAnnotateModels) &&
+    autoAnnotateModels.length > 0;
   useEffect(() => {
     setChunkList(data);
   }, [data]);
@@ -243,6 +276,9 @@ const Chunk = () => {
                     available={available}
                     selectAllChunk={selectAllChunk}
                     handleSetAvailable={handleSetAvailable}
+                    onAutoAnnotate={
+                      canAutoAnnotate ? () => setAutoOpen(true) : undefined
+                    }
                   />
 
                   <CheckboxSets
@@ -319,6 +355,21 @@ const Chunk = () => {
           loading={chunkUpdatingLoading}
           onOk={onChunkUpdatingOk}
           parserId={documentInfo.parser_id}
+        />
+      )}
+
+      {canAutoAnnotate && autoAnnotateModels && (
+        <AutoAnnotateDialog
+          open={autoOpen}
+          onOpenChange={setAutoOpen}
+          datasetId={knowledgeId}
+          documentId={documentId}
+          chunkIds={selectedChunkIds}
+          models={autoAnnotateModels}
+          onGenerated={() => {
+            setSelectedChunkIds([]);
+            void queryClient.invalidateQueries({ queryKey: ['fetchChunkList'] });
+          }}
         />
       )}
     </main>

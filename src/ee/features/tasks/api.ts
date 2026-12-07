@@ -16,13 +16,7 @@ export const TGC_TASK_API_BASE = bffPath('/tgc-aihub');
 /** 前端预算需大于 BFF 读超时（60s 上游读），否则看不到 BFF 的降级语义。 */
 export const TGC_TASK_TIMEOUT_MS = 35_000;
 
-export type TaskCapabilityKey =
-  | 'cancel'
-  | 'pause'
-  | 'resume'
-  | 'retry'
-  | 'start'
-  | 'delete';
+export type TaskCapabilityKey = 'cancel' | 'pause' | 'resume' | 'retry';
 
 export interface TgcTask {
   taskUid: string;
@@ -135,26 +129,18 @@ export interface TgcTaskOpResult {
   retryOf?: string;
 }
 
-export interface TgcJobCreateInput {
-  template: 'llama-factory-sft' | 'model-evaluation';
+export type TgcTaskStatsWindow = '30m' | '24h' | '7d';
+
+/** 统计行：`name` 为来源/域名，其余键为状态名 → 计数。 */
+export interface TgcTaskStatsRow {
   name: string;
-  creator: string;
-  client_request_id: string;
-  project?: string;
-  version?: string;
-  description?: string;
-  args: Record<string, unknown>;
-  resources?: Record<string, unknown>;
-  start: boolean;
+  [status: string]: number | string;
 }
 
-export interface TgcJobCreateResult {
-  task_id: number;
-  name: string;
-  client_request_id: string;
-  deduplicated: boolean;
-  status: string;
-  run_id?: string;
+export interface TgcTaskStats {
+  window: string;
+  bySource: TgcTaskStatsRow[];
+  byDomain: TgcTaskStatsRow[];
 }
 
 export interface TgcTaskListQuery {
@@ -329,13 +315,12 @@ export function operateTgcTask(
   );
 }
 
-export function createTgcJob(
-  input: TgcJobCreateInput,
+/** 任务统计（仅管理员；非管理员后端返回 403）。 */
+export function getTgcTaskStats(
+  window: TgcTaskStatsWindow = '24h',
   signal?: AbortSignal,
-): Promise<TgcJobCreateResult> {
-  return requestTgcTask<TgcJobCreateResult>('/api/v1/tasks/jobs', {
-    method: 'POST',
-    body: JSON.stringify(input),
+): Promise<TgcTaskStats> {
+  return requestTgcTask<TgcTaskStats>(`/api/v1/tasks/stats?window=${window}`, {
     signal,
   });
 }

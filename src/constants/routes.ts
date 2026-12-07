@@ -61,6 +61,10 @@ export enum Routes {
   DataSourceDetailPage = '/data-source-detail-page',
   ChatChannel = '/chat-channel',
   KnowledgeService = '/knowledge-service',
+  // 平台策略与审计（用户设置内；敏感词/访问日志仅管理员可见）
+  SensitiveWords = '/sensitive-words',
+  GrowthRecords = '/growth-records',
+  AccessLogs = '/access-logs',
   ProfileMcp = `${Routes.ProfileSetting}${Routes.Mcp}`,
   ProfileTeam = `${Routes.ProfileSetting}${Routes.Team}`,
   ProfilePlan = `${Routes.ProfileSetting}${Routes.Plan}`,

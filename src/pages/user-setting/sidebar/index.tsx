@@ -1,6 +1,7 @@
 import { IconFontFill } from '@/components/icon-font';
 import { IntellectAvatar } from '@/components/intellect-avatar';
 import { Button } from '@/components/ui/button';
+import { useModelCenterPermissions } from '@/ee/features/models/center/use-permissions';
 import { useLogout } from '@/hooks/use-login-request';
 import { useFetchUserInfo } from '@/hooks/use-user-setting-request';
 import { cn } from '@/lib/utils';
@@ -10,23 +11,32 @@ import {
   LucideBox,
   LucideCircleHelp,
   LucideDatabase,
+  LucideHistory,
   LucideMessagesSquare,
   LucideLogOut,
   LucidePanelLeftClose,
   LucidePanelLeftOpen,
+  LucideScrollText,
   LucideServer,
+  LucideShieldAlert,
   LucideUnplug,
   LucideUser,
   LucideUsers,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import type { ReactNode } from 'react';
 import { useHandleMenuClick } from './hooks';
 
 // 用户文档入口(原顶栏"?"按钮迁入侧边栏)
 const DOC_URL = 'https://intellect.ontoweb.cn/docs/dev/category/user-guides';
 
-const menuItems = (t: TFunction) => {
-  return [
+const menuItems = (t: TFunction, isAdmin: boolean) => {
+  const items: {
+    icon: ReactNode;
+    label: string;
+    key: Routes;
+    'data-testid'?: string;
+  }[] = [
     {
       icon: <LucideServer className="size-[1em]" />,
       label: t('setting.dataSources'),
@@ -37,6 +47,29 @@ const menuItems = (t: TFunction) => {
       label: t('setting.knowledgeService'),
       key: Routes.KnowledgeService,
     },
+    {
+      icon: <LucideHistory className="size-[1em]" />,
+      label: t('setting.growthRecordsNav'),
+      key: Routes.GrowthRecords,
+      'data-testid': 'settings-nav-growth-records',
+    },
+    // 平台策略与审计：仅管理员可见（后端同为 admin-only）
+    ...(isAdmin
+      ? [
+          {
+            icon: <LucideShieldAlert className="size-[1em]" />,
+            label: t('setting.sensitiveWordsNav'),
+            key: Routes.SensitiveWords,
+            'data-testid': 'settings-nav-sensitive-words',
+          },
+          {
+            icon: <LucideScrollText className="size-[1em]" />,
+            label: t('setting.accessLogsNav'),
+            key: Routes.AccessLogs,
+            'data-testid': 'settings-nav-access-logs',
+          },
+        ]
+      : []),
     {
       icon: <LucideMessagesSquare className="size-[1em]" />,
       label: t('setting.chatChannels'),
@@ -69,6 +102,7 @@ const menuItems = (t: TFunction) => {
       key: Routes.Api,
     },
   ];
+  return items;
 };
 
 export function SideBar({
@@ -82,6 +116,8 @@ export function SideBar({
   const { handleMenuClick, active: activeItemKey } = useHandleMenuClick();
   const { t } = useTranslation();
   const { logout } = useLogout();
+  const { permissions } = useModelCenterPermissions();
+  const isAdmin = permissions.role === 'admin';
 
   return (
     <aside
@@ -142,7 +178,7 @@ export function SideBar({
             !collapsed && 'md:px-6 md:gap-3 md:items-stretch',
           )}
         >
-          {menuItems(t).map((item) => {
+          {menuItems(t, isAdmin).map((item) => {
             const { key, icon, label, ...rest } = item;
 
             return (

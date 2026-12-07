@@ -7,6 +7,17 @@ jest.mock('../api', () => ({
   getTgcTask: jest.fn(),
   getTgcTaskEvents: jest.fn(),
   operateTgcTask: jest.fn(),
+  // 统计块独立测试；此页用例统一按「非管理员 403」处理（统计块不渲染）。
+  getTgcTaskStats: jest.fn(),
+  TgcTaskApiError: class TgcTaskApiError extends Error {
+    code: string;
+    status: number;
+    constructor(message: string, code: string, status: number) {
+      super(message);
+      this.code = code;
+      this.status = status;
+    }
+  },
   // 与真实实现的归一化口径一致：列表行的 capabilities 是 JSON 字符串。
   parseRowCapabilities: (task: { capabilities?: string | object }) => {
     if (!task.capabilities) return {};
@@ -28,8 +39,10 @@ jest.mock('react-i18next', () => ({
 import {
   getTgcTask,
   getTgcTaskEvents,
+  getTgcTaskStats,
   listTgcTasks,
   operateTgcTask,
+  TgcTaskApiError,
 } from '../api';
 import TgcTaskCenterPage from '../index';
 
@@ -37,6 +50,9 @@ const mockList = listTgcTasks as jest.MockedFunction<typeof listTgcTasks>;
 const mockDetail = getTgcTask as jest.MockedFunction<typeof getTgcTask>;
 const mockEvents = getTgcTaskEvents as jest.MockedFunction<typeof getTgcTaskEvents>;
 const mockOperate = operateTgcTask as jest.MockedFunction<typeof operateTgcTask>;
+const mockStats = getTgcTaskStats as jest.MockedFunction<
+  typeof getTgcTaskStats
+>;
 
 const task = {
   taskUid: 'kg:task:1',
@@ -63,6 +79,10 @@ const sourcesFixture = [
 
 beforeEach(() => {
   jest.clearAllMocks();
+  // 非管理员：统计接口 403，页面不渲染统计块（统计块另有独立用例）
+  mockStats.mockRejectedValue(
+    new TgcTaskApiError('仅管理员可查看统计', 'FORBIDDEN', 403),
+  );
 });
 
 describe('B6c 任务中心页', () => {

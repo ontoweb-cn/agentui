@@ -161,6 +161,31 @@ export default {
         batchApprove: 'Batch approve',
         batchApproved: 'Batch approved',
         rejectReason: 'Rejection reason (required)',
+        detail: 'Detail',
+        detailTitle: 'Annotation record',
+        detailDescription:
+          'Inspect the full prompt and annotation payload of this record.',
+      },
+      autoAnnotate: {
+        title: 'Auto annotate',
+        description:
+          'Generate answers for the selected {{count}} chunk(s). Generated content stays disabled until confirmed.',
+        model: 'Model',
+        modelPlaceholder: 'Select a model',
+        onConflict: 'Conflict policy',
+        skip: 'Skip existing answers',
+        overwrite: 'Overwrite existing answers',
+        forceConfirm: 'I confirm overwriting existing answers',
+        selectChunks: 'Select chunks first',
+        selectModel: 'Select a model',
+        tooMany: 'At most {{max}} chunks per batch, please split the request',
+        forceRequired: 'Overwriting requires explicit confirmation',
+        generate: 'Generate',
+        close: 'Close',
+        summary:
+          '{{generated}} generated / {{skipped}} skipped / {{failed}} failed',
+        skippedTitle: 'Skipped',
+        failedTitle: 'Failed',
       },
       settings: {
         title: 'Task name',

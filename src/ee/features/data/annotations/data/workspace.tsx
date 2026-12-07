@@ -27,7 +27,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Sparkles, Upload } from 'lucide-react';
+import { Plus, Upload } from 'lucide-react';
 
 import {
   createDatasetItem,
@@ -209,15 +209,6 @@ export default function DataAnnotationWorkspace() {
           >
             <Upload className="size-4" />
             导入
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled
-            title="Aidevops 尚未提供自动标注接口"
-          >
-            <Sparkles className="size-4" />
-            自动标注
           </Button>
           <Button
             variant="outline"

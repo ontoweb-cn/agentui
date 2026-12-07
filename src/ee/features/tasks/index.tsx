@@ -43,6 +43,7 @@ import {
   type TgcTaskEvent,
   type TaskCapabilityKey,
 } from './api';
+import { TaskStatsPanel } from './stats-panel';
 
 const ALL = 'all';
 const PAGE_SIZE = 20;
@@ -223,6 +224,9 @@ export default function TgcTaskCenterPage() {
         <h2 className="text-lg font-medium">{t('models.tasks.title')}</h2>
         <p className="text-sm text-text-secondary">{t('models.tasks.subtitle')}</p>
       </header>
+
+      {/* 统计仅管理员可用：后端 403 时组件自行隐藏 */}
+      <TaskStatsPanel />
 
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput

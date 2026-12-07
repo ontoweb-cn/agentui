@@ -9,7 +9,7 @@ import { Radio } from '@/components/ui/radio';
 import { Segmented } from '@/components/ui/segmented';
 import { useTranslate } from '@/hooks/common-hooks';
 import { cn } from '@/lib/utils';
-import { LucideFilter, Plus } from 'lucide-react';
+import { LucideFilter, Plus, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { ChunkTextMode } from '../../constant';
 interface ChunkResultBarProps {
@@ -21,6 +21,8 @@ interface ChunkResultBarProps {
   createChunk: () => void;
   handleInputChange?: React.ChangeEventHandler<HTMLInputElement>;
   searchString?: string;
+  /** 自动标注入口；未传入表示能力未启用/无权限（不渲染按钮）。 */
+  onAutoAnnotate?: () => void;
 }
 export default function ChunkResultBar({
   className,
@@ -31,6 +33,7 @@ export default function ChunkResultBar({
   createChunk,
   handleInputChange,
   searchString,
+  onAutoAnnotate,
 }: ChunkResultBarProps) {
   const { t } = useTranslate('chunk');
   const [textSelectValue, setTextSelectValue] = useState<string | number>(
@@ -93,6 +96,18 @@ export default function ChunkResultBar({
         onChange={handleInputChange}
         value={searchString}
       />
+
+      {onAutoAnnotate && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onAutoAnnotate}
+          data-testid="chunk-auto-annotate"
+        >
+          <Sparkles className="size-4" />
+          {t('autoAnnotate')}
+        </Button>
+      )}
 
       <Button
         variant="outline"

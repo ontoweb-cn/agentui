@@ -17,6 +17,7 @@ import {
   getAppOwnerState,
   probeAppOwner,
   readAppOwnerErrorMessage,
+  readAppOwnerStatus,
   saveAppOwner,
   setAppOwnerToken,
   type AppOwnerState,
@@ -56,16 +57,14 @@ export default function AppOwnerCard() {
     setLoadError(null);
     setForbidden(false);
     try {
-      const resp = await getAppOwnerState();
-      const data = resp.data.data;
+      const data = await getAppOwnerState();
       setState(data);
       setBaseUrl(data.baseUrl);
       setEnabled(data.enabled);
       setToken('');
     } catch (error) {
-      const status = (error as { response?: { status?: number } })?.response?.status;
       setState(null);
-      if (status === 403) setForbidden(true);
+      if (readAppOwnerStatus(error) === 403) setForbidden(true);
       else setLoadError(readAppOwnerErrorMessage(error, t('setting.appOwner.loadFailed')));
     } finally {
       setLoading(false);
@@ -114,8 +113,7 @@ export default function AppOwnerCard() {
     setActionError(null);
     setNotice(null);
     try {
-      const resp = await setAppOwnerToken(token.trim(), clear);
-      const data = resp.data.data;
+      const data = await setAppOwnerToken(token.trim(), clear);
       setState((prev) =>
         prev
           ? { ...prev, tokenConfigured: data.tokenConfigured, tokenSource: data.tokenSource }
@@ -142,11 +140,11 @@ export default function AppOwnerCard() {
     setActionError(null);
     setNotice(null);
     try {
-      const resp = await probeAppOwner({
+      const result = await probeAppOwner({
         agentId: current.pair.agentId.trim(),
         memberId: current.pair.memberId.trim(),
       });
-      setSlot({ ...current, result: resp.data.data });
+      setSlot({ ...current, result });
     } catch (error) {
       // 探测失败也保留空结果，避免用上一次的成功结果误开开关
       setSlot({ ...current, result: null });
@@ -166,14 +164,13 @@ export default function AppOwnerCard() {
     setActionError(null);
     setNotice(null);
     try {
-      const resp = await saveAppOwner({
+      const data = await saveAppOwner({
         baseUrl: baseUrl.trim(),
         enabled,
         ...(enabled
           ? { confirm: { a: slotA.pair, b: slotB.pair } }
           : {}),
       });
-      const data = resp.data.data;
       setState((prev) => (prev ? { ...prev, enabled: data.enabled } : prev));
       setNotice(
         data.enabled ? t('setting.appOwner.enabledSaved') : t('setting.appOwner.disabledSaved'),

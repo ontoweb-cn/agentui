@@ -15,9 +15,13 @@ jest.mock('@/ee/features/app-owner/api', () => ({
     (error as { response?: { data?: { message?: string } } })?.response?.data?.message ??
     fallback,
   readAppOwnerErrorCode: () => undefined,
+  readAppOwnerStatus: (error: unknown) =>
+    (error as { status?: number; response?: { status?: number } })?.status ??
+    (error as { response?: { status?: number } })?.response?.status,
 }));
 
-const envelope = (data: unknown) => ({ data: { code: 'OK', message: 'ok', data } });
+// 客户端已改为直接返回 data（不经 axios 信封），测试夹具同步为裸对象。
+const envelope = (data: unknown) => data;
 
 const state = (overrides: Record<string, unknown> = {}) => ({
   baseUrl: 'http://kb-app:9380',

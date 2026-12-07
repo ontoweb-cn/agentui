@@ -16,7 +16,6 @@ export interface ModelCenterPermissions {
   canAccessManagement: boolean;
   canManageModels: boolean;
   canConfigureProviders: boolean;
-  canCreateJobs: boolean;
   canOperateJobs: boolean;
   canManageCatalog: boolean;
   canUsePlayground: boolean;
@@ -74,7 +73,6 @@ export function buildModelCenterPermissions(
     canAccessManagement: canManagePlatform,
     canManageModels: canManagePlatform,
     canConfigureProviders: canManagePlatform,
-    canCreateJobs: canManagePlatform,
     canOperateJobs: canManagePlatform,
     canManageCatalog: canManagePlatform,
     canUsePlayground: true,

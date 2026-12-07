@@ -161,6 +161,7 @@ describe('dataset pages', () => {
     expect(
       await screen.findByTestId('data-annotation-blocked'),
     ).toHaveTextContent('条目接口未就绪');
-    expect(screen.getByRole('button', { name: '自动标注' })).toBeDisabled();
+    // 自动标注改为知识库分段页入口，数据集工作台不再有占位按钮
+    expect(screen.queryByRole('button', { name: '自动标注' })).toBeNull();
   });
 });

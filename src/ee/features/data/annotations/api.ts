@@ -295,6 +295,17 @@ export function getMyAnnotationRecord(
   return request(`/api/v1/annotations/items/${itemId}/records/mine`, { signal });
 }
 
+/**
+ * 单条标注记录详情（审核页「详情」）。
+ * 权限：本人 / 管理员 / 任务创建者 / 该标注员的审核人；其余 403。
+ */
+export function getAnnotationRecord(
+  recordId: number,
+  signal?: AbortSignal,
+): Promise<AnnotationRecord> {
+  return request(`/api/v1/annotations/records/${recordId}`, { signal });
+}
+
 export function saveMyAnnotationRecord(
   itemId: number,
   payload: Record<string, unknown>,

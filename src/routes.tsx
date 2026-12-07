@@ -164,6 +164,18 @@ const routeConfigOptions = [
             Component: () => import('@/pages/user-setting/knowledge-service'),
           },
           {
+            path: `${Routes.UserSetting}${Routes.SensitiveWords}`,
+            Component: () => import('@/pages/user-setting/sensitive-words'),
+          },
+          {
+            path: `${Routes.UserSetting}${Routes.GrowthRecords}`,
+            Component: () => import('@/pages/user-setting/growth-records'),
+          },
+          {
+            path: `${Routes.UserSetting}${Routes.AccessLogs}`,
+            Component: () => import('@/pages/user-setting/access-logs'),
+          },
+          {
             path: `${Routes.UserSetting}${Routes.ChatChannel}`,
             Component: () => import('@/pages/user-setting/chat-channel'),
           },

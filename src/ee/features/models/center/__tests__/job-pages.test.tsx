@@ -1,12 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { render, screen, within } from '@testing-library/react';
 
 const mockUseModelCenterPermissions = jest.fn();
 
@@ -16,7 +9,6 @@ jest.mock('../use-permissions', () => ({
 
 jest.mock('@/ee/features/tasks/api', () => ({
   listTgcTasks: jest.fn(),
-  createTgcJob: jest.fn(),
   getTgcTask: jest.fn(),
   refreshTgcTask: jest.fn(),
   getTgcTaskEvents: jest.fn(),
@@ -30,15 +22,12 @@ jest.mock('react-i18next', () => ({
   }),
 }));
 
-import { createTgcJob, listTgcTasks } from '@/ee/features/tasks/api';
+import { listTgcTasks } from '@/ee/features/tasks/api';
 import { ModelJobPage } from '../components/job-page';
 import { buildModelCenterPermissions } from '../permissions';
 
 const listTgcTasksMock = listTgcTasks as jest.MockedFunction<
   typeof listTgcTasks
->;
-const createTgcJobMock = createTgcJob as jest.MockedFunction<
-  typeof createTgcJob
 >;
 
 function renderPage(page: React.ReactElement) {
@@ -72,13 +61,6 @@ beforeEach(() => {
     items: [task],
     nextCursor: '',
     hasMore: false,
-  });
-  createTgcJobMock.mockResolvedValue({
-    task_id: 17,
-    name: 'ft-demo',
-    client_request_id: 'r1',
-    deduplicated: false,
-    status: 'pending',
   });
 });
 
@@ -156,59 +138,16 @@ describe('模型微调与评估页面', () => {
     expect(screen.getByText('ANNOTATION_PAGING_EXCLUDED')).toBeInTheDocument();
   });
 
-  it('创建表单可以输入并提交', async () => {
+  it('不渲染任务创建入口（后端无提交通道，避免点击必失败）', async () => {
     renderPage(<ModelJobPage kind="fineTuning" />);
 
-    await userEvent.click(
-      screen.getByText('models.center.jobs.create'),
-    );
-
+    await screen.findByText('Qwen LoRA Training');
     expect(
-      screen.getByText('models.center.jobs.fineTuning.createTitle'),
-    ).toBeInTheDocument();
-    const nameInput = screen.getByTestId('job-create-name');
-    await userEvent.type(nameInput, '客服模型微调');
-    expect(nameInput).toHaveValue('客服模型微调');
-    expect(screen.getByTestId('job-create-submit')).toBeEnabled();
+      screen.queryByText('models.center.jobs.create'),
+    ).not.toBeInTheDocument();
   });
 
-  it('创建并启动会提交完整 Portal 参数', async () => {
-    // 表单纯受控输入：用 fireEvent 一次性赋值，避免 userEvent 逐字输入在
-    // 全量并行时把用例拖到超时（本用例不需要校验输入过程）。
-    renderPage(<ModelJobPage kind="fineTuning" />);
-
-    fireEvent.click(screen.getByText('models.center.jobs.create'));
-    fireEvent.change(screen.getByTestId('job-create-name'), {
-      target: { value: 'ft-demo' },
-    });
-    fireEvent.change(screen.getByTestId('job-create-creator'), {
-      target: { value: '202613704094' },
-    });
-    fireEvent.change(screen.getByTestId('job-create-model-path'), {
-      target: { value: '/mnt/user/models/qwen' },
-    });
-    fireEvent.change(screen.getByTestId('job-create-dataset'), {
-      target: { value: 'dataset1' },
-    });
-    fireEvent.click(screen.getByTestId('job-create-submit'));
-
-    await waitFor(() =>
-      expect(createTgcJobMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          template: 'llama-factory-sft',
-          creator: '202613704094',
-          start: true,
-          args: expect.objectContaining({
-            '--model_name_or_path': '/mnt/user/models/qwen',
-            '--dataset_name': 'dataset1',
-            '--stage': 'sft',
-          }),
-        }),
-      ),
-    );
-  });
-
-  it('只读角色不渲染任务创建入口', async () => {
+  it('只读角色同样不渲染任务创建入口', async () => {
     mockUseModelCenterPermissions.mockReturnValue({
       permissions: buildModelCenterPermissions('viewer'),
       isLoading: false,

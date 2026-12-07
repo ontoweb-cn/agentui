@@ -8,23 +8,18 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { LucidePlus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 
 import {
-  createTgcJob,
   listTgcTasks,
   operateTgcTask,
   parseRowCapabilities,
   type TaskCapabilityKey,
-  type TgcJobCreateInput,
 } from '@/ee/features/tasks/api';
 import { toModelTask } from '../job-utils';
 import { modelCenterKeys } from '../query-keys';
 import { useModelCenterPermissions } from '../use-permissions';
-import { JobCreateDialog } from './job-create-dialog';
 import { JobDetailSheet } from './job-detail-sheet';
 import { JobFilters } from './job-filters';
 import { JobSourceStatus } from './job-source-status';
@@ -38,7 +33,6 @@ export function ModelJobPage({ kind }: { kind: 'fineTuning' | 'evaluation' }) {
   const { permissions } = useModelCenterPermissions();
   const [keyword, setKeyword] = useState('');
   const [status, setStatus] = useState('');
-  const [createOpen, setCreateOpen] = useState(false);
   const [selectedTaskUid, setSelectedTaskUid] = useState<string | null>(null);
   const expectedBizType = kind === 'fineTuning' ? 'finetune' : 'evaluation';
 
@@ -76,31 +70,6 @@ export function ModelJobPage({ kind }: { kind: 'fineTuning' | 'evaluation' }) {
       });
     },
   });
-  const createMutation = useMutation({
-    mutationFn: ({
-      payload,
-      start,
-    }: {
-      payload: Omit<TgcJobCreateInput, 'start'>;
-      start: boolean;
-    }) =>
-      createTgcJob({
-        ...payload,
-        start,
-      }),
-    onSuccess: async (created) => {
-      toast.success(
-        t('models.center.jobs.createSuccess', {
-          id: created.task_id,
-          status: created.status,
-        }),
-      );
-      setCreateOpen(false);
-      await queryClient.invalidateQueries({
-        queryKey: modelCenterKeys.jobLists(kind),
-      });
-    },
-  });
   const tasks = useMemo(
     () =>
       (query.data?.items ?? [])
@@ -113,14 +82,6 @@ export function ModelJobPage({ kind }: { kind: 'fineTuning' | 'evaluation' }) {
     <ModelCenterPageFrame
       title={t(`models.center.${kind}.title`)}
       description={t(`models.center.${kind}.description`)}
-      actions={
-        permissions.canCreateJobs ? (
-          <Button size="sm" onClick={() => setCreateOpen(true)}>
-            <LucidePlus className="size-4" />
-            {t('models.center.jobs.create')}
-          </Button>
-        ) : undefined
-      }
     >
       <JobFilters
         keyword={keyword}
@@ -255,55 +216,6 @@ export function ModelJobPage({ kind }: { kind: 'fineTuning' | 'evaluation' }) {
                           {t('models.center.jobs.cancel')}
                         </Button>
                       ) : null}
-                      {permissions.canOperateJobs &&
-                      parseRowCapabilities(
-                        query.data?.items.find(
-                          (item) => item.taskUid === task.id,
-                        ) ?? {},
-                      ).start ? (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={operateMutation.isPending}
-                          onClick={() =>
-                            operateMutation.mutate({
-                              taskUid: task.id,
-                              operation: 'start',
-                            })
-                          }
-                        >
-                          {t('models.center.jobs.start')}
-                        </Button>
-                      ) : null}
-                      {permissions.canOperateJobs &&
-                      parseRowCapabilities(
-                        query.data?.items.find(
-                          (item) => item.taskUid === task.id,
-                        ) ?? {},
-                      ).delete ? (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-state-error"
-                          disabled={operateMutation.isPending}
-                          onClick={() => {
-                            if (
-                              window.confirm(
-                                t('models.center.jobs.deleteConfirm', {
-                                  name: task.title,
-                                }),
-                              )
-                            ) {
-                              operateMutation.mutate({
-                                taskUid: task.id,
-                                operation: 'delete',
-                              });
-                            }
-                          }}
-                        >
-                          {t('models.center.common.delete')}
-                        </Button>
-                      ) : null}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -313,15 +225,6 @@ export function ModelJobPage({ kind }: { kind: 'fineTuning' | 'evaluation' }) {
         </div>
       )}
 
-      <JobCreateDialog
-        kind={kind}
-        open={createOpen}
-        busy={createMutation.isPending}
-        onOpenChange={setCreateOpen}
-        onSubmit={async (payload, start) => {
-          await createMutation.mutateAsync({ payload, start });
-        }}
-      />
       <JobDetailSheet
         taskUid={selectedTaskUid}
         kind={kind}

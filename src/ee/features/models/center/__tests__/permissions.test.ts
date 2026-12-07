@@ -30,7 +30,6 @@ describe('模型中心前端权限矩阵', () => {
     expect(permissions.canAccessManagement).toBe(true);
     expect(permissions.canManageModels).toBe(true);
     expect(permissions.canConfigureProviders).toBe(true);
-    expect(permissions.canCreateJobs).toBe(true);
     expect(
       [
         'overview',
@@ -56,7 +55,6 @@ describe('模型中心前端权限矩阵', () => {
     expect(permissions.canAccessManagement).toBe(true);
     expect(permissions.canManageModels).toBe(true);
     expect(permissions.canConfigureProviders).toBe(true);
-    expect(permissions.canCreateJobs).toBe(true);
     expect(permissions.canOperateJobs).toBe(true);
     expect(permissions.canManageCatalog).toBe(true);
   });
@@ -69,7 +67,6 @@ describe('模型中心前端权限矩阵', () => {
     expect(permissions.canAccessManagement).toBe(false);
     expect(permissions.canManageModels).toBe(false);
     expect(permissions.canConfigureProviders).toBe(false);
-    expect(permissions.canCreateJobs).toBe(false);
     expect(permissions.canOperateJobs).toBe(false);
     expect(permissions.canUsePlayground).toBe(true);
   });
