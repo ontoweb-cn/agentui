@@ -71,10 +71,14 @@ data:
   # ONTOWEB_KG_BASE_URL: "http://<kg-service>.<namespace>:8089"
   # AIHub（intellect-aihub 资源市场）内置模块：缺省开启（不设置即为 true，显式 false 才关闭）。
   # 能力真正可用还要求 AIHUB_BASE_URL 与断言密钥（AIHUB_BFF_ASSERT_*）就绪，否则仍为
-  # false（fail-closed：/hub 禁用态、代理 503）。当前 aihub 后端尚未部署，故只显式声明缺省值。
+  # false（fail-closed：/hub 禁用态、代理 503）。
+  # 2026-12-07：aihub 后端已部署到同命名空间（intellect-aihub:9396），这里补齐地址与
+  # 断言 kid；私钥由 Secret agentui-secrets 的 AIHUB_BFF_ASSERT_PRIVATE_KEY_PEM 注入。
   AIHUB_ENABLED: "true"
-  # AIHUB_BASE_URL: "http://<aihub-service>.<namespace>:9396"
-  # AIHUB_BFF_ASSERT_KID: "aihub-2026-11"
+  AIHUB_BASE_URL: "http://intellect-aihub.intellect.svc.cluster.local:9396"
+  AIHUB_BFF_ASSERT_KID: "aihub-2026-11"
+  AIHUB_BFF_ASSERT_ISS: "gateway"
+  AIHUB_BFF_ASSERT_AUD: "aihub"
   # AIHUB_BFF_ASSERT_PRIVATE_KEY_PEM 由 Secret 注入，不进 ConfigMap
 
   # --- tgc-aihub 代理：本实例（根路径 /）不启用 ---
