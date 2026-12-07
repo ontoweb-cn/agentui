@@ -173,18 +173,6 @@ export enum Routes {
   AihubAppsCenter = '/aihub/apps',
   AihubComponentsCenter = '/aihub/components',
   AihubModelsCenter = '/aihub/models',
-  AihubModelsOverview = `${Routes.AihubModelsCenter}/overview`,
-  AihubModelsMyModels = `${Routes.AihubModelsCenter}/my-models`,
-  /** @deprecated 模型微调已迁移到开发中心，仅保留旧地址兼容。 */
-  AihubModelsFineTuning = `${Routes.AihubModelsCenter}/fine-tuning`,
-  AihubModelsManagement = `${Routes.AihubModelsCenter}/management`,
-  AihubModelsManagementService = `${Routes.AihubModelsManagement}/service`,
-  AihubModelsManagementDeployments = `${Routes.AihubModelsManagement}/deployments`,
-  AihubModelsManagementRoutes = `${Routes.AihubModelsManagement}/routes`,
-  AihubModelsManagementProviders = `${Routes.AihubModelsManagement}/providers`,
-  AihubModelsManagementInferenceBackends = `${Routes.AihubModelsManagement}/inference-backends`,
-  AihubModelsManagementCacheServices = `${Routes.AihubModelsManagement}/cache-services`,
-  AihubModelsEvaluation = `${Routes.AihubModelsCenter}/evaluation`,
   AihubDevFineTuning = `${Routes.AihubDevCenter}/fine-tuning`,
   // 数据一级菜单（当前可落地范围：只读元数据 + 只读数据集）。
   Data = '/data',

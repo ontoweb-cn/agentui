@@ -346,8 +346,7 @@ export default defineConfig(({ mode }) => {
       experimentalMinChunkSize: 30 * 1024,
       chunkSizeWarningLimit: 1000,
       rollupOptions: {
-        // 双入口 MPA:主 SPA(index.html)+ tgc-aihub 门户(aihub.html),
-        // 共享 chunk 天然复用(chunkFileNames 全局唯一)。
+        // 单入口：门户 aihub.html 已随 tgc-aihub 下线（v0.9），只构建主 SPA。
         input: {
           main: path.resolve(__dirname, 'index.html'),
         },

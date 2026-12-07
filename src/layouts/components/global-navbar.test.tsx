@@ -1,7 +1,7 @@
-// 顶栏统一使用各 manifest 的 collectNav()（tgc 实例与 agentui 本体一致）。
+// 顶栏统一使用各 manifest 的 collectNav()，不再按实例形态分流。
 //
 // 背景：tgc-aihub P1 曾把顶栏换成五中心（开发/应用/组件/知识/模型），并按
-// features.tgcAihub 与根门户分流。现五中心顶栏已下线，两个实例共用同一套
+// features.tgcAihub 与根门户分流。v0.9 起门户壳下线，两个实例共用同一套
 // manifest 导航；本测试锁「不再出现 nav-aihub-* 五中心入口」这一契约。
 //
 // 只断言菜单项集合，不校验样式与高亮动画（那部分由 root-layout 冒烟覆盖）。
@@ -81,7 +81,7 @@ describe('GlobalNavbar 统一使用 collectNav', () => {
     });
   });
 
-  it('tgc 门户（tgcAihub=true）也走存量导航，五中心不再出现', () => {
+  it('tgcAihub=true 时同样走存量导航，五中心不再出现', () => {
     mockFeatures.mockReturnValue({
       features: { tgcAihub: true, aihub: false, aistack: true },
       isLoading: false,
