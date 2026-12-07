@@ -53,7 +53,8 @@ data:
   BFF_IDP_TOKEN_URL: "https://ai.wust.edu.cn/auth/api/login/oauth/access_token"
   UID_SIGNER_EXCHANGE_URL: "http://uid-signer.intellect.svc.cluster.local:8080/api/token/exchange"
   # 换取断言的目标 audience（须在 signer 的 UID_SIGNER_ALLOWED_AUDIENCES 内）。
-  BFF_UID_ASSERTION_AUD_RAG: "rag"
+  # kb 组身份已收口为 kb-app（2026-12-07），此处必须同步，否则 passthrough 调 kb 会 401。
+  BFF_UID_ASSERTION_AUD_RAG: "kb-app"
   # 注：UID_SIGNER_EXCHANGE_SECRET 与 BFF_IDP_TOKEN_STORE_KEY（32 字节 base64，
   # IdP 令牌落盘加密）必须由集群 Secret 注入，切勿写入本 ConfigMap。
   # 会话 Cookie 的 Secure 标记（评审 N1，2026-12-04）：镜像未设 NODE_ENV，

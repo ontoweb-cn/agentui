@@ -23,15 +23,20 @@ import {
 } from '../services/system-services-store';
 import type { AuthSession } from '../types/auth';
 import type { AuthMode } from '../types/tenant';
+import type {
+  SystemServiceAuditEvent,
+  SystemServiceAuditSink,
+} from '../services/system-services-audit';
 
 interface BuildOptions {
   store: JSONFileSystemServicesStore;
-  role?: { memberId: string; role: string } | undefined;
+  role?: { memberId: string; role: string; teamAdmin?: boolean } | undefined;
   authMode?: AuthMode;
   probe?: () => Promise<SystemServiceHealth>;
+  auditSink?: SystemServiceAuditSink;
 }
 
-function buildApp({ store, role, authMode, probe }: BuildOptions) {
+function buildApp({ store, role, authMode, probe, auditSink }: BuildOptions) {
   resolveMemberInfoFromContext.mockResolvedValue(role);
   const app = new Hono<{ Variables: { authSession: AuthSession } }>();
   app.use('*', async (c, next) => {
@@ -47,6 +52,7 @@ function buildApp({ store, role, authMode, probe }: BuildOptions) {
     createSystemServicesRoutes({
       store,
       probe,
+      auditSink,
       now: () => Date.now(),
       healthCacheTtlMs: 0,
     }),
@@ -67,6 +73,7 @@ describe('system services routes', () => {
 
   afterEach(() => {
     rmSync(dir, { recursive: true, force: true });
+    vi.unstubAllEnvs();
   });
 
   it('lists all services with defaults and read/write capability', async () => {
@@ -122,6 +129,134 @@ describe('system services routes', () => {
       body: JSON.stringify({ baseUrl: 'https://team.example' }),
     });
     expect(update.status).toBe(403);
+  });
+
+  it('allows team-level owner/admin to write when global role is member', async () => {
+    const app = buildApp({
+      store,
+      role: { memberId: 'team-admin-1', role: 'member', teamAdmin: true },
+    });
+
+    const list = await app.request('/system-services');
+    const listBody = (await list.json()) as { data: { canWrite: boolean } };
+    expect(listBody.data.canWrite).toBe(true);
+  });
+
+  it('unlocks writes locally when BFF_SYSTEM_SERVICES_LOCAL_ADMIN=1 (non-production)', async () => {
+    vi.stubEnv('BFF_SYSTEM_SERVICES_LOCAL_ADMIN', '1');
+    vi.stubEnv('BFF_PUBLIC_ORIGIN', 'http://localhost:9391');
+    const app = buildApp({
+      store,
+      role: { memberId: 'member-1', role: 'member' },
+    });
+
+    const list = await app.request('/system-services');
+    const listBody = (await list.json()) as { data: { canWrite: boolean } };
+    expect(listBody.data.canWrite).toBe(true);
+  });
+
+  it('ignores local admin override in production even with local origin', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('BFF_SYSTEM_SERVICES_LOCAL_ADMIN', '1');
+    vi.stubEnv('BFF_PUBLIC_ORIGIN', 'http://localhost:9391');
+    const app = buildApp({
+      store,
+      role: { memberId: 'member-1', role: 'member' },
+    });
+
+    const list = await app.request('/system-services');
+    const listBody = (await list.json()) as { data: { canWrite: boolean } };
+    expect(listBody.data.canWrite).toBe(false);
+  });
+
+  it('ignores local admin override for non-local origin', async () => {
+    vi.stubEnv('BFF_SYSTEM_SERVICES_LOCAL_ADMIN', '1');
+    vi.stubEnv('BFF_PUBLIC_ORIGIN', 'https://ai.wust.edu.cn');
+    const app = buildApp({
+      store,
+      role: { memberId: 'member-1', role: 'member' },
+    });
+
+    const list = await app.request('/system-services');
+    const listBody = (await list.json()) as { data: { canWrite: boolean } };
+    expect(listBody.data.canWrite).toBe(false);
+  });
+
+  it('rejects uid_assertion audiences outside the signer allowlist', async () => {
+    const app = buildApp({
+      store,
+      role: { memberId: 'admin-1', role: 'admin' },
+    });
+
+    const response = await app.request('/system-services/aidevops', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ authMode: 'uid_assertion', audience: 'rogue-aud' }),
+    });
+
+    expect(response.status).toBe(400);
+  });
+
+  it('emits an audit event on successful config update', async () => {
+    const events: SystemServiceAuditEvent[] = [];
+    const app = buildApp({
+      store,
+      role: { memberId: 'admin-9', role: 'admin' },
+      auditSink: (event) => events.push(event),
+    });
+
+    const response = await app.request('/system-services/kb-app', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ audience: 'kb-app' }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      action: 'update',
+      serviceId: 'kb-app',
+      actorRole: 'admin',
+      actorMemberId: 'admin-9',
+      fields: ['audience'],
+    });
+  });
+
+  it('accepts aidevops audience that signer whitelists by default', async () => {
+    const app = buildApp({
+      store,
+      role: { memberId: 'admin-1', role: 'admin' },
+    });
+
+    const response = await app.request('/system-services/aidevops', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        baseUrl: 'https://aidevops.example',
+        authMode: 'uid_assertion',
+        audience: 'aidevops',
+      }),
+    });
+
+    expect(response.status).toBe(200);
+  });
+
+  it('refuses to enable a uid_assertion service with unsupported audience', async () => {
+    await store.update('mem', {
+      baseUrl: 'https://mem.example',
+      authMode: 'uid_assertion',
+      audience: 'unsupported-aud',
+    });
+    const app = buildApp({
+      store,
+      role: { memberId: 'admin-1', role: 'admin' },
+    });
+
+    const enable = await app.request('/system-services/mem/enable', {
+      method: 'POST',
+    });
+
+    expect(enable.status).toBe(400);
   });
 
   it('fails closed for enterprise sessions without resolved member identity', async () => {

@@ -215,7 +215,7 @@ proxyRoutes.all('/proxy/v1/*', async (c) => {
     idpSessionKey && !forceServiceToken
       ? (await resolveUidAssertion(
           idpSessionKey,
-          (process.env.BFF_UID_ASSERTION_AUD_RAG ?? '').trim() || 'rag',
+          (process.env.BFF_UID_ASSERTION_AUD_RAG ?? '').trim() || 'kb-app',
         )) ?? undefined
       : undefined;
 

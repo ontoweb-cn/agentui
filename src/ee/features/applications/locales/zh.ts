@@ -42,6 +42,7 @@ export default {
       cancel: '取消',
       health: {
         healthy: '健康',
+        reachable: '可达（能力未验证）',
         unhealthy: '不可用',
         unknown: '未知',
       },

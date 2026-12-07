@@ -29,6 +29,10 @@ import { z } from 'zod';
 
 import { getAuthSession } from '../middleware/auth-session';
 import { resolveMemberInfoFromContext } from '../services/member-id-resolver';
+import {
+  consoleSystemServiceAuditSink,
+  type SystemServiceAuditSink,
+} from '../services/system-services-audit';
 import { isUrlSafe, safeFetch } from '../services/ssrf-guard';
 import {
   MAX_TIMEOUT_MS,
@@ -45,7 +49,11 @@ import {
 // Types
 // ---------------------------------------------------------------------------
 
-export type SystemServiceHealthStatus = 'healthy' | 'unhealthy' | 'unknown';
+export type SystemServiceHealthStatus =
+  | 'healthy'
+  | 'reachable'
+  | 'unhealthy'
+  | 'unknown';
 
 export interface SystemServiceHealth {
   status: SystemServiceHealthStatus;
@@ -60,11 +68,14 @@ export interface SystemServicesRouteOptions {
   probe?: (service: SystemServiceRecord) => Promise<SystemServiceHealth>;
   now?: () => number;
   healthCacheTtlMs?: number;
+  /** 配置变更审计出口；缺省写结构化单行日志。 */
+  auditSink?: SystemServiceAuditSink;
 }
 
 interface Actor {
   canWrite: boolean;
   role: string | null;
+  memberId: string | null;
 }
 
 const FORBIDDEN_MESSAGE = '系统服务配置仅允许管理员或所有者操作';
@@ -185,22 +196,111 @@ function isBlockedServiceHost(baseUrl: string): boolean {
 }
 
 /**
+ * uid-signer 允许换取的 audience 白名单。
+ *
+ * 缺省值与现网 signer ConfigMap 的 `UID_SIGNER_ALLOWED_AUDIENCES` 一致;
+ * 部署侧调整白名单时用同名环境变量覆盖,避免 BFF 与 signer 漂移。
+ */
+const DEFAULT_ALLOWED_UID_AUDIENCES = [
+  'uid',
+  'rag',
+  'team',
+  'kb-app',
+  'dsl',
+  'mem',
+  'aistack',
+  'aidevops',
+] as const;
+
+function allowedUidAudiences(): Set<string> {
+  const raw = process.env.UID_SIGNER_ALLOWED_AUDIENCES?.trim();
+  const values = raw
+    ? raw
+        .split(',')
+        .map((v) => v.trim())
+        .filter(Boolean)
+    : [...DEFAULT_ALLOWED_UID_AUDIENCES];
+  return new Set(values);
+}
+
+/**
+ * `uid_assertion` 的 audience 必须是 signer 允许换取的 aud,否则调用期必然失败。
+ * 非 uid 断言模式(service_token/casdoor_oidc)不受此约束。
+ */
+function uidAudienceSupported(authMode: string, audience: string): boolean {
+  if (authMode !== 'uid_assertion' || !audience) return true;
+  return allowedUidAudiences().has(audience);
+}
+
+/**
+ * 本地开发解锁:现网 gateway 尚未提供团队级角色时,允许本机直接获得写权限。
+ *
+ * 仅当显式设置 `BFF_SYSTEM_SERVICES_LOCAL_ADMIN=1`,且满足以下任一本地信号时生效:
+ * - `NODE_ENV === 'development'`;
+ * - `BFF_PUBLIC_ORIGIN` 的 host 为 localhost / 127.0.0.1 / ::1。
+ *
+ * 生产镜像未设置 NODE_ENV,因此不能只靠 `NODE_ENV !== 'production'` 判断,
+ * 否则集群误配该变量会让任意登录成员获得管理员写权限。
+ */
+let localAdminWarned = false;
+function isLocalOrigin(): boolean {
+  const raw = process.env.BFF_PUBLIC_ORIGIN?.trim();
+  if (!raw) return false;
+  try {
+    const hostname = new URL(raw).hostname.toLowerCase();
+    return (
+      hostname === 'localhost' ||
+      hostname === '127.0.0.1' ||
+      hostname === '[::1]' ||
+      hostname === '::1'
+    );
+  } catch {
+    return false;
+  }
+}
+
+function localAdminOverrideEnabled(): boolean {
+  if (process.env.NODE_ENV === 'production') return false;
+  if (process.env.BFF_SYSTEM_SERVICES_LOCAL_ADMIN !== '1') return false;
+  if (process.env.NODE_ENV !== 'development' && !isLocalOrigin()) return false;
+  if (!localAdminWarned) {
+    localAdminWarned = true;
+    console.warn(
+      '[system-services] LOCAL ADMIN OVERRIDE enabled (BFF_SYSTEM_SERVICES_LOCAL_ADMIN=1, local development only)',
+    );
+  }
+  return true;
+}
+
+/**
  * 解析当前请求的写权限。
  * 企业版按 member 角色判定并 fail-closed;社区版要求部署级管理凭据。
  */
 async function resolveActor(c: Context): Promise<Actor> {
+  if (localAdminOverrideEnabled()) {
+    return { canWrite: true, role: 'admin', memberId: 'local-admin' };
+  }
   const session = getAuthSession(c);
   if (session?.authMode === 'intellect-enterprise') {
     // 企业版必须向 intellect-team 解析 member 角色;解析不到即不可写。
     const member = await resolveMemberInfoFromContext(c);
-    if (!member) return { canWrite: false, role: null };
+    if (!member) return { canWrite: false, role: null, memberId: null };
     return {
-      canWrite: member.role === 'admin' || member.role === 'owner',
+      // 全局 admin/owner,或任一所属 Team 的 owner/admin 均可写。
+      canWrite:
+        member.role === 'admin' ||
+        member.role === 'owner' ||
+        member.teamAdmin === true,
       role: member.role,
+      memberId: member.memberId,
     };
   }
   // 社区版没有 member 概念,避免无意义的上游调用。
-  return { canWrite: communityAdminTokenOK(c), role: null };
+  return {
+    canWrite: communityAdminTokenOK(c),
+    role: null,
+    memberId: 'community-admin',
+  };
 }
 
 async function defaultProbe(
@@ -214,12 +314,22 @@ async function defaultProbe(
       timeoutMs: Math.min(service.timeoutMs, PROBE_TIMEOUT_CAP_MS),
     });
     const latencyMs = Date.now() - startedAt;
-    // 401/403/404 说明服务可达(仅鉴权/路径差异),只有 5xx 视为不健康。
+    // 只有 2xx 视为能力已验证;3xx/4xx 说明地址可达但登录/路径/能力未知
+    // (401/403/404 常见于反向代理与服务差异),5xx 视为不健康。
+    const status: SystemServiceHealthStatus =
+      response.status < 300
+        ? 'healthy'
+        : response.status < 500
+          ? 'reachable'
+          : 'unhealthy';
     return {
-      status: response.status < 500 ? 'healthy' : 'unhealthy',
+      status,
       checkedAt,
       latencyMs,
-      message: `HTTP ${response.status}`,
+      message:
+        status === 'reachable'
+          ? `HTTP ${response.status}（可达，能力未验证）`
+          : `HTTP ${response.status}`,
     };
   } catch (err) {
     return {
@@ -248,6 +358,7 @@ export function createSystemServicesRoutes(
     SystemServiceId,
     { at: number; health: SystemServiceHealth }
   >();
+  const audit = options.auditSink ?? consoleSystemServiceAuditSink;
 
   /** 健康检查失败不阻塞列表:异常一律折算为 unhealthy 状态。 */
   async function getHealth(
@@ -339,8 +450,30 @@ export function createSystemServicesRoutes(
       }
     }
 
+    // 能力校验:uid_assertion 的 audience 必须被 signer 白名单接受,
+    // 否则保存成功但调用期必然 400/401。
+    const effectiveAuthMode = patch.authMode ?? current.authMode;
+    const effectiveAudience = patch.audience ?? current.audience;
+    if (!uidAudienceSupported(effectiveAuthMode, effectiveAudience)) {
+      return c.json(
+        fail(
+          400,
+          `audience "${effectiveAudience}" 不在 uid-signer 允许列表内(${[...allowedUidAudiences()].join(',')})`,
+        ),
+        400,
+      );
+    }
+
     const record = await store.update(id, patch);
     healthCache.delete(id);
+    audit({
+      action: 'update',
+      serviceId: id,
+      actorRole: actor.role,
+      actorMemberId: actor.memberId,
+      fields: Object.keys(patch),
+      at: new Date().toISOString(),
+    });
     return c.json(ok({ service: store.toView(record) }, '系统服务配置已保存'));
   });
 
@@ -361,6 +494,15 @@ export function createSystemServicesRoutes(
     if (!current.audience) {
       return c.json(fail(400, '请先配置 audience 后再启用'), 400);
     }
+    if (!uidAudienceSupported(current.authMode, current.audience)) {
+      return c.json(
+        fail(
+          400,
+          `audience "${current.audience}" 不在 uid-signer 允许列表内(${[...allowedUidAudiences()].join(',')})`,
+        ),
+        400,
+      );
+    }
     if (isBlockedServiceHost(current.baseUrl)) {
       return c.json(fail(400, 'baseUrl 指向被禁止的元数据/链路本地地址'), 400);
     }
@@ -370,6 +512,13 @@ export function createSystemServicesRoutes(
 
     const record = await store.setEnabled(id, true);
     healthCache.delete(id);
+    audit({
+      action: 'enable',
+      serviceId: id,
+      actorRole: actor.role,
+      actorMemberId: actor.memberId,
+      at: new Date().toISOString(),
+    });
     return c.json(ok({ service: store.toView(record) }, '系统服务已启用'));
   });
 
@@ -382,6 +531,13 @@ export function createSystemServicesRoutes(
 
     const record = await store.setEnabled(id, false);
     healthCache.delete(id);
+    audit({
+      action: 'disable',
+      serviceId: id,
+      actorRole: actor.role,
+      actorMemberId: actor.memberId,
+      at: new Date().toISOString(),
+    });
     return c.json(ok({ service: store.toView(record) }, '系统服务已停用'));
   });
 

@@ -162,7 +162,7 @@ describe('resolveMemberInfo (v9 新增)', () => {
 
     const result = await resolveMemberInfo(BACKEND_ID, 'cached-token', 'http://localhost:9381');
 
-    expect(result).toEqual({ memberId: 'cached-member-id', role: 'admin' });
+    expect(result).toEqual({ memberId: 'cached-member-id', role: 'admin', teamAdmin: false });
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
@@ -175,7 +175,7 @@ describe('resolveMemberInfo (v9 新增)', () => {
 
     const result = await resolveMemberInfo(BACKEND_ID, 'new-token', 'http://localhost:9381');
 
-    expect(result).toEqual({ memberId: 'member-1', role: 'admin' });
+    expect(result).toEqual({ memberId: 'member-1', role: 'admin', teamAdmin: false });
     expect(memberIdCache.get(BACKEND_ID, 'new-token')?.role).toBe('admin');
   });
 
@@ -188,7 +188,27 @@ describe('resolveMemberInfo (v9 新增)', () => {
 
     const result = await resolveMemberInfo(BACKEND_ID, 'no-role-token', 'http://localhost:9381');
 
-    expect(result).toEqual({ memberId: 'member-2', role: 'member' });
+    expect(result).toEqual({ memberId: 'member-2', role: 'member', teamAdmin: false });
+  });
+
+  it('teams 中含 owner/admin 时标记 teamAdmin', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        id: 'member-3',
+        role: 'member',
+        teams: [
+          { team_id: 'team_a', role: 'member' },
+          { team_id: 'team_b', role: 'owner' },
+        ],
+      }),
+    });
+
+    const result = await resolveMemberInfo(BACKEND_ID, 'team-token', 'http://localhost:9381');
+
+    expect(result).toEqual({ memberId: 'member-3', role: 'member', teamAdmin: true });
+    expect(memberIdCache.get(BACKEND_ID, 'team-token')?.teamAdmin).toBe(true);
   });
 });
 

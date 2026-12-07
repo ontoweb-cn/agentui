@@ -26,7 +26,11 @@ export const SYSTEM_SERVICE_AUTH_MODES = [
 export type SystemServiceAuthMode =
   (typeof SYSTEM_SERVICE_AUTH_MODES)[number];
 
-export type SystemServiceHealthStatus = 'healthy' | 'unhealthy' | 'unknown';
+export type SystemServiceHealthStatus =
+  | 'healthy'
+  | 'reachable'
+  | 'unhealthy'
+  | 'unknown';
 
 export interface SystemServiceHealth {
   status: SystemServiceHealthStatus;

@@ -44,6 +44,7 @@ export default {
       cancel: 'Cancel',
       health: {
         healthy: 'Healthy',
+        reachable: 'Reachable (unverified)',
         unhealthy: 'Unavailable',
         unknown: 'Unknown',
       },
