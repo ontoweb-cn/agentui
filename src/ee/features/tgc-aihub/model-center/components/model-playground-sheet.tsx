@@ -8,7 +8,9 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
-import { getAuthorization } from '@/utils/authorization-util';
+import authorizationUtil, {
+  getAuthorization,
+} from '@/utils/authorization-util';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -45,8 +47,53 @@ interface PersistedPlayground {
   customParams: string;
 }
 
+/** 单会话最多持久化的消息条数与整体序列化上限，避免写爆 localStorage。 */
+const MAX_PERSISTED_MESSAGES = 40;
+const MAX_PERSISTED_BYTES = 200_000;
+
+/** 会话归属人：同一浏览器换账号时不复用上一个账号的历史。 */
+function storageOwner(): string {
+  try {
+    const info = authorizationUtil?.getUserInfoObject?.() as
+      | Record<string, unknown>
+      | null
+      | undefined;
+    const id =
+      info?.member_id ??
+      info?.memberId ??
+      info?.principal_id ??
+      info?.principalId ??
+      info?.id;
+    return typeof id === 'string' || typeof id === 'number'
+      ? String(id)
+      : 'anonymous';
+  } catch {
+    return 'anonymous';
+  }
+}
+
 function storageKey(modelId: string): string {
-  return `${PLAYGROUND_STORAGE_PREFIX}${modelId}`;
+  return `${PLAYGROUND_STORAGE_PREFIX}${storageOwner()}:${modelId}`;
+}
+
+function isPersistedMessage(value: unknown): boolean {
+  if (!value || typeof value !== 'object') return false;
+  const message = value as Record<string, unknown>;
+  return (
+    (message.role === 'user' || message.role === 'assistant') &&
+    typeof message.content === 'string' &&
+    (message.reasoning === undefined || typeof message.reasoning === 'string')
+  );
+}
+
+function isPersistedSession(value: unknown): boolean {
+  if (!value || typeof value !== 'object') return false;
+  const session = value as Record<string, unknown>;
+  return (
+    typeof session.id === 'string' &&
+    Array.isArray(session.messages) &&
+    session.messages.every(isPersistedMessage)
+  );
 }
 
 function readPersistedPlayground(modelId: string): PersistedPlayground | null {
@@ -54,7 +101,11 @@ function readPersistedPlayground(modelId: string): PersistedPlayground | null {
     const raw = localStorage.getItem(storageKey(modelId));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<PersistedPlayground>;
-    if (!Array.isArray(parsed.sessions) || parsed.sessions.length === 0) {
+    if (
+      !Array.isArray(parsed.sessions) ||
+      parsed.sessions.length === 0 ||
+      !parsed.sessions.every(isPersistedSession)
+    ) {
       return null;
     }
     return {
@@ -160,20 +211,23 @@ export function ModelPlaygroundSheet({
   useEffect(() => {
     if (!open || !model || hydratedModelId !== model.id) return;
     try {
-      localStorage.setItem(
-        storageKey(model.id),
-        JSON.stringify({
-          sessions,
-          activeSessionId,
-          input,
-          systemPrompt,
-          temperature,
-          topP,
-          maxTokens,
-          repetitionPenalty,
-          customParams,
-        } satisfies PersistedPlayground),
-      );
+      const payload = JSON.stringify({
+        sessions: sessions.map((session) => ({
+          ...session,
+          messages: session.messages.slice(-MAX_PERSISTED_MESSAGES),
+        })),
+        activeSessionId,
+        input,
+        systemPrompt,
+        temperature,
+        topP,
+        maxTokens,
+        repetitionPenalty,
+        customParams,
+      } satisfies PersistedPlayground);
+      // 超限直接跳过本次落盘，避免触发 QuotaExceededError 打断交互。
+      if (payload.length > MAX_PERSISTED_BYTES) return;
+      localStorage.setItem(storageKey(model.id), payload);
     } catch {
       // Storage may be unavailable in private or constrained browser modes.
     }

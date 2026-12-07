@@ -98,12 +98,12 @@ export function PlatformModelPage() {
   const items = modelsQuery.data?.items ?? [];
   const inferenceOnly = modelsQuery.data?.readOnly === true;
   const canManageModels = permissions.canManageModels && !inferenceOnly;
+  // 归属判定 fail-closed：解析不到 principalId 时不再走「拥有者」路径。
   const canManageModel = (model: ModelRecord) =>
     canManageModels &&
     !model.readOnly &&
-    (!principalId ||
-      !model.ownerPrincipalId ||
-      principalId === model.ownerPrincipalId);
+    Boolean(principalId) &&
+    (!model.ownerPrincipalId || principalId === model.ownerPrincipalId);
   return (
     <div className="space-y-4">
       {inferenceOnly ? (

@@ -170,6 +170,8 @@ export interface TgcAihubRouteDeps {
 
 /** intellect-team member role 白名单（与后端 middleware 的 admin/owner 判定对齐）。 */
 const VALID_MEMBER_ROLES = new Set(['owner', 'admin', 'member', 'viewer']);
+/** 任务写操作的服务端边界路径（前端 canCreateJobs 只是 UI 门控）。 */
+const TASK_WRITE_PATH = /^\/api\/v1\/tasks(?:\/|$)/;
 
 let cachedConfig: TgcAihubConfigResult | undefined;
 
@@ -408,6 +410,24 @@ export function createTgcAihubRoutes(deps: TgcAihubRouteDeps = {}): Hono {
     const memberRole = (await resolveMemberRole(c))?.trim().toLowerCase();
     if (memberRole && VALID_MEMBER_ROLES.has(memberRole)) {
       headers.set('X-User-Role', memberRole);
+    }
+    // 任务写操作仅 admin/owner 放行（企业版）。前端权限收紧可被绕过 UI 直调，
+    // 服务端必须同样拦截；社区版无 member 概念，维持原有透传。
+    if (
+      session?.authMode === 'intellect-enterprise' &&
+      !READ_METHODS.has(c.req.method) &&
+      TASK_WRITE_PATH.test(upstreamPath) &&
+      memberRole !== 'admin' &&
+      memberRole !== 'owner'
+    ) {
+      return c.json(
+        {
+          code: 403,
+          error: 'TGC_AIHUB_FORBIDDEN',
+          message: '任务写操作需要管理员权限',
+        },
+        403,
+      );
     }
     headers.set('X-Request-Id', requestId);
 

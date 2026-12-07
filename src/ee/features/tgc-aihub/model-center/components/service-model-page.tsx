@@ -81,9 +81,8 @@ export function ServiceModelPage() {
     permissions.canManageModels &&
     !inferenceOnly &&
     !model.readOnly &&
-    (!principalId ||
-      !model.ownerPrincipalId ||
-      principalId === model.ownerPrincipalId);
+    Boolean(principalId) &&
+    (!model.ownerPrincipalId || principalId === model.ownerPrincipalId);
   return (
     <div className="space-y-4">
       <ModelFilters
