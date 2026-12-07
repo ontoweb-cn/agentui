@@ -1,4 +1,5 @@
 import {
+  LucideCpu,
   LucideLayoutGrid,
   LucideServer,
   LucideSettings2,
@@ -7,17 +8,20 @@ import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 
 import { Routes } from '@/constants/routes';
+import { useModelsAvailability } from '@/ee/features/models/availability';
 import { HubLayout, type HubMenuItem } from '@/layouts/components/hub-layout';
 
 /**
- * 系统：一级菜单「系统」的两栏壳，承载应用域（系统服务 / 应用）。
+ * 系统：一级菜单「系统」的两栏壳，承载应用域（系统服务 / 应用），
+ * 并保留一个「模型」入口直达 `/models`。
  *
- * 模型域自 v0.9 起由 models 模块自己的布局（`models/center/layout`）承载
- * 整棵 /models 路由树，二者不再共用侧栏，避免双层菜单；顶栏「系统」的
- * 高亮范围仍由 applications manifest 的 pathMap 覆盖 /models。
+ * 模型域的完整菜单由 `models/center/layout` 在 `/models` 下渲染（单侧栏）；
+ * 本入口只是跨布局直达，门控与 `/models` 同源（`useModelsAvailability`），
+ * 模型能力或服务健康不可用时不显示，避免「菜单可见但页面不可用」。
  */
 export function SystemLayout() {
   const { t } = useTranslation();
+  const { available: modelsAvailable } = useModelsAvailability();
 
   const items: HubMenuItem[] = [
     {
@@ -32,6 +36,16 @@ export function SystemLayout() {
       icon: <LucideLayoutGrid className="size-[1em]" />,
       testId: 'applications-tab-apps',
     },
+    ...(modelsAvailable
+      ? [
+          {
+            key: Routes.Models,
+            label: t('header.models'),
+            icon: <LucideCpu className="size-[1em]" />,
+            testId: 'applications-tab-models',
+          },
+        ]
+      : []),
   ];
 
   return (
