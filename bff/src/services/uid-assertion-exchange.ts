@@ -73,7 +73,13 @@ export async function currentIdpAccessToken(
     return null;
   }
 
-  const refreshed = await refreshIdpTokens(config, tokens.refreshToken, fetchImpl, nowMs);
+  const refreshed = await refreshIdpTokens(
+    config,
+    tokens.refreshToken,
+    fetchImpl,
+    nowMs,
+    tokens.loginName,
+  );
   if (!refreshed.ok) {
     console.warn(`[uid-assertion-exchange] refresh failed (${refreshed.code})`);
     return null;

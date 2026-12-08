@@ -53,6 +53,7 @@ export async function resolveUserAuthorization(
     tokens.refreshToken,
     opts.fetchImpl ?? fetch,
     now,
+    tokens.loginName,
   );
   if (!refreshed.ok) {
     console.warn(

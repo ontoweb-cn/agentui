@@ -13,6 +13,7 @@ export const PERM = {
   PersonPasswordReset: 'person:password:reset',
   ProjectRead: 'project:read',
   ProjectReadOwn: 'project:read:own',
+  ProjectReadMember: 'project:read:member',
   ProjectWrite: 'project:write',
   ProjectTransferOwner: 'project:transfer_owner',
   ClassRead: 'class:read',
@@ -55,6 +56,7 @@ export const PERMISSIONS: PermissionMeta[] = [
   { code: PERM.PersonPasswordReset, label: '密码重置（范围内人员）', group: '人员', risk: true },
   { code: PERM.ProjectRead, label: '项目读取', group: '项目' },
   { code: PERM.ProjectReadOwn, label: '项目读取（本人负责）', group: '项目' },
+  { code: PERM.ProjectReadMember, label: '项目读取（本人参与）', group: '项目' },
   { code: PERM.ProjectWrite, label: '项目写入', group: '项目' },
   { code: PERM.ProjectTransferOwner, label: '项目负责人转移', group: '项目' },
   { code: PERM.ClassRead, label: '班级读取', group: '班级与学籍' },
@@ -89,6 +91,21 @@ export const PERMISSION_GROUP_ORDER = [
 const LABELS: Record<string, string> = Object.fromEntries(
   PERMISSIONS.map((item) => [item.code, item.label]),
 );
+
+/**
+ * 管理面工作台可用的权限点（与 uid `GET /api/dashboard/summary` 的放行集合对齐）。
+ * 刻意排除基线权限 project:read:member：只有基线权限的普通用户应落到「我的工作台」。
+ */
+export const ADMIN_DASHBOARD_PERMISSIONS: string[] = [
+  PERM.UnitRead,
+  PERM.PersonRead,
+  PERM.ProjectRead,
+  PERM.ProjectReadOwn,
+  PERM.ClassRead,
+  PERM.SyncWrite,
+  PERM.ReconcileRead,
+  PERM.AuditRead,
+];
 
 export function permissionLabel(code: string): string {
   return LABELS[code] ?? code;

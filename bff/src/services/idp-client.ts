@@ -51,6 +51,7 @@ function buildTokenSet(
   body: RawTokenResponse,
   nowMs: number,
   previousRefreshToken?: string,
+  previousLoginName?: string,
 ): IdpTokenSet | null {
   const accessToken = asString(body.access_token);
   if (!accessToken) return null;
@@ -61,10 +62,12 @@ function buildTokenSet(
     asString(idClaims?.sub) ?? asString(accessClaims?.sub) ?? '';
   if (!subject) return null;
   const sid = asString(idClaims?.sid) ?? asString(accessClaims?.sid);
-  // 登录名（preferred_username）作为 uid 自动绑定的兜底线索；缺失时不影响登录。
+  // 登录名（preferred_username）作为 uid 自动绑定的兜底线索；刷新响应常无 id_token，
+  // 因此沿用上一次的值，避免刷新后线索丢失。
   const loginName =
     asString(idClaims?.preferred_username) ??
-    asString(accessClaims?.preferred_username);
+    asString(accessClaims?.preferred_username) ??
+    previousLoginName;
   const expiresIn = Number(body.expires_in);
   const ttlSeconds = Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn : 900;
 
@@ -162,6 +165,7 @@ export async function refreshIdpTokens(
   refreshToken: string,
   fetchImpl: typeof fetch = fetch,
   nowMs: number = Date.now(),
+  previousLoginName?: string,
 ): Promise<IdpTokenResult> {
   if (!refreshToken) {
     return { ok: false, status: 400, code: 'missing_refresh_token', message: 'refresh token is empty' };
@@ -179,7 +183,7 @@ export async function refreshIdpTokens(
       fetchImpl,
     );
     if (!result.ok) return result;
-    const tokens = buildTokenSet(config, result.body, nowMs, refreshToken);
+    const tokens = buildTokenSet(config, result.body, nowMs, refreshToken, previousLoginName);
     if (!tokens) {
       return { ok: false, status: 502, code: 'invalid_response', message: 'refresh response missing sub/access_token' };
     }
