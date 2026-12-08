@@ -182,10 +182,20 @@ pipeline {
       parallel {
         stage('宿主:tsc + jest(含 coverage 阈值)') {
           steps {
-            sh 'npm run type-check'
+            // 发版参数会被 Jenkins 注入 sh 环境；jest transformer 把
+            // `import.meta.env` 映射到 `process.env`，子路径发版（SUBPATH=tgc +
+            // VITE_BFF_BASE=/tgc/api/bff）会让断言「缺省 /api/bff」的用例失败。
+            // 测试一律在**缺省环境**下跑，构建参数只作用于镜像构建阶段。
+            sh '''
+              unset VITE_BFF_BASE VITE_BRAND VITE_BASE_URL SUBPATH
+              npm run type-check
+            '''
             // maxWorkers 显式对齐 cgroup 限额:容器内 os.cpus() 可见宿主全部核
             // (无 lxcfs),jest 默认开核数-1 个 worker 会严重超配(华为集群实测)
-            sh 'npm test -- --maxWorkers=4'
+            sh '''
+              unset VITE_BFF_BASE VITE_BRAND VITE_BASE_URL SUBPATH
+              npm test -- --maxWorkers=4
+            '''
           }
         }
         stage('BFF:tsc + vitest') {
