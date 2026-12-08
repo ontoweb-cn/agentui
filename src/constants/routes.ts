@@ -111,7 +111,12 @@ export enum Routes {
   ModelsGpuStorageTypes = `${Routes.Models}/gpu/storage-types`,
   ModelsGpuPublicKeys = `${Routes.Models}/gpu/public-keys`,
   // 门户（intellect-uid 能力）一级菜单及其二级功能；仅能力开启时菜单可见。
-  Portal = '/portal',
+  // 注意：不能使用 /portal —— ai.wust.edu.cn 的边缘 ingress 把 /portal*
+  // 整体路由给旧 HIEDU Portal（hiedu-portal-gateway），刷新/直链会被截走
+  // 并返回 404。改用 /uid；旧 /portal* 由 uid manifest 302 到本前缀。
+  Portal = '/uid',
+  /** 旧门户前缀，仅用于 302 兼容。 */
+  LegacyPortal = '/portal',
   PortalDashboard = `${Routes.Portal}/dashboard`,
   PortalUnits = `${Routes.Portal}/units`,
   PortalRoles = `${Routes.Portal}/roles`,

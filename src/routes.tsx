@@ -182,7 +182,8 @@ const routeConfigOptions = [
         ],
       },
       {
-        // 门户（intellect-uid 能力）：一级菜单 /portal，二级功能由门户内布局承载。
+        // 门户（intellect-uid 能力）：一级菜单 /uid，二级功能由门户内布局承载。
+        // 不使用 /portal：该前缀被 ai.wust.edu.cn 边缘 ingress 路由给旧 HIEDU Portal。
         // 路由常驻，页面内做能力/权限门控（fail-closed）。
         path: Routes.Portal,
         Component: () => import('@/pages/portal'),

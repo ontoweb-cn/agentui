@@ -1,5 +1,5 @@
 /**
- * 门户 · 角色详情：/portal/roles/:code 深链。
+ * 门户 · 角色详情：/uid/roles/:code 深链。
  *
  * 复用角色列表页的 RoleEditor（权限网格、分配记录、停用启用、ETag），
  * 不重复移植 uid 独立前端的 RoleDetail，避免双实现漂移。
