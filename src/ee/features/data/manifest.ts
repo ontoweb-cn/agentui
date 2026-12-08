@@ -5,9 +5,19 @@ import { Routes } from '@/constants/routes';
 
 import type { ModuleDefinition } from '@/features/_types';
 
+/** 旧 /data 下的数据专区子目录；其余子路径（如 ml/）按原层级平移。 */
+const DATA_ZONE_DIRS = ['media', 'annotations', 'multi-annotation', 'metadata'];
+
+function isDataZonePath(rest: string): boolean {
+  return DATA_ZONE_DIRS.includes(rest.split('/')[0]);
+}
+
 /**
- * 旧的 /data、/data/* 302 到 /dev/*（保留 query）。
+ * 旧的 /data、/data/* 302 到 /dev 专区树（保留 query）。
+ *
  * 早期版本把「开发」一级菜单挂在 /data，与「数据专区」语义重复，故改名。
+ * 注意旧的数据子路径需要落到 /dev/data/*（数据专区），而不是 /dev/*：
+ * /data/media/datasets → /dev/data/media/datasets。
  */
 const redirectLegacyData = ({
   request,
@@ -18,7 +28,10 @@ const redirectLegacyData = ({
 }) => {
   const url = new URL(request.url);
   const rest = params['*'] ?? '';
-  return redirect(`${Routes.Dev}${rest ? `/${rest}` : ''}${url.search}`);
+  const target = isDataZonePath(rest)
+    ? `${Routes.Dev}/data/${rest}`
+    : `${Routes.Dev}${rest ? `/${rest}` : ''}`;
+  return redirect(`${target}${url.search}`);
 };
 
 const definition: ModuleDefinition = {

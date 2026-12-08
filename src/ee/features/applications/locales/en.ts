@@ -17,6 +17,7 @@ export default {
     },
     cluster: {
       title: 'Cluster zone',
+      overview: 'Cluster overview',
       badge: 'Under construction',
       description:
         'Cluster resource overview, node and scheduling operations are under construction and will appear here.',

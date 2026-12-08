@@ -1,6 +1,5 @@
 import {
   LucideBoxes,
-  LucideCpu,
   LucideLayoutGrid,
   LucideServer,
   LucideSettings2,
@@ -11,6 +10,10 @@ import { Outlet, useLocation } from 'react-router';
 import { Routes } from '@/constants/routes';
 import { useModelsAvailability } from '@/ee/features/models/availability';
 import { HubLayout, type HubMenuItem } from '@/layouts/components/hub-layout';
+import {
+  availableSystemZones,
+  type SystemZoneKey,
+} from './zones';
 
 /**
  * 系统：一级菜单「系统」的两栏壳，按专区分组。
@@ -19,48 +22,17 @@ import { HubLayout, type HubMenuItem } from '@/layouts/components/hub-layout';
  * - `/system/<zone>`：侧栏只显示当前专区的菜单，顶部保留「切换专区」入口。
  *
  * 模型专区的完整菜单由 `models/center/layout` 在 `/models` 下渲染（单侧栏），
- * 本布局只提供入口；门控与 `/models` 同源（`useModelsAvailability`），
- * 模型能力或服务健康不可用时隐藏，避免「入口可见但页面不可用」。
+ * 本布局只提供入口；专区清单与门控来自 `./zones`（与 landing 同源）。
  */
 export function SystemLayout() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const { available: modelsAvailable } = useModelsAvailability();
 
-  const zones = [
-    ...(modelsAvailable
-      ? [
-          {
-            key: 'models',
-            label: t('applications.zones.models'),
-            to: Routes.Models,
-            matches: [Routes.Models],
-            icon: <LucideCpu className="size-[1em]" />,
-            testId: 'system-zone-models',
-          },
-        ]
-      : []),
-    {
-      key: 'cluster',
-      label: t('applications.zones.cluster'),
-      to: Routes.SystemCluster,
-      matches: [Routes.SystemCluster],
-      icon: <LucideBoxes className="size-[1em]" />,
-      testId: 'system-zone-cluster',
-    },
-    {
-      key: 'apps',
-      label: t('applications.zones.apps'),
-      to: Routes.SystemApps,
-      // 应用与系统服务同属「应用系统」专区
-      matches: [`${Routes.System}/apps`, `${Routes.System}/services`],
-      icon: <LucideLayoutGrid className="size-[1em]" />,
-      testId: 'system-zone-apps',
-    },
-  ];
+  const zones = availableSystemZones(modelsAvailable);
 
   const activeZone = zones.find((zone) =>
-    zone.matches.some(
+    zone.matches?.some(
       (match) => pathname === match || pathname.startsWith(`${match}/`),
     ),
   );
@@ -70,9 +42,9 @@ export function SystemLayout() {
     .filter((zone) => zone.key !== activeZone?.key)
     .map((zone) => ({
       key: zone.to,
-      label: zone.label,
-      icon: zone.icon,
-      testId: zone.testId,
+      label: t(zone.labelKey),
+      icon: <zone.Icon className="size-[1em]" />,
+      testId: zone.menuTestId,
       group: { key: 'zones', label: t('applications.zones.switch') },
     }));
 
@@ -96,26 +68,25 @@ export function SystemLayout() {
   const clusterItems: HubMenuItem[] = [
     {
       key: Routes.SystemCluster,
-      label: t('applications.zones.cluster'),
+      label: t('applications.cluster.overview'),
       group: { key: 'cluster', label: t('applications.zones.cluster') },
       icon: <LucideBoxes className="size-[1em]" />,
       testId: 'system-submenu-cluster',
     },
   ];
 
-  const zoneItems: Record<string, HubMenuItem[]> = {
+  const zoneItems: Partial<Record<SystemZoneKey, HubMenuItem[]>> = {
     apps: appsItems,
     cluster: clusterItems,
-    models: [],
   };
 
   const items: HubMenuItem[] = activeZone
     ? [...zoneSwitchItems, ...(zoneItems[activeZone.key] ?? [])]
     : zones.map((zone) => ({
         key: zone.to,
-        label: zone.label,
-        icon: zone.icon,
-        testId: zone.testId,
+        label: t(zone.labelKey),
+        icon: <zone.Icon className="size-[1em]" />,
+        testId: zone.menuTestId,
         group: { key: 'zones', label: t('applications.zones.title') },
       }));
 
@@ -123,7 +94,7 @@ export function SystemLayout() {
     <div className="size-full min-w-0" data-testid="system-layout">
       <HubLayout
         testIdPrefix="system"
-        title={activeZone?.label ?? t('header.system')}
+        title={activeZone ? t(activeZone.labelKey) : t('header.system')}
         icon={<LucideSettings2 className="size-5 shrink-0 stroke-[1.5]" />}
         items={items}
       >

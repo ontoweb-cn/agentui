@@ -4,6 +4,10 @@ export default {
     zones: {
       title: '专区',
       switch: '切换专区',
+      agents: '智能体专区',
+      ml: '机器学习专区',
+      kg: '知识图谱专区',
+      data: '数据专区',
     },
     landing: {
       title: '开发专区',

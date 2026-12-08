@@ -4,6 +4,10 @@ export default {
     zones: {
       title: 'Zones',
       switch: 'Switch zone',
+      agents: 'Agent zone',
+      ml: 'Machine learning zone',
+      kg: 'Knowledge graph zone',
+      data: 'Data zone',
     },
     landing: {
       title: 'Development zones',

@@ -17,6 +17,7 @@ export default {
     },
     cluster: {
       title: '集群专区',
+      overview: '集群概览',
       badge: '建设中',
       description:
         '集群资源概览、节点与调度运维能力正在建设中，上线后将在此展示。',
