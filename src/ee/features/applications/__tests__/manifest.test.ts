@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-// 旧 /applications 一级入口 302 到 /system 应用系统专区。
+// 旧 /applications 一级入口 302 到 /system 应用专区。
 
 import { Routes } from '@/constants/routes';
 

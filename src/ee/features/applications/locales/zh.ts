@@ -5,7 +5,7 @@ export default {
       switch: '切换专区',
       models: '模型专区',
       cluster: '集群专区',
-      apps: '应用系统专区',
+      apps: '应用专区',
     },
     landing: {
       title: '系统专区',

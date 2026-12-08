@@ -60,7 +60,7 @@ describe('SystemLayout', () => {
     expect(models).toHaveAttribute('aria-label', 'applications.zones.models');
   });
 
-  it('应用系统专区只显示应用/系统服务，且系统服务排在应用之前', () => {
+  it('应用专区只显示应用/系统服务，且系统服务排在应用之前', () => {
     mockModelsAvailability.mockReturnValue({
       available: true,
       isLoading: false,
