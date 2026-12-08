@@ -206,7 +206,7 @@ export default {
       system: 'System',
       dev: 'Develop',
       agentTemplates: 'Agent templates',
-      machineLearning: 'Machine Learning',
+      machineLearning: 'Deep Learning',
       fineTuning: 'Fine-tuning',
       finetuneTask: 'Fine-tuning jobs',
       evaluationTask: 'Evaluation jobs',

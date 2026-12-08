@@ -85,12 +85,15 @@ describe('DataLayout（开发）', () => {
     );
   });
 
-  it('aistack 开启时机器学习专区包含微调外链与评估', () => {
+  it('aistack 开启时深度学习专区以「模型微调」分组列出微调外链与评估', () => {
     mockFeatures.mockReturnValue({
       features: { ...ALL_OFF, aistack: true },
       isLoading: false,
     });
     renderLayout(AppRoutes.DevMlEvaluation);
+
+    // 二级分组标题：模型微调（其下为微调任务与评估任务）
+    expect(screen.getByText('header.fineTuning')).toBeInTheDocument();
 
     const fineTune = screen.getByTestId('dev-submenu-fine-tuning');
     expect(fineTune).toHaveAttribute(
