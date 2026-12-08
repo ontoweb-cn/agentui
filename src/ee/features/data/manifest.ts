@@ -72,6 +72,25 @@ const definition: ModuleDefinition = {
               Component: () => import('./templates'),
             },
             {
+              // 专区通用：团队管理（待开发占位）。
+              path: 'team',
+              Component: () => import('./team'),
+            },
+            {
+              // 专区通用：项目管理（原 uid 门户「项目与邀请」，/uid/projects 仅保留 302）。
+              path: 'projects',
+              Component: () => import('@/pages/portal/projects'),
+            },
+            {
+              path: 'projects/:id',
+              Component: () => import('@/pages/portal/project-detail'),
+            },
+            {
+              // 专区通用：聚合任务中心（原 /models/tasks，消费 tgc-aihub-backend）。
+              path: 'tasks',
+              Component: () => import('@/ee/features/tasks'),
+            },
+            {
               // 机器学习专区：评估在 AgentUI 原生页承载；微调走 aidevops 外链。
               path: 'ml/evaluation',
               Component: () => import('./ml/evaluation'),

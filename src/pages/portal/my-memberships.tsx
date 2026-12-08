@@ -90,7 +90,7 @@ export default function MyMembershipsPage() {
                     <TableCell>
                       {item.kind === 'project' ? (
                         <Link
-                          to={`${Routes.PortalProjects}/${item.scope_id}`}
+                          to={`${Routes.DevProjects}/${item.scope_id}`}
                           className="text-accent-primary hover:underline"
                         >
                           {item.name || `#${item.scope_id}`}

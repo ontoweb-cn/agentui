@@ -49,9 +49,9 @@ const definition: ModuleDefinition = {
                   Component: () => import('./center/pages/evaluation'),
                 },
                 {
-                  // 统一任务中心（原 /aihub/dev/tasks），消费 tgc-aihub-backend。
+                  // 统一任务中心已迁到开发专区（跨专区常驻菜单），旧路径 302。
                   path: 'tasks',
-                  Component: () => import('@/ee/features/tasks'),
+                  loader: () => redirect(Routes.DevTasks),
                 },
                 {
                   path: 'management/service',

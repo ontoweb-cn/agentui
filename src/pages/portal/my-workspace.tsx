@@ -28,7 +28,7 @@ export default function MyWorkspacePage() {
       key: 'projects' as const,
       label: '我的项目',
       note: '我作为成员参与的项目',
-      to: Routes.PortalProjects,
+      to: Routes.DevProjects,
     },
     {
       key: 'units' as const,
@@ -91,7 +91,7 @@ export default function MyWorkspacePage() {
 
       <Panel title="快捷入口">
         <div className="flex flex-wrap gap-2">
-          <Button asLink to={Routes.PortalProjects} variant="outline" size="sm">
+          <Button asLink to={Routes.DevProjects} variant="outline" size="sm">
             我的项目
           </Button>
           <Button

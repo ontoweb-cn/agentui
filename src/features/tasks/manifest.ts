@@ -1,4 +1,5 @@
 import { LucideListTodo } from 'lucide-react';
+import { redirect } from 'react-router';
 
 import { Routes } from '@/constants/routes';
 
@@ -36,9 +37,9 @@ const definition: ModuleDefinition = {
               Component: () => import('@/pages/agents'),
             },
             {
+              // 旧 ONTOWEB 直连任务中心已下线，统一落开发专区的聚合任务中心。
               path: Routes.TasksCenter,
-              // A3/P3:ONTOWEB 统一任务中心宿主页(数据走 /api/bff/kg,kg=false 落引导页)
-              Component: () => import('@/ee/pages/tasks/task-center/route'),
+              loader: () => redirect(Routes.DevTasks),
             },
           ],
         },

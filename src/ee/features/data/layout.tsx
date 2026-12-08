@@ -14,9 +14,11 @@ import {
   LucideBookTemplate,
   LucideCpu,
   LucideDatabase,
+  LucideFolderKanban,
   LucideGauge,
   LucideHammer,
   LucideLayers,
+  LucideListChecks,
   LucideNetwork,
   LucideTable2,
   LucideTags,
@@ -166,15 +168,52 @@ const DataLayout = () => {
     data: dataItems,
   };
 
+  // 专区通用菜单：选中任一专区都展示，跨专区能力只维护这一份。
+  const pendingBadge = (
+    <span className="rounded bg-bg-secondary px-1 py-0.5 text-[10px] text-text-secondary">
+      {t('data.submenu.pending')}
+    </span>
+  );
+
+  const commonItems: HubMenuItem[] = [
+    {
+      key: Routes.DevTeam,
+      label: t('data.submenu.team'),
+      icon: <LucideUsers className="size-[1em]" />,
+      testId: 'data-submenu-team',
+      suffix: pendingBadge,
+    },
+    {
+      key: Routes.DevProjects,
+      label: t('data.submenu.projects'),
+      icon: <LucideFolderKanban className="size-[1em]" />,
+      testId: 'data-submenu-projects',
+    },
+    {
+      key: Routes.DevTasks,
+      label: t('data.submenu.tasksCenter'),
+      icon: <LucideListChecks className="size-[1em]" />,
+      testId: 'data-submenu-tasks',
+    },
+  ];
+
+  // 通用页（团队管理 / 项目管理 / 任务中心）不属于任何专区：仍显示专区切换
+  // 与通用菜单，避免从专区跳进来后侧栏退化成首页的专区卡片。
+  const isCommonPath = [Routes.DevTeam, Routes.DevProjects, Routes.DevTasks].some(
+    (base) => pathname === base || pathname.startsWith(`${base}/`),
+  );
+
   const items: HubMenuItem[] = activeZone
-    ? [...zoneSwitchItems, ...zoneItems[activeZone.key]]
-    : zones.map((zone) => ({
-        key: zone.to,
-        label: t(zone.labelKey),
-        icon: <zone.Icon className="size-[1em]" />,
-        testId: zone.menuTestId,
-        group: { key: 'zones', label: t('data.zones.title') },
-      }));
+    ? [...zoneSwitchItems, ...zoneItems[activeZone.key], ...commonItems]
+    : isCommonPath
+      ? [...zoneSwitchItems, ...commonItems]
+      : zones.map((zone) => ({
+          key: zone.to,
+          label: t(zone.labelKey),
+          icon: <zone.Icon className="size-[1em]" />,
+          testId: zone.menuTestId,
+          group: { key: 'zones', label: t('data.zones.title') },
+        }));
 
   if (isLoading) {
     return <p className="p-6 text-sm text-text-secondary">{t('data.checking')}</p>;

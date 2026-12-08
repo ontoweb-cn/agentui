@@ -10,7 +10,6 @@ import { useQuery } from '@tanstack/react-query';
 import {
   LucideActivity,
   LucideBookOpen,
-  LucideFolderKanban,
   LucideInbox,
   LucideLayers3,
   LucideLayoutDashboard,
@@ -88,12 +87,7 @@ const NAV_ITEMS: NavItem[] = [
     icon: LucideUsers,
     permission: 'person:read',
   },
-  {
-    to: Routes.PortalProjects,
-    labelKey: 'portal.nav.projects',
-    icon: LucideFolderKanban,
-    anyOf: ['project:read', 'project:read:own', 'project:read:member'],
-  },
+  // 「项目与邀请」已迁到开发专区（/dev/projects），门户不再提供该入口。
   // 普通用户自助：仅在持基线权限（project:read:member）时出现。
   {
     to: Routes.PortalMyWorkspace,

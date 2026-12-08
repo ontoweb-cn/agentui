@@ -1,7 +1,10 @@
 /**
  * B6c 任务中心页：消费 tgc-aihub-backend `/api/v1/tasks`（镜像读模型 + 操作网关）。
  *
- * 与既有 `/tasks/center`（消费 ONTOWEB 直连）的区别：
+ * 入口位于「开发」专区侧栏（各专区常驻），路由 `/dev/tasks`；
+ * 原 ONTOWEB 直连的 `/tasks/center` 已下线，`/models/tasks` 与
+ * `/aihub/dev/tasks` 均 302 到本页。
+ *
  * - 本页是**门户侧聚合视图**：ontoweb-kg（含 sy-kg-mcp）+ aidevops + G4 标注任务；
  * - 操作仅 cancel/pause/resume/retry，按 `capabilities` 决定按钮可用性；
  * - D11：v1 租户内全可见（只读），操作仅管理员（后端强制，前端只做提示）。

@@ -43,7 +43,7 @@ import {
 } from './components/state';
 import { useMe } from './hooks';
 
-const PROJECTS_BASE = Routes.PortalProjects;
+const PROJECTS_BASE = Routes.DevProjects;
 
 // 与 projects.tsx 同款原生 select 样式（下拉需带受控 value 与逐行禁用）。
 const SELECT_CLASS =
@@ -303,7 +303,7 @@ export default function ProjectDetailPage() {
     <div className="flex flex-col gap-4">
       <p className="flex items-center gap-1 text-sm text-text-secondary">
         <Link className="text-accent-primary hover:underline" to={PROJECTS_BASE}>
-          项目与邀请
+          项目管理
         </Link>
         <span>/</span>
         <code className="rounded bg-bg-secondary px-1 text-xs">

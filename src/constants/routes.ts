@@ -35,6 +35,7 @@ export enum Routes {
   Tasks = '/tasks',
   TasksChat = `${Routes.Tasks}/chat`,
   TasksAgent = `${Routes.Tasks}/agent`,
+  /** 旧 ONTOWEB 直连任务中心，仅保留给 302 兼容。 */
   TasksCenter = `${Routes.Tasks}/center`,
   Knowledge = '/knowledge',
   KnowledgeDataset = `${Routes.Knowledge}/dataset`,
@@ -90,7 +91,6 @@ export enum Routes {
   ModelsMyModels = `${Routes.Models}/my-models`,
   ModelsFineTuning = `${Routes.Models}/fine-tuning`,
   ModelsEvaluation = `${Routes.Models}/evaluation`,
-  ModelsTasks = `${Routes.Models}/tasks`,
   ModelsManagement = `${Routes.Models}/management`,
   ModelsManagementService = `${Routes.ModelsManagement}/service`,
   ModelsManagementDeployments = `${Routes.ModelsManagement}/deployments`,
@@ -217,6 +217,10 @@ export enum Routes {
   DevDataMetadataDimensions = `${Routes.Dev}/data/metadata/dimensions`,
   DevDataAnnotations = `${Routes.Dev}/data/annotations`,
   DevDataMultiAnnotations = `${Routes.Dev}/data/multi-annotation`,
+  // 专区通用能力：跨专区常驻在侧栏（团队管理 / 项目管理 / 任务中心）。
+  DevTeam = `${Routes.Dev}/team`,
+  DevProjects = `${Routes.Dev}/projects`,
+  DevTasks = `${Routes.Dev}/tasks`,
   /** 旧「数据」一级菜单路径，仅保留给 302 兼容。 */
   Data = '/data',
 }

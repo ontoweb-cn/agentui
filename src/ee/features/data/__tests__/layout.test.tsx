@@ -27,6 +27,10 @@ function renderLayout(initialEntry: string = AppRoutes.Dev) {
           <Route path="agents" element={<div>agents content</div>} />
           <Route path="agents/templates" element={<div>templates content</div>} />
           <Route path="ml/evaluation" element={<div>evaluation content</div>} />
+          <Route path="kg" element={<div>kg content</div>} />
+          <Route path="tasks" element={<div>tasks content</div>} />
+          <Route path="team" element={<div>team content</div>} />
+          <Route path="projects" element={<div>projects content</div>} />
           <Route path="media/datasets" element={<div>datasets content</div>} />
           <Route path="data/annotations" element={<div>annotations content</div>} />
         </Route>
@@ -137,5 +141,45 @@ describe('DataLayout（开发）', () => {
 
     expect(screen.getByText('data.checking')).toBeInTheDocument();
     expect(screen.queryByTestId('dev-zone-agents')).not.toBeInTheDocument();
+  });
+
+  it('任一专区侧栏都常驻团队管理 / 项目管理 / 任务中心', () => {
+    mockFeatures.mockReturnValue({
+      features: { ...ALL_OFF, aistack: true, kg: true, aidevops: true },
+      isLoading: false,
+    });
+
+    for (const entry of [
+      AppRoutes.DevAgents,
+      AppRoutes.DevMlEvaluation,
+      AppRoutes.DevKg,
+      AppRoutes.DevDataAnnotations,
+    ]) {
+      const { unmount } = renderLayout(entry);
+      expect(screen.getByTestId('data-submenu-team')).toHaveTextContent(
+        'data.submenu.pending',
+      );
+      expect(screen.getByTestId('data-submenu-projects')).toBeInTheDocument();
+      expect(screen.getByTestId('data-submenu-tasks')).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it('通用页（任务中心）保留专区切换与通用菜单，不渲染专区专属菜单', () => {
+    mockFeatures.mockReturnValue({
+      features: { ...ALL_OFF, aistack: true, kg: true, aidevops: true },
+      isLoading: false,
+    });
+    renderLayout(AppRoutes.DevTasks);
+
+    expect(screen.getByText('tasks content')).toBeInTheDocument();
+    expect(screen.getByTestId('data-submenu-tasks')).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(screen.getByTestId('data-submenu-team')).toBeInTheDocument();
+    expect(screen.getByTestId('data-submenu-projects')).toBeInTheDocument();
+    expect(screen.queryByTestId('dev-submenu-agents')).not.toBeInTheDocument();
+    expect(screen.getByTestId('dev-zone-agents')).toBeInTheDocument();
   });
 });

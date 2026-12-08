@@ -47,10 +47,10 @@ describe('legacy-aihub 旧链接 302', () => {
     );
   });
 
-  it('任务中心与模型微调落到 models 模块', async () => {
+  it('任务中心落到开发专区、模型微调落到 models 模块', async () => {
     expect(
       await resolve(`${Routes.AihubDevCenter}/tasks`, `${BASE}/aihub/dev/tasks`),
-    ).toBe(Routes.ModelsTasks);
+    ).toBe(Routes.DevTasks);
     expect(
       await resolve(
         `${Routes.AihubDevCenter}/fine-tuning`,

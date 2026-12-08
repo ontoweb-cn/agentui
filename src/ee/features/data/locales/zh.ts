@@ -9,6 +9,19 @@ export default {
       kg: '知识图谱专区',
       data: '数据专区',
     },
+    submenu: {
+      team: '团队管理',
+      projects: '项目管理',
+      tasksCenter: '任务中心',
+      pending: '待开发',
+    },
+    team: {
+      title: '团队管理',
+      description: '按团队成员与角色组织开发协作；本期仅保留入口占位。',
+      pendingTitle: '团队管理待开发',
+      pendingDescription:
+        '团队模型与成员授权方案确定后开放，当前可在「项目管理」中查看已参与的项目。',
+    },
     landing: {
       title: '开发专区',
       description:

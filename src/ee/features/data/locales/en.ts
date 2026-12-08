@@ -9,6 +9,20 @@ export default {
       kg: 'Knowledge graph zone',
       data: 'Data zone',
     },
+    submenu: {
+      team: 'Team management',
+      projects: 'Projects',
+      tasksCenter: 'Task center',
+      pending: 'Coming soon',
+    },
+    team: {
+      title: 'Team management',
+      description:
+        'Organize development collaboration by team members and roles; this entry is a placeholder for now.',
+      pendingTitle: 'Team management is coming soon',
+      pendingDescription:
+        'It will be enabled once the team model and member authorization are finalized. For now, check your projects in "Projects".',
+    },
     landing: {
       title: 'Development zones',
       description:

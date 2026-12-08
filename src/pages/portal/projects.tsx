@@ -336,7 +336,7 @@ export default function ProjectsPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="项目与邀请"
+        title="项目管理"
         description="管理教学/科研项目，发布后由 IdP 投影生成项目组，并维护加入邀请。"
         actions={
           canWrite ? (

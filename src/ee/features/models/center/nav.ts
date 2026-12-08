@@ -10,7 +10,6 @@ import {
   LucideHardDrive,
   LucideKeyRound,
   LucideLayers3,
-  LucideListChecks,
   LucideNetwork,
   LucideRoute,
   LucideServer,
@@ -33,7 +32,6 @@ export type ModelCenterNavKey =
   | 'inferenceBackends'
   | 'cacheServices'
   | 'evaluation'
-  | 'tasks'
   | 'resources'
   | 'market'
   | 'benchmark'
@@ -143,14 +141,6 @@ export const MODEL_CENTER_NAV: ModelCenterNavNode[] = [
         labelKey: 'models.center.nav.evaluation',
         icon: LucideGauge,
         testId: 'model-center-nav-evaluation',
-      },
-      {
-        // 统一任务中心（原 /aihub/dev/tasks），消费 tgc-aihub-backend /api/v1/tasks。
-        key: 'tasks',
-        path: Routes.ModelsTasks,
-        labelKey: 'models.center.nav.tasks',
-        icon: LucideListChecks,
-        testId: 'model-center-nav-tasks',
       },
     ],
   },

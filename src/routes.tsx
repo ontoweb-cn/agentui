@@ -218,12 +218,14 @@ const routeConfigOptions = [
             Component: () => import('@/pages/portal/app-detail'),
           },
           {
+            // 「项目与邀请」已迁到开发专区（/dev/projects），旧路径保留 302。
             path: Routes.PortalProjects,
-            Component: () => import('@/pages/portal/projects'),
+            loader: () => redirect(Routes.DevProjects),
           },
           {
             path: `${Routes.PortalProjects}/:id`,
-            Component: () => import('@/pages/portal/project-detail'),
+            loader: ({ params }: { params: Record<string, string | undefined> }) =>
+              redirect(`${Routes.DevProjects}/${params.id}`),
           },
           {
             path: Routes.PortalPersons,

@@ -44,7 +44,7 @@ const definition: ModuleDefinition = {
         },
         {
           path: `${Routes.AihubDevCenter}/tasks`,
-          loader: () => redirect(Routes.ModelsTasks),
+          loader: () => redirect(Routes.DevTasks),
         },
         {
           path: `${Routes.AihubDevCenter}/fine-tuning`,
