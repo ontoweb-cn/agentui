@@ -9,18 +9,22 @@
 # 变成可自动判定的门槛。
 #
 # 用法：
-#   scripts/verify-image-brand.sh <image-ref> default   # 根路径门户
-#   scripts/verify-image-brand.sh <image-ref> tgc       # /tgc 子路径实例
+#   scripts/verify-image-brand.sh <image-ref> default          # 根路径门户
+#   scripts/verify-image-brand.sh <image-ref> tgc tgc          # /tgc 子路径实例
+#   scripts/verify-image-brand.sh <image-ref> tgc              # 兼容旧布局（自动探测 tgc/ 目录）
 #
-# 判定依据：容器内 /usr/share/nginx/html/index.html
+# 判定依据：容器内 index.html
+#   根路径镜像在 /usr/share/nginx/html/index.html；
+#   子路径镜像（deploy/subpath/Dockerfile）在 /usr/share/nginx/html/<SUBPATH>/index.html。
 #   default: <title>INTELLECT</title>、favicon 为 /favicon-*.png、不含 brand/tgc/
 #   tgc:     含 brand/tgc/、title 为「AI中台」
 set -euo pipefail
 
 img="${1:-}"
 expect="${2:-}"
+subpath="${3:-}"
 if [[ -z "$img" || -z "$expect" ]]; then
-  echo "usage: $0 <image-ref> <default|tgc>" >&2
+  echo "usage: $0 <image-ref> <default|tgc> [subpath]" >&2
   exit 2
 fi
 case "$expect" in default|tgc) ;; *) echo "expect 只能是 default 或 tgc" >&2; exit 2 ;; esac
@@ -29,7 +33,23 @@ cid=$(docker create "$img")
 trap 'docker rm -f "$cid" >/dev/null 2>&1 || true' EXIT
 
 tmp=$(mktemp -t brandcheck.XXXXXX)
-docker cp "$cid":/usr/share/nginx/html/index.html "$tmp" >/dev/null
+candidates=()
+[[ -n "$subpath" ]] && candidates+=("/usr/share/nginx/html/${subpath}/index.html")
+candidates+=("/usr/share/nginx/html/index.html")
+[[ "$expect" == "tgc" ]] && candidates+=("/usr/share/nginx/html/tgc/index.html")
+
+found=""
+for p in "${candidates[@]}"; do
+  if docker cp "$cid":"$p" "$tmp" >/dev/null 2>&1; then
+    found="$p"
+    break
+  fi
+done
+if [[ -z "$found" ]]; then
+  echo "FAIL: 容器内找不到 index.html（尝试: ${candidates[*]}）" >&2
+  exit 1
+fi
+echo "检查路径: ${found}"
 
 fail=0
 has_tgc_brand=0

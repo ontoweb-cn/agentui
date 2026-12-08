@@ -297,7 +297,7 @@ pipeline {
           def sub = params.SUBPATH?.trim() ?: ''
           def expect = sub ? 'tgc' : 'default'
           def repoName = sub ? "${env.IMAGE_REPO}-${sub}" : env.IMAGE_REPO
-          sh "bash scripts/verify-image-brand.sh '${repoName}:${env.EFFECTIVE_TAG}' ${expect}"
+          sh "bash scripts/verify-image-brand.sh '${repoName}:${env.EFFECTIVE_TAG}' ${expect} '${sub}'"
         }
       }
     }
