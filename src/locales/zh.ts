@@ -28,6 +28,9 @@ export default {
         imports: '导入导出',
         smtpSettings: '邮件通知',
         profile: '个人资料',
+        my: '我的工作台',
+        myMemberships: '我的成员',
+        myInvitations: '我的邀请',
       },
       profile: {
         title: '个人资料',

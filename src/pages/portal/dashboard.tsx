@@ -1,10 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
+import { Navigate } from 'react-router';
 
 import { Button } from '@/components/ui/button';
+import { Routes } from '@/constants/routes';
 import { api, errorMessage } from '@/services/uid/api';
 import {
   formatCount,
   formatDateTime,
+  hasPermission,
   statusLabel,
 } from '@/services/uid/format';
 import { PageHeader, Panel } from './components/page';
@@ -35,13 +38,35 @@ const CARDS: Array<{
   { key: 'manual_jobs', label: '人工队列', note: '需人工处理的任务' },
 ];
 
+/** 管理面工作台可用的权限点（与后端 /api/dashboard/summary 放行集合对齐，排除基线 read:member）。 */
+const ADMIN_DASHBOARD_PERMISSIONS = [
+  'unit:read',
+  'person:read',
+  'project:read',
+  'project:read:own',
+  'class:read',
+  'sync:write',
+  'reconcile:read',
+  'audit:read',
+];
+
 export default function DashboardPage() {
   const me = useMe();
+  // 管理面工作台只对持有任一管理读权限的主体有意义；仅基线权限的普通用户
+  // 改落到「我的工作台」（个人项目/部门/邀请计数）。
+  const canViewAdminDashboard = ADMIN_DASHBOARD_PERMISSIONS.some((permission) =>
+    hasPermission(me.permissions, permission),
+  );
   const query = useQuery({
     queryKey: ['uid', 'dashboard-summary'],
     queryFn: async () => (await api.dashboardSummary()).data,
+    enabled: canViewAdminDashboard,
     retry: false,
   });
+
+  if (!canViewAdminDashboard) {
+    return <Navigate to={Routes.PortalMyWorkspace} replace />;
+  }
 
   const summary = query.data;
   const reconcile = summary?.reconcile ?? null;

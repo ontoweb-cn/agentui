@@ -269,6 +269,18 @@ const routeConfigOptions = [
             path: Routes.PortalProfile,
             Component: () => import('@/pages/portal/profile'),
           },
+          {
+            path: Routes.PortalMyWorkspace,
+            Component: () => import('@/pages/portal/my-workspace'),
+          },
+          {
+            path: Routes.PortalMyMemberships,
+            Component: () => import('@/pages/portal/my-memberships'),
+          },
+          {
+            path: Routes.PortalMyInvitations,
+            Component: () => import('@/pages/portal/my-invitations'),
+          },
         ],
       },
       {

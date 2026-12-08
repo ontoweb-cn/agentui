@@ -71,6 +71,10 @@ export interface UidAssertionClaims {
   iat: number;
   exp: number;
   jti: string;
+  /** IdP 用户唯一标识（OIDC id_token.sub）：uid 首次登录据此自动绑定成员键。 */
+  idp_sub?: string;
+  /** IdP 登录名（OIDC preferred_username）：自动绑定的兜底线索。 */
+  idp_login?: string;
 }
 
 export interface SignedUidAssertion {
@@ -258,6 +262,10 @@ export interface SignUidAssertionParams {
   jti?: string;
   /** 覆盖 claims.org(租户映射),缺省使用 config.org */
   org?: string;
+  /** IdP 用户唯一标识,写入 claims.idp_sub(uid 自动绑定用),缺省不写 */
+  idpSubject?: string;
+  /** IdP 登录名,写入 claims.idp_login,缺省不写 */
+  idpLogin?: string;
 }
 
 /**
@@ -293,6 +301,11 @@ export function signUidAssertion(
     exp: iat + expSeconds,
     jti,
   };
+  // IdP 线索仅在可用时写入:空串会让 uid 侧匹配逻辑多一次无意义查询。
+  const idpSubject = params.idpSubject?.trim();
+  if (idpSubject) claims.idp_sub = idpSubject;
+  const idpLogin = params.idpLogin?.trim();
+  if (idpLogin) claims.idp_login = idpLogin;
 
   return {
     assertion: signEd25519Jws({

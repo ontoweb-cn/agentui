@@ -15,11 +15,14 @@
 
 import { randomUUID } from 'node:crypto';
 import { Hono, type Context } from 'hono';
+import { getCookie } from 'hono/cookie';
 
 import { getAuthSession } from '../middleware/auth-session';
 import { resolveMemberInfoFromContext } from '../services/member-id-resolver';
+import { getIdpTokens } from '../services/idp-token-store';
 import { loadUidConfig, signUidAssertion, DEFAULT_UID_TIMEOUT_MS } from '../services/uid-assertion';
 import type { UidConfigResult } from '../services/uid-assertion';
+import { IDP_SESSION_COOKIE } from '../services/uid-assertion-exchange';
 import {
   consoleUidAuditSink,
   type UidAuditSink,
@@ -118,11 +121,23 @@ export function resolveUidUpstreamPath(requestPath: string): string | undefined 
   return undefined;
 }
 
+export interface UidIdpClaims {
+  /** IdP 用户唯一标识（OIDC id_token.sub）。 */
+  subject?: string;
+  /** IdP 登录名（OIDC preferred_username）。 */
+  loginName?: string;
+}
+
 export interface UidRouteDeps {
   /** 配置加载器(默认每次请求从 env 解析;测试可注入固定配置) */
   configLoader?: () => UidConfigResult;
   /** token → memberId 解析器(默认复用 member-id-resolver) */
   resolveMemberId?: (c: Context<{ Variables: UidVariables }>) => Promise<string | undefined>;
+  /**
+   * IdP 身份线索解析器(默认读 bff_idp_session cookie → idp-token-store)。
+   * 仅在首次登录自动绑定成员键时使用；缺失时断言不带 idp_sub/idp_login。
+   */
+  resolveIdpClaims?: (c: Context<{ Variables: UidVariables }>) => UidIdpClaims | undefined;
   /** 审计 sink(默认写单行 JSON 到 console.warn) */
   auditSink?: UidAuditSink;
   /** fetch 实现(测试可注入) */
@@ -171,6 +186,17 @@ function createCachedConfigLoader(): () => UidConfigResult {
   return () => (cachedDefaultConfig ??= loadUidConfig());
 }
 
+/** 默认 IdP 线索解析:会话 cookie 只存会话键,令牌与身份字段在服务端存储。 */
+function defaultResolveIdpClaims(
+  c: Context<{ Variables: UidVariables }>,
+): UidIdpClaims | undefined {
+  const sessionKey = getCookie(c, IDP_SESSION_COOKIE);
+  if (!sessionKey) return undefined;
+  const tokens = getIdpTokens(sessionKey);
+  if (!tokens) return undefined;
+  return { subject: tokens.subject, loginName: tokens.loginName };
+}
+
 /**
  * 创建 uid 代理路由(依赖可注入,便于测试)。
  */
@@ -182,6 +208,7 @@ export function createUidRoutes(
     deps.resolveMemberId ??
     (async (c) => (await resolveMemberInfoFromContext(c))?.memberId);
   const auditSink = deps.auditSink ?? consoleUidAuditSink;
+  const resolveIdpClaims = deps.resolveIdpClaims ?? defaultResolveIdpClaims;
   const fetchImpl = deps.fetchImpl ?? fetch;
   const now = deps.now ?? Date.now;
   const requestIdFactory = deps.requestIdFactory ?? randomUUID;
@@ -302,11 +329,22 @@ export function createUidRoutes(
       orgCode = mappedOrg;
     }
 
+    // IdP 线索（可选）：uid 首次见到该成员键时据此自动绑定到本地人员；
+    // 解析失败不阻断代理（维持既有 403 语义，由管理员人工绑定）。
+    let idpClaims: UidIdpClaims | undefined;
+    try {
+      idpClaims = resolveIdpClaims(c);
+    } catch (err) {
+      console.warn(`[uid] idp claims resolve failed: ${(err as Error).message}`);
+    }
+
     const signed = signUidAssertion({
       config,
       memberId,
       org: orgCode,
       nowMs: now(),
+      idpSubject: idpClaims?.subject,
+      idpLogin: idpClaims?.loginName,
     });
 
     // 重建请求头白名单:客户端所有 X-UID-* / Cookie / Authorization 均被丢弃。

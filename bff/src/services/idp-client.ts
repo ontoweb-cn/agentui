@@ -61,6 +61,10 @@ function buildTokenSet(
     asString(idClaims?.sub) ?? asString(accessClaims?.sub) ?? '';
   if (!subject) return null;
   const sid = asString(idClaims?.sid) ?? asString(accessClaims?.sid);
+  // 登录名（preferred_username）作为 uid 自动绑定的兜底线索；缺失时不影响登录。
+  const loginName =
+    asString(idClaims?.preferred_username) ??
+    asString(accessClaims?.preferred_username);
   const expiresIn = Number(body.expires_in);
   const ttlSeconds = Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn : 900;
 
@@ -71,6 +75,7 @@ function buildTokenSet(
     issuer: config.issuer,
     sid,
     subject,
+    loginName,
     updatedAt: new Date(nowMs).toISOString(),
   };
 }

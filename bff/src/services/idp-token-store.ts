@@ -24,6 +24,8 @@ export interface IdpTokenSet {
   /** OP session id（back-channel 撤销关联，可选）。 */
   sid?: string;
   subject: string;
+  /** IdP 登录名（OIDC preferred_username，可选）：供 uid 首次登录自动绑定成员键。 */
+  loginName?: string;
   updatedAt: string;
 }
 

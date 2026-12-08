@@ -28,6 +28,9 @@ export default {
         imports: 'Import & Export',
         smtpSettings: 'Email Notifications',
         profile: 'Profile',
+        my: 'My Workspace',
+        myMemberships: 'My Memberships',
+        myInvitations: 'My Invitations',
       },
       profile: {
         title: 'Profile',
