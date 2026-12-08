@@ -1,5 +1,11 @@
 import { ThemeProvider } from '@/components/theme-provider';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 
 import SkinMenu from '../skin-menu';
 
@@ -40,7 +46,11 @@ describe('SkinMenu 桌面/移动端两种载体', () => {
     fireEvent.click(screen.getByRole('button', { name: /Default/ }));
 
     const grid = await screen.findByRole('radiogroup');
-    expect(within(grid).getAllByRole('radio')).toHaveLength(3);
+    expect(within(grid).getAllByRole('radio')).toHaveLength(4);
+    // 新增皮肤必须出现在网格中,避免"注册了但菜单里看不到"
+    expect(
+      within(grid).getByRole('radio', { name: 'TGC' }),
+    ).toBeInTheDocument();
     // 非模态:不锁滚动/不改 body 的 pointer-events(抽屉载体才会)
     expect(document.body.style.pointerEvents).not.toBe('none');
   });
@@ -53,7 +63,7 @@ describe('SkinMenu 桌面/移动端两种载体', () => {
 
     const dialog = await screen.findByRole('dialog');
     const grid = within(dialog).getByRole('radiogroup');
-    expect(within(grid).getAllByRole('radio')).toHaveLength(3);
+    expect(within(grid).getAllByRole('radio')).toHaveLength(4);
     expect(within(dialog).getByText('Appearance')).toBeInTheDocument();
     // 模态:遮罩 + 焦点脱离触发器,是抽屉与浮层的可观察差异
     expect(document.body.style.pointerEvents).toBe('none');
@@ -124,7 +134,9 @@ describe('SkinMenu 桌面/移动端两种载体', () => {
     fireEvent.mouseEnter(graphite);
     // 预览走 rAF 合并,断言需等一帧
     await waitFor(() =>
-      expect(document.documentElement.getAttribute('data-skin')).toBe('graphite'),
+      expect(document.documentElement.getAttribute('data-skin')).toBe(
+        'graphite',
+      ),
     );
 
     fireEvent.keyDown(document.activeElement ?? document.body, {

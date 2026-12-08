@@ -1,0 +1,11 @@
+PASS src/utils/__tests__/brand.test.ts
+PASS src/skins/__tests__/tgc-skin.test.tsx
+PASS src/components/__tests__/theme-provider.test.tsx
+PASS src/layouts/components/__tests__/skin-menu.test.tsx
+
+Test Suites: 4 passed, 4 total
+Tests:       40 passed, 40 total
+Snapshots:   0 total
+Time:        3.944 s
+Ran all test suites matching /src\/components\/__tests__\/theme-provider.test.tsx|src\/layouts\/components\/__tests__\/skin-menu.test.tsx|src\/utils\/__tests__\/brand.test.ts|src\/skins\/__tests__\/tgc-skin.test.tsx/i.
+exit=0

@@ -14,9 +14,10 @@
  */
 
 import { ThemeEnum } from '@/constants/common';
-import manifest from './manifest.json';
 import './graphite.css';
+import manifest from './manifest.json';
 import './ocean.css';
+import './tgc.css';
 
 /** 缩略图四色:用于在切换 UI 里画出"该皮肤下的小界面" */
 export interface SkinPalette {
@@ -49,9 +50,25 @@ export interface SkinDefinition {
 /** 默认皮肤 id:该值不写 data-skin,直接使用 tailwind.css 的内置取值 */
 export const DEFAULT_SKIN_ID: string = manifest.defaultSkinId;
 
+/** 品牌专属皮肤 id(tgc 品牌实例的默认皮肤) */
+export const TGC_SKIN_ID = 'tgc';
+
 export const SKINS = manifest.skins as unknown as readonly SkinDefinition[];
 
 const skinIndex = new Map(SKINS.map((skin) => [skin.id, skin]));
+
+/**
+ * 实例默认皮肤:品牌实例启用专属皮肤,其余用内置默认值。
+ *
+ * 只影响"本浏览器没有历史选择"的首次访问——用户已选皮肤仍优先
+ * (ThemeProvider 先读 localStorage)。不要把该值写回 manifest.defaultSkinId:
+ * 那是所有部署共用的内置默认值,会连带改掉非品牌实例。
+ */
+export function resolveDefaultSkin(isBranded: boolean): string {
+  return isBranded && skinIndex.has(TGC_SKIN_ID)
+    ? TGC_SKIN_ID
+    : DEFAULT_SKIN_ID;
+}
 
 /** 按 id 取皮肤定义;未知 id 返回 undefined(调用方回落到默认皮肤) */
 export function getSkin(

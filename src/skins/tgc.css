@@ -1,0 +1,90 @@
+/**
+ * 皮肤 TGC(三峡职大 AI 中台专属)—— 仅覆盖 token,不改变明暗模式语义。
+ *
+ * 色值来源:湖北三峡职业技术大学 UI/UX 设计包 v1.3(design-tokens.css),
+ * 只取 L1 白名单变量与品牌镜像;字体/圆角/辅助金属 P1,不在此文件。
+ * 约束与格式说明见 ocean.css 顶部注释(与 scripts/check-skins.mjs 同源)。
+ *
+ * 派生值说明(设计包未直接给出,按既有语义推导,勿再另调色):
+ *   --trae-green-bright 浅色 = 标准绿与纸感底按 85:15 混合 (#268B59)
+ *   --destructive 深色       = 危险色与深色正文按 75:25 混合 (#C77768)
+ *                             (原始 #BC4F3D 在深翠底上对比度仅 3.54:1)
+ */
+
+:root[data-skin='tgc']:not(.dark) {
+  /* 背景 */
+  --bg-base: #faf9f6;
+  --bg-component: #ffffff;
+  --bg-card: #eef4f0;
+  --bg-canvas: 250 249 246;
+  --bg-list: 242 240 234;
+  --background-inverse-standard: rgba(26, 46, 34, 0.06);
+  --background-inverse-strong: rgba(26, 46, 34, 0.1);
+
+  /* 文本 */
+  --text-primary: 26 46 34;
+  --text-secondary: 92 110 99;
+  --text-disabled: #65766c;
+  --colors-text-neutral-strong: rgba(26, 46, 34, 1);
+
+  /* 描边 */
+  --border-default: #d7e2db;
+  --border-accent: #1a2e22;
+  --border-button: rgba(26, 46, 34, 0.1);
+
+  /* 强调色(品牌镜像同步) */
+  --accent-primary: 0 119 61;
+  --accent-primary-text: 0 98 50;
+  --trae-green: #00773d;
+  --trae-green-bright: #268b59;
+  --trae-green-glow: rgba(0, 119, 61, 0.18);
+  --trae-green-soft: rgba(0, 119, 61, 0.12);
+
+  /* shadcn 兼容层:仅覆盖仍然生效的键 */
+  --primary: 150.8 100% 23.3%;
+  --muted: 45 23.5% 93.3%;
+  --accent: 140 21.4% 94.5%;
+  --popover: 0 0% 100%;
+  --destructive: 8.5 51% 48.8%;
+  --sidebar-background: 45 28.6% 97.3%;
+  --sidebar-foreground: 144 27.8% 14.1%;
+}
+
+:root[data-skin='tgc'].dark {
+  /* 背景(深翠) */
+  --bg-base: #0c1f15;
+  --bg-component: #12291c;
+  --bg-card: #1a3526;
+  --bg-canvas: 12 31 21;
+  --bg-list: 18 41 28;
+  --background-inverse-standard: rgba(230, 240, 234, 0.08);
+  --background-inverse-strong: rgba(230, 240, 234, 0.14);
+
+  /* 文本 */
+  --text-primary: 230 240 234;
+  --text-secondary: 167 188 175;
+  --text-disabled: #7a9184;
+  --colors-text-neutral-strong: rgba(230, 240, 234, 1);
+
+  /* 描边 */
+  --border-default: #2a4a36;
+  --border-accent: #e6f0ea;
+  --border-button: rgba(230, 240, 234, 0.12);
+
+  /* 强调色(深色提亮,保证深翠底上可读) */
+  --accent-primary: 60 219 138;
+  --accent-primary-text: 107 230 168;
+  --trae-green: #3cdb8a;
+  --trae-green-bright: #6be6a8;
+  --trae-green-glow: rgba(60, 219, 138, 0.22);
+  --trae-green-soft: rgba(60, 219, 138, 0.16);
+
+  /* shadcn 兼容层:仅覆盖仍然生效的键 */
+  --primary: 149.4 68.8% 54.7%;
+  --muted: 146.7 34.2% 15.5%;
+  --accent: 149 32% 19%;
+  --popover: 146.1 39% 11.6%;
+  --destructive: 9.5 45.9% 59.4%;
+  --sidebar-background: 148.4 44.2% 8.4%;
+  --sidebar-foreground: 144 25% 92.2%;
+}

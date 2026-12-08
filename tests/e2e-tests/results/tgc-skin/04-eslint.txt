@@ -1,0 +1,10 @@
+
+/home/simon/projects/agentui/scripts/check-color-tokens.mjs
+  105:3  warning  Unexpected console statement  no-console
+  143:5  warning  Unexpected console statement  no-console
+  156:3  warning  Unexpected console statement  no-console
+  160:3  warning  Unexpected console statement  no-console
+
+✖ 4 problems (0 errors, 4 warnings)
+
+exit=0

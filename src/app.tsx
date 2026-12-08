@@ -20,7 +20,9 @@ import { ThemeProvider } from './components/theme-provider';
 import { TooltipProvider } from './components/ui/tooltip';
 import { ThemeEnum } from './constants/common';
 import { routers } from './routes';
+import { resolveDefaultSkin } from './skins';
 import storage from './utils/authorization-util';
+import { isBranded } from './utils/brand';
 
 import 'react-photo-view/dist/react-photo-view.css';
 
@@ -98,6 +100,7 @@ const RootProvider = ({ children }: React.PropsWithChildren) => {
       <QueryClientProvider client={queryClient}>
         <ThemeProvider
           defaultTheme={ThemeEnum.Dark}
+          defaultSkin={resolveDefaultSkin(isBranded)}
           storageKey="intellect-ui-theme"
         >
           <Root>{children}</Root>

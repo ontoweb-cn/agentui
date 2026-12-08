@@ -1,0 +1,10 @@
+=== GET / ===
+HTTP 200
+<title>INTELLECT</title>
+=== GET /assets/css/theme-provider-DGLipY8d.css ===
+HTTP 200 bytes=5228
+=== served css: tgc 选择器 ===
+data-skin=tgc]:not(.dark)
+=== served css: 纸感底 / 深翠底 ===
+#faf9f6
+#0c1f15
