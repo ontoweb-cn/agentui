@@ -12,6 +12,7 @@
 
 | 版本 | 变更 |
 |---|---|
+| v0.9 | 2026-12-08：专区「机器学习」改名「深度学习」（`data.landing.ml` / `data.zones.ml` / `header.machineLearning`）；该专区侧栏新增「模型微调」二级分组（`header.fineTuning`），其下为「微调任务」（aidevops 外链）与「评估任务」（`/dev/ml/evaluation`） |
 | v0.8 | 2026-12-07：一级菜单「数据」改名「开发」（`header.dev`，`order` 仍为 95），侧栏改为四专区（智能体常驻 / 机器学习 `aistack` / 知识图谱 `kg` / 数据 `aidevops`）；nav 去掉 `feature: 'aidevops'`，一级入口常驻；`/data` 落点改为按能力选择（`index-redirect`），不再无条件跳数据集；菜单文案迁入 i18n（`header.*`）；补 `data/__tests__/{layout,index-redirect}.test.tsx`。遗留：`/aihub` 五中心页在顶栏下线后暂无 UI 入口，见 §0.1.3 |
 | v0.7 | 依 Label Studio 账号集成分析结论：**账号集成另立项目**，本方案不做 SSO/账号映射；§9.8 改为「结论与移交」，阶段 D 移除 LS 账号任务，D-32/D-33 改为移交决策，R-26/R-27 标注由独立项目承接；本方案仅保留 LS 能力探测与禁用态；⑥ §9.8.3 补 A/B/C 精简对照表 |
 | v0.6 | ① 明确范围排除：ontoweb-kg 知识图谱数据能力延后，团队管理另立方案（§2.0）；② 新增「UI 全量重构：页面级规格」§7.5-§7.14，逐页定义字段、操作、校验与状态，并声明与 aidevops 前端解耦的硬约束；③ 新增 §10「RBAC 现状与改进」，系统分析数据集管理与数据标注的权限模型，给出 RBAC-01～RBAC-12 缺陷与 P0/P1/P2 改进；④ 决策台账新增 D-26～D-31，风险新增 R-20～R-25；⑤ 新增 §9.8「LabelStudio 账号集成可行性」：Community/Enterprise 能力边界、四条路径对比、P1 账号映射落地设计与验收口径，新增 D-32/D-33 与 R-26/R-27 |
@@ -57,7 +58,7 @@
 | 分组 | 门控 | 子菜单 | 路由 |
 |---|---|---|---|
 | 智能体 | 常驻 | 智能体 / 智能体模板 | `/tasks/agent`（`/agents` 仅剩兼容重定向）、`/agent-templates` |
-| 机器学习 | `features.aistack` | 模型微调 | `/aihub/dev/fine-tuning` |
+| 深度学习 | `features.aistack` | 模型微调（微调任务 / 评估任务） | 微调：aidevops 外链；评估：`/dev/ml/evaluation` |
 | 知识图谱 | `features.kg` | 知识图谱 | `/knowledge/kg` |
 | 数据 | `features.aidevops` | 数据集 / 库表 / 指标 / 维表 / 数据标注 / 多人标注 | `/data/media/datasets`、`/data/metadata/*`、`/data/annotations`、`/data/multi-annotation` |
 
@@ -127,7 +128,7 @@ PR B 落地后的模型域结构（`/models/*`，单一侧栏、单一门控 `us
 
 去重删除清单（与服务管理页重复且功能更弱）：`models` 的 `service/deployments`、`service/routes`、`service/providers`、`service/backends`、`service/kv-cache`（含 kv-cache 详情页）及其 resource 配置与路由常量。
 文案收敛：模型中心 776 处 `tgcAihub.modelCenter.*` 改为 `models.center.*`，词条（zh 676 行 / en 707 行）并入 `models` 命名空间，PR D 删门户时不再丢文案。
-「开发 → 机器学习 → 模型微调」与 `/data` 落点同步改为 `/models/fine-tuning`。
+「开发 → 深度学习 → 模型微调」与 `/data` 落点同步改为 `/models/fine-tuning`。
 
 依赖方向约定（PR A 评审结论）：
 

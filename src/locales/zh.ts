@@ -183,7 +183,7 @@ export default {
       system: '系统',
       dev: '开发',
       agentTemplates: '智能体模板',
-      machineLearning: '机器学习',
+      machineLearning: '深度学习',
       fineTuning: '模型微调',
       finetuneTask: '微调任务',
       evaluationTask: '评估任务',

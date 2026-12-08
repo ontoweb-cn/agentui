@@ -41,7 +41,7 @@ describe('/data 旧路径 302', () => {
     ['multi-annotation/new', `${Routes.Dev}/data/multi-annotation/new`],
     ['metadata/tables', `${Routes.Dev}/data/metadata/tables`],
     ['metadata/metrics', `${Routes.Dev}/data/metadata/metrics`],
-    // 机器学习不在数据专区，按原层级平移
+    // 深度学习不在数据专区，按原层级平移
     ['ml/evaluation', `${Routes.Dev}/ml/evaluation`],
   ])('%s → %s', (rest, expected) => {
     expect(redirectLocation(rest)).toBe(expected);

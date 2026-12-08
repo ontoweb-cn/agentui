@@ -40,7 +40,7 @@ describe('DataLanding', () => {
     expect(screen.queryByTestId('data-zone-data')).not.toBeInTheDocument();
   });
 
-  it('aistack 开启时追加机器学习专区，指向评估任务', () => {
+  it('aistack 开启时追加深度学习专区，指向评估任务', () => {
     mockFeatures.mockReturnValue({
       features: { ...ALL_OFF, aistack: true },
       isLoading: false,

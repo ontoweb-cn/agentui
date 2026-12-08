@@ -28,7 +28,7 @@ import { Outlet, useLocation } from 'react-router';
 /**
  * 「开发」一级菜单的两栏壳，按专区分组。
  *
- * - `/dev`：侧栏列出全部可用专区（智能体 / 机器学习 / 知识图谱 / 数据）；
+ * - `/dev`：侧栏列出全部可用专区（智能体 / 深度学习 / 知识图谱 / 数据）；
  * - `/dev/<zone>/*`：侧栏只显示当前专区的菜单，顶部保留「切换专区」入口。
  *
  * 专区清单与能力门控来自 `./zones`（与 landing 同源），智能体常驻；
@@ -81,12 +81,15 @@ const DataLayout = () => {
     },
   ];
 
+  // 深度学习专区：二级分组「模型微调」，其下挂「微调任务」与「评估任务」。
+  const mlGroup = { key: 'ml-finetune', label: t('header.fineTuning') };
+
   const mlItems: HubMenuItem[] = [
     {
       // 微调：aidevops 门户嵌入体验不佳，改为新窗口直达其微调作业页。
       key: 'aidevops-finetune',
       label: t('header.finetuneTask'),
-      group: groupOf('ml'),
+      group: mlGroup,
       href: aidevopsPortalUrl(PORTAL_FINETUNE_PATH),
       icon: <LucideCpu className="size-[1em]" />,
       testId: 'dev-submenu-fine-tuning',
@@ -95,7 +98,7 @@ const DataLayout = () => {
       // 评估：在 AgentUI 内以原生页承载（数据经 BFF 转 aidevops）。
       key: Routes.DevMlEvaluation,
       label: t('header.evaluationTask'),
-      group: groupOf('ml'),
+      group: mlGroup,
       icon: <LucideGauge className="size-[1em]" />,
       testId: 'dev-submenu-evaluation',
     },
