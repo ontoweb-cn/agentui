@@ -27,7 +27,8 @@ import {
 } from './components/state';
 
 const KIND_LABEL: Record<string, string> = {
-  unit: '部门/团队',
+  unit: '任职部门',
+  team: '团队',
   project: '项目',
 };
 

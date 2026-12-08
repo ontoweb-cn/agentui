@@ -122,4 +122,16 @@ describe('D2 IdP OIDC client', () => {
     );
     expect(calls).toBe(3);
   });
+
+  it('refresh 响应无 id_token 时保留上一次的 loginName（uid 自动绑定线索不丢）', async () => {
+    const fetchImpl = vi.fn(async () =>
+      jsonResponse({ access_token: fakeJwt({ sub: 'u1' }), expires_in: 900 }),
+    ) as unknown as typeof fetch;
+
+    const result = await refreshIdpTokens(config, 'r1', fetchImpl, Date.now(), 'simon');
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.tokens.loginName).toBe('simon');
+    }
+  });
 });

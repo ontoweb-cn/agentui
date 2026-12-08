@@ -3,7 +3,7 @@ import { Navigate } from 'react-router';
 
 import { Button } from '@/components/ui/button';
 import { Routes } from '@/constants/routes';
-import { api, errorMessage } from '@/services/uid/api';
+import { ADMIN_DASHBOARD_PERMISSIONS, api, errorMessage } from '@/services/uid/api';
 import {
   formatCount,
   formatDateTime,
@@ -36,18 +36,6 @@ const CARDS: Array<{
   { key: 'classes', label: '班级', note: '扁平班级登记' },
   { key: 'pending_jobs', label: '待投影任务', note: '等待同步到 IdP' },
   { key: 'manual_jobs', label: '人工队列', note: '需人工处理的任务' },
-];
-
-/** 管理面工作台可用的权限点（与后端 /api/dashboard/summary 放行集合对齐，排除基线 read:member）。 */
-const ADMIN_DASHBOARD_PERMISSIONS = [
-  'unit:read',
-  'person:read',
-  'project:read',
-  'project:read:own',
-  'class:read',
-  'sync:write',
-  'reconcile:read',
-  'audit:read',
 ];
 
 export default function DashboardPage() {

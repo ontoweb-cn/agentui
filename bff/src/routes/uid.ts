@@ -186,15 +186,37 @@ function createCachedConfigLoader(): () => UidConfigResult {
   return () => (cachedDefaultConfig ??= loadUidConfig());
 }
 
-/** 默认 IdP 线索解析:会话 cookie 只存会话键,令牌与身份字段在服务端存储。 */
-function defaultResolveIdpClaims(
-  c: Context<{ Variables: UidVariables }>,
-): UidIdpClaims | undefined {
-  const sessionKey = getCookie(c, IDP_SESSION_COOKIE);
-  if (!sessionKey) return undefined;
-  const tokens = getIdpTokens(sessionKey);
-  if (!tokens) return undefined;
-  return { subject: tokens.subject, loginName: tokens.loginName };
+/** IdP 线索缓存有效期：会话内 subject/loginName 稳定，无需每请求读盘。 */
+const IDP_CLAIMS_TTL_MS = 60_000;
+/** 缓存条目上限：超出即整表清空，避免会话键无限增长。 */
+const IDP_CLAIMS_CACHE_MAX = 1_000;
+
+/**
+ * 默认 IdP 线索解析:会话 cookie 只存会话键,令牌与身份字段在服务端存储。
+ * 按 sessionKey 做短 TTL 缓存——`/uid` 是高 QPS 代理，逐请求同步读 token 文件会阻塞事件循环。
+ */
+function createDefaultIdpClaimsResolver(
+  now: () => number,
+): (c: Context<{ Variables: UidVariables }>) => UidIdpClaims | undefined {
+  const cache = new Map<string, { claims: UidIdpClaims; cachedAt: number }>();
+  return (c) => {
+    const sessionKey = getCookie(c, IDP_SESSION_COOKIE);
+    if (!sessionKey) return undefined;
+    const nowMs = now();
+    const hit = cache.get(sessionKey);
+    if (hit && nowMs - hit.cachedAt <= IDP_CLAIMS_TTL_MS) {
+      return hit.claims;
+    }
+    const tokens = getIdpTokens(sessionKey);
+    if (!tokens) {
+      cache.delete(sessionKey);
+      return undefined;
+    }
+    const claims: UidIdpClaims = { subject: tokens.subject, loginName: tokens.loginName };
+    if (cache.size >= IDP_CLAIMS_CACHE_MAX) cache.clear();
+    cache.set(sessionKey, { claims, cachedAt: nowMs });
+    return claims;
+  };
 }
 
 /**
@@ -208,9 +230,9 @@ export function createUidRoutes(
     deps.resolveMemberId ??
     (async (c) => (await resolveMemberInfoFromContext(c))?.memberId);
   const auditSink = deps.auditSink ?? consoleUidAuditSink;
-  const resolveIdpClaims = deps.resolveIdpClaims ?? defaultResolveIdpClaims;
   const fetchImpl = deps.fetchImpl ?? fetch;
   const now = deps.now ?? Date.now;
+  const resolveIdpClaims = deps.resolveIdpClaims ?? createDefaultIdpClaimsResolver(now);
   const requestIdFactory = deps.requestIdFactory ?? randomUUID;
 
   const routes = new Hono<{ Variables: UidVariables }>();
