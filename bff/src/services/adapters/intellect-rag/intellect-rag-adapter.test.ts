@@ -584,4 +584,94 @@ describe('IntellectRagAdapter', () => {
       expect(init.headers.get('authorization')).toBeNull();
     });
   });
+
+  // GAP-11：RAG 配置 RAG_SERVICE_TOKEN 后，带身份头却不带服务令牌的请求
+  // 一律 401 identity_service_token_invalid（生产 /api/v1/agents 401 的根因）。
+  describe('GAP-11 服务令牌与身份头成对下发', () => {
+    const originalServiceToken = process.env.BFF_RAG_SERVICE_TOKEN;
+    const ctxWithIdentity: BackendContext = {
+      ...ctx,
+      intellectUserId: 'mem-001',
+      intellectTenantId: '00000000-0000-0000-0000-000000000000',
+    };
+
+    afterEach(() => {
+      if (originalServiceToken === undefined) {
+        delete process.env.BFF_RAG_SERVICE_TOKEN;
+      } else {
+        process.env.BFF_RAG_SERVICE_TOKEN = originalServiceToken;
+      }
+    });
+
+    it('配置了 BFF_RAG_SERVICE_TOKEN 时 request 路径下发服务令牌', async () => {
+      process.env.BFF_RAG_SERVICE_TOKEN = 'svc-token-001';
+      mockFetch.mockResolvedValueOnce(makeJsonResponse([]));
+
+      await adapter.listAgents(ctxWithIdentity);
+
+      const [, init] = mockFetch.mock.calls[0];
+      expect(init.headers.get('X-Intellect-Tenant')).toBe(
+        '00000000-0000-0000-0000-000000000000',
+      );
+      expect(init.headers.get('X-Intellect-Service-Token')).toBe('svc-token-001');
+    });
+
+    it('未配置 BFF_RAG_SERVICE_TOKEN 时保持历史姿态（不下发）', async () => {
+      delete process.env.BFF_RAG_SERVICE_TOKEN;
+      mockFetch.mockResolvedValueOnce(makeJsonResponse([]));
+
+      await adapter.listAgents(ctxWithIdentity);
+
+      const [, init] = mockFetch.mock.calls[0];
+      expect(init.headers.get('X-Intellect-Service-Token')).toBeNull();
+    });
+
+    it('proxy 路径剥离客户端自带服务令牌并以 env 值覆盖', async () => {
+      process.env.BFF_RAG_SERVICE_TOKEN = 'svc-token-001';
+      const mockResponse = { ok: true, status: 200, headers: new Headers(), body: null } as Response;
+      mockFetch.mockResolvedValueOnce(mockResponse);
+
+      const headers = new Headers();
+      headers.set('X-Intellect-Service-Token', 'forged-by-client');
+      await adapter.proxy(
+        'GET',
+        '/api/v1/agents/a1/download',
+        { headers, query: '' },
+        ctxWithIdentity,
+      );
+
+      const [, init] = mockFetch.mock.calls[0];
+      expect(init.headers.get('X-Intellect-Service-Token')).toBe('svc-token-001');
+    });
+
+    it('proxy 路径无身份头时不下发服务令牌', async () => {
+      process.env.BFF_RAG_SERVICE_TOKEN = 'svc-token-001';
+      const mockResponse = { ok: true, status: 200, headers: new Headers(), body: null } as Response;
+      mockFetch.mockResolvedValueOnce(mockResponse);
+
+      await adapter.proxy('GET', '/api/v1/agents/download', {
+        headers: new Headers(),
+        query: '',
+      });
+
+      const [, init] = mockFetch.mock.calls[0];
+      expect(init.headers.get('X-Intellect-Service-Token')).toBeNull();
+    });
+
+    it('uploadDocument 成对下发服务令牌且不带 Content-Type（multipart）', async () => {
+      process.env.BFF_RAG_SERVICE_TOKEN = 'svc-token-001';
+      mockFetch.mockResolvedValueOnce(makeJsonResponse({ id: 'doc-1' }));
+
+      await adapter.uploadDocument(ctxWithIdentity, 'ds-1', {
+        name: 'a.txt',
+        type: 'text/plain',
+        body: new Blob(['hello']),
+      });
+
+      const [url, init] = mockFetch.mock.calls[0];
+      expect(url).toBe('http://localhost:9380/api/v1/datasets/ds-1/documents');
+      expect(init.headers.get('X-Intellect-Service-Token')).toBe('svc-token-001');
+      expect(init.headers.get('Content-Type')).toBeNull();
+    });
+  });
 });

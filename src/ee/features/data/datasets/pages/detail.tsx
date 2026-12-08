@@ -116,7 +116,7 @@ export default function DatasetDetailPage({
       {!readOnly && (
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline" size="sm">
-            <Link to={`${Routes.DataAnnotations}/${row.id}`}>数据详情</Link>
+            <Link to={`${Routes.DevDataAnnotations}/${row.id}`}>数据详情</Link>
           </Button>
           <Button
             variant="outline"

@@ -128,6 +128,13 @@ export enum Routes {
   PortalSmtpSettings = `${Routes.Portal}/smtp-settings`,
   PortalProfile = `${Routes.Portal}/profile`,
   PortalRoleDetail = `${Routes.Portal}/roles/:code`,
+  // 系统专区（一级菜单「系统」）：模型 / 集群 / 应用系统。
+  System = '/system',
+  SystemApps = `${Routes.System}/apps`,
+  SystemServices = `${Routes.System}/services`,
+  /** 集群专区（建设中占位页）。 */
+  SystemCluster = `${Routes.System}/cluster`,
+  /** 旧「应用」一级菜单路径，仅保留给 302 兼容。 */
   Applications = '/applications',
   // 应用内「系统服务」子页(unified-app-access §2.6)。
   ApplicationsServices = `${Routes.Applications}/services`,
@@ -178,15 +185,29 @@ export enum Routes {
   AihubComponentsCenter = '/aihub/components',
   AihubModelsCenter = '/aihub/models',
   AihubDevFineTuning = `${Routes.AihubDevCenter}/fine-tuning`,
-  // 数据一级菜单（当前可落地范围：只读元数据 + 只读数据集）。
+  // 开发专区（一级菜单「开发」）。历史 /data、/data/* 由 data manifest 302 到本树。
+  Dev = '/dev',
+  // 智能体专区
+  DevAgents = `${Routes.Dev}/agents`,
+  DevAgentTemplates = `${Routes.Dev}/agents/templates`,
+  // 机器学习专区：评估在 AgentUI 原生页承载；微调走 aidevops 外链。
+  DevMlEvaluation = `${Routes.Dev}/ml/evaluation`,
+  // 知识图谱专区：复用 kg 页面，KgLayout 以 basePath 生成页签路径。
+  DevKg = `${Routes.Dev}/kg`,
+  DevKgOntology = `${Routes.DevKg}/ontology`,
+  DevKgBuild = `${Routes.DevKg}/build`,
+  DevKgData = `${Routes.DevKg}/data`,
+  DevKgQuery = `${Routes.DevKg}/query`,
+  DevKgReasoning = `${Routes.DevKg}/reasoning`,
+  DevKgAlgorithm = `${Routes.DevKg}/algorithm`,
+  // 数据专区
+  DevDataMediaDatasets = `${Routes.Dev}/data/media/datasets`,
+  DevDataDatasetNew = `${Routes.DevDataMediaDatasets}/new`,
+  DevDataMetadataTables = `${Routes.Dev}/data/metadata/tables`,
+  DevDataMetadataMetrics = `${Routes.Dev}/data/metadata/metrics`,
+  DevDataMetadataDimensions = `${Routes.Dev}/data/metadata/dimensions`,
+  DevDataAnnotations = `${Routes.Dev}/data/annotations`,
+  DevDataMultiAnnotations = `${Routes.Dev}/data/multi-annotation`,
+  /** 旧「数据」一级菜单路径，仅保留给 302 兼容。 */
   Data = '/data',
-  DataMediaDatasets = '/data/media/datasets',
-  DataDatasetNew = '/data/media/datasets/new',
-  DataMetadataTables = '/data/metadata/tables',
-  DataMetadataMetrics = '/data/metadata/metrics',
-  DataMetadataDimensions = '/data/metadata/dimensions',
-  DataAnnotations = '/data/annotations',
-  DataMultiAnnotations = '/data/multi-annotation',
-  /** 机器学习专区：评估任务（AgentUI 原生页，数据经 BFF 转 aidevops） */
-  DataMlEvaluation = '/data/ml/evaluation',
 }

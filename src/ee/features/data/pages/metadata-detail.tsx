@@ -13,9 +13,9 @@ const DOMAIN_LABEL: Record<MetadataDomain, string> = {
 };
 
 const DOMAIN_ROUTE: Record<MetadataDomain, string> = {
-  tables: Routes.DataMetadataTables,
-  metrics: Routes.DataMetadataMetrics,
-  dimensions: Routes.DataMetadataDimensions,
+  tables: Routes.DevDataMetadataTables,
+  metrics: Routes.DevDataMetadataMetrics,
+  dimensions: Routes.DevDataMetadataDimensions,
 };
 
 function displayValue(value: unknown) {

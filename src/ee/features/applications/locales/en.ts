@@ -1,5 +1,27 @@
 export default {
   applications: {
+    zones: {
+      title: 'Zones',
+      switch: 'Switch zone',
+      models: 'Model zone',
+      cluster: 'Cluster zone',
+      apps: 'Application zone',
+    },
+    landing: {
+      title: 'System zones',
+      description:
+        'Pick a zone to start. The model zone depends on the deployment capability; the cluster zone is under construction.',
+      modelsDescription: 'Model services, resources and operations',
+      clusterDescription: 'Cluster resources and operations (under construction)',
+      appsDescription: 'Apps and system service configuration',
+    },
+    cluster: {
+      title: 'Cluster zone',
+      overview: 'Cluster overview',
+      badge: 'Under construction',
+      description:
+        'Cluster resource overview, node and scheduling operations are under construction and will appear here.',
+    },
     title: 'Apps',
     subtitle: 'APP plugins built on the feature module system',
     enter: 'Open',

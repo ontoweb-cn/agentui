@@ -20,7 +20,7 @@ export default function DatasetNewPage() {
         queryKey: ['datasets', 'aidevops'],
       });
       toast.success('数据集已创建');
-      navigate(`${Routes.DataMediaDatasets}/${dataset.id}`);
+      navigate(`${Routes.DevDataMediaDatasets}/${dataset.id}`);
     },
   });
 
@@ -50,7 +50,7 @@ export default function DatasetNewPage() {
       )}
       <DatasetForm
         submitting={create.isPending}
-        onCancel={() => navigate(Routes.DataMediaDatasets)}
+        onCancel={() => navigate(Routes.DevDataMediaDatasets)}
         onSubmit={(draft) => create.mutate(draft)}
       />
     </div>

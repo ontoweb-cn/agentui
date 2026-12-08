@@ -351,12 +351,7 @@ export class IntellectRagAdapter implements IHarnessAdapter, ICanvasAdapter, IKn
       formData.append('metadata', JSON.stringify(metadata));
     }
     // 构造 headers:身份头 + 不含 Content-Type(让 fetch 自动设 multipart boundary)
-    const headers: Record<string, string> = {};
-    if (ctx?.intellectUserId) headers['X-Intellect-User'] = ctx.intellectUserId;
-    if (ctx?.intellectRole) headers['X-Intellect-Role'] = ctx.intellectRole;
-    if (ctx?.intellectTeamId) headers['X-Intellect-Team'] = ctx.intellectTeamId;
-    if (ctx?.intellectProjectId) headers['X-Intellect-Project'] = ctx.intellectProjectId;
-    if (ctx?.intellectTenantId) headers['X-Intellect-Tenant'] = ctx.intellectTenantId;
+    const headers = this.buildHeaders(ctx, false);
 
     const path = `/api/v1/datasets/${encodeURIComponent(datasetId)}/documents`;
     const url = `${this.originFor(path)}${path}`;
@@ -454,24 +449,42 @@ export class IntellectRagAdapter implements IHarnessAdapter, ICanvasAdapter, IKn
     headers.delete('X-Intellect-Project');
     headers.delete('X-Intellect-Tenant');
     headers.delete('X-Intellect-Role');
+    // GAP-11：客户端不得自带服务令牌（否则可绕过 RAG 的身份头闸门）。
+    headers.delete('X-Intellect-Service-Token');
+    headers.delete('X-UID-Assertion');
     // 删除客户端 Authorization,统一由 fetchWithRagToken 注入(动态 token > adminToken)
     headers.delete('Authorization');
     // D1.2 B: proxy 路径(canvas 上传/下载)也注入身份头,
     // 与 buildHeaders() 保持一致。
+    let hasIdentityHeaders = false;
     if (ctx?.intellectUserId) {
       headers.set('X-Intellect-User', ctx.intellectUserId);
+      hasIdentityHeaders = true;
     }
     if (ctx?.intellectRole) {
       headers.set('X-Intellect-Role', ctx.intellectRole);
+      hasIdentityHeaders = true;
     }
     if (ctx?.intellectTeamId) {
       headers.set('X-Intellect-Team', ctx.intellectTeamId);
+      hasIdentityHeaders = true;
     }
     if (ctx?.intellectProjectId) {
       headers.set('X-Intellect-Project', ctx.intellectProjectId);
+      hasIdentityHeaders = true;
     }
     if (ctx?.intellectTenantId) {
       headers.set('X-Intellect-Tenant', ctx.intellectTenantId);
+      hasIdentityHeaders = true;
+    }
+    // GAP-11：RAG 配置 RAG_SERVICE_TOKEN 后，任何带 X-Intellect-* 身份头的
+    // 请求都必须同时带同一个服务令牌，否则一律 401 identity_service_token_invalid。
+    // BFF 是身份头的唯一注入方，必须成对下发；未配置时保持历史姿态（不带头）。
+    if (hasIdentityHeaders) {
+      const serviceToken = process.env.BFF_RAG_SERVICE_TOKEN?.trim();
+      if (serviceToken) {
+        headers.set('X-Intellect-Service-Token', serviceToken);
+      }
     }
 
     // fetchWithRagToken 处理:token 注入(动态优先,降级 adminToken)+ 401 重试。
@@ -505,19 +518,25 @@ export class IntellectRagAdapter implements IHarnessAdapter, ICanvasAdapter, IKn
    * 优先动态 token(ragTokenProvider),降级到 backend.adminToken(fallbackStaticToken)。
    * 401 时自动重新登录重试(仅动态 token 场景)。
    */
-  private buildHeaders(ctx?: BackendContext): Record<string, string> {
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-    };
+  private buildHeaders(
+    ctx?: BackendContext,
+    withJsonContentType = true,
+  ): Record<string, string> {
+    const headers: Record<string, string> = withJsonContentType
+      ? { 'Content-Type': 'application/json' }
+      : {};
     // BFF-P0-1: 注入解析后的 member_id 为 X-Intellect-User header。
     // 让 intellect-kb-app 在 KB/Chunk 创建时设置正确的 owner_user_id,
     // 替代之前的 current_user.id (RAG UUID) 回退。
     // 安全: member_id 来自服务端 token→/api/members/me 解析,非客户端 X-User-Id header。
+    let hasIdentityHeaders = false;
     if (ctx?.intellectUserId) {
       headers['X-Intellect-User'] = ctx.intellectUserId;
+      hasIdentityHeaders = true;
     }
     if (ctx?.intellectRole) {
       headers['X-Intellect-Role'] = ctx.intellectRole;
+      hasIdentityHeaders = true;
     }
     // D1.2 B (identity-model-migration): intellect-kb-app 已开始消费
     // X-Intellect-Team / X-Intellect-Project 头(visibility=team/project)。
@@ -526,15 +545,28 @@ export class IntellectRagAdapter implements IHarnessAdapter, ICanvasAdapter, IKn
     // 中间件过滤,不会到达此处)。
     if (ctx?.intellectTeamId) {
       headers['X-Intellect-Team'] = ctx.intellectTeamId;
+      hasIdentityHeaders = true;
     }
     if (ctx?.intellectProjectId) {
       headers['X-Intellect-Project'] = ctx.intellectProjectId;
+      hasIdentityHeaders = true;
     }
     // 方案 B: 注入实例级 tenant_id,让 intellect-rag 的 SubjectContext.tenant_id 正确解析。
     // 优先级: X-Intellect-Tenant header > INTELLECT_TENANT_ID env > current_user.id (legacy)。
     // 不注入时 intellect-rag 会走 legacy 回退,导致 tenant_membership 不一致。
     if (ctx?.intellectTenantId) {
       headers['X-Intellect-Tenant'] = ctx.intellectTenantId;
+      hasIdentityHeaders = true;
+    }
+    // GAP-11（kb-app）：RAG 配置了 RAG_SERVICE_TOKEN 后，任何带 X-Intellect-*
+    // 身份头的请求都必须同时带同一个服务令牌，否则一律 401
+    // identity_service_token_invalid。BFF 是身份头的唯一注入方，必须成对下发；
+    // 未配置时保持历史姿态（不带头）。
+    if (hasIdentityHeaders) {
+      const serviceToken = process.env.BFF_RAG_SERVICE_TOKEN?.trim();
+      if (serviceToken) {
+        headers['X-Intellect-Service-Token'] = serviceToken;
+      }
     }
     return headers;
   }

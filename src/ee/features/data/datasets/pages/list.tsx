@@ -228,7 +228,7 @@ export default function DatasetListPage({
                         variant="ghost"
                         size="sm"
                         onClick={() =>
-                          navigate(`${Routes.DataAnnotations}/${dataset.id}`)
+                          navigate(`${Routes.DevDataAnnotations}/${dataset.id}`)
                         }
                       >
                         数据详情

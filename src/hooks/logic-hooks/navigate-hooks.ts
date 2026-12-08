@@ -111,7 +111,7 @@ export const useNavigatePage = () => {
   );
 
   const navigateToAgentTemplates = useCallback(() => {
-    navigate(Routes.AgentTemplates);
+    navigate(Routes.DevAgentTemplates);
   }, [navigate]);
 
   const navigateToSearchList = useCallback(() => {

@@ -1,5 +1,14 @@
 export default {
   data: {
+    checking: '正在检查开发能力…',
+    zones: {
+      title: '专区',
+      switch: '切换专区',
+      agents: '智能体专区',
+      ml: '机器学习专区',
+      kg: '知识图谱专区',
+      data: '数据专区',
+    },
     landing: {
       title: '开发专区',
       description:
@@ -12,6 +21,15 @@ export default {
       kgDescription: '图谱构建、数据接入与实体关系管理',
       data: '数据',
       dataDescription: '数据集、元数据与标注任务',
+    },
+    templates: {
+      title: '智能体模板',
+      subtitle: '从模板快速创建智能体；点击卡片在右侧预览，再选择使用。',
+      searchPlaceholder: '搜索模板名称或描述',
+      category: '分类',
+      all: '全部',
+      empty: '暂无可用模板',
+      emptyFiltered: '没有符合条件的模板',
     },
     ml: {
       eval: {

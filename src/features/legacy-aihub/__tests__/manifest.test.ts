@@ -65,7 +65,7 @@ describe('legacy-aihub 旧链接 302', () => {
         `${Routes.AihubDevDatasets}/*`,
         `${BASE}/aihub/dev/datasets/abc/versions`,
       ),
-    ).toBe(`${Routes.DataMediaDatasets}/abc/versions`);
+    ).toBe(`${Routes.DevDataMediaDatasets}/abc/versions`);
   });
 
   it('标注中心按 data / qa 分流', async () => {
@@ -74,25 +74,25 @@ describe('legacy-aihub 旧链接 302', () => {
         Routes.AihubDataAnnotations,
         `${BASE}/aihub/dev/annotations/data`,
       ),
-    ).toBe(Routes.DataAnnotations);
+    ).toBe(Routes.DevDataAnnotations);
     expect(
       await resolve(
         `${Routes.AihubDataAnnotations}/*`,
         `${BASE}/aihub/dev/annotations/data/42`,
       ),
-    ).toBe(`${Routes.DataAnnotations}/42`);
+    ).toBe(`${Routes.DevDataAnnotations}/42`);
     expect(
       await resolve(
         `${Routes.AihubAnnotations}/qa`,
         `${BASE}/aihub/dev/annotations/qa`,
       ),
-    ).toBe(Routes.DataMultiAnnotations);
+    ).toBe(Routes.DevDataMultiAnnotations);
     expect(
       await resolve(
         `${Routes.AihubAnnotations}/qa/*`,
         `${BASE}/aihub/dev/annotations/qa/7/annotate`,
       ),
-    ).toBe(`${Routes.DataMultiAnnotations}/7/annotate`);
+    ).toBe(`${Routes.DevDataMultiAnnotations}/7/annotate`);
   });
 
   it('模型中心保留子路径与查询串', async () => {
@@ -110,10 +110,10 @@ describe('legacy-aihub 旧链接 302', () => {
   it('应用中心与组件中心', async () => {
     expect(
       await resolve(Routes.AihubAppsCenter, `${BASE}/aihub/apps`),
-    ).toBe(Routes.Applications);
+    ).toBe(Routes.SystemApps);
     expect(
       await resolve(`${Routes.AihubAppsCenter}/*`, `${BASE}/aihub/apps/x`),
-    ).toBe(Routes.Applications);
+    ).toBe(Routes.SystemApps);
     expect(
       await resolve(Routes.AihubComponentsCenter, `${BASE}/aihub/components`),
     ).toBe(Routes.Root);

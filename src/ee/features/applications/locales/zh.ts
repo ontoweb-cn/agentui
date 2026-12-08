@@ -1,5 +1,27 @@
 export default {
   applications: {
+    zones: {
+      title: '专区',
+      switch: '切换专区',
+      models: '模型专区',
+      cluster: '集群专区',
+      apps: '应用系统专区',
+    },
+    landing: {
+      title: '系统专区',
+      description:
+        '选择一个专区开始。模型专区按部署能力显示；集群专区建设中。',
+      modelsDescription: '模型服务、资源与运维管理',
+      clusterDescription: '集群资源与运维能力（建设中）',
+      appsDescription: '应用与系统服务配置',
+    },
+    cluster: {
+      title: '集群专区',
+      overview: '集群概览',
+      badge: '建设中',
+      description:
+        '集群资源概览、节点与调度运维能力正在建设中，上线后将在此展示。',
+    },
     title: '应用',
     subtitle: '基于插件机制扩展的 APP 应用',
     enter: '进入',

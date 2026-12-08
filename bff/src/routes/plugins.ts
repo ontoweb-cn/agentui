@@ -76,6 +76,8 @@ const RESERVED_MOUNT_PATHS = new Set([
   '/admin',
   '/wizard',
   '/applications',
+  '/system',
+  '/dev',
   '/tasks',
   '/knowledge',
   '/memories',

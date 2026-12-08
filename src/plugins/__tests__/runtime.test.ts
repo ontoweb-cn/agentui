@@ -111,6 +111,8 @@ describe('rejectReason(注册前校验)', () => {
     ['根路径', { ...meta, path: '/' }],
     ['宿主保留路由', { ...meta, path: '/login' }],
     ['应用页路由', { ...meta, path: '/applications' }],
+    ['系统页路由', { ...meta, path: '/system' }],
+    ['开发页路由', { ...meta, path: '/dev' }],
     ['含参数段', { ...meta, path: '/x/:id' }],
     ['非斜杠开头', { ...meta, path: 'cognitive-wargame' }],
     ['entry 穿越', { ...meta, entry: '../etc/passwd' }],

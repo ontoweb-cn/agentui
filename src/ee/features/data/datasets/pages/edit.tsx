@@ -38,7 +38,7 @@ export default function DatasetEditPage() {
         }),
       ]);
       toast.success('数据集已更新');
-      navigate(`${Routes.DataMediaDatasets}/${datasetId}`);
+      navigate(`${Routes.DevDataMediaDatasets}/${datasetId}`);
     },
   });
 
@@ -99,7 +99,7 @@ export default function DatasetEditPage() {
             | string
             | undefined,
         }}
-        onCancel={() => navigate(`${Routes.DataMediaDatasets}/${datasetId}`)}
+        onCancel={() => navigate(`${Routes.DevDataMediaDatasets}/${datasetId}`)}
         onSubmit={(draft) => update.mutate(draft)}
       />
     </div>

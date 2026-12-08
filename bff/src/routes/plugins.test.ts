@@ -126,6 +126,8 @@ describe('validateMountPath', () => {
     ['根路径', '/'],
     ['保留路由', '/login'],
     ['应用页', '/applications'],
+    ['系统页', '/system'],
+    ['开发页', '/dev'],
     ['参数段', '/x/:id'],
     ['非斜杠开头', 'foo'],
   ])('拒绝 %s', (_name, path) => {

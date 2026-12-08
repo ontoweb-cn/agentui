@@ -33,7 +33,7 @@ describe('DataLanding', () => {
 
     expect(screen.getByTestId('data-zone-agents')).toHaveAttribute(
       'href',
-      AppRoutes.TasksAgent,
+      AppRoutes.DevAgents,
     );
     expect(screen.queryByTestId('data-zone-ml')).not.toBeInTheDocument();
     expect(screen.queryByTestId('data-zone-kg')).not.toBeInTheDocument();
@@ -49,7 +49,7 @@ describe('DataLanding', () => {
 
     expect(screen.getByTestId('data-zone-ml')).toHaveAttribute(
       'href',
-      AppRoutes.DataMlEvaluation,
+      AppRoutes.DevMlEvaluation,
     );
     expect(screen.queryByTestId('data-zone-kg')).not.toBeInTheDocument();
   });
@@ -63,7 +63,7 @@ describe('DataLanding', () => {
 
     expect(screen.getByTestId('data-zone-kg')).toHaveAttribute(
       'href',
-      AppRoutes.KnowledgeKg,
+      AppRoutes.DevKg,
     );
   });
 
@@ -76,7 +76,7 @@ describe('DataLanding', () => {
 
     expect(screen.getByTestId('data-zone-data')).toHaveAttribute(
       'href',
-      AppRoutes.DataMediaDatasets,
+      AppRoutes.DevDataMediaDatasets,
     );
   });
 

@@ -1,4 +1,4 @@
-// 「开发」两栏壳：智能体组常驻，机器学习/知识图谱/数据按能力单独门控。
+// 「开发」两栏壳：/dev 列出全部专区，进入专区后侧栏只显示该专区菜单。
 
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -18,14 +18,17 @@ import DataLayout from '../layout';
 
 const ALL_OFF = { aistack: false, kg: false, aidevops: false };
 
-function renderLayout(initialEntry: string = AppRoutes.Data) {
+function renderLayout(initialEntry: string = AppRoutes.Dev) {
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
       <Routes>
-        <Route path={AppRoutes.Data} element={<DataLayout />}>
-          <Route index element={<div>data index</div>} />
+        <Route path={AppRoutes.Dev} element={<DataLayout />}>
+          <Route index element={<div>dev landing</div>} />
+          <Route path="agents" element={<div>agents content</div>} />
+          <Route path="agents/templates" element={<div>templates content</div>} />
+          <Route path="ml/evaluation" element={<div>evaluation content</div>} />
           <Route path="media/datasets" element={<div>datasets content</div>} />
-          <Route path="annotations" element={<div>annotations content</div>} />
+          <Route path="data/annotations" element={<div>annotations content</div>} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -37,66 +40,77 @@ describe('DataLayout（开发）', () => {
     mockFeatures.mockReturnValue({ features: ALL_OFF, isLoading: false });
   });
 
-  it('能力全关时只保留常驻的智能体组，且无选中项', () => {
-    renderLayout(AppRoutes.DataMediaDatasets);
+  it('/dev 首页只列专区入口，不渲染子菜单', () => {
+    renderLayout(AppRoutes.Dev);
 
-    expect(screen.getByTestId('dev-submenu-agents')).toBeInTheDocument();
+    expect(screen.getByText('dev landing')).toBeInTheDocument();
+    // 智能体常驻；其余能力关闭时不显示
+    expect(screen.getByTestId('dev-zone-agents')).toBeInTheDocument();
+    expect(screen.queryByTestId('dev-zone-ml')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('dev-zone-kg')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('dev-zone-data')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('dev-submenu-agents')).not.toBeInTheDocument();
+  });
+
+  it('进入智能体专区后只显示该专区菜单与切换入口', () => {
+    mockFeatures.mockReturnValue({
+      features: { ...ALL_OFF, aistack: true, kg: true, aidevops: true },
+      isLoading: false,
+    });
+    renderLayout(AppRoutes.DevAgents);
+
+    expect(screen.getByText('agents content')).toBeInTheDocument();
+    expect(screen.getByTestId('dev-submenu-agents')).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(screen.getByTestId('dev-submenu-agent-templates')).toBeInTheDocument();
+    // 其他专区的子菜单不再出现，只在切换列表中保留专区入口
+    expect(screen.queryByTestId('dev-submenu-kg')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('data-submenu-datasets')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('dev-submenu-evaluation')).not.toBeInTheDocument();
+    expect(screen.getByTestId('dev-zone-kg')).toBeInTheDocument();
+    expect(screen.getByTestId('dev-zone-data')).toBeInTheDocument();
+  });
+
+  it('智能体模板属于智能体专区且高亮', () => {
+    renderLayout(AppRoutes.DevAgentTemplates);
+
+    expect(screen.getByText('templates content')).toBeInTheDocument();
     expect(
       screen.getByTestId('dev-submenu-agent-templates'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('datasets content')).toBeInTheDocument();
+    ).toHaveAttribute('aria-current', 'page');
     expect(screen.getByTestId('dev-submenu-agents')).not.toHaveAttribute(
       'aria-current',
     );
-    expect(
-      screen.queryByTestId('dev-submenu-fine-tuning'),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByTestId('dev-submenu-kg')).not.toBeInTheDocument();
-    expect(
-      screen.queryByTestId('data-submenu-datasets'),
-    ).not.toBeInTheDocument();
   });
 
-  it('aistack 开启时追加机器学习组', () => {
+  it('aistack 开启时机器学习专区包含微调外链与评估', () => {
     mockFeatures.mockReturnValue({
       features: { ...ALL_OFF, aistack: true },
       isLoading: false,
     });
-    renderLayout(AppRoutes.DataMediaDatasets);
+    renderLayout(AppRoutes.DevMlEvaluation);
 
-    expect(screen.getByTestId('dev-submenu-fine-tuning')).toBeInTheDocument();
-    expect(screen.getByTestId('dev-submenu-evaluation')).toBeInTheDocument();
-    // 微调为 aidevops 外链，新窗口打开
     const fineTune = screen.getByTestId('dev-submenu-fine-tuning');
     expect(fineTune).toHaveAttribute(
       'href',
       '/devops/frontend/train/model_finetune_group/portal_finetune',
     );
     expect(fineTune).toHaveAttribute('target', '_blank');
-    expect(screen.getAllByText('header.machineLearning')).toHaveLength(1);
-    expect(screen.queryByTestId('dev-submenu-kg')).not.toBeInTheDocument();
+    expect(screen.getByTestId('dev-submenu-evaluation')).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(screen.queryByTestId('dev-submenu-agents')).not.toBeInTheDocument();
   });
 
-  it('kg 开启时追加知识图谱组', () => {
-    mockFeatures.mockReturnValue({
-      features: { ...ALL_OFF, kg: true },
-      isLoading: false,
-    });
-    renderLayout(AppRoutes.DataMediaDatasets);
-
-    expect(screen.getByTestId('dev-submenu-kg')).toBeInTheDocument();
-    expect(screen.getAllByText('header.kg')).toHaveLength(2);
-    expect(
-      screen.queryByTestId('dev-submenu-fine-tuning'),
-    ).not.toBeInTheDocument();
-  });
-
-  it('aidevops 开启时追加数据组，组标题每组只渲染一次', () => {
+  it('aidevops 开启时数据专区列出全部子菜单并按路径高亮', () => {
     mockFeatures.mockReturnValue({
       features: { ...ALL_OFF, aidevops: true },
       isLoading: false,
     });
-    renderLayout(AppRoutes.DataMediaDatasets);
+    renderLayout(AppRoutes.DevDataAnnotations);
 
     for (const testId of [
       'data-submenu-datasets',
@@ -108,34 +122,17 @@ describe('DataLayout（开发）', () => {
     ]) {
       expect(screen.getByTestId(testId)).toBeInTheDocument();
     }
-    // 分组标题「数据」只出现在组首，不会随子项重复
-    expect(screen.getAllByText('header.data')).toHaveLength(1);
-    expect(
-      screen.queryByTestId('dev-submenu-fine-tuning'),
-    ).not.toBeInTheDocument();
-  });
-
-  it('数据组按路径最长前缀高亮当前子菜单', () => {
-    mockFeatures.mockReturnValue({
-      features: { ...ALL_OFF, aidevops: true },
-      isLoading: false,
-    });
-    renderLayout(AppRoutes.DataAnnotations);
-
-    expect(screen.getByText('annotations content')).toBeInTheDocument();
     expect(
       screen.getByTestId('data-submenu-data-annotations'),
     ).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByTestId('data-submenu-datasets')).not.toHaveAttribute(
-      'aria-current',
-    );
+    expect(screen.queryByTestId('dev-submenu-kg')).not.toBeInTheDocument();
   });
 
   it('能力检查中显示占位文案，不渲染侧栏', () => {
     mockFeatures.mockReturnValue({ features: undefined, isLoading: true });
     renderLayout();
 
-    expect(screen.getByText('正在检查开发能力…')).toBeInTheDocument();
-    expect(screen.queryByTestId('dev-submenu-agents')).not.toBeInTheDocument();
+    expect(screen.getByText('data.checking')).toBeInTheDocument();
+    expect(screen.queryByTestId('dev-zone-agents')).not.toBeInTheDocument();
   });
 });

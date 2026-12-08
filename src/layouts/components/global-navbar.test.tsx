@@ -33,7 +33,7 @@ jest.mock('@/features/_registry', () => ({
       testId: 'nav-knowledge',
     },
     {
-      path: '/data',
+      path: '/dev',
       labelKey: 'header.dev',
       testId: 'nav-dev',
     },

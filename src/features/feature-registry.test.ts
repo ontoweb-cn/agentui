@@ -1,5 +1,7 @@
 import appEn from '@/ee/features/applications/locales/en';
 import appZh from '@/ee/features/applications/locales/zh';
+import dataEn from '@/ee/features/data/locales/en';
+import dataZh from '@/ee/features/data/locales/zh';
 import mainEn from '@/locales/en';
 import mainZh from '@/locales/zh';
 import { collectApps, enabledModules } from './_registry';
@@ -82,6 +84,30 @@ describe('feature registry:顶部导航与应用插件', () => {
         expect(bundle.applications.enter).toBeTruthy();
         expect(bundle.applications.empty).toBeTruthy();
         expect(bundle.applications.emptyDescription).toBeTruthy();
+      }
+    });
+
+    it('系统/开发专区与模板新增文案在模块词条 zh/en 中存在', () => {
+      for (const bundle of [appZh, appEn]) {
+        expect(bundle.applications.zones.title).toBeTruthy();
+        expect(bundle.applications.zones.switch).toBeTruthy();
+        expect(bundle.applications.zones.models).toBeTruthy();
+        expect(bundle.applications.zones.cluster).toBeTruthy();
+        expect(bundle.applications.zones.apps).toBeTruthy();
+        expect(bundle.applications.landing.title).toBeTruthy();
+        expect(bundle.applications.landing.modelsDescription).toBeTruthy();
+        expect(bundle.applications.cluster.title).toBeTruthy();
+        expect(bundle.applications.cluster.overview).toBeTruthy();
+      }
+      for (const bundle of [dataZh, dataEn]) {
+        expect(bundle.data.zones.title).toBeTruthy();
+        expect(bundle.data.zones.switch).toBeTruthy();
+        expect(bundle.data.zones.agents).toBeTruthy();
+        expect(bundle.data.zones.ml).toBeTruthy();
+        expect(bundle.data.zones.kg).toBeTruthy();
+        expect(bundle.data.zones.data).toBeTruthy();
+        expect(bundle.data.templates.title).toBeTruthy();
+        expect(bundle.data.templates.searchPlaceholder).toBeTruthy();
       }
     });
   });

@@ -1,5 +1,14 @@
 export default {
   data: {
+    checking: 'Checking development capabilities…',
+    zones: {
+      title: 'Zones',
+      switch: 'Switch zone',
+      agents: 'Agent zone',
+      ml: 'Machine learning zone',
+      kg: 'Knowledge graph zone',
+      data: 'Data zone',
+    },
     landing: {
       title: 'Development zones',
       description:
@@ -12,6 +21,16 @@ export default {
       kgDescription: 'Graph building, data ingestion and entity relations',
       data: 'Data',
       dataDescription: 'Datasets, metadata and annotation tasks',
+    },
+    templates: {
+      title: 'Agent templates',
+      subtitle:
+        'Create an agent from a template; click a card to preview it on the right.',
+      searchPlaceholder: 'Search templates by name or description',
+      category: 'Category',
+      all: 'All',
+      empty: 'No templates available',
+      emptyFiltered: 'No templates match the filters',
     },
     ml: {
       eval: {

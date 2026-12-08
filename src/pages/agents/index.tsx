@@ -210,7 +210,7 @@ export default function Agents() {
                         asLink
                         variant="static"
                         size="auto"
-                        to={Routes.AgentTemplates}
+                        to={Routes.DevAgentTemplates}
                       >
                         <ClipboardPlus className="size-[1em]" />
                         {t('flow.createFromTemplate')}
