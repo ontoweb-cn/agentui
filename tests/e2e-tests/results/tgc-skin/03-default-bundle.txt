@@ -1,0 +1,4 @@
+=== 非品牌构建仍含 tgc 皮肤 ===
+data-skin=tgc]:not(.dark)
+=== 非品牌构建的 title ===
+<title>INTELLECT</title>

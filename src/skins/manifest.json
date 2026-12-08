@@ -57,6 +57,25 @@
           "text": "#f4f3f0"
         }
       }
+    },
+    {
+      "id": "tgc",
+      "name": "TGC",
+      "preview": ["#faf9f6", "#3cdb8a"],
+      "palette": {
+        "light": {
+          "base": "#faf9f6",
+          "surface": "#ffffff",
+          "accent": "#00773d",
+          "text": "#1a2e22"
+        },
+        "dark": {
+          "base": "#0c1f15",
+          "surface": "#12291c",
+          "accent": "#3cdb8a",
+          "text": "#e6f0ea"
+        }
+      }
     }
   ]
 }

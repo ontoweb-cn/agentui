@@ -17,10 +17,9 @@
  *   node scripts/check-color-tokens.mjs --prune   # drop cleaned files + fix total
  */
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readdirSync, statSync } from 'node:fs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -31,6 +30,8 @@ const BASELINE_FILE = path.join(__dirname, 'color-token-baseline.json');
 const WHITELIST = [
   'src/components/ui/',
   'src/stories/',
+  // 皮肤色板的断言必须与被测 token 逐字比对,裸 hex 是断言目标而非样式取值
+  'src/skins/__tests__/',
 ];
 
 const SCAN_EXTENSIONS = new Set(['.ts', '.tsx']);
@@ -110,7 +111,9 @@ let baseline;
 try {
   baseline = JSON.parse(readFileSync(BASELINE_FILE, 'utf8'));
 } catch {
-  console.error('color-token baseline missing. Run: node scripts/check-color-tokens.mjs --update');
+  console.error(
+    'color-token baseline missing. Run: node scripts/check-color-tokens.mjs --update',
+  );
   process.exit(1);
 }
 
@@ -128,7 +131,9 @@ const improved = [];
 for (const [file, n] of Object.entries(counts)) {
   const allowed = baselineFiles[file];
   if (allowed === undefined) {
-    failures.push(`${file}: ${n} raw-color occurrence(s) in a previously-clean file`);
+    failures.push(
+      `${file}: ${n} raw-color occurrence(s) in a previously-clean file`,
+    );
   } else if (n > allowed) {
     failures.push(`${file}: ${n} > baseline ${allowed}`);
   } else if (n < allowed) {
@@ -138,15 +143,23 @@ for (const [file, n] of Object.entries(counts)) {
 for (const file of Object.keys(baselineFiles)) {
   if (!(file in counts)) {
     improved.push(`${file}: ${baselineFiles[file]} → 0 (clean)`);
-    console.log(`improved: ${file} is now clean (baseline will shrink on next --update/--prune)`);
+    console.log(
+      `improved: ${file} is now clean (baseline will shrink on next --update/--prune)`,
+    );
   }
 }
 
 if (failures.length > 0) {
-  console.error(`\nRaw color literals detected (use semantic tokens: colors-* / design colors in tailwind.css):\n`);
+  console.error(
+    `\nRaw color literals detected (use semantic tokens: colors-* / design colors in tailwind.css):\n`,
+  );
   for (const f of failures) console.error(`  - ${f}`);
-  console.error(`\nFix with token utilities (text-colors-*, bg-colors-*, border-colors-*, bg-bg-*, text-text-*),`);
-  console.error(`or, for a deliberate exception, add the file to WHITELIST in scripts/check-color-tokens.mjs.`);
+  console.error(
+    `\nFix with token utilities (text-colors-*, bg-colors-*, border-colors-*, bg-bg-*, text-text-*),`,
+  );
+  console.error(
+    `or, for a deliberate exception, add the file to WHITELIST in scripts/check-color-tokens.mjs.`,
+  );
   process.exit(1);
 }
 
@@ -155,5 +168,7 @@ if (improved.length > 0) {
     `color tokens ok: no new violations (baseline ${baseline.total}); ${improved.length} file(s) improved — run --prune to shrink baseline`,
   );
 } else {
-  console.log(`color tokens ok: no new raw-color violations (baseline ${baseline.total})`);
+  console.log(
+    `color tokens ok: no new raw-color violations (baseline ${baseline.total})`,
+  );
 }

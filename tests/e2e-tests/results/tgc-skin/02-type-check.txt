@@ -1,0 +1,8 @@
+
+> intellect-agentui@0.6.9 type-check
+> node scripts/check-color-tokens.mjs && node scripts/check-skins.mjs && node scripts/check-web-search-providers.mjs && tsc --noEmit
+
+color tokens ok: no new raw-color violations (baseline 298)
+skins ok: 4 套皮肤(3 套自定义 CSS)通过校验
+Provider lists aligned: 14 providers
+exit=0

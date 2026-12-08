@@ -1,0 +1,10 @@
+=== data-skin=tgc 选择器 ===
+data-skin=tgc]:not(.dark)
+data-skin=tgc].dark{--bg-base: #0c1f15;--bg-component: #12291c;--bg-card: #1a3526;--bg-canvas: 12 31 21;--bg-list: 18 41 28;--background-inverse-standard: rgba(230, 240, 234, .08)
+=== 品牌绿 #00773d 计数 ===
+1
+=== 纸感底 #faf9f6 计数 ===
+1
+=== 深翠底 #0c1f15 计数 ===
+1
+=== 品牌镜像 rg ===

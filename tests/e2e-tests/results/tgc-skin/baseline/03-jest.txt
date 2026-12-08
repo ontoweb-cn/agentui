@@ -1,0 +1,10 @@
+PASS src/utils/__tests__/brand.test.ts
+PASS src/components/__tests__/theme-provider.test.tsx
+PASS src/layouts/components/__tests__/skin-menu.test.tsx
+
+Test Suites: 3 passed, 3 total
+Tests:       30 passed, 30 total
+Snapshots:   0 total
+Time:        2.183 s, estimated 4 s
+Ran all test suites matching /src\/components\/__tests__\/theme-provider.test.tsx|src\/layouts\/components\/__tests__\/skin-menu.test.tsx|src\/utils\/__tests__\/brand.test.ts/i.
+exit=0

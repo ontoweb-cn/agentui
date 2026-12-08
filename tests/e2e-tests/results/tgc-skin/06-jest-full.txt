@@ -1,0 +1,139 @@
+PASS src/ee/features/data/datasets/__tests__/dataset-pages.test.tsx (5.05 s)
+PASS src/ee/features/models/center/__tests__/playground.test.tsx (5.596 s)
+PASS tests/e2e-tests/cases/b6d-g12-g13/g13-join-project.test.tsx (5.783 s)
+PASS src/ee/features/applications/__tests__/system-services.test.tsx (5.981 s)
+PASS src/pages/user-setting/sensitive-words/__tests__/sensitive-words.test.tsx (6.053 s)
+PASS src/plugins/__tests__/compat-fixture.test.ts (6.691 s)
+PASS src/pages/next-chats/chat/app-settings/chat-settings-preselect.test.tsx (7.178 s)
+PASS src/plugins/__tests__/host-externals.test.ts (7.176 s)
+PASS src/ee/features/data/annotations/__tests__/annotation-center.test.tsx (7.036 s)
+PASS src/pages/dataset/versions/__tests__/versions.test.tsx
+PASS src/ee/features/models/center/__tests__/job-pages.test.tsx
+PASS packages/canvas-plugin/src/editor/form-sheet/single-debug-sheet/utils.test.ts (8.045 s)
+PASS packages/canvas-plugin/src/editor/utils/tests/dsl-bridge.test.ts (8.073 s)
+PASS src/plugins/__tests__/runtime.test.ts
+PASS src/components/trae-work/task-card-boundaries.integration.test.tsx
+PASS src/ee/features/models/center/__tests__/model-pages.test.tsx (8.38 s)
+PASS src/layouts/components/global-search.test.tsx
+PASS src/ee/features/aihub/pages/hub/__tests__/asset-list.test.tsx
+PASS src/ee/pages/sso-settings/__tests__/sso-settings.test.tsx
+PASS src/pages/next-chats/chat/workspace/__tests__/workspace-panel.test.tsx
+PASS src/pages/next-chats/chat/app-settings/chat-settings-reveal.test.tsx
+PASS src/components/trae-work/task-progress.test.tsx
+PASS src/ee/features/data/annotations/__tests__/review-panel-detail.test.tsx
+PASS src/layouts/root-layout.test.tsx (10.102 s)
+PASS src/ee/features/tasks/__tests__/task-center.test.tsx
+PASS src/components/trae-work/mode-switcher.test.tsx
+PASS src/pages/next-chats/chat/app-settings/chat-setting-schema.test.ts (10.406 s)
+PASS src/pages/user-setting/knowledge-service/__tests__/app-owner-card.test.tsx
+PASS src/components/skin-picker/__tests__/skin-grid.test.tsx
+PASS src/ee/pages/tasks/__tests__/task-list.test.tsx
+PASS src/pages/user-setting/growth-records/__tests__/growth-records.test.tsx
+PASS src/components/trae-work/task-card.test.tsx
+PASS src/locales/config.test.ts
+PASS src/pages/user-setting/knowledge-service/__tests__/knowledge-service.test.tsx
+PASS tests/e2e-tests/cases/b6d-g12-g13/b6d-knowledge.test.tsx
+PASS src/ee/features/aihub/pages/hub/__tests__/hub-page.test.tsx
+PASS src/ee/features/data/annotations/__tests__/auto-annotate-dialog.test.tsx
+PASS src/pages/user-setting/access-logs/__tests__/access-logs.test.tsx
+PASS src/components/trae-work/task-card.integration.test.tsx
+PASS src/locales/config-boundaries.integration.test.ts
+PASS src/ee/features/models/center/__tests__/edit-model-dialog.test.tsx
+PASS tests/e2e-tests/cases/b6d-g12-g13/g12-related-flow.test.tsx
+PASS src/ee/features/models/center/__tests__/model-api-documentation.test.ts
+PASS src/layouts/components/service-status-button.test.tsx
+PASS src/hooks/__tests__/use-send-message-with-sse.test.ts
+PASS src/ee/features/system/__tests__/system-layout.test.tsx
+PASS src/components/next-message-item/__tests__/tool-call-card.test.tsx
+PASS src/ee/features/data/datasets/__tests__/aidevops-api.test.ts
+PASS src/features/uid/__tests__/manifest.test.ts
+PASS src/ee/features/data/annotations/source/__tests__/dataset-source.test.ts
+PASS src/pages/dataset/components/metedata/hooks/tests/use-manage-values-modal.test.ts
+PASS src/ee/features/tasks/__tests__/stats-panel.test.tsx
+PASS src/hooks/__tests__/logic-hooks-use-scroll-to-bottom.test.tsx
+PASS src/hooks/__tests__/use-llm-request.test.tsx
+PASS src/ee/pages/wizard/__tests__/wizard-modes.test.tsx (12.54 s)
+PASS src/layouts/components/global-navbar.test.tsx
+PASS src/ee/features/aihub/components/__tests__/agent-chat.test.tsx
+PASS src/components/__tests__/truncated-text.test.tsx
+PASS src/ee/features/data/__tests__/templates.test.tsx
+PASS src/layouts/components/__tests__/skin-menu.test.tsx
+PASS src/ee/features/models/center/__tests__/layout.test.tsx
+PASS src/ee/features/applications/__tests__/manifest.test.ts
+PASS src/skins/__tests__/tgc-skin.test.tsx
+PASS src/pages/next-chats/chat/app-settings/use-chat-setting-schema.test.tsx
+PASS src/ee/features/kg/__tests__/kg-gate.test.tsx
+PASS src/components/message-input/__tests__/slash-command-palette.test.tsx
+PASS src/locales/config.integration.test.ts
+PASS src/components/message-item/__tests__/activity-tree.test.tsx
+PASS src/components/__tests__/selected-text-reply.test.tsx
+PASS src/ee/features/data/__tests__/layout.test.tsx
+PASS src/hooks/__tests__/use-feature-flags.test.tsx
+PASS src/ee/features/data/__tests__/landing.test.tsx
+PASS src/components/__tests__/theme-provider.test.tsx
+PASS src/components/trae-work/tool-panel.test.tsx
+PASS src/components/next-message-item/__tests__/provider-error-details.test.tsx
+PASS src/pages/next-chats/chat/web-search-catalog.test.ts
+PASS src/features/legacy-aihub/__tests__/manifest.test.ts
+PASS src/components/next-message-item/__tests__/reasoning-panel.test.tsx
+PASS src/hooks/build-update-chat-patch.test.ts
+PASS packages/canvas-plugin/src/editor/run-sheet/use-run-sheet-await.test.ts
+PASS src/components/message-item/__tests__/stream-status.test.tsx
+PASS src/features/feature-registry.test.ts
+PASS src/ee/features/data/__tests__/manifest.test.ts
+PASS src/utils/go-canvas-sse-adapter.test.ts
+PASS src/ee/features/aihub/components/__tests__/dataset-publish.test.tsx
+PASS src/ee/features/kg/__tests__/resource-panel.test.tsx
+PASS src/pages/knowledge/__tests__/knowledge-submenu-kg.test.tsx
+PASS src/ee/pages/tasks/__tests__/task-list-utils.test.ts
+PASS src/ee/features/data/__tests__/api.test.ts
+PASS src/hooks/__tests__/use-user-setting-request.test.tsx
+PASS src/utils/__tests__/brand.test.ts
+PASS src/ee/features/models/center/__tests__/overview-utils.test.ts
+PASS src/components/hooks/__tests__/use-mobile.test.tsx
+PASS tests/e2e-tests/cases/b6d-g12-g13/g12-persistence.test.tsx
+PASS packages/canvas-plugin/src/editor/utils/tests/apply-saved-dsl.test.ts
+PASS src/ee/features/models/__tests__/gate.test.tsx
+PASS src/ee/features/kg/api/__tests__/client.test.ts
+PASS src/pages/next-chats/chat/app-settings/use-reveal-submit-errors.test.tsx
+PASS src/ee/features/kg/__tests__/legacy-redirect.test.tsx
+PASS src/plugins/__tests__/chat-client.test.ts
+PASS src/hooks/logic-hooks/__tests__/sse-event-dispatcher.test.ts
+PASS src/ee/features/models/__tests__/api-client.test.ts
+PASS src/ee/features/models/__tests__/manifest.test.ts
+PASS packages/canvas-plugin/src/editor/form/iteration-form/utils.test.ts
+PASS src/utils/tests/chat.test.ts
+PASS packages/plugin-sdk/src/__tests__/plugin-sdk.test.ts
+PASS src/ee/features/models/center/__tests__/permissions.test.ts
+PASS src/ee/features/models/center/__tests__/api.test.ts
+PASS src/interfaces/command.test.ts
+PASS src/ee/features/kg/__tests__/nginx-ontoweb-redirect.test.ts
+PASS src/services/harness-admin-service.test.ts
+PASS src/ee/features/data/datasets/__tests__/members-api.test.ts
+PASS src/ee/features/models/center/__tests__/nav.test.ts
+PASS src/hooks/map-gateway-session-to-dialog.test.ts
+PASS src/ee/features/models/center/__tests__/catalog-api.test.ts
+PASS src/ee/features/data/ml/evaluation/__tests__/schema.test.ts
+PASS src/utils/__tests__/message-time.test.ts
+PASS src/ee/features/models/center/__tests__/service-api.test.ts
+PASS src/utils/rag-unavailable.test.ts
+PASS src/pages/next-chats/chat/app-settings/validate-chat-prompt.test.ts
+PASS src/pages/next-chats/__tests__/chat-list-group.test.ts
+PASS src/utils/__tests__/bff-base.test.ts
+PASS src/hooks/__tests__/use-inflight-state.test.ts
+PASS src/services/kb-connection-service.test.ts
+PASS src/pages/next-chats/chat/web-search-api-key.test.ts
+PASS src/utils/authorization-util.test.ts
+PASS src/features/canvas/__tests__/manifest.test.ts
+PASS src/hooks/tests/parser-config-utils.test.ts
+PASS src/ee/features/tasks/__tests__/api-query.test.ts
+PASS src/utils/resolve-http-error-description.test.ts
+PASS src/utils/__tests__/chat.test.ts
+PASS src/ee/features/app-owner/__tests__/api-key-shape.test.ts
+A worker process has failed to exit gracefully and has been force exited. This is likely caused by tests leaking due to improper teardown. Try running with --detectOpenHandles to find leaks. Active timers can also cause this, ensure that .unref() was called on them.
+
+Test Suites: 132 passed, 132 total
+Tests:       1202 passed, 1202 total
+Snapshots:   2 passed, 2 total
+Time:        18.679 s, estimated 19 s
+exit=0
