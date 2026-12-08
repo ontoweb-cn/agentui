@@ -342,4 +342,37 @@ describe('resolveFeatures', () => {
       ).aidevops,
     ).toBe(false);
   });
+
+  it('aidevops 支持 M2M 服务账号凭据（生产主用）', () => {
+    const loaders = [
+      () => okConfig,
+      () => okAihub,
+      () => okKg,
+      () => disabledTgcAihub,
+      () => disabledAistack,
+    ] as const;
+
+    expect(
+      resolveFeatures(
+        {
+          AIDEVOPS_ENABLED: 'true',
+          AIDEVOPS_BASE_URL: 'http://aidevops.test',
+          AIDEVOPS_CLIENT_ID: 'ia-ai-devops-service',
+          AIDEVOPS_CLIENT_SECRET: 'secret',
+        },
+        ...loaders,
+      ).aidevops,
+    ).toBe(true);
+
+    expect(
+      resolveFeatures(
+        {
+          AIDEVOPS_ENABLED: 'true',
+          AIDEVOPS_BASE_URL: 'http://aidevops.test',
+          AIDEVOPS_CLIENT_ID: 'ia-ai-devops-service',
+        },
+        ...loaders,
+      ).aidevops,
+    ).toBe(false);
+  });
 });

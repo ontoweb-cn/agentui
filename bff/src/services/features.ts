@@ -63,10 +63,16 @@ function isAidevopsConfigured(env: NodeJS.ProcessEnv): boolean {
   } catch {
     return false;
   }
-  return Boolean(
-    env.AIDEVOPS_USERNAME?.trim() &&
-      env.AIDEVOPS_PASSWORD?.trim(),
+  // 凭据口径与 routes/aidevops.ts 的 authHeader 保持一致：M2M 服务账号
+  // （client_credentials，生产主用）优先，用户名口令会话仅作联调回落。
+  // 只要求口令凭据会让切换 M2M 后的部署整体关闭 aidevops（数据专区被隐藏）。
+  const hasServiceCredentials = Boolean(
+    env.AIDEVOPS_CLIENT_ID?.trim() && env.AIDEVOPS_CLIENT_SECRET?.trim(),
   );
+  const hasSessionCredentials = Boolean(
+    env.AIDEVOPS_USERNAME?.trim() && env.AIDEVOPS_PASSWORD?.trim(),
+  );
+  return hasServiceCredentials || hasSessionCredentials;
 }
 
 /**
