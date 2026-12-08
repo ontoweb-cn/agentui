@@ -115,3 +115,16 @@ data:
   # 服务账号 Key 只从 Secret 注入，不写入本 ConfigMap
   # AISTACK_ALLOW_WRITE: "false"
   # AISTACK_ALLOW_SENSITIVE: "false"
+
+  # --- AI DevOps（开发 → 机器学习：微调外链 / 评估任务；数据标注）---
+  # 生产 aidevops 已关闭本地口令登录（/devops/login/ 会 302 到 IdP），BFF 用 Casdoor
+  # service 应用的 client_credentials 换 Bearer；密钥只从 Secret agentui-secrets 注入。
+  # 门户 API 基址必须带 /devops 前缀（/api/v1/portal/* 挂在 /devops 下）。
+  AIDEVOPS_ENABLED: "true"
+  AIDEVOPS_BASE_URL: "https://ai.wust.edu.cn/devops"
+  AIDEVOPS_CLIENT_ID: "ia-ai-devops-service"
+  # 写操作（创建/启停评估任务、数据集写）仍需企业版 admin/owner/teamAdmin 角色校验
+  AIDEVOPS_ALLOW_WRITE: "true"
+  # 身份模式：service（缺省，共享服务账号，creator 显示 ai-devops-service）
+  # 用户级断言透传（uid 断言）落地后再切 auto/user，见 docs/aidevops-user-token-passthrough-design.md
+  # AIDEVOPS_AUTH_MODE: "service"

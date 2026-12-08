@@ -58,6 +58,23 @@
    `invalid assertion` 拒绝，门户全部 401。改完 Secret/env 后必须重启 Pod
    （BFF 对 features 与 PEM 做进程内缓存）。
 
+2c. AI DevOps 服务账号 Secret（评估任务 / 数据标注能力开启前必须完成；`agentui.yaml` 中为 `optional: true`）：
+
+   生产 aidevops 已关闭本地口令登录（`/devops/login/` POST 会 302 到 IdP），BFF 必须用
+   Casdoor `ai-devops-service` 应用的 `client_credentials` 换 Bearer。**密钥只写 Secret**，
+   不入库、不入镜像、不写 ConfigMap：
+
+   ```bash
+   kubectl -n <ns> patch secret agentui-secrets --type merge \
+     -p "{\"data\":{\"AIDEVOPS_CLIENT_SECRET\":\"$(printf '%s' '<casdoor-client-secret>' | base64 -w0)\"}}"
+   ```
+
+   非敏感项已在 `agentui-config.yaml` 声明：`AIDEVOPS_ENABLED`、`AIDEVOPS_BASE_URL`
+   （生产 `https://ai.wust.edu.cn/devops`，必须带 `/devops` 前缀）、`AIDEVOPS_CLIENT_ID`
+   （`ia-ai-devops-service`）、`AIDEVOPS_ALLOW_WRITE`。
+   Secret/ConfigMap 通过 `envFrom` 注入，改完必须重启 Pod 才生效。
+   未配置时评估页展示「评估服务暂不可用」并给出 aidevops 外链兜底。
+
 3. 镜像拉取凭证（**必需**，清单已启用 `imagePullSecrets`）：已建最小权限机器人
    `robot$intellect+agentui-pull`(仅 pull,密钥在发版机
    `~/.config/agentui/harbor-robots/agentui-pull.env`,600 权限):
@@ -114,6 +131,10 @@ kubectl apply -f deploy/k8s/
 | `UID_TENANT_ORG_MAP` | 租户（`X-Backend-Id`）→ 组织编码映射，格式 `tenant=org[,tenant=org]`；为空时仅允许默认租户（空/`0`），多租户部署必须配置 |
 | `UID_BFF_ASSERT_KID` / `UID_BFF_ASSERT_PRIVATE_KEY_PEM` | 断言 kid 与 Ed25519 私钥（PKCS#8 PEM），须与 uid 的 `uid-bff-assertion`/`UID_AUTH_PUBLIC_KEYS` 配对 |
 | `agentui-uid-assertion` Secret | `kid` + `private-key-pem`；私钥不得入库/入镜像/入日志。公钥侧由 uid 的 `uid-bff-assertion` 承载 |
+| `AIDEVOPS_ENABLED` / `AIDEVOPS_BASE_URL` | aidevops 能力总闸与门户基址；生产 `https://ai.wust.edu.cn/devops`（必须带 `/devops` 前缀）。关闭时 `/api/bff/aidevops/*` 返回 503 `AIDEVOPS_DISABLED` |
+| `AIDEVOPS_CLIENT_ID` / `agentui-secrets.AIDEVOPS_CLIENT_SECRET` | Casdoor `ai-devops-service` 应用（`client_credentials`）的服务账号；BFF 换 Bearer 后访问上游，令牌缓存 2h。用户名口令仅联调兜底（生产 aidevops 已关闭本地登录） |
+| `AIDEVOPS_ALLOW_WRITE` | 写操作（创建/启停评估任务、数据集写）fail-closed 开关；开启后仍需企业版 admin/owner/teamAdmin 角色校验 |
+| `AIDEVOPS_AUTH_MODE` | 身份模式：`service`（缺省，共享服务账号）/`auto`/`user`（uid 断言透传，未实现）。见 `docs/aidevops-user-token-passthrough-design.md` |
 
 - BFF → uid 建议使用 https/mTLS；若沿用集群内 `http://`，必须用 NetworkPolicy 限制仅 BFF Pod 可访问 uid Service，避免断言与 PII 明文暴露。
 
