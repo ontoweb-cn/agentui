@@ -66,6 +66,8 @@ describe('brand（缺省品牌：agentui 行为不变）', () => {
       expect(m.brandAppName()).toBe('Intellect');
       expect(m.brandTitle('zh')).toBe('INTELLECT AGENT HARNESS');
       expect(m.brandTitle('en')).toBe('INTELLECT AGENT HARNESS');
+      // 顶栏字标是完整品牌名，不与 appName 拼接
+      expect(m.brandWordmark()).toBe('INTELLECT AI中台');
     });
   });
 });
@@ -98,11 +100,21 @@ describe('brand（tgc 品牌）', () => {
   it('产品名为 AI中台，可被 VITE_BRAND_APP_NAME 覆盖', () => {
     withEnv({ VITE_BRAND: 'tgc', BASE_URL: '/' }, (m) => {
       expect(m.brandAppName()).toBe('AI中台');
+      expect(m.brandWordmark()).toBe('三峡职大AI中台');
     });
     withEnv(
       { VITE_BRAND: 'tgc', VITE_BRAND_APP_NAME: '自定义名', BASE_URL: '/' },
       (m) => {
         expect(m.brandAppName()).toBe('自定义名');
+      },
+    );
+  });
+
+  it('顶栏字标可被 VITE_BRAND_WORDMARK 覆盖', () => {
+    withEnv(
+      { VITE_BRAND: 'tgc', VITE_BRAND_WORDMARK: '自定义字标', BASE_URL: '/' },
+      (m) => {
+        expect(m.brandWordmark()).toBe('自定义字标');
       },
     );
   });

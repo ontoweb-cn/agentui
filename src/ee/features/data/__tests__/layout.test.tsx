@@ -65,6 +65,7 @@ describe('DataLayout（开发）', () => {
     renderLayout(AppRoutes.DataMediaDatasets);
 
     expect(screen.getByTestId('dev-submenu-fine-tuning')).toBeInTheDocument();
+    expect(screen.getByTestId('dev-submenu-evaluation')).toBeInTheDocument();
     expect(screen.getAllByText('header.machineLearning')).toHaveLength(1);
     expect(screen.queryByTestId('dev-submenu-kg')).not.toBeInTheDocument();
   });

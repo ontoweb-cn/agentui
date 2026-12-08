@@ -6,6 +6,7 @@ import {
   LucideBookTemplate,
   LucideCpu,
   LucideDatabase,
+  LucideGauge,
   LucideHammer,
   LucideLayers,
   LucideNetwork,
@@ -20,11 +21,12 @@ import { Outlet } from 'react-router';
  * 开发：一级菜单「开发」的两栏壳，侧栏按专区分组。
  *
  * - 智能体：常驻（智能体列表 / 模板）；
- * - 机器学习：`features.aistack` 门控（模型微调）；
+ * - 机器学习：`features.aistack` 门控（微调任务 / 评估任务）；
  * - 知识图谱：`features.kg` 门控；
  * - 数据：`features.aidevops` 门控（数据集 / 元数据 / 标注）。
  *
- * 各组均为直达现有路由（/tasks/agent、/models/fine-tuning、
+ * 机器学习两项先以 iframe 嵌入 aidevops 训练门户（/data/ml/*），后续迁移为
+ * AgentUI 原生页时路由保持不变；其余各组均为直达现有路由（/tasks/agent、
  * /knowledge/kg、/data/*），不额外迁移 URL；`/data` 自身固定渲染专区入口页
  * （landing），不再自动跳走，保证「开发」侧栏始终可见。
  */
@@ -59,11 +61,18 @@ const DataLayout = () => {
 
   const mlItems: HubMenuItem[] = [
     {
-      key: Routes.ModelsFineTuning,
-      label: t('header.fineTuning'),
+      key: Routes.DataMlFineTune,
+      label: t('header.finetuneTask'),
       group: groups.ml,
       icon: <LucideCpu className="size-[1em]" />,
       testId: 'dev-submenu-fine-tuning',
+    },
+    {
+      key: Routes.DataMlEvaluation,
+      label: t('header.evaluationTask'),
+      group: groups.ml,
+      icon: <LucideGauge className="size-[1em]" />,
+      testId: 'dev-submenu-evaluation',
     },
   ];
 

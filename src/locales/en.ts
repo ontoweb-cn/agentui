@@ -205,6 +205,8 @@ export default {
       agentTemplates: 'Agent templates',
       machineLearning: 'Machine Learning',
       fineTuning: 'Fine-tuning',
+      finetuneTask: 'Fine-tuning jobs',
+      evaluationTask: 'Evaluation jobs',
       datasets: 'Datasets',
       tables: 'Tables',
       metrics: 'Metrics',

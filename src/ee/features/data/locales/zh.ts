@@ -7,11 +7,16 @@ export default {
       agents: '智能体',
       agentsDescription: '查看并管理智能体，进入对话与会话记录',
       ml: '机器学习',
-      mlDescription: '模型微调、评测与模型服务管理',
+      mlDescription: '微调任务与评估任务的作业管理',
       kg: '知识图谱',
       kgDescription: '图谱构建、数据接入与实体关系管理',
       data: '数据',
       dataDescription: '数据集、元数据与标注任务',
+    },
+    ml: {
+      loading: '正在加载训练门户…',
+      portalHint: '若页面提示登录，请用右侧「在新窗口打开」完成登录后再返回',
+      openInNewWindow: '在新窗口打开',
     },
     annotations: {
       title: '标注中心',

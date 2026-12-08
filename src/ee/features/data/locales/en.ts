@@ -7,11 +7,17 @@ export default {
       agents: 'Agents',
       agentsDescription: 'Browse and manage agents, open chats and sessions',
       ml: 'Machine learning',
-      mlDescription: 'Fine-tuning, evaluation and model services',
+      mlDescription: 'Fine-tuning and evaluation job management',
       kg: 'Knowledge graph',
       kgDescription: 'Graph building, data ingestion and entity relations',
       data: 'Data',
       dataDescription: 'Datasets, metadata and annotation tasks',
+    },
+    ml: {
+      loading: 'Loading training portal…',
+      portalHint:
+        'If the portal asks you to sign in, use "Open in new window" on the right first',
+      openInNewWindow: 'Open in new window',
     },
     annotations: {
       title: 'Annotation Center',

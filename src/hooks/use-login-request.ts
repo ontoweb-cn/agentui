@@ -228,10 +228,13 @@ export const useLogout = () => {
       } finally {
         // 无论 BFF 响应如何,用户主动登出都应清除前端登录态
         authorizationUtil.removeAll();
-        redirectToLogin();
-      }
-      if (idpLogoutUrl) {
-        window.location.href = idpLogoutUrl;
+        // 有 IdP 登出地址时只跳 IdP：此前先 redirectToLogin() 再跳 IdP 会产生
+        // 两次顶层导航竞争，登录页可能抢在 IdP 登出之前加载。
+        if (idpLogoutUrl) {
+          window.location.replace(idpLogoutUrl);
+        } else {
+          redirectToLogin();
+        }
       }
       return code;
     },

@@ -941,6 +941,34 @@ authRoutes.post('/auth/logout', async (c) => {
  * fetch 会跟随 302 且不带 IdP cookie，IdP 会话清不掉。IdP 以 redirectUris 前缀
  * 白名单校验回跳，application_util.go:524）；未配置时维持旧行为（仅本地登出）。
  */
+/**
+ * 登出回跳目标（IdP 的 post_logout_redirect_uri）。
+ *
+ * IdP 以应用 redirectUris 白名单校验回跳地址，白名单没有 `<base>/login-next`
+ * 时会在清完 IdP 会话后直接停在错误页（2026-12-08 事故）。因此支持显式覆盖：
+ * - 缺省 `<base>/login-next`（IdP 白名单补齐后的推荐值）；
+ * - `BFF_OAUTH_POST_LOGOUT_REDIRECT_URI` 可指向白名单内的回调
+ *   （如 `<origin>/api/bff/auth/oauth/callback?logged_out=1`），由回调处理器
+ *   再跳回登录页 —— 白名单只放行回调时无需再发版即可切换。
+ *
+ * 只接受与前端同源的绝对地址，避免把已登出用户带去任意外部站点。
+ */
+function resolvePostLogoutRedirect(c: Context<{ Variables: AuthVariables }>): string {
+  const fallback = `${resolveFrontendBaseUrl(c)}/login-next`;
+  const configured = process.env.BFF_OAUTH_POST_LOGOUT_REDIRECT_URI?.trim();
+  if (!configured) return fallback;
+  try {
+    if (new URL(configured).origin !== new URL(fallback).origin) {
+      console.warn('[auth] BFF_OAUTH_POST_LOGOUT_REDIRECT_URI 与前端不同源,已忽略');
+      return fallback;
+    }
+    return configured;
+  } catch {
+    console.warn('[auth] BFF_OAUTH_POST_LOGOUT_REDIRECT_URI 不是合法绝对 URL,已忽略');
+    return fallback;
+  }
+}
+
 function respondLogout(c: Context<{ Variables: AuthVariables }>) {
   // §14:登出三项优先取运行时配置(sso-config.json),否则回落 env 兜底
   const ssoConfig = loadSsoConfig();
@@ -961,7 +989,7 @@ function respondLogout(c: Context<{ Variables: AuthVariables }>) {
   // 回跳 origin 优先取 BFF_OAUTH_REDIRECT_URI 的 origin（env 显式；dev 代理链下
   // 请求 Host 是 BFF 端口 9390，与浏览器可达的 9391 不一致——评审发现）。
   // gap-audit P0-5：子路径实例必须带上前缀，否则会回跳到根门户登录页。
-  const redirectTarget = `${resolveFrontendBaseUrl(c)}/login-next`;
+  const redirectTarget = resolvePostLogoutRedirect(c);
   const sep = idpLogoutUrl.includes('?') ? '&' : '?';
   // §14:client_id 用独立的 BFF_OAUTH_CLIENT_ID(运行时优先),未配置回落 EXPECTED_AUD
   const clientId = ssoConfig.oauthClientId || getExpectedAud();
@@ -1237,6 +1265,12 @@ authRoutes.get('/auth/login/:channel', async (c) => {
 authRoutes.get('/auth/oauth/callback', async (c) => {
   // 公开端点:缺省 TenantID="0"(向后兼容)
   const tenantId = c.req.header('X-Backend-Id') || '0';
+
+  // 登出兜底回跳：IdP 白名单只放行本回调时，登出后带 logged_out=1 落到这里，
+  // 直接回登录页，不进入授权码流程（无 code/state 属预期）。
+  if (c.req.query('logged_out')) {
+    return c.redirect(`${resolveFrontendBaseUrl(c)}/login-next?signed_out=1`, 302);
+  }
 
   const code = c.req.query('code');
   const state = c.req.query('state');

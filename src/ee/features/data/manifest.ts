@@ -24,6 +24,15 @@ const definition: ModuleDefinition = {
               Component: () => import('./landing'),
             },
             {
+              // 机器学习专区：先嵌入 aidevops 训练门户，后续迁移为原生页。
+              path: 'ml/finetune',
+              Component: () => import('./ml/finetune'),
+            },
+            {
+              path: 'ml/evaluation',
+              Component: () => import('./ml/evaluation'),
+            },
+            {
               path: 'media/datasets',
               Component: () => import('./pages/datasets'),
             },

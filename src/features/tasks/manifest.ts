@@ -51,6 +51,8 @@ const definition: ModuleDefinition = {
       path: Routes.Tasks,
       labelKey: 'header.tasks',
       icon: LucideListTodo,
+      // 一级菜单顺序：「任务」紧接首页，「开发」保持 95 排在其后。
+      order: 90,
       // 聊天会话页(/chat/:id)与智能体模板页在任务域内,导航保持高亮
       pathMap: [Routes.Tasks, ChatRoutes.Chat, AgentRoutes.AgentTemplates],
       testId: 'nav-tasks',

@@ -34,6 +34,18 @@ export function brandAppName(): string {
 }
 
 /**
+ * 顶栏品牌字标（logo 右侧文字）。
+ *
+ * 与 brandAppName 分开：tgc 品牌的 appName 已是「AI中台」，再拼「AI中台」会重复，
+ * 因此这里按品牌直接给出完整字标，并允许构建期覆盖。
+ */
+export function brandWordmark(): string {
+  const override = import.meta.env.VITE_BRAND_WORDMARK;
+  if (override) return override;
+  return BRAND === 'tgc' ? '三峡职大AI中台' : 'INTELLECT AI中台';
+}
+
+/**
  * 品牌标题（登录页大标题）。
  *
  * 语言规则：中文用中文标题，其余语言用英文标题。

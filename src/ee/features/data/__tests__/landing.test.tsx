@@ -40,7 +40,7 @@ describe('DataLanding', () => {
     expect(screen.queryByTestId('data-zone-data')).not.toBeInTheDocument();
   });
 
-  it('aistack 开启时追加机器学习专区，指向模型微调', () => {
+  it('aistack 开启时追加机器学习专区，指向微调任务', () => {
     mockFeatures.mockReturnValue({
       features: { ...ALL_OFF, aistack: true },
       isLoading: false,
@@ -49,7 +49,7 @@ describe('DataLanding', () => {
 
     expect(screen.getByTestId('data-zone-ml')).toHaveAttribute(
       'href',
-      AppRoutes.ModelsFineTuning,
+      AppRoutes.DataMlFineTune,
     );
     expect(screen.queryByTestId('data-zone-kg')).not.toBeInTheDocument();
   });

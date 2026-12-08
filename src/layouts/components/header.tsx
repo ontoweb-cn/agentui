@@ -32,7 +32,7 @@ import { ServiceStatusButton } from './service-status-button';
 import SkinMenu from './skin-menu';
 
 import { supportedLanguages } from '@/locales/config';
-import { brandLogo } from '@/utils/brand';
+import { brandLogo, brandWordmark } from '@/utils/brand';
 
 export function Header({
   className,
@@ -82,8 +82,13 @@ export function Header({
         <Link
           to={Routes.Root}
           aria-current={pathname === Routes.Root ? 'page' : undefined}
+          className="inline-flex items-center gap-2"
         >
           <img src={brandLogo()} alt="Intellect logo" className="size-10" />
+          {/* 字标与 logo 垂直居中；小屏隐藏，避免挤压中间导航与右侧操作区 */}
+          <span className="hidden whitespace-nowrap text-xl font-semibold leading-none text-text-primary sm:inline">
+            {brandWordmark()}
+          </span>
         </Link>
       </div>
 

@@ -1409,6 +1409,92 @@ describe('auth 路由 (P4b US1)', () => {
     }
   });
 
+  it('US3:企业版 logout 可用 BFF_OAUTH_POST_LOGOUT_REDIRECT_URI 覆盖回跳（白名单兜底）', async () => {
+    process.env.BFF_OAUTH_IDP_LOGOUT_URL = 'http://127.0.0.1:8000/api/logout';
+    process.env.BFF_OAUTH_REDIRECT_URI = 'http://localhost:9391/api/bff/auth/oauth/callback';
+    process.env.BFF_OAUTH_POST_LOGOUT_REDIRECT_URI =
+      'http://localhost:9391/api/bff/auth/oauth/callback?logged_out=1';
+    try {
+      const app = createApp(
+        createMockBackendStore([enterpriseTenant]),
+        undefined,
+        createMockHarnessStore([enterpriseBackend]),
+      );
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+        new Response(null, { status: 204 }),
+      );
+
+      const resp = await app.request('/auth/logout', {
+        method: 'POST',
+        headers: {
+          'X-Backend-Id': 'tenant-enterprise',
+          Cookie: 'imt_token=imt_fake',
+        },
+      });
+
+      const body = (await resp.json()) as { data?: { idp_logout_url?: string } };
+      expect(body.data?.idp_logout_url).toContain(
+        'post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A9391%2Fapi%2Fbff%2Fauth%2Foauth%2Fcallback%3Flogged_out%3D1',
+      );
+    } finally {
+      delete process.env.BFF_OAUTH_IDP_LOGOUT_URL;
+      delete process.env.BFF_OAUTH_REDIRECT_URI;
+      delete process.env.BFF_OAUTH_POST_LOGOUT_REDIRECT_URI;
+    }
+  });
+
+  it('US3:登出回跳的跨源覆盖值被忽略，回落登录页', async () => {
+    process.env.BFF_OAUTH_IDP_LOGOUT_URL = 'http://127.0.0.1:8000/api/logout';
+    process.env.BFF_OAUTH_REDIRECT_URI = 'http://localhost:9391/api/bff/auth/oauth/callback';
+    process.env.BFF_OAUTH_POST_LOGOUT_REDIRECT_URI =
+      'https://evil.example.com/logout-done';
+    try {
+      const app = createApp(
+        createMockBackendStore([enterpriseTenant]),
+        undefined,
+        createMockHarnessStore([enterpriseBackend]),
+      );
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+        new Response(null, { status: 204 }),
+      );
+
+      const resp = await app.request('/auth/logout', {
+        method: 'POST',
+        headers: {
+          'X-Backend-Id': 'tenant-enterprise',
+          Cookie: 'imt_token=imt_fake',
+        },
+      });
+
+      const body = (await resp.json()) as { data?: { idp_logout_url?: string } };
+      expect(body.data?.idp_logout_url).not.toContain('evil.example.com');
+      expect(body.data?.idp_logout_url).toContain(
+        'post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A9391%2Flogin-next',
+      );
+    } finally {
+      delete process.env.BFF_OAUTH_IDP_LOGOUT_URL;
+      delete process.env.BFF_OAUTH_REDIRECT_URI;
+      delete process.env.BFF_OAUTH_POST_LOGOUT_REDIRECT_URI;
+    }
+  });
+
+  it('US3:登出兜底回跳落在 oauth/callback 且带 logged_out=1 → 302 回登录页', async () => {
+    process.env.BFF_OAUTH_REDIRECT_URI = 'http://localhost:9391/api/bff/auth/oauth/callback';
+    try {
+      const app = createApp(createMockBackendStore([enterpriseTenant]));
+      const resp = await app.request('/auth/oauth/callback?logged_out=1', {
+        method: 'GET',
+      });
+
+      expect(resp.status).toBe(302);
+      expect(resp.headers.get('location')).toBe(
+        'http://localhost:9391/login-next?signed_out=1',
+      );
+    } finally {
+      delete process.env.BFF_OAUTH_REDIRECT_URI;
+    }
+  });
+
   it('US3:企业版 login/{channel} 302 但缺 Location 头 → 302 回登录页+错误参数(B1)', async () => {
     const backendStore = createMockBackendStore([enterpriseTenant]);
     const app = createApp(backendStore);

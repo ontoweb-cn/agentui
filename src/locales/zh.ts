@@ -182,6 +182,8 @@ export default {
       agentTemplates: '智能体模板',
       machineLearning: '机器学习',
       fineTuning: '模型微调',
+      finetuneTask: '微调任务',
+      evaluationTask: '评估任务',
       datasets: '数据集',
       tables: '库表',
       metrics: '指标',
