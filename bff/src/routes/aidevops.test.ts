@@ -223,4 +223,46 @@ describe('aidevops dataset detail fallback', () => {
     expect(response.status).toBe(405);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it('配置服务账号时走 client_credentials Bearer 且令牌复用', async () => {
+    process.env.AIDEVOPS_CLIENT_ID = 'ia-ai-devops-service';
+    process.env.AIDEVOPS_CLIENT_SECRET = 'service-secret';
+    process.env.AIDEVOPS_TOKEN_URL = 'http://idp.test/oauth/token';
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input) => {
+      if (String(input).startsWith('http://idp.test/oauth/token')) {
+        return Response.json({ access_token: 'svc-token', expires_in: 7200 });
+      }
+      return Response.json({ status: 0, result: { enabled: true } });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const app = new Hono();
+    app.route('/', aidevopsRoutes);
+
+    try {
+      const first = await app.request(
+        '/api/bff/aidevops/api/v1/portal/context',
+      );
+      const second = await app.request(
+        '/api/bff/aidevops/api/v1/portal/templates',
+      );
+
+      expect(first.status).toBe(200);
+      expect(second.status).toBe(200);
+      // 两次业务请求共用一次令牌获取
+      expect(
+        fetchMock.mock.calls.filter(([input]) =>
+          String(input).startsWith('http://idp.test/oauth/token'),
+        ),
+      ).toHaveLength(1);
+      const lastHeaders = new Headers(
+        fetchMock.mock.calls.at(-1)?.[1]?.headers as HeadersInit,
+      );
+      expect(lastHeaders.get('Authorization')).toBe('Bearer svc-token');
+      expect(lastHeaders.get('Cookie')).toBeNull();
+    } finally {
+      delete process.env.AIDEVOPS_CLIENT_ID;
+      delete process.env.AIDEVOPS_CLIENT_SECRET;
+      delete process.env.AIDEVOPS_TOKEN_URL;
+    }
+  });
 });

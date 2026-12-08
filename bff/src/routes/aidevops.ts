@@ -43,6 +43,10 @@ let cachedCookie = '';
 let cachedAt = 0;
 const SESSION_TTL_MS = 30 * 60 * 1000;
 
+/** 服务令牌（client_credentials）缓存。 */
+let cachedToken = '';
+let cachedTokenExp = 0;
+
 let fallbackCache: { at: number; rows: unknown[] } | null = null;
 
 function baseUrl(): string {
@@ -116,6 +120,66 @@ async function session(force = false): Promise<string> {
   return login();
 }
 
+function serviceCredentials(): { clientId: string; clientSecret: string } | null {
+  const clientId = process.env.AIDEVOPS_CLIENT_ID?.trim();
+  const clientSecret = process.env.AIDEVOPS_CLIENT_SECRET;
+  return clientId && clientSecret ? { clientId, clientSecret } : null;
+}
+
+function tokenUrl(): string {
+  return (
+    process.env.AIDEVOPS_TOKEN_URL?.trim() ||
+    'https://ai.wust.edu.cn/auth/api/login/oauth/access_token'
+  );
+}
+
+/**
+ * 服务令牌（client_credentials）。
+ *
+ * 生产侧 aidevops 已关闭本地口令登录（/login/ 直接 302 到 IdP），用户名口令
+ * 换 cookie 的旧姿势只在联调可用；正式部署用 M2M 服务账号换 Bearer。
+ * 提前 2 分钟过期，避免边界上拿到刚失效的 token。
+ */
+async function serviceToken(force = false): Promise<string> {
+  if (!force && cachedToken && Date.now() < cachedTokenExp) return cachedToken;
+  const creds = serviceCredentials();
+  if (!creds) {
+    throw new Error('AIDEVOPS_CLIENT_ID/AIDEVOPS_CLIENT_SECRET 未配置');
+  }
+  const url = new URL(tokenUrl());
+  url.searchParams.set('grant_type', 'client_credentials');
+  url.searchParams.set('client_id', creds.clientId);
+  url.searchParams.set('client_secret', creds.clientSecret);
+  const response = await fetch(url, {
+    method: 'POST',
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+  });
+  if (!response.ok) {
+    throw new Error(`Aidevops 服务令牌获取失败（HTTP ${response.status}）`);
+  }
+  const body = (await response.json()) as {
+    access_token?: string;
+    expires_in?: number;
+  };
+  if (!body.access_token) {
+    throw new Error('Aidevops 服务令牌响应缺少 access_token');
+  }
+  const ttlSeconds = Math.max(60, (body.expires_in ?? 7200) - 120);
+  cachedToken = body.access_token;
+  cachedTokenExp = Date.now() + ttlSeconds * 1000;
+  return cachedToken;
+}
+
+/** 上游认证头：优先 M2M 服务令牌，未配置时回落用户名口令会话 cookie（联调）。 */
+async function authHeader(
+  force = false,
+): Promise<{ name: 'Authorization' | 'Cookie'; value: string }> {
+  if (serviceCredentials()) {
+    return { name: 'Authorization', value: `Bearer ${await serviceToken(force)}` };
+  }
+  return { name: 'Cookie', value: await session(force) };
+}
+
 function upstreamPath(path: string): string {
   const prefix = PREFIXES.find(
     (item) => path === item || path.startsWith(`${item}/`),
@@ -168,7 +232,7 @@ function isAllowedRequest(
 
 function forwardHeaders(
   c: Context,
-  cookie: string,
+  auth: { name: 'Authorization' | 'Cookie'; value: string },
   requestId: string,
 ): Headers {
   const headers = new Headers();
@@ -176,7 +240,7 @@ function forwardHeaders(
     const value = c.req.header(name);
     if (value) headers.set(name, value);
   }
-  headers.set('Cookie', cookie);
+  headers.set(auth.name, auth.value);
   headers.set('X-Request-Id', requestId);
   return headers;
 }
@@ -215,7 +279,7 @@ function findDataset(
 
 async function datasetDetailFallback(
   path: string,
-  cookie: string,
+  auth: { name: 'Authorization' | 'Cookie'; value: string },
 ): Promise<Response | null> {
   const match = DATASET_DETAIL_PATH.exec(path);
   if (!match) return null;
@@ -249,7 +313,7 @@ async function datasetDetailFallback(
       response = await fetch(
         `${baseUrl()}/dataset_modelview/api/?form_data=${form}`,
         {
-          headers: { Accept: 'application/json', Cookie: cookie },
+          headers: { Accept: 'application/json', [auth.name]: auth.value },
           redirect: 'manual',
           signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
         },
@@ -408,10 +472,10 @@ async function proxy(c: Context): Promise<Response> {
 
   try {
     const send = async (forceLogin: boolean) => {
-      const cookie = await session(forceLogin);
+      const auth = await authHeader(forceLogin);
       return fetch(target, {
         method: c.req.method,
-        headers: forwardHeaders(c, cookie, requestId),
+        headers: forwardHeaders(c, auth, requestId),
         body: body as BodyInit | undefined,
         redirect: 'manual',
         signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
@@ -429,7 +493,7 @@ async function proxy(c: Context): Promise<Response> {
       }
     }
     if (c.req.method === 'GET' && response.status === 500) {
-      const fallback = await datasetDetailFallback(path, await session(false));
+      const fallback = await datasetDetailFallback(path, await authHeader(false));
       if (fallback) {
         console.warn(`[aidevops] dataset detail fallback used for ${path}`);
         response = fallback;
