@@ -1,10 +1,17 @@
 export default {
   data: {
     landing: {
-      emptyTitle: '暂无可用的开发专区',
-      emptyDescription:
-        '机器学习、知识图谱与数据能力均未在部署配置中启用。请联系管理员检查 AIStack / ONTOWEB-KG / AIDevops 的开关与服务地址。',
-      agents: '前往智能体列表',
+      title: '开发专区',
+      description:
+        '选择一个专区开始。未显示的专区表示当前部署未启用对应能力，可联系管理员检查 AIStack / ONTOWEB-KG / AIDevops 的开关与服务地址。',
+      agents: '智能体',
+      agentsDescription: '查看并管理智能体，进入对话与会话记录',
+      ml: '机器学习',
+      mlDescription: '模型微调、评测与模型服务管理',
+      kg: '知识图谱',
+      kgDescription: '图谱构建、数据接入与实体关系管理',
+      data: '数据',
+      dataDescription: '数据集、元数据与标注任务',
     },
     annotations: {
       title: '标注中心',

@@ -68,6 +68,28 @@ describe('ModelsGate', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('健康源缺失时页面照常渲染且不告警（监控缺口不等于服务故障）', () => {
+    mockFeatures.mockReturnValue({
+      features: { aistack: true, 'intellect-uid': true },
+      isLoading: false,
+    });
+    mockAvailability.mockReturnValue({
+      entry: {
+        name: 'aistack',
+        status: 'unknown',
+        reason: 'health_source_unavailable',
+      },
+      isLoading: false,
+      isAvailable: false,
+      refetch: jest.fn(),
+    });
+
+    const { getByTestId, queryByTestId } = renderGate();
+
+    expect(getByTestId('models-content')).toBeInTheDocument();
+    expect(queryByTestId('models-health-warning')).not.toBeInTheDocument();
+  });
+
   it('能力开启且服务健康时直接渲染页面，无告警条', () => {
     mockFeatures.mockReturnValue({
       features: { aistack: true, 'intellect-uid': true },
