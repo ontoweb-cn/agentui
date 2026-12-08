@@ -67,18 +67,21 @@ AgentUI BFF → aidevops /api/v1/portal/*
 5. 写权限门保留：`AIDEVOPS_ALLOW_WRITE` + 企业版角色校验继续生效；切到 user 模式后可评估
    放宽为「项目成员即可」，但需 aidevops 侧先有对应的项目成员判定。
 
-### 4.3 aidevops 侧改动
+### 4.3 aidevops 侧改动（断言通道已于 2026-12-08 配置）
 
-1. 开启断言通道（aidevops 部署 env / `config.py`）：
+1. 断言通道已开启（aidevops `infra/app-config`，随 `kubeflow-dashboard` / `-worker` / `-schedule` 滚动生效）：
 
-| 变量 | 建议值 |
+| 变量 | 已配置值 |
 |---|---|
 | `AIDEVOPS_UID_JWKS_URL` | `https://ai.wust.edu.cn/uid-assertion/.well-known/jwks.json` |
 | `AIDEVOPS_UID_ASSERT_ISS` | `https://ai.wust.edu.cn/uid-assertion` |
 | `AIDEVOPS_UID_ASSERT_AUD` | `aidevops` |
-| `AIDEVOPS_UID_ASSERT_LEEWAY_SECONDS` | `60` |
-| `INTELLECT_UID_ENABLED` | `true`（uid 为身份事实源） |
-| `AIDEVOPS_UID_JIT_FALLBACK` | `false`（不按 username 静默建号） |
+| `AIDEVOPS_UID_ASSERT_LEEWAY_SECONDS` | 缺省 `60`（未显式配置） |
+| `INTELLECT_UID_ENABLED` | `true` |
+| `AIDEVOPS_UID_JIT_FALLBACK` | `true`（仅浏览器登录保留旧 JIT；断言通道只查不建） |
+
+已核实：Pod 内可访问 JWKS（200）、`/devops/health` 200、启动日志无验签初始化告警。
+源清单同步在 `intellect-aidevops install/kubernetes/cube/overlays/kustomization.yml`。
 
 2. 身份绑定：`ab_user.uid_subject` 必须等于 uid principal uuid。由 uid 预开通/同步通道写入
    （`myapp/modules/auth_team/views/view_uid_api.py`），**不做 JIT 猜测**；
@@ -96,7 +99,7 @@ AgentUI BFF → aidevops /api/v1/portal/*
 | `AIDEVOPS_CLIENT_SECRET` | `agentui-secrets` | Casdoor 应用密钥 | ✅ 本次已配 |
 | `AIDEVOPS_ALLOW_WRITE` | `agentui-config` | `true` | ✅ 本次已配（仍叠加角色校验） |
 | `AIDEVOPS_AUTH_MODE` | `agentui-config` | `service` → 灰度 `auto` → `user` | ⏳ 待实现 |
-| `AIDEVOPS_UID_JWKS_URL` 等 | aidevops 部署 | 见 4.3 | ⏳ 待 aidevops 侧开启 |
+| `AIDEVOPS_UID_JWKS_URL` 等 | aidevops `infra/app-config` | 见 4.3 | ✅ 2026-12-08 已配 |
 
 ### 4.5 灰度与回滚
 
