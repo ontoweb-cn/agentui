@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { LucidePanelLeftClose, LucidePanelLeftOpen } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
@@ -15,6 +15,11 @@ export interface HubMenuItem {
   /** 右侧附加信息(如资源计数);收起态不显示 */
   suffix?: ReactNode;
   testId?: string;
+  /**
+   * 外部链接：设置后该菜单项以新窗口打开（不在站内导航），
+   * 用于嵌入体验不佳、暂时直连外部系统的入口。
+   */
+  href?: string;
   /** 连续同组菜单显示分组标题；缺省保持原有扁平菜单。 */
   group?: {
     key: string;
@@ -165,43 +170,70 @@ export function HubLayout({
                       </div>
                     </>
                   ) : null}
-                  <Button
-                    block
-                    variant="ghost"
-                    aria-label={item.label}
-                    aria-current={active ? 'page' : undefined}
-                    data-testid={item.testId}
-                    className={cn(
-                      'relative h-10 text-base max-md:size-10 max-md:p-0 max-md:justify-center justify-start gap-2.5 px-2 md:px-3',
-                      collapsed && 'md:size-10 md:p-0 md:justify-center',
-                      active && 'bg-bg-card text-text-primary',
-                    )}
-                    onClick={() =>
-                      onSelect ? onSelect(item.key) : navigate(item.key)
-                    }
-                  >
-                    <span
+                  {item.href ? (
+                    <a
+                      href={item.href}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      aria-label={item.label}
+                      data-testid={item.testId}
                       className={cn(
-                        'flex items-center gap-2.5 max-md:gap-0',
-                        collapsed && 'md:gap-0',
+                        buttonVariants({ variant: 'ghost' }),
+                        'relative h-10 w-full text-base max-md:size-10 max-md:p-0 max-md:justify-center justify-start gap-2.5 px-2 md:px-3',
+                        collapsed && 'md:size-10 md:p-0 md:justify-center',
                       )}
                     >
-                      {item.icon}
-                      <span className={cn('hidden', !collapsed && 'md:inline')}>
-                        {item.label}
-                      </span>
-                    </span>
-                    {item.suffix && (
                       <span
                         className={cn(
-                          'ml-auto hidden text-[11px] text-text-secondary',
-                          !collapsed && 'md:inline',
+                          'flex items-center gap-2.5 max-md:gap-0',
+                          collapsed && 'md:gap-0',
                         )}
                       >
-                        {item.suffix}
+                        {item.icon}
+                        <span className={cn('hidden', !collapsed && 'md:inline')}>
+                          {item.label}
+                        </span>
                       </span>
-                    )}
-                  </Button>
+                    </a>
+                  ) : (
+                    <Button
+                      block
+                      variant="ghost"
+                      aria-label={item.label}
+                      aria-current={active ? 'page' : undefined}
+                      data-testid={item.testId}
+                      className={cn(
+                        'relative h-10 text-base max-md:size-10 max-md:p-0 max-md:justify-center justify-start gap-2.5 px-2 md:px-3',
+                        collapsed && 'md:size-10 md:p-0 md:justify-center',
+                        active && 'bg-bg-card text-text-primary',
+                      )}
+                      onClick={() =>
+                        onSelect ? onSelect(item.key) : navigate(item.key)
+                      }
+                    >
+                      <span
+                        className={cn(
+                          'flex items-center gap-2.5 max-md:gap-0',
+                          collapsed && 'md:gap-0',
+                        )}
+                      >
+                        {item.icon}
+                        <span className={cn('hidden', !collapsed && 'md:inline')}>
+                          {item.label}
+                        </span>
+                      </span>
+                      {item.suffix && (
+                        <span
+                          className={cn(
+                            'ml-auto hidden text-[11px] text-text-secondary',
+                            !collapsed && 'md:inline',
+                          )}
+                        >
+                          {item.suffix}
+                        </span>
+                      )}
+                    </Button>
+                  )}
                 </li>
               );
             })}

@@ -187,7 +187,6 @@ export enum Routes {
   DataMetadataDimensions = '/data/metadata/dimensions',
   DataAnnotations = '/data/annotations',
   DataMultiAnnotations = '/data/multi-annotation',
-  /** 机器学习专区：aidevops 训练门户（iframe 嵌入，后续迁移为原生页） */
-  DataMlFineTune = '/data/ml/finetune',
+  /** 机器学习专区：评估任务（AgentUI 原生页，数据经 BFF 转 aidevops） */
   DataMlEvaluation = '/data/ml/evaluation',
 }

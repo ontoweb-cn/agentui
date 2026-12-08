@@ -2,6 +2,10 @@ import { Routes } from '@/constants/routes';
 import { useFeatureFlags } from '@/hooks/use-feature-flags';
 import { HubLayout, type HubMenuItem } from '@/layouts/components/hub-layout';
 import {
+  aidevopsPortalUrl,
+  PORTAL_FINETUNE_PATH,
+} from './ml/portal-url';
+import {
   LucideBot,
   LucideBookTemplate,
   LucideCpu,
@@ -61,13 +65,16 @@ const DataLayout = () => {
 
   const mlItems: HubMenuItem[] = [
     {
-      key: Routes.DataMlFineTune,
+      // 微调：aidevops 门户嵌入体验不佳，改为新窗口直达其微调作业页。
+      key: 'aidevops-finetune',
       label: t('header.finetuneTask'),
       group: groups.ml,
+      href: aidevopsPortalUrl(PORTAL_FINETUNE_PATH),
       icon: <LucideCpu className="size-[1em]" />,
       testId: 'dev-submenu-fine-tuning',
     },
     {
+      // 评估：在 AgentUI 内以原生页承载（数据经 BFF 转 aidevops）。
       key: Routes.DataMlEvaluation,
       label: t('header.evaluationTask'),
       group: groups.ml,

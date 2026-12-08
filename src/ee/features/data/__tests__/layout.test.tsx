@@ -66,6 +66,13 @@ describe('DataLayout（开发）', () => {
 
     expect(screen.getByTestId('dev-submenu-fine-tuning')).toBeInTheDocument();
     expect(screen.getByTestId('dev-submenu-evaluation')).toBeInTheDocument();
+    // 微调为 aidevops 外链，新窗口打开
+    const fineTune = screen.getByTestId('dev-submenu-fine-tuning');
+    expect(fineTune).toHaveAttribute(
+      'href',
+      '/devops/frontend/train/model_finetune_group/portal_finetune',
+    );
+    expect(fineTune).toHaveAttribute('target', '_blank');
     expect(screen.getAllByText('header.machineLearning')).toHaveLength(1);
     expect(screen.queryByTestId('dev-submenu-kg')).not.toBeInTheDocument();
   });

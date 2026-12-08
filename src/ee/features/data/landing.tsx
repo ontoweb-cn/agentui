@@ -37,7 +37,7 @@ export default function DataLanding() {
       ? [
           {
             key: 'ml',
-            to: Routes.DataMlFineTune,
+            to: Routes.DataMlEvaluation,
             label: t('data.landing.ml'),
             description: t('data.landing.mlDescription'),
             icon: <LucideCpu className="size-5 shrink-0 stroke-[1.5]" />,

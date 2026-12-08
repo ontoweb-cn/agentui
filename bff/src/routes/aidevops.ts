@@ -135,7 +135,13 @@ function isAllowedReadPath(path: string): boolean {
     /^\/(?:metadata_table_modelview|metadata_metric_modelview|dimension_table_modelview)\/api(?:\/|$)/.test(
       path,
     ) ||
-    /^\/team_modelview\/api(?:\/|$)/.test(path)
+    /^\/team_modelview\/api(?:\/|$)/.test(path) ||
+    // 训练门户（portal-ui v1.1）：评估任务只读面——上下文/模板/列表/详情/进度/指标/日志
+    /^\/api\/v1\/portal\/(?:context|templates)$/.test(path) ||
+    /^\/api\/v1\/portal\/tasks(?:\/)?$/.test(path) ||
+    /^\/api\/v1\/portal\/tasks\/\d+(?:\/(?:progress|metrics|logs))?$/.test(
+      path,
+    )
   );
 }
 
@@ -144,7 +150,10 @@ function isAllowedWritePath(path: string): boolean {
     path === '/dataset_modelview/api/' ||
     path === '/dataset_modelview/api' ||
     /^\/dataset_modelview\/api\/\d+$/.test(path) ||
-    /^\/dataset_modelview\/api\/items(?:\/|$)/.test(path)
+    /^\/dataset_modelview\/api\/items(?:\/|$)/.test(path) ||
+    // 训练门户写操作：创建任务与启停（仍需 AIDEVOPS_ALLOW_WRITE + 角色校验）
+    /^\/api\/v1\/portal\/tasks(?:\/)?$/.test(path) ||
+    /^\/api\/v1\/portal\/tasks\/\d+\/(?:start|stop)$/.test(path)
   );
 }
 

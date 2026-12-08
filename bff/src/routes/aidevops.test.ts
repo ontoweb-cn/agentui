@@ -159,4 +159,68 @@ describe('aidevops dataset detail fallback', () => {
       process.env.AIDEVOPS_ALLOW_WRITE = 'true';
     }
   });
+
+  it('放行训练门户只读接口（portal context/tasks）', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input) => {
+      if (String(input).endsWith('/login/')) {
+        return new Response('', {
+          status: 302,
+          headers: { 'set-cookie': 'session=test-session; Path=/' },
+        });
+      }
+      return Response.json({
+        status: 0,
+        message: 'success',
+        result: { items: [], total: 0, limit: 100, offset: 0 },
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const app = new Hono();
+    app.route('/', aidevopsRoutes);
+
+    const response = await app.request(
+      '/api/bff/aidevops/api/v1/portal/tasks?project=portal-gpu',
+    );
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).result.total).toBe(0);
+    expect(String(fetchMock.mock.calls.at(-1)?.[0])).toContain(
+      '/api/v1/portal/tasks?project=portal-gpu',
+    );
+  });
+
+  it('训练门户写操作与数据集写一样受 AIDEVOPS_ALLOW_WRITE 门控', async () => {
+    delete process.env.AIDEVOPS_ALLOW_WRITE;
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    const app = new Hono();
+    app.route('/', aidevopsRoutes);
+
+    try {
+      const response = await app.request(
+        '/api/bff/aidevops/api/v1/portal/tasks/1/start',
+        { method: 'POST', body: '{}' },
+      );
+      expect(response.status).toBe(403);
+      expect((await response.json()).code).toBe('AIDEVOPS_WRITE_DISABLED');
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      process.env.AIDEVOPS_ALLOW_WRITE = 'true';
+    }
+  });
+
+  it('训练门户未开放的方法仍返回 405', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    const app = new Hono();
+    app.route('/', aidevopsRoutes);
+
+    const response = await app.request(
+      '/api/bff/aidevops/api/v1/portal/tasks/1/delete',
+      { method: 'POST', body: '{}' },
+    );
+
+    expect(response.status).toBe(405);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });
