@@ -132,6 +132,10 @@ export enum Routes {
   PortalImports = `${Routes.Portal}/imports`,
   PortalSmtpSettings = `${Routes.Portal}/smtp-settings`,
   PortalProfile = `${Routes.Portal}/profile`,
+  // 普通用户自助（门户「我的」）：仅本人数据，不依赖数据范围。
+  PortalMyWorkspace = `${Routes.Portal}/my`,
+  PortalMyMemberships = `${Routes.Portal}/my/memberships`,
+  PortalMyInvitations = `${Routes.Portal}/my/invitations`,
   PortalRoleDetail = `${Routes.Portal}/roles/:code`,
   // 系统专区（一级菜单「系统」）：模型 / 集群 / 应用系统。
   System = '/system',

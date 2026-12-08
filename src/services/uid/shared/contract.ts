@@ -36,6 +36,34 @@ export interface Me {
   idp_console_url?: string;
 }
 
+/** 门户工作台计数（GET /api/me/summary）：仅本人数据，不需要数据范围。 */
+export interface MeSummary {
+  units: number;
+  projects: number;
+  invitations: number;
+}
+
+/** 「我的成员」条目（GET /api/me/memberships）。 */
+export interface MeMembership {
+  kind: 'unit' | 'project';
+  id: number;
+  scope_id: number;
+  name?: string;
+  role_code?: string;
+  status: string;
+}
+
+/** 「我的邀请」条目（GET /api/me/invitations）：不含 token。 */
+export interface MeInvitation {
+  id: number;
+  project_id: number;
+  project_name?: string;
+  status: string;
+  expires_at?: string;
+  max_uses: number;
+  used_count: number;
+}
+
 export interface Unit {
   id: number;
   org_code?: string;

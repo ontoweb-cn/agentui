@@ -92,7 +92,26 @@ const NAV_ITEMS: NavItem[] = [
     to: Routes.PortalProjects,
     labelKey: 'portal.nav.projects',
     icon: LucideFolderKanban,
-    anyOf: ['project:read', 'project:read:own'],
+    anyOf: ['project:read', 'project:read:own', 'project:read:member'],
+  },
+  // 普通用户自助：仅在持基线权限（project:read:member）时出现。
+  {
+    to: Routes.PortalMyWorkspace,
+    labelKey: 'portal.nav.my',
+    icon: LucideLayoutDashboard,
+    permission: 'project:read:member',
+  },
+  {
+    to: Routes.PortalMyMemberships,
+    labelKey: 'portal.nav.myMemberships',
+    icon: LucideUsers,
+    permission: 'project:read:member',
+  },
+  {
+    to: Routes.PortalMyInvitations,
+    labelKey: 'portal.nav.myInvitations',
+    icon: LucideInbox,
+    permission: 'project:read:member',
   },
   {
     to: Routes.PortalClasses,

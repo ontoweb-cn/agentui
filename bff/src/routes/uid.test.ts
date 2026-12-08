@@ -74,6 +74,7 @@ function createFetchMock(
 interface CreateAppOptions {
   configResult?: UidConfigResult;
   resolveMemberId?: () => Promise<string | undefined>;
+  resolveIdpClaims?: () => { subject?: string; loginName?: string } | undefined;
   auditSink?: UidAuditSink;
   fetchImpl?: typeof fetch;
   requestIdFactory?: () => string;
@@ -89,6 +90,7 @@ function createApp(options: CreateAppOptions = {}): Hono<{ Variables: TestVariab
     createUidRoutes({
       configLoader: () => options.configResult ?? { ok: true, config },
       resolveMemberId: options.resolveMemberId ?? (async () => 'member-42'),
+      resolveIdpClaims: options.resolveIdpClaims ?? (() => undefined),
       auditSink: options.auditSink,
       fetchImpl: options.fetchImpl,
       requestIdFactory: options.requestIdFactory,
@@ -167,6 +169,41 @@ describe('uid 断言代理路由', () => {
     expect(claims.org).toBe('wust');
     expect(claims.exp - claims.iat).toBeLessThanOrEqual(60);
     expect(signature).not.toBe('');
+  });
+
+  it('断言携带 IdP 线索(idp_sub/idp_login)供 uid 自动绑定成员键', async () => {
+    const { calls, fetchImpl } = createFetchMock();
+    const app = createApp({
+      fetchImpl,
+      resolveIdpClaims: () => ({ subject: 'idp-uuid-1', loginName: 'simon' }),
+    });
+
+    const res = await app.request('/api/bff/uid/api/me', {
+      headers: { Cookie: `${AUTH_COOKIE_NAME}=imt_valid_token` },
+    });
+
+    expect(res.status).toBe(200);
+    expect(calls).toHaveLength(1);
+    const headers = new Headers(calls[0].init?.headers);
+    const claims = decodePart<UidAssertionClaims>(headers.get('X-UID-Assertion')!.split('.')[1]);
+    expect(claims.sub).toBe('intellect:member-42');
+    expect(claims.idp_sub).toBe('idp-uuid-1');
+    expect(claims.idp_login).toBe('simon');
+  });
+
+  it('无 IdP 线索时不写入空 claims 字段', async () => {
+    const { calls, fetchImpl } = createFetchMock();
+    const app = createApp({ fetchImpl });
+
+    const res = await app.request('/api/bff/uid/api/me', {
+      headers: { Cookie: `${AUTH_COOKIE_NAME}=imt_valid_token` },
+    });
+
+    expect(res.status).toBe(200);
+    const headers = new Headers(calls[0].init?.headers);
+    const claims = decodePart<UidAssertionClaims>(headers.get('X-UID-Assertion')!.split('.')[1]);
+    expect(claims).not.toHaveProperty('idp_sub');
+    expect(claims).not.toHaveProperty('idp_login');
   });
 
   it('非法 If-Match（弱标签/控制字符）→ 400 且不转发', async () => {

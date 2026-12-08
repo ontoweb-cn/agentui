@@ -17,6 +17,9 @@ import type {
   JobItem,
   JobsView,
   Me,
+  MeInvitation,
+  MeMembership,
+  MeSummary,
   PasswordResetResult,
   Person,
   PersonChange,
@@ -566,6 +569,21 @@ export function createResources(c: UIDClient) {
 const api = {
   me(): Promise<ApiResult<Me>> {
     return c.requestJSON<Me>('/api/me');
+  },
+
+  /** 门户工作台计数（本人数据，普通用户可访问）。 */
+  meSummary(): Promise<ApiResult<MeSummary>> {
+    return c.requestJSON<MeSummary>('/api/me/summary');
+  },
+
+  /** 本人 active 的团队/部门与项目成员关系。 */
+  meMemberships(): Promise<ApiResult<MeMembership[]>> {
+    return c.requestJSON<MeMembership[]>('/api/me/memberships');
+  },
+
+  /** 发给本人的 open 邀请（不含 token）。 */
+  meInvitations(): Promise<ApiResult<MeInvitation[]>> {
+    return c.requestJSON<MeInvitation[]>('/api/me/invitations');
   },
 
   dashboardSummary(): Promise<ApiResult<DashboardSummary>> {
