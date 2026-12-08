@@ -27,9 +27,9 @@ const definition: ModuleDefinition = {
           loader: redirectPreservingSearch(Routes.TasksAgent),
         },
         {
+          // 智能体模板已并入「开发 / 智能体」专区，旧链接带 query 重定向。
           path: AgentRoutes.AgentTemplates,
-          layout: false,
-          Component: () => import('@/pages/agents/agent-templates'),
+          loader: redirectPreservingSearch(Routes.DevAgentTemplates),
         },
       ],
     },

@@ -53,55 +53,55 @@ const definition: ModuleDefinition = {
         // 数据集
         {
           path: Routes.AihubDevDatasets,
-          loader: () => redirect(Routes.DataMediaDatasets),
+          loader: () => redirect(Routes.DevDataMediaDatasets),
         },
         {
           path: `${Routes.AihubDevDatasets}/*`,
-          loader: forward(Routes.AihubDevDatasets, Routes.DataMediaDatasets),
+          loader: forward(Routes.AihubDevDatasets, Routes.DevDataMediaDatasets),
         },
         // 标注中心（数据标注 / 多人标注）
         {
           path: Routes.AihubAnnotations,
-          loader: () => redirect(Routes.DataAnnotations),
+          loader: () => redirect(Routes.DevDataAnnotations),
         },
         {
           path: Routes.AihubDataAnnotations,
-          loader: () => redirect(Routes.DataAnnotations),
+          loader: () => redirect(Routes.DevDataAnnotations),
         },
         {
           path: `${Routes.AihubDataAnnotations}/*`,
-          loader: forward(Routes.AihubDataAnnotations, Routes.DataAnnotations),
+          loader: forward(Routes.AihubDataAnnotations, Routes.DevDataAnnotations),
         },
         {
           path: Routes.AihubMultiAnnotations,
-          loader: () => redirect(Routes.DataMultiAnnotations),
+          loader: () => redirect(Routes.DevDataMultiAnnotations),
         },
         {
           path: `${Routes.AihubMultiAnnotations}/*`,
           loader: forward(
             Routes.AihubMultiAnnotations,
-            Routes.DataMultiAnnotations,
+            Routes.DevDataMultiAnnotations,
           ),
         },
         {
           path: `${Routes.AihubAnnotations}/qa`,
-          loader: () => redirect(Routes.DataMultiAnnotations),
+          loader: () => redirect(Routes.DevDataMultiAnnotations),
         },
         {
           path: `${Routes.AihubAnnotations}/qa/*`,
           loader: forward(
             `${Routes.AihubAnnotations}/qa`,
-            Routes.DataMultiAnnotations,
+            Routes.DevDataMultiAnnotations,
           ),
         },
         // 应用中心 / 组件中心 / 知识中心
         {
           path: Routes.AihubAppsCenter,
-          loader: () => redirect(Routes.Applications),
+          loader: () => redirect(Routes.SystemApps),
         },
         {
           path: `${Routes.AihubAppsCenter}/*`,
-          loader: () => redirect(Routes.Applications),
+          loader: () => redirect(Routes.SystemApps),
         },
         {
           path: Routes.AihubComponentsCenter,

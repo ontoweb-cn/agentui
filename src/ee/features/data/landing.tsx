@@ -15,7 +15,7 @@ import { useFeatureFlags } from '@/hooks/use-feature-flags';
  *
  * 不再按能力自动 redirect：能力开启时跳到 /models/* 或 /knowledge/* 会让
  * 「开发」侧栏整体消失（那些路由不属于本布局），观感上像「点开发被踢走」。
- * 这里始终停留在 /data，把可用专区以卡片列出，未启用的专区不渲染。
+ * 这里始终停留在 /dev，把可用专区以卡片列出，未启用的专区不渲染。
  *
  * 能力判据与 DataLayout 侧栏同源（features.aidevops / aistack / kg）；
  * 智能体是常驻能力，不受开关影响。
@@ -27,7 +27,7 @@ export default function DataLanding() {
   const zones = [
     {
       key: 'agents',
-      to: Routes.TasksAgent,
+      to: Routes.DevAgents,
       label: t('data.landing.agents'),
       description: t('data.landing.agentsDescription'),
       icon: <LucideBot className="size-5 shrink-0 stroke-[1.5]" />,
@@ -37,7 +37,7 @@ export default function DataLanding() {
       ? [
           {
             key: 'ml',
-            to: Routes.DataMlEvaluation,
+            to: Routes.DevMlEvaluation,
             label: t('data.landing.ml'),
             description: t('data.landing.mlDescription'),
             icon: <LucideCpu className="size-5 shrink-0 stroke-[1.5]" />,
@@ -49,7 +49,7 @@ export default function DataLanding() {
       ? [
           {
             key: 'kg',
-            to: Routes.KnowledgeKg,
+            to: Routes.DevKg,
             label: t('data.landing.kg'),
             description: t('data.landing.kgDescription'),
             icon: <LucideNetwork className="size-5 shrink-0 stroke-[1.5]" />,
@@ -61,7 +61,7 @@ export default function DataLanding() {
       ? [
           {
             key: 'data',
-            to: Routes.DataMediaDatasets,
+            to: Routes.DevDataMediaDatasets,
             label: t('data.landing.data'),
             description: t('data.landing.dataDescription'),
             icon: <LucideDatabase className="size-5 shrink-0 stroke-[1.5]" />,

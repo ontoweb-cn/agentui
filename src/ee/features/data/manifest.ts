@@ -1,8 +1,25 @@
 import { LucideHammer } from 'lucide-react';
+import { redirect } from 'react-router';
 
 import { Routes } from '@/constants/routes';
 
 import type { ModuleDefinition } from '@/features/_types';
+
+/**
+ * 旧的 /data、/data/* 302 到 /dev/*（保留 query）。
+ * 早期版本把「开发」一级菜单挂在 /data，与「数据专区」语义重复，故改名。
+ */
+const redirectLegacyData = ({
+  request,
+  params,
+}: {
+  request: Request;
+  params: Record<string, string | undefined>;
+}) => {
+  const url = new URL(request.url);
+  const rest = params['*'] ?? '';
+  return redirect(`${Routes.Dev}${rest ? `/${rest}` : ''}${url.search}`);
+};
 
 const definition: ModuleDefinition = {
   name: 'data',
@@ -13,15 +30,33 @@ const definition: ModuleDefinition = {
       Component: () => import('@/layouts/root-layout'),
       children: [
         {
+          // 旧「数据」一级菜单路径兼容：/data、/data/* → /dev、/dev/*。
+          // 显式声明 /data 精确路由，不依赖 splat 匹配空段的行为。
           path: Routes.Data,
+          loader: redirectLegacyData,
+        },
+        {
+          path: `${Routes.Data}/*`,
+          loader: redirectLegacyData,
+        },
+        {
+          path: Routes.Dev,
           Component: () => import('./layout'),
           children: [
             {
-              // 「开发」首页常驻：四个专区以卡片列出（智能体常驻，其余按能力
-              // 显示），不再按能力自动 redirect——跳去 /models/* 或
-              // /knowledge/* 会让「开发」侧栏整体消失，像被踢到别的页面。
+              // 「开发」首页：四个专区以卡片列出，选中后进入各专区。
               index: true,
               Component: () => import('./landing'),
+            },
+            {
+              // 智能体专区
+              path: 'agents',
+              Component: () => import('@/pages/agents'),
+            },
+            {
+              // 模板专区页：右侧内容区展示卡片网格 + 预览抽屉，不再跳独立页面。
+              path: 'agents/templates',
+              Component: () => import('./templates'),
             },
             {
               // 机器学习专区：评估在 AgentUI 原生页承载；微调走 aidevops 外链。
@@ -29,77 +64,121 @@ const definition: ModuleDefinition = {
               Component: () => import('./ml/evaluation'),
             },
             {
-              path: 'media/datasets',
+              // 知识图谱专区：复用 kg 页面，页签由 KgLayout 按 basePath 生成。
+              path: 'kg',
+              Component: () => import('./kg'),
+              children: [
+                {
+                  index: true,
+                  Component: () => import('@/ee/features/kg/pages/overview'),
+                },
+                {
+                  path: 'ontology',
+                  Component: () =>
+                    import('@/ee/features/kg/pages/domains').then((m) => ({
+                      default: m.OntologyPage,
+                    })),
+                },
+                {
+                  path: 'build',
+                  Component: () =>
+                    import('@/ee/features/kg/pages/domains').then((m) => ({
+                      default: m.BuildPage,
+                    })),
+                },
+                {
+                  path: 'data',
+                  Component: () =>
+                    import('@/ee/features/kg/pages/domains').then((m) => ({
+                      default: m.DataPage,
+                    })),
+                },
+                {
+                  path: 'query',
+                  Component: () =>
+                    import('@/ee/features/kg/pages/domains').then((m) => ({
+                      default: m.QueryPage,
+                    })),
+                },
+                {
+                  path: 'reasoning',
+                  Component: () =>
+                    import('@/ee/features/kg/pages/domains').then((m) => ({
+                      default: m.ReasoningPage,
+                    })),
+                },
+                {
+                  path: 'algorithm',
+                  Component: () =>
+                    import('@/ee/features/kg/pages/domains').then((m) => ({
+                      default: m.AlgorithmPage,
+                    })),
+                },
+              ],
+            },
+            {
+              // 数据专区
+              path: 'data/media/datasets',
               Component: () => import('./pages/datasets'),
             },
             {
-              path: 'media/datasets/new',
-              Component: () =>
-                import('./datasets/pages/new'),
+              path: 'data/media/datasets/new',
+              Component: () => import('./datasets/pages/new'),
             },
             {
-              path: 'media/datasets/:datasetId/edit',
-              Component: () =>
-                import('./datasets/pages/edit'),
+              path: 'data/media/datasets/:datasetId/edit',
+              Component: () => import('./datasets/pages/edit'),
             },
             {
-              path: 'media/datasets/:datasetId',
+              path: 'data/media/datasets/:datasetId',
               Component: () => import('./pages/dataset-detail'),
             },
             {
-              path: 'media/datasets/:datasetId/versions',
-              Component: () =>
-                import('./datasets/pages/versions'),
+              path: 'data/media/datasets/:datasetId/versions',
+              Component: () => import('./datasets/pages/versions'),
             },
             {
-              path: 'media/datasets/:datasetId/members',
-              Component: () =>
-                import('./datasets/pages/members'),
+              path: 'data/media/datasets/:datasetId/members',
+              Component: () => import('./datasets/pages/members'),
             },
             {
-              path: 'annotations',
-              Component: () =>
-                import('./annotations/data/list'),
+              path: 'data/annotations',
+              Component: () => import('./annotations/data/list'),
             },
             {
-              path: 'annotations/:datasetId',
-              Component: () =>
-                import('./annotations/data/workspace'),
+              path: 'data/annotations/:datasetId',
+              Component: () => import('./annotations/data/workspace'),
             },
             {
-              path: 'multi-annotation',
-              Component: () =>
-                import('./annotations/qa-list'),
+              path: 'data/multi-annotation',
+              Component: () => import('./annotations/qa-list'),
             },
             {
-              path: 'multi-annotation/new',
-              Component: () =>
-                import('./annotations/qa-new'),
+              path: 'data/multi-annotation/new',
+              Component: () => import('./annotations/qa-new'),
             },
             {
-              path: 'multi-annotation/:id',
-              Component: () =>
-                import('./annotations/qa-detail'),
+              path: 'data/multi-annotation/:id',
+              Component: () => import('./annotations/qa-detail'),
             },
             {
-              path: 'multi-annotation/:id/annotate',
-              Component: () =>
-                import('./annotations/qa-annotate'),
+              path: 'data/multi-annotation/:id/annotate',
+              Component: () => import('./annotations/qa-annotate'),
             },
             {
-              path: 'metadata/tables',
+              path: 'data/metadata/tables',
               Component: () => import('./pages/metadata-tables'),
             },
             {
-              path: 'metadata/metrics',
+              path: 'data/metadata/metrics',
               Component: () => import('./pages/metadata-metrics'),
             },
             {
-              path: 'metadata/dimensions',
+              path: 'data/metadata/dimensions',
               Component: () => import('./pages/metadata-dimensions'),
             },
             {
-              path: 'metadata/:domain/:id',
+              path: 'data/metadata/:domain/:id',
               Component: () => import('./pages/metadata-detail'),
             },
           ],
@@ -109,13 +188,13 @@ const definition: ModuleDefinition = {
   ],
   nav: [
     {
-      path: Routes.Data,
+      path: Routes.Dev,
       labelKey: 'header.dev',
       icon: LucideHammer,
       order: 95,
-      // 「开发」一级入口常驻：侧栏各组按能力单独门控（机器学习=aistack、
+      // 「开发」一级入口常驻：各专区按能力单独门控（机器学习=aistack、
       // 知识图谱=kg、数据=aidevops），不随 aidevops 整体隐藏。
-      pathMap: [Routes.Data],
+      pathMap: [Routes.Dev],
       testId: 'nav-dev',
     },
   ],

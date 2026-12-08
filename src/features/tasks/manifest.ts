@@ -3,7 +3,6 @@ import { LucideListTodo } from 'lucide-react';
 import { Routes } from '@/constants/routes';
 
 import type { ModuleDefinition } from '../_types';
-import { AgentRoutes } from '../agents/routes';
 import { ChatRoutes } from '../chats/routes';
 
 /**
@@ -53,8 +52,8 @@ const definition: ModuleDefinition = {
       icon: LucideListTodo,
       // 一级菜单顺序：「任务」紧接首页，「开发」保持 95 排在其后。
       order: 90,
-      // 聊天会话页(/chat/:id)与智能体模板页在任务域内,导航保持高亮
-      pathMap: [Routes.Tasks, ChatRoutes.Chat, AgentRoutes.AgentTemplates],
+      // 聊天会话页(/chat/:id)在任务域内,导航保持高亮
+      pathMap: [Routes.Tasks, ChatRoutes.Chat],
       testId: 'nav-tasks',
     },
   ],

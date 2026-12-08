@@ -49,7 +49,7 @@ export default function DataAnnotationList() {
           </p>
         </div>
         <Button asChild variant="outline" size="sm">
-          <Link to={Routes.DataMediaDatasets}>数据集管理</Link>
+          <Link to={Routes.DevDataMediaDatasets}>数据集管理</Link>
         </Button>
       </header>
 
