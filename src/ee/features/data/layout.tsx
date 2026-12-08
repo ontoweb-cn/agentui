@@ -24,9 +24,9 @@ import { Outlet } from 'react-router';
  * - 知识图谱：`features.kg` 门控；
  * - 数据：`features.aidevops` 门控（数据集 / 元数据 / 标注）。
  *
- * 各组均为直达现有路由（/tasks/agent、/aihub/dev/fine-tuning、
- * /knowledge/kg、/data/*），不额外迁移 URL；`/data` 自身的落点由
- * index-redirect 按同一套门控选择，避免落到未启用的数据页。
+ * 各组均为直达现有路由（/tasks/agent、/models/fine-tuning、
+ * /knowledge/kg、/data/*），不额外迁移 URL；`/data` 自身固定渲染专区入口页
+ * （landing），不再自动跳走，保证「开发」侧栏始终可见。
  */
 const DataLayout = () => {
   const { t } = useTranslation();
