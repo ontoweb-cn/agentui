@@ -1,6 +1,6 @@
 {
   "name": "@agentui/plugin-sdk",
-  "version": "1.3.0",
+  "version": "0.7.0",
   "description": "AgentUI 运行时插件 SDK:宿主全局契约类型 + definePlugin/satisfiesApiVersion helper(第三方插件开发唯一的声明依赖)",
   "type": "module",
   "main": "src/index.ts",
