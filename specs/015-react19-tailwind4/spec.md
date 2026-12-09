@@ -199,3 +199,49 @@ tooltip/hover-card)时,同步删除 cmdk 嵌套 override。
 
 危险 API 零新增;动态类名无 rounded/shadow 拼接;`row-reverse × space-x`
 组合不存在;codemod 误伤仅限注释掉的死代码;`rounded-3xs` 死键激活零使用。
+
+## 7. 合并到 main 与 locale 损坏事故修复(2026-12-09)
+
+### 7.1 合并
+
+`feat/react19-tailwind4` 以 `--no-ff` 并入 main(合并点 `9e415d5`)。
+合并期间 main 前进了一个 commit(file-share 切片 4,830f5d8),无冲突;
+合并后补刀:main 侧新改动带入 2 处 `backdrop-blur-sm`,按分支同口径改
+`-xs`(`4106ad3`)。
+
+### 7.2 locale 损坏事故(合并验证时暴露的 main 存量问题)
+
+**现象**:合并后 31 个测试失败。诊断(纯 main 830f5d8 worktree 对照)确认
+**为 main 存量问题而非合并引入**:830f5d8 在实现 file-share 切片 4 时,
+把 `src/locales/en.ts`(英文语言包)整包误替换为中文值——2051 个共享键值
+en→zh 全量翻转、139 个新键以中文写入英文包、34 处键引号丢失(`us-east-1`、
+`text&code` 等非法裸键)。英文用户将全量看到中文 UI,jest 侧 31 个依赖
+英文文案的测试失败。该 commit 不含任何构建期拦截,静默入库。
+
+**修复**(以 gitee.com/wustbd/ragflow 上游 en.ts 为权威英文值源,a3ae01d
+旧版为兜底):
+- 2051 个共享键:按上游/旧版逐键恢复英文值(多行反引号富文本、两行折行、
+  转义反引号等多种形态分别处理,整块移植保留原始格式);
+- 143 个上游同步新键:取上游英文值;agentui 特有键(skills/fileManager
+  shareMembers*/kbConnection 等)按语义补译;
+- 34 处丢失引号的键补回引号;`message.200~504` HTTP 状态码键按标准语义补译;
+- `flow.sysPromptDefultValue` 系统提示词移植上游英文版(保留 agentui 键名
+  含拼写笔误,避免破坏消费方);
+- **不变量守卫**:新增 `scripts/check-locale-en.mjs`(en.ts 值不得含中文,
+  zh.ts 才是中文包),接入 `npm run type-check`,防止同类事故再次静默入库。
+
+### 7.3 修复后验证
+
+| 项 | 结果 |
+|---|---|
+| `npm run type-check`(5 守卫 + tsc) | ✅ exit 0 |
+| `npx jest`(135 套件 / 1228 测试) | ✅ **1228 全过**——含 main 侧 31 个存量失败一并修复 |
+| `npm run build` | ✅ |
+| en.ts 中文值扫描 | ✅ 0 |
+
+### 7.4 交接说明(给 file-share 切片作者)
+
+- en.ts 中 slice-4 新增的 `fileManager.shareMembers*` 4 键由本次修复按语义
+  补译英文,若与原文有出入请以原意为准修订;
+- 后续切片请勿整体覆盖 en.ts,英文值缺失时请在 en.ts 用英文新增键
+  (守卫会拦截中文值入库)。

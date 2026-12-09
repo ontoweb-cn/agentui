@@ -21,7 +21,7 @@
     "preview": "vite preview",
     "storybook": "storybook dev -p 6006",
     "test": "jest --coverage",
-    "type-check": "node scripts/check-color-tokens.mjs && node scripts/check-skins.mjs && node scripts/check-theme-tokens.mjs && node scripts/check-web-search-providers.mjs && tsc --noEmit",
+    "type-check": "node scripts/check-color-tokens.mjs && node scripts/check-skins.mjs && node scripts/check-theme-tokens.mjs && node scripts/check-locale-en.mjs && node scripts/check-web-search-providers.mjs && tsc --noEmit",
     "check:color-tokens": "node scripts/check-color-tokens.mjs",
     "check:skins": "node scripts/check-skins.mjs",
     "check:exec-gates": "node scripts/check-exec-gates.mjs",
