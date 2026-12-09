@@ -27,7 +27,6 @@
     "check:exec-gates": "node scripts/check-exec-gates.mjs",
     "check:web-search-providers": "node scripts/check-web-search-providers.mjs",
     "gen:api-types": "tsx scripts/gen-api-types.ts",
-    "check:plugin-tailwind": "node scripts/check-plugin-tailwind-drift.mjs",
     "chromatic": "chromatic --build-script-name=build-storybook"
   },
   "lint-staged": {

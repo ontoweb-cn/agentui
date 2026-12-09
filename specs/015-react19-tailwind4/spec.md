@@ -101,15 +101,12 @@ error boundary)兼容;入口已是 createRoot。
 - `check-skins.mjs` / `check-color-tokens.mjs`:**零功能改动**(两者直接
   解析 tailwind.css 的 :root/.dark 或扫描源码,不读 config);仅更新注释中
   的 config 提法。skins 4 套通过、color-token ratchet 298 基线不变。
-- `check-plugin-tailwind-drift.mjs` 重写:宿主侧从「解析 v3 config 键」
-  改为「提取 tailwind.css 令牌生成块(@theme/@keyframes/@utility)引用的
-  变量名」;插件侧补齐 rgb(var())/hsl(var()) 嵌套形态盲区;双方注释剥离。
-  对比口径改为**变量名集合**——同一份拷贝在 v3/v4 形态下引用的变量名天然
-  一致,两侧格式可不对称。自测:以 HEAD 的旧 config 伪装插件侧 → 零漂移。
-- 已知存量漂移(非本升级引入,旧脚本同样 exit 1):cognitive-wargame 插件仓
-  的 config 拷贝落后于宿主(缺 --colors-* 语义别名 9 项、--trae-error 系列、
-  字体别名仍用 --trae-font-* 旧名等)。需在插件仓重新拷贝同步,超出本分支
-  范围。
+- `check-plugin-tailwind-drift.mjs`:升级过程中曾重写为对比两侧令牌引用的
+  CSS 变量名集合(v3/v4 形态通用,以 HEAD 旧 config 自测零漂移),并借此
+  发现 cognitive-wargame 插件仓的 config 拷贝存在**存量漂移**(旧脚本同样
+  exit 1,非本升级引入)。**后续处置(评审确认):插件令牌拷贝同步的职责
+  已移交项目主仓,该哨兵连同 `check:plugin-tailwind` 脚本入口从本仓移除**
+  (commit 4),存量漂移由主仓侧跟进,不再阻塞本仓 CI。
 
 ## 4. 验证记录
 
@@ -134,7 +131,8 @@ error boundary)兼容;入口已是 createRoot。
    (列表项间插入裸文本节点)与 v3 有差异,视觉回归覆盖。
 3. **存量 shadow-xs(15)/outline-hidden(3) 激活**:v3 下是死类名(v4 时代
    shadcn 组件拷贝),v4 下按设计生效,冒烟正常。
-4. **cognitive-wargame 插件仓**需重新拷贝 tailwind 令牌(见 3.3 存量漂移);
-   后续该仓迁移 v4 时,drift 脚本已支持其 CSS 形态(检测到 @theme 自动切换)。
+4. **cognitive-wargame 插件仓的令牌同步**:职责已移交项目主仓(见 3.3),
+   本仓的 drift 哨兵与 `check:plugin-tailwind` 入口已移除,主仓侧跟进存量
+   漂移与该仓后续 v4 迁移。
 5. 后续可选:zustand 5 / react-i18next 15 官方 peer 对齐、ESLint 8 → 9
    flat config、`@theme inline` 中 `--radius` 档位与 v4 默认值进一步归一。
