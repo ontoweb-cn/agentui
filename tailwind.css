@@ -727,6 +727,13 @@
       'calt' 1;
   }
 
+  /* v4 preflight 把 button 光标从 v3 的 pointer 回退为 default。
+     本应用为桌面后台形态,恢复 v3 行为:可点按钮一律 pointer。 */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+
   /* https://tailwindcss.com/docs/preflight */
 
   h1 {

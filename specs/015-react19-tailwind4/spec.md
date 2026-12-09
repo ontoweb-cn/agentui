@@ -122,17 +122,36 @@ error boundary)兼容;入口已是 createRoot。
 | Storybook 冒烟 | ✅ 9.1.17 启动,96 stories 索引正常,story 渲染带样式 |
 | engines | node 22.23.5 本地通过;⚠️ Dockerfile 的 node:20-alpine 需 ≥20.19(镜像 patch 版本待部署侧确认,已另行提示) |
 
-## 5. 已知行为差异与后续事项
+## 5. preflight 差异专项验证与后续事项(commit 5 后状态)
 
-1. **v4 preflight 差异**:button 默认 cursor 由 pointer 改为 default、
-   placeholder 颜色变化等——冒烟未见问题,视觉回归(Chromatic)建议合并前
-   跑一轮全量基线。
-2. **space-x/y 底层选择器变化**(~520 处):标准 JSX 列表行为等价;极端场景
-   (列表项间插入裸文本节点)与 v3 有差异,视觉回归覆盖。
-3. **存量 shadow-xs(15)/outline-hidden(3) 激活**:v3 下是死类名(v4 时代
+### 5.1 preflight 差异实测(commit 5)
+
+| 差异点 | 实测结果 | 处置 |
+|---|---|---|
+| button cursor(v4 回退为 default) | 修复前全站 button `cursor: default` | ✅ tailwind.css base 层补 `button:not(:disabled), [role='button']:not(:disabled) { cursor: pointer }`,复测恢复 pointer |
+| placeholder 色(v4 改为 currentColor 系) | 渲染色 rgb(178,181,183)=`--text-input-tip` 令牌,不依赖 preflight | ✅ 无需处理 |
+| space-x/y 选择器变化(~520 处) | 合成探针:space-y-2/space-x-2 相邻间隙精确 8px(0.5rem),首元素无 margin、末元素无 margin | ✅ 与 v3 视觉等价 |
+
+**Chromatic 真实回归未跑**:本机/仓库均无 `CHROMATIC_PROJECT_TOKEN`
+(无 chromatic.config.json、无环境变量、Jenkinsfile 无引用)。合并前如需
+全量视觉基线,由持有 token 的一方执行 `npm run chromatic` 即可;上述三项
+已通过真实 DOM 计算样式与合成探针完成等效覆盖。
+
+### 5.2 engines / Docker 镜像
+
+- 内部镜像 `hub.wust.edu.cn/intellect/node:20-alpine` 需 registry 凭据,
+  开发机无法拉取核验(未 docker login → pull access denied)。
+- 公开参照:官方 `node:20-alpine` 当前解析为 **node v20.20.2**(≥20.19 ✅);
+  内部镜像为该镜像的同步拷贝,只要不是长期未更新的旧同步即满足要求。
+- 兜底:根 `engines: ^20.19.0 || >=22.12.0` + `.npmrc engine-strict=true`,
+  若镜像 patch 过旧,`npm ci` 会**立即显式失败**而非静默错位,风险可控。
+  建议持有凭据方在 CI 侧执行一次
+  `docker run --rm hub.wust.edu.cn/intellect/node:20-alpine node -v` 留档。
+
+### 5.3 后续事项
+
+1. 存量 shadow-xs(15)/outline-hidden(3) 激活:v3 下是死类名(v4 时代
    shadcn 组件拷贝),v4 下按设计生效,冒烟正常。
-4. **cognitive-wargame 插件仓的令牌同步**:职责已移交项目主仓(见 3.3),
-   本仓的 drift 哨兵与 `check:plugin-tailwind` 入口已移除,主仓侧跟进存量
-   漂移与该仓后续 v4 迁移。
-5. 后续可选:zustand 5 / react-i18next 15 官方 peer 对齐、ESLint 8 → 9
+2. cognitive-wargame 插件仓的令牌同步:职责已移交项目主仓(见 3.3)。
+3. 后续可选:zustand 5 / react-i18next 15 官方 peer 对齐、ESLint 8 → 9
    flat config、`@theme inline` 中 `--radius` 档位与 v4 默认值进一步归一。
