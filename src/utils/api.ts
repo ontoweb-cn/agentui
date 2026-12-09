@@ -283,6 +283,7 @@ export default {
   connectFileToKnowledge: `${restAPIv1}/files/link-to-datasets`,
   getFile: `${restAPIv1}/files`,
   moveFile: `${restAPIv1}/files/move`,
+  setFileShare: (fileId: string) => `${restAPIv1}/files/${fileId}/share`,
 
   // knowledge base service connection
   kbConnection: bffKbConnection,

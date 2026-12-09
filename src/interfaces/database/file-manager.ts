@@ -14,6 +14,9 @@ export interface IFile {
   update_time: number;
   source_type: string;
   has_child_folder?: boolean;
+  /** 知识「文件」共享范围切片 2/3：private | team | members | tenant（切片 1 之前的行缺省= tenant） */
+  visibility?: string;
+  team_id?: string;
 }
 
 export interface IFolder {

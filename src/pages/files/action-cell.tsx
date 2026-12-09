@@ -20,6 +20,7 @@ import {
   FolderInput,
   FolderPen,
   Link2,
+  Share2,
   Trash2,
 } from 'lucide-react';
 import { useCallback } from 'react';
@@ -34,13 +35,17 @@ import { isFolderType, isKnowledgeBaseType } from './util';
 type IProps = Pick<CellContext<IFile, unknown>, 'row'> &
   Pick<UseHandleConnectToKnowledgeReturnType, 'showConnectToKnowledgeModal'> &
   Pick<UseRenameCurrentFileReturnType, 'showFileRenameModal'> &
-  UseMoveDocumentShowType;
+  UseMoveDocumentShowType & {
+    /** 知识「文件」共享范围（切片 2/3）：folder 不支持共享，调用方对 folder 不传 */
+    showShareFileModal?: (file: IFile) => void;
+  };
 
 export function ActionCell({
   row,
   showConnectToKnowledgeModal,
   showFileRenameModal,
   showMoveFileModal,
+  showShareFileModal,
 }: IProps) {
   const record = row.original;
   const documentId = record.id;
@@ -71,6 +76,11 @@ export function ActionCell({
   const handleShowMoveFileModal = useCallback(() => {
     showMoveFileModal([record.id]);
   }, [record, showMoveFileModal]);
+
+  // 知识「文件」共享范围（切片 2/3）：folder 壳不参与共享（后端显式拒绝）。
+  const handleShowShareFileModal = useCallback(() => {
+    showShareFileModal?.(record);
+  }, [record, showShareFileModal]);
 
   const { handleRemoveFile } = useHandleDeleteFile();
 
@@ -112,6 +122,17 @@ export function ActionCell({
           onClick={handleShowFileRenameModal}
         >
           <FolderPen />
+        </Button>
+      )}
+      {(isFolder || isKnowledgeBase) || (
+        <Button
+          variant="transparent"
+          className="border-none hover:bg-bg-card text-text-primary"
+          size="icon-sm"
+          title={t('fileManager.share')}
+          onClick={handleShowShareFileModal}
+        >
+          <Share2 />
         </Button>
       )}
       {isFolder || (

@@ -21,9 +21,11 @@ import {
   UseHandleConnectToKnowledgeReturnType,
 } from './hooks';
 import { MoveDialog } from './move-dialog';
+import { ShareDialog } from './share-dialog';
 import { useBulkOperateFile } from './use-bulk-operate-file';
 import { useHandleCreateFolder } from './use-create-folder';
 import { useHandleMoveFile } from './use-move-file';
+import { useShareFile } from './use-share-file';
 import { useSelectBreadcrumbItems } from './use-navigate-to-folder';
 import { useHandleUploadFile } from './use-upload-file';
 
@@ -70,6 +72,9 @@ export default function Files() {
     hideMoveFileModal,
     moveFileLoading,
   } = useHandleMoveFile({ clearRowSelection });
+
+  const { showShareFileModal, shareVisible, hideShareModal, onShareOk, shareLoading, record } =
+    useShareFile({ clearRowSelection });
 
   const connectKnowledgeModal: UseHandleConnectToKnowledgeReturnType =
     useHandleConnectToKnowledge();
@@ -140,6 +145,7 @@ export default function Files() {
           setRowSelection={setRowSelection}
           showMoveFileModal={showMoveFileModal}
           connectKnowledgeModal={connectKnowledgeModal}
+          showShareFileModal={showShareFileModal}
         />
       </div>
 
@@ -164,6 +170,14 @@ export default function Files() {
           onOk={onMoveFileOk}
           loading={moveFileLoading}
         ></MoveDialog>
+      )}
+      {shareVisible && (
+        <ShareDialog
+          hideModal={hideShareModal}
+          onOk={onShareOk}
+          loading={shareLoading}
+          record={record}
+        ></ShareDialog>
       )}
     </article>
   );

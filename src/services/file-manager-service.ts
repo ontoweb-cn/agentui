@@ -62,6 +62,21 @@ const fileManagerService = registerServer<keyof typeof methods>(
   request,
 );
 
+/**
+ * 设置文件共享范围（知识「文件」共享范围切片 2/3）。
+ * visibility ∈ private | team | members | tenant；members 需带成员 id 列表。
+ */
+export const updateFileShare = (data: {
+  fileId: string;
+  visibility: string;
+  members?: string[];
+}) => {
+  return request.put(api.setFileShare(data.fileId), {
+    visibility: data.visibility,
+    members: data.members,
+  });
+};
+
 export const downloadAgentFile = (data: { docId: string; ext: string }) => {
   return request.get(getAttachmentFileDownload(data.docId), {
     params: { ext: data.ext },

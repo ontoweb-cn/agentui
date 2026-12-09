@@ -1,0 +1,74 @@
+// 知识「文件」共享范围（切片 2/3）：updateFileShare 的 URL/方法/载荷约定。
+
+import request from '@/utils/request';
+import { updateFileShare } from './file-manager-service';
+
+jest.mock('@/utils/request', () => ({
+  __esModule: true,
+  default: {
+    get: jest.fn(),
+    post: jest.fn(),
+    put: jest.fn(),
+    delete: jest.fn(),
+  },
+}));
+
+jest.mock('@/utils/api', () => ({
+  __esModule: true,
+  default: {
+    setFileShare: (fileId: string) => `/api/v1/files/${fileId}/share`,
+  },
+}));
+
+const mockedRequest = request as unknown as { put: jest.Mock };
+
+beforeEach(() => {
+  jest.clearAllMocks();
+});
+
+describe('updateFileShare', () => {
+  it('PUT 到 /files/{id}/share，载荷携带 visibility 与 members', async () => {
+    mockedRequest.put.mockResolvedValueOnce({
+      data: { code: 0, message: 'success', data: { visibility: 'members' } },
+    });
+
+    const ret = await updateFileShare({
+      fileId: 'f-1',
+      visibility: 'members',
+      members: ['mem_a', 'mem_b'],
+    });
+
+    expect(mockedRequest.put).toHaveBeenCalledWith('/api/v1/files/f-1/share', {
+      visibility: 'members',
+      members: ['mem_a', 'mem_b'],
+    });
+    expect(ret?.data?.code).toBe(0);
+  });
+
+  it('收回共享时 members 为 undefined，不带空数组', async () => {
+    mockedRequest.put.mockResolvedValueOnce({
+      data: { code: 0, message: 'success', data: { visibility: 'private' } },
+    });
+
+    await updateFileShare({ fileId: 'f-2', visibility: 'private' });
+
+    expect(mockedRequest.put).toHaveBeenCalledWith('/api/v1/files/f-2/share', {
+      visibility: 'private',
+      members: undefined,
+    });
+  });
+
+  it('非 0 code 原样返回，交由全局错误提示处理', async () => {
+    mockedRequest.put.mockResolvedValueOnce({
+      data: { code: 102, message: 'No authorization.' },
+    });
+
+    const ret = await updateFileShare({
+      fileId: 'f-3',
+      visibility: 'team',
+    });
+
+    expect(ret?.data?.code).toBe(102);
+    expect(ret?.data?.message).toBe('No authorization.');
+  });
+});

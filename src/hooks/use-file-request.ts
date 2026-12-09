@@ -29,6 +29,7 @@ export const enum FileApiAction {
   DownloadFile = 'downloadFile',
   RenameFile = 'renameFile',
   ConnectFileToKnowledge = 'connectFileToKnowledge',
+  ShareFile = 'shareFile',
   FetchPureFileList = 'fetchPureFileList',
 }
 
