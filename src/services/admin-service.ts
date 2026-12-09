@@ -109,6 +109,7 @@ request.interceptors.response.use(
 const {
   adminLogin,
   adminLogout,
+  adminListFileShares,
   adminListUsers,
   adminCreateUser,
   adminGetUserDetails,
@@ -184,6 +185,30 @@ export type ListUsersResult = {
    * 调用方应在列表底部提示用户用搜索缩小范围，而不是把这一页当成全量。
    */
   truncated?: boolean;
+};
+
+// 知识「文件」共享范围切片 4（R6-FS-09）：管理端共享审计。
+export interface AdminFileShare {
+  file_id: string;
+  tenant_id: string;
+  name: string;
+  owner_id: string;
+  visibility: string;
+  team_id: string;
+  create_time: number;
+  members: string[];
+}
+
+export const listFileShares = async (
+  params: { tenant_id?: string; page?: number; page_size?: number } = {},
+): Promise<{ items: AdminFileShare[]; total: number }> => {
+  const res = await request.get<
+    ResponseData<{ items: AdminFileShare[]; total: number }>
+  >(adminListFileShares, { params });
+  return {
+    items: res.data?.data?.items ?? [],
+    total: res.data?.data?.total ?? 0,
+  };
 };
 
 export const listUsers = async (

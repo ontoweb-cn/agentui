@@ -354,6 +354,24 @@ export default {
           emptyReferences: 'No referenced documents in this conversation',
         },
     admin: {
+      fileShares: {
+        title: 'File share audit',
+        tenantPlaceholder: 'Filter by tenant id',
+        filter: 'Filter',
+        file: 'File',
+        tenant: 'Tenant',
+        owner: 'Uploaded by',
+        scope: 'Scope',
+        team: 'Team',
+        members: 'Shared with',
+        loading: 'Loading…',
+        empty: 'No files with a non-default share scope',
+        loadFailed: 'Failed to load',
+        prev: 'Previous',
+        next: 'Next',
+        pageOf: 'Page {{page}} of {{total}}',
+        total: '{{total}} entries',
+      },
         harnessBackends: {
           kagHint:
             'KAG uses the MCP protocol family (spec-012). It is configured manually here only and is not offered in the setup wizard.',

@@ -348,6 +348,11 @@ const routeConfigOptions = [
                 path: Routes.AdminUserManagement,
                 Component: () => import('@/pages/admin/users'),
               },
+              // 知识「文件」共享范围切片 4（R6-FS-09）：管理端共享审计。
+              {
+                path: Routes.AdminFileShares,
+                Component: () => import('@/pages/admin/file-shares'),
+              },
               {
                 path: Routes.AdminSandboxSettings,
                 Component: () => import('@/pages/admin/sandbox-settings'),

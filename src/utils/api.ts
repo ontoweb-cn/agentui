@@ -284,6 +284,7 @@ export default {
   getFile: `${restAPIv1}/files`,
   moveFile: `${restAPIv1}/files/move`,
   setFileShare: (fileId: string) => `${restAPIv1}/files/${fileId}/share`,
+  listShareMembers: `${restAPIv1}/files/share-members`,
 
   // knowledge base service connection
   kbConnection: bffKbConnection,
@@ -413,6 +414,7 @@ export default {
   adminLogin: `${adminAPI}/login`,
   adminLogout: `${adminAPI}/logout`,
   adminListUsers: `${adminAPI}/users`,
+  adminListFileShares: `${adminAPI}/files/shares`,
   adminCreateUser: `${adminAPI}/users`,
   adminSetSuperuser: (username: string) =>
     `${adminAPI}/users/${username}/admin`,

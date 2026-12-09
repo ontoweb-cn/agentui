@@ -12,6 +12,7 @@ import {
   LucideLink,
   LucideMonitor,
   LucideServerCrash,
+  LucideShare2,
   LucideSquareUserRound,
   LucideTicketPlus,
   LucideUserCog,
@@ -76,6 +77,12 @@ const AdminNavigationLayout = () => {
         path: Routes.AdminTeams,
         name: t('admin.teams.title'),
         icon: <LucideUsers className="size-[1em]" />,
+      },
+      // 知识「文件」共享范围切片 4：管理端共享审计。
+      {
+        path: Routes.AdminFileShares,
+        name: t('admin.fileShares.title'),
+        icon: <LucideShare2 className="size-[1em]" />,
       },
       {
         path: Routes.AdminProjects,

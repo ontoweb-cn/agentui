@@ -344,6 +344,24 @@ export default {
           emptyReferences: '当前会话暂无引用文档',
         },
     admin: {
+      fileShares: {
+        title: '文件共享审计',
+        tenantPlaceholder: '按租户 id 筛选',
+        filter: '筛选',
+        file: '文件',
+        tenant: '租户',
+        owner: '上传人',
+        scope: '共享范围',
+        team: 'Team',
+        members: '共享成员',
+        loading: '加载中…',
+        empty: '暂无非默认共享范围的文件',
+        loadFailed: '加载失败',
+        prev: '上一页',
+        next: '下一页',
+        pageOf: '第 {{page}} / {{total}} 页',
+        total: '共 {{total}} 条',
+      },
       harnessBackends: {
         kagHint:
           'KAG 走 MCP 协议族(spec-012),仅支持在此手工配置,不在安装向导中提供。',

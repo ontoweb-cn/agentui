@@ -63,6 +63,14 @@ const fileManagerService = registerServer<keyof typeof methods>(
 );
 
 /**
+ * members 选择器数据源（切片 4）：当前租户的成员投影。
+ * member_id 与 X-Intellect-User 同口径；is_active 供前端标注停用成员。
+ */
+export const listShareMembers = (params: { keywords?: string } = {}) => {
+  return request.get(api.listShareMembers, { params });
+};
+
+/**
  * 设置文件共享范围（知识「文件」共享范围切片 2/3）。
  * visibility ∈ private | team | members | tenant；members 需带成员 id 列表。
  */

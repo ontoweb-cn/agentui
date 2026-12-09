@@ -1,7 +1,7 @@
 // 知识「文件」共享范围（切片 2/3）：updateFileShare 的 URL/方法/载荷约定。
 
 import request from '@/utils/request';
-import { updateFileShare } from './file-manager-service';
+import { listShareMembers, updateFileShare } from './file-manager-service';
 
 jest.mock('@/utils/request', () => ({
   __esModule: true,
@@ -17,10 +17,14 @@ jest.mock('@/utils/api', () => ({
   __esModule: true,
   default: {
     setFileShare: (fileId: string) => `/api/v1/files/${fileId}/share`,
+    listShareMembers: '/api/v1/files/share-members',
   },
 }));
 
-const mockedRequest = request as unknown as { put: jest.Mock };
+const mockedRequest = request as unknown as {
+  put: jest.Mock;
+  get: jest.Mock;
+};
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -70,5 +74,21 @@ describe('updateFileShare', () => {
 
     expect(ret?.data?.code).toBe(102);
     expect(ret?.data?.message).toBe('No authorization.');
+  });
+
+  it('listShareMembers GET /files/share-members，透传 keywords（切片 4）', async () => {
+    mockedRequest.get.mockResolvedValueOnce({
+      data: {
+        code: 0,
+        data: [{ member_id: 'mem_1', nickname: 'A', is_active: '1' }],
+      },
+    });
+
+    const res = await listShareMembers({ keywords: 'A' });
+
+    expect(mockedRequest.get).toHaveBeenCalledWith('/api/v1/files/share-members', {
+      params: { keywords: 'A' },
+    });
+    expect(res?.data?.data[0].member_id).toBe('mem_1');
   });
 });

@@ -162,6 +162,7 @@ export enum Routes {
   ResourcesType = `${Routes.Resources}/:type`,
   AdminServices = `${Routes.Admin}/services`,
   AdminUserManagement = `${Routes.Admin}/users`,
+  AdminFileShares = `${Routes.Admin}/files/shares`,
   AdminSandboxSettings = `${Routes.Admin}/sandbox-settings`,
   /** 1b-rest：只读运行时配置（系统变量/运行环境/服务配置） */
   AdminRuntimeConfig = `${Routes.Admin}/runtime-config`,
