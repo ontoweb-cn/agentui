@@ -12,7 +12,6 @@ import {
 import notification from '@/utils/notification';
 import axios from 'axios';
 import { convertTheKeysOfTheObjectToSnake, isFormData } from './common-util';
-import { setCachedLlmList } from './llm-cache';
 import { addTenantParams } from './llm-util';
 import { isRagUnavailableEnvelope } from './rag-unavailable';
 import { resolveHttpErrorDescription } from './resolve-http-error-description';
@@ -131,14 +130,6 @@ request.interceptors.response.use(
       return response;
     }
     const data = response?.data;
-
-    // Update LLM list cache when fetching my_llm or llm_list
-    if (data?.code === 0 && data?.data) {
-      const url = response?.config?.url || '';
-      if (url.includes('/v1/llm/my_llms') || url.includes('/v1/llm/list')) {
-        setCachedLlmList(data.data);
-      }
-    }
 
     if (data?.code === 100) {
       message.error(data?.message);
