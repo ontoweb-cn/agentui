@@ -1,6 +1,6 @@
 {
   "name": "intellect-agentui-bff",
-  "version": "0.5.7",
+  "version": "0.6.11",
   "private": true,
   "type": "module",
   "scripts": {
