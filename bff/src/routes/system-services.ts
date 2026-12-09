@@ -43,6 +43,8 @@ import { isUidEnabled, resetFeaturesCache } from '../services/features';
 import { invalidateAistackRouteConfigCache } from './aistack';
 import {
   consoleSystemServiceAuditSink,
+  type SystemServiceAuditAction,
+  type SystemServiceAuditEvent,
   type SystemServiceAuditSink,
 } from '../services/system-services-audit';
 import {
@@ -96,6 +98,8 @@ export interface SystemServicesRouteOptions {
   gateProbe?: (service: SystemServiceRecord, apiKey: string) => Promise<GateProbeResult>;
   /** token-vault(P1 密钥落盘);缺省取 context 注入(index.ts 全局 middleware)。 */
   tokenVault?: ITokenVault;
+  /** 写端点限流(CR-8);缺省 30 次/分钟/操作者,可用 BFF_SYSTEM_SERVICES_WRITE_RATE_LIMIT 覆盖上限。 */
+  rateLimit?: { max: number; windowMs: number };
 }
 
 /** 探测门结果(R1/D9):通过才允许保存已接通调用面的参数变更。 */
@@ -114,6 +118,12 @@ interface Actor {
 
 const FORBIDDEN_MESSAGE = '系统服务配置仅允许管理员或所有者操作';
 const DEFAULT_HEALTH_CACHE_TTL_MS = 30_000;
+
+/** 限流上限的 env 覆盖(CR-8):非法值回落到默认 30,容错不阻塞启动。 */
+function readRateLimitEnv(raw: string | undefined): number | undefined {
+  const parsed = Number((raw ?? '').trim());
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
+}
 /** 健康探测超时上限:探测不得拖慢列表。 */
 const PROBE_TIMEOUT_CAP_MS = 3_000;
 
@@ -162,7 +172,7 @@ const updateBodySchema = z.object({
     .optional(),
   // 配置中心 P1(评审 R2/R5):运行时参数(白名单键)、密钥值(只写不读)、乐观锁。
   runtimeParams: z.record(z.string(), z.string()).optional(),
-  secretValue: z.string().max(4096).optional(),
+  secretValue: z.string().max(512).optional(), // CR-8:收紧上限(API key 实际长度远低于此)
   revision: z
     .number()
     .int()
@@ -284,8 +294,11 @@ interface RuntimeDep {
   key: string;
   configured: boolean;
   source?: ValueSource;
-  /** 缺失时给管理员看的影响提示(手册 §2)。 */
-  impact?: string;
+  /**
+   * 缺失影响提示的**稳定词条 key**(代码评审 CR-7:后端不发自然语言,
+   * 前端按 applications.services.impact.<key> 词条化,支持双语)。
+   */
+  impactKey?: string;
 }
 
 /**
@@ -323,29 +336,25 @@ function computeRuntimeDeps(
         key: 'AISTACK_ENABLED',
         configured: enabled,
         source: resolved.enabled.source,
-        impact: enabled ? undefined : 'aistack 能力总闸未开:模型专区与代理不可用',
+        impactKey: enabled ? undefined : 'aistackEnabledOff',
       },
       {
         key: 'AISTACK_BASE_URL',
         configured: resolved.baseUrl.value !== '',
         source: resolved.baseUrl.source,
-        impact: resolved.baseUrl.value ? undefined : '服务地址未配置',
+        impactKey: resolved.baseUrl.value ? undefined : 'baseUrlMissing',
       },
       {
         key: 'AISTACK_API_KEY',
         configured: resolved.apiKey.value !== '',
         source: resolved.apiKey.source,
-        impact:
-          resolved.apiKey.value !== ''
-            ? undefined
-            : '服务密钥未配置:模型专区菜单隐藏',
+        impactKey:
+          resolved.apiKey.value !== '' ? undefined : 'aistackApiKeyMissing',
       },
       {
         key: 'intellect-uid',
         configured: isUidEnabled(),
-        impact: isUidEnabled()
-          ? undefined
-          : '统一身份(uid)未配置:模型专区入口仍会隐藏(需 UID 四要素,当前仅支持部署侧配置)',
+        impactKey: isUidEnabled() ? undefined : 'uidMissing',
       },
     ];
   }
@@ -536,6 +545,65 @@ export function createSystemServicesRoutes(
   const getVault = (c: Context): ITokenVault | undefined =>
     options.tokenVault ?? c.get('tokenVault' as never);
 
+  // --- 写端点限流(CR-8):固定窗口按操作者计数,覆盖 PUT/enable/disable/check。
+  // admin/owner-only 面上的滥用与爆破减速带;超限审计 rejected=rate_limited。
+  const rateMax =
+    options.rateLimit?.max ??
+    readRateLimitEnv(process.env.BFF_SYSTEM_SERVICES_WRITE_RATE_LIMIT) ??
+    30;
+  const rateWindowMs = options.rateLimit?.windowMs ?? 60_000;
+  const rateBuckets = new Map<
+    string,
+    { windowStart: number; count: number }
+  >();
+  function tryConsumeRateLimit(actorKey: string, nowMs: number): boolean {
+    const bucket = rateBuckets.get(actorKey);
+    if (!bucket || nowMs - bucket.windowStart >= rateWindowMs) {
+      rateBuckets.set(actorKey, { windowStart: nowMs, count: 1 });
+      return true;
+    }
+    bucket.count += 1;
+    return bucket.count <= rateMax;
+  }
+
+  /** 被拒绝尝试的审计出口(CR-4):与成功事件同一 sink,便于安全侧检索。 */
+  function auditRejected(
+    actor: Actor,
+    id: SystemServiceId,
+    action: SystemServiceAuditAction,
+    rejected: SystemServiceAuditEvent['rejected'],
+  ): void {
+    audit({
+      action,
+      serviceId: id,
+      actorRole: actor.role,
+      actorMemberId: actor.memberId,
+      rejected,
+      at: new Date().toISOString(),
+    });
+  }
+
+  /** 写端点公共守卫:403 审计 + 限流(429 审计)。返回 null=放行。 */
+  async function guardWrite(
+    c: Context,
+    id: SystemServiceId,
+    action: SystemServiceAuditAction,
+  ): Promise<{ actor: Actor } | { response: Response }> {
+    const actor = await resolveActor(c);
+    if (!actor.canWrite) {
+      auditRejected(actor, id, action, 'forbidden');
+      return { response: c.json(fail(403, FORBIDDEN_MESSAGE), 403) };
+    }
+    const actorKey = actor.memberId ?? 'anonymous';
+    if (!tryConsumeRateLimit(`${actorKey}:${action}`, now())) {
+      auditRejected(actor, id, action, 'rate_limited');
+      return {
+        response: c.json(fail(429, '操作过于频繁,请稍后再试'), 429),
+      };
+    }
+    return { actor };
+  }
+
   /** 健康检查失败不阻塞列表:异常一律折算为 unhealthy 状态。 */
   async function getHealth(
     service: SystemServiceRecord,
@@ -597,8 +665,9 @@ export function createSystemServicesRoutes(
     const id = readServiceId(c);
     if (!id) return unknownServiceResponse(c);
 
-    const actor = await resolveActor(c);
-    if (!actor.canWrite) return c.json(fail(403, FORBIDDEN_MESSAGE), 403);
+    const guard = await guardWrite(c, id, 'update');
+    if ('response' in guard) return guard.response;
+    const actor = guard.actor;
 
     const body = await c.req.json().catch(() => undefined);
     const parsed = updateBodySchema.safeParse(body);
@@ -778,6 +847,7 @@ export function createSystemServicesRoutes(
             // 回滚失败仅记录,不掩盖原始 422。
           }
         }
+        auditRejected(actor, id, 'update', 'probe_failed');
         return c.json(
           fail(
             422,
@@ -802,6 +872,7 @@ export function createSystemServicesRoutes(
       record = await store.update(id, storePatch, expectedRevision);
     } catch (err) {
       if (err instanceof RevisionConflictError) {
+        auditRejected(actor, id, 'update', 'revision_conflict');
         return c.json(fail(409, err.message), 409);
       }
       throw err;
@@ -827,8 +898,9 @@ export function createSystemServicesRoutes(
     const id = readServiceId(c);
     if (!id) return unknownServiceResponse(c);
 
-    const actor = await resolveActor(c);
-    if (!actor.canWrite) return c.json(fail(403, FORBIDDEN_MESSAGE), 403);
+    const guard = await guardWrite(c, id, 'enable');
+    if ('response' in guard) return guard.response;
+    const actor = guard.actor;
 
     const current = store.get(id);
     if (!current.baseUrl) {
@@ -871,6 +943,7 @@ export function createSystemServicesRoutes(
         effective.apiKey.value,
       );
       if (!gate.ok && !enableForce) {
+        auditRejected(actor, id, 'enable', 'probe_failed');
         return c.json(
           fail(
             422,
@@ -899,8 +972,9 @@ export function createSystemServicesRoutes(
     const id = readServiceId(c);
     if (!id) return unknownServiceResponse(c);
 
-    const actor = await resolveActor(c);
-    if (!actor.canWrite) return c.json(fail(403, FORBIDDEN_MESSAGE), 403);
+    const guard = await guardWrite(c, id, 'disable');
+    if ('response' in guard) return guard.response;
+    const actor = guard.actor;
 
     const record = await store.setEnabled(id, false);
     healthCache.delete(id);
@@ -918,8 +992,9 @@ export function createSystemServicesRoutes(
     const id = readServiceId(c);
     if (!id) return unknownServiceResponse(c);
 
-    const actor = await resolveActor(c);
-    if (!actor.canWrite) return c.json(fail(403, FORBIDDEN_MESSAGE), 403);
+    const guard = await guardWrite(c, id, 'check');
+    if ('response' in guard) return guard.response;
+    const actor = guard.actor;
 
     const health = await getHealth(store.get(id), true);
     c.header('Cache-Control', 'no-store');

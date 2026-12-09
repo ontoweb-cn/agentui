@@ -76,9 +76,11 @@ export default {
         coarseMember: '部分配置未就绪(联系管理员)',
         memberOk: '配置就绪',
       },
-      runtimeDep: {
+      impact: {
+        aistackEnabledOff: 'aistack 能力总闸未开:模型专区与代理不可用',
         baseUrlMissing: '服务地址未配置',
-        uidMissing: '统一身份(uid)未配置:模型专区入口隐藏,需部署侧配置 UID 四要素',
+        aistackApiKeyMissing: '服务密钥未配置:模型专区菜单隐藏',
+        uidMissing: '统一身份(uid)未配置:模型专区入口仍会隐藏(需 UID 四要素,当前仅支持部署侧配置)',
       },
       updatedAt: '更新时间',
       save: '保存',

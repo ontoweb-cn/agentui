@@ -154,14 +154,14 @@ function staticRuntimeDeps(
     {
       key: service.baseUrl ? 'baseUrl' : '',
       configured: Boolean(service.baseUrl),
-      impact: service.baseUrl ? undefined : 'services.runtimeDep.baseUrlMissing',
+      impactKey: service.baseUrl ? undefined : 'baseUrlMissing',
     },
   ];
   if (service.id === 'kb-app') {
     deps.push({
       key: 'intellect-uid',
       configured: features?.['intellect-uid'] === true,
-      impact: 'services.runtimeDep.uidMissing',
+      impactKey: 'uidMissing',
     });
   }
   return deps.filter((dep) => dep.key !== '');
@@ -662,11 +662,11 @@ export default function SystemServicesPage() {
                                     )}
                                   </Badge>
                                 )}
-                                {!dep.configured && dep.impact && (
+                                {!dep.configured && dep.impactKey && (
                                   <span className="ms-1 text-text-secondary">
-                                    {dep.impact.startsWith('services.')
-                                      ? t(dep.impact)
-                                      : dep.impact}
+                                    {t(
+                                      `applications.services.impact.${dep.impactKey}`,
+                                    )}
                                   </span>
                                 )}
                               </span>

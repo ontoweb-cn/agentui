@@ -74,11 +74,11 @@
 | CR-1 | **P1** | 安全/正确性 | **enable 端点未接探测门**：spec/方案 §6 要求启用前活体探测（A2/TC-4-5），实施时只在 PUT 落了门——坏配置可经「停用→启用」绕过探测直接进入调用面；且报告初版 TC-4-5 表述不实 | ✅ 已补：enable 对 aistack 生效配置跑 gateProbe，失败 422，`{force:true}` 旁路 + 审计 unverified；新增 2 条单测锁定 |
 | CR-2 | **P1** | 安全 | **secretValue 无服务范围约束**：任意服务 PUT 携带 secretValue 都会写 vault；非 aistack 且未设 secretRef 时 `effectiveSecretRef=''` → 以**空 backendId** 写入 vault（脏数据+越权写面） | ✅ 已补：非 aistack 提交 secretValue → 400「暂不支持页面密钥」；单测锁定 |
 | CR-3 | P2 | 质量 | 路由内 `resolveAistackSettings()` 未传注入 store（单例兜底）：生产无差，但测试/多实例场景与注入 store 漂移 | ✅ 已改：`computeValueSource/computeRuntimeDeps/beforeProjection/enable 门` 全部显式传 store |
-| CR-4 | P3 | 安全 | 失败尝试（422/409）不产生审计——探测/冲突行为不可追溯 | 记录：admin-only 低风险；P2 扩审计事件时一并处理 |
-| CR-5 | P3 | 质量 | `resolveServiceEnabledFlag` 通用命名但 env 键映射仅适用 `${ID}_ENABLED` 形态（kg 等不适用） | 记录：函数注释已限定；P2 扩展时改为显式映射表 |
-| CR-6 | P3 | 质量 | `landing.tsx` 中 `enabledZones` 集合为恒真冗余逻辑 | 记录：下轮清理 |
-| CR-7 | P3 | i18n | runtimeDeps 的 impact 文案由后端硬编码中文，EN 语境不走词条 | 记录：zh-first 产品可接受；P2 词条化 |
-| CR-8 | P3 | 安全 | PUT 无速率限制；secretValue 长度上限 4096 偏宽 | 记录：admin/owner + fail-closed 已限面；后续统一限流方案处理 |
+| CR-4 | P3 | 安全 | 失败尝试（422/409）不产生审计——探测/冲突行为不可追溯 | ✅ 已修复：审计事件新增 `rejected` 字段（forbidden/revision_conflict/probe_failed/rate_limited），403/409/422/429 全部落审计；3 条单测锁定 |
+| CR-5 | P3 | 质量 | `resolveServiceEnabledFlag` 通用命名但 env 键映射仅适用 `${ID}_ENABLED` 形态（kg 等不适用） | ✅ 已修复：新增 `SERVICE_ENABLED_ENV_KEYS` 显式登记表，未登记服务调用直接抛错（类型层 + 运行时双重防误用） |
+| CR-6 | P3 | 质量 | `landing.tsx` 中 `enabledZones` 集合为恒真冗余逻辑 | ✅ 已清理：改为单条件判定 `zone.key !== 'models' || modelsAvailable`，移除死分支 |
+| CR-7 | P3 | i18n | runtimeDeps 的 impact 文案由后端硬编码中文，EN 语境不走词条 | ✅ 已修复：后端改发稳定 `impactKey`，前端按 `applications.services.impact.<key>` 词条化（zh/en 双语补齐） |
+| CR-8 | P3 | 安全 | PUT 无速率限制；secretValue 长度上限 4096 偏宽 | ✅ 已修复：写端点（PUT/enable/disable/check）固定窗口限流 30 次/分/操作者（`BFF_SYSTEM_SERVICES_WRITE_RATE_LIMIT` 可覆盖），超限 429+审计；secretValue 上限收紧至 512 |
 
 ### 7.2 评审确认的安全设计（无问题项）
 
@@ -90,6 +90,6 @@
 
 ### 7.3 修复后回归
 
-- BFF vitest：**97 文件 / 1691 用例全绿**（含 CR-1/CR-2 的 3 条新锁定用例）；
+- BFF vitest：**97 文件 / 1694 用例全绿**（含 CR-1/CR-2 的 3 条与 CR-4/CR-8 的 3 条锁定用例）；
 - 前端：tsc 零错误，applications 功能测试 9/9；
 - E2E 无需重跑：CR-1/CR-2 为新增约束，不影响已验证路径（清除密钥免探测语义不变）。

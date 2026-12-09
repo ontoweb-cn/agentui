@@ -5,7 +5,11 @@
  * 并允许测试注入自定义 sink。审计内容仅包含服务 id、动作、操作者与变更字段名，
  * 不包含任何密钥值。
  */
-export type SystemServiceAuditAction = 'update' | 'enable' | 'disable';
+export type SystemServiceAuditAction =
+  | 'update'
+  | 'enable'
+  | 'disable'
+  | 'check';
 
 export interface SystemServiceAuditEvent {
   action: SystemServiceAuditAction;
@@ -16,6 +20,12 @@ export interface SystemServiceAuditEvent {
   fields?: string[];
   /** true = 探测未通过但管理员显式 force 保存（配置中心 P1，评审 R1/D9「未经验证」）。 */
   unverified?: boolean;
+  /**
+   * 被拒绝的尝试（代码评审 CR-4）：安全面信号，与成功事件同一 sink 落盘。
+   * forbidden=无写权限；revision_conflict=乐观锁冲突；probe_failed=探测门拦截；
+   * rate_limited=写端点限流（CR-8）。
+   */
+  rejected?: 'forbidden' | 'revision_conflict' | 'probe_failed' | 'rate_limited';
   at: string;
 }
 

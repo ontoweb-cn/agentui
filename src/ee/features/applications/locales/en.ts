@@ -78,8 +78,12 @@ export default {
         coarseMember: 'Some configuration is not ready (contact an administrator)',
         memberOk: 'Configuration ready',
       },
-      runtimeDep: {
+      impact: {
+        aistackEnabledOff:
+          'aistack master switch is off: the model zone and proxy are unavailable',
         baseUrlMissing: 'Service base URL is not configured',
+        aistackApiKeyMissing:
+          'Service secret is not configured: the model zone entry stays hidden',
         uidMissing:
           'Unified identity (uid) is not configured: the model zone stays hidden; requires deployment-side UID settings',
       },

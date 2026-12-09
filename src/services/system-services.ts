@@ -43,8 +43,8 @@ export interface SystemServiceRuntimeDep {
   key: string;
   configured: boolean;
   source?: 'env' | 'ui' | 'default';
-  /** 缺失时的影响提示(仅管理员可见)。 */
-  impact?: string;
+  /** 缺失影响提示的稳定词条 key(前端按 applications.services.impact.<key> 词条化)。 */
+  impactKey?: string;
 }
 
 export interface SystemService {

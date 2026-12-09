@@ -172,15 +172,32 @@ export function resolveAistackSettings(
 }
 
 /**
+ * 各服务「能力总闸」env 键登记表(代码评审 CR-5):
+ * env 键形态不可由服务 id 推导(kg→ONTOWEB_KG_ENABLED、uid→INTELLECT_UID_ENABLED),
+ * 因此**显式登记**,未登记的服务禁止调用 resolveServiceEnabledFlag——
+ * P2 接通哪个服务就在这里登记哪个,误用直接抛错而不是静默判 false。
+ */
+export const SERVICE_ENABLED_ENV_KEYS = {
+  aistack: 'AISTACK_ENABLED',
+} as const satisfies Partial<Record<SystemServiceId, string>>;
+
+/**
  * 通用启用判定:显式 env 优先,其次 runtimeParams.enabled('true'),默认关闭。
  * 与 isEnabledFlag 语义对齐(仅字面 'true' 为开),避免两套布尔口径。
+ * 仅允许登记在 SERVICE_ENABLED_ENV_KEYS 中的服务调用,否则抛错(防误用)。
  */
 export function resolveServiceEnabledFlag(
   id: SystemServiceId,
   env: NodeJS.ProcessEnv = process.env,
   store: typeof systemServicesStore = systemServicesStore,
 ): boolean {
-  const envKey = `${id.toUpperCase()}_ENABLED`;
+  const envKey =
+    SERVICE_ENABLED_ENV_KEYS[id as keyof typeof SERVICE_ENABLED_ENV_KEYS];
+  if (!envKey) {
+    throw new Error(
+      `resolveServiceEnabledFlag: no env key registered for "${id}" (register it in SERVICE_ENABLED_ENV_KEYS)`,
+    );
+  }
   const envValue = env[envKey];
   if (isExplicitEnv(envValue)) {
     return (envValue ?? '').trim().toLowerCase() === 'true';

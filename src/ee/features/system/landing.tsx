@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 
 import { useModelsAvailability } from '@/ee/features/models/availability';
 
-import { SYSTEM_ZONES, availableSystemZones } from './zones';
+import { SYSTEM_ZONES } from './zones';
 
 /**
  * 「系统」首页：模型 / 集群 / 应用系统三个专区的入口页。
@@ -12,14 +12,11 @@ import { SYSTEM_ZONES, availableSystemZones } from './zones';
  * 专区清单与侧栏同源（`./zones`）。
  *
  * 配置中心 P0（评审 R3/排障痛点）：模型专区不可用时**不再无声消失**——
- * 渲染灰态卡片并显示缺失原因（缺失项细节仅管理员可见，普通成员看粗粒度提示），
- * 指引去「系统服务」页核对依赖。
+ * 渲染灰态卡片并显示缺失原因，指引去「系统服务」页核对依赖。
  */
 export default function SystemLanding() {
   const { t } = useTranslation();
   const { available: modelsAvailable } = useModelsAvailability();
-
-  const enabledZones = new Set(availableSystemZones(true).map((z) => z.key));
 
   return (
     <div className="p-6" data-testid="system-landing">
@@ -29,12 +26,8 @@ export default function SystemLanding() {
       </p>
       <ul className="mt-4 grid max-w-3xl gap-3 sm:grid-cols-2">
         {SYSTEM_ZONES.map((zone) => {
-          const zoneEnabled =
-            zone.key !== 'models' || modelsAvailable;
-          if (!enabledZones.has(zone.key) && zoneEnabled) {
-            // 其他专区被未来门控关闭时保持既有行为(不渲染)。
-            return null;
-          }
+          // 模型专区按能力门控;其余专区常驻(代码评审 CR-6:去除恒真冗余分支)。
+          const zoneEnabled = zone.key !== 'models' || modelsAvailable;
           if (zoneEnabled) {
             return (
               <li key={zone.key}>

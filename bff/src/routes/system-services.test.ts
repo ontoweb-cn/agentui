@@ -39,6 +39,7 @@ interface BuildOptions {
   auditSink?: SystemServiceAuditSink;
   gateProbe?: (serviceId: string, apiKey: string) => Promise<GateProbeResult>;
   tokenVault?: ITokenVault;
+  rateLimit?: { max: number; windowMs: number };
 }
 
 function buildApp({
@@ -49,6 +50,7 @@ function buildApp({
   auditSink,
   gateProbe,
   tokenVault,
+  rateLimit,
 }: BuildOptions) {
   resolveMemberInfoFromContext.mockResolvedValue(role);
   const app = new Hono<{
@@ -73,6 +75,7 @@ function buildApp({
       auditSink,
       ...(gateProbe ? { gateProbe: (s, key) => gateProbe(s.id, key) } : {}),
       ...(tokenVault ? { tokenVault } : {}),
+      ...(rateLimit ? { rateLimit } : {}),
       now: () => Date.now(),
       healthCacheTtlMs: 0,
     }),
@@ -827,8 +830,14 @@ describe('system services config center (review fixes)', () => {
     });
     expect(forced.status).toBe(200);
     expect(store.get('aistack').enabled).toBe(true);
-    const audit = audits.find((e) => e.action === 'enable');
+    const audit = audits.find(
+      (e) => e.action === 'enable' && !e.rejected,
+    );
     expect(audit?.unverified).toBe(true);
+    // 422 拒绝路径也应有审计(代码评审 CR-4)
+    expect(
+      audits.find((e) => e.action === 'enable' && e.rejected === 'probe_failed'),
+    ).toBeDefined();
   });
 
   it('CR-1: enable gate passes for non-aistack services without probing', async () => {
@@ -850,5 +859,108 @@ describe('system services config center (review fixes)', () => {
     });
     expect(response.status).toBe(200);
     expect(probeCalls).toBe(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 代码评审 CR-4/CR-8 修复的锁定用例(失败审计 + 写端点限流)
+// ---------------------------------------------------------------------------
+
+describe('system services config center (P3 review fixes)', () => {
+  let dir: string;
+  let store: JSONFileSystemServicesStore;
+
+  beforeEach(() => {
+    resolveMemberInfoFromContext.mockReset();
+    __resetUiSecretsForTest();
+    dir = mkdtempSync(join(tmpdir(), 'system-services-p3-'));
+    store = new JSONFileSystemServicesStore(join(dir, 'system-services.json'));
+    store.load();
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+    __resetUiSecretsForTest();
+    vi.unstubAllEnvs();
+  });
+
+  it('CR-4: audits revision-conflict and probe-failure rejections', async () => {
+    const audits: SystemServiceAuditEvent[] = [];
+    const app = buildApp({
+      store,
+      role: { memberId: 'admin-1', role: 'admin' },
+      gateProbe: async () => ({
+        ok: false,
+        stage: 'reachability',
+        message: '地址不可达',
+      }),
+      auditSink: (e) => audits.push(e),
+    });
+    // 409
+    await app.request('/system-services/team', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ revision: 9, baseUrl: 'https://team.example' }),
+    });
+    // 422(aistack 带 baseUrl 变更触发探测门)
+    await app.request('/system-services/aistack', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        revision: 0,
+        baseUrl: 'https://aistack.example',
+      }),
+    });
+    const rejected = audits.filter((e) => e.rejected);
+    expect(rejected.map((e) => e.rejected)).toEqual([
+      'revision_conflict',
+      'probe_failed',
+    ]);
+    // 审计不含任何值
+    expect(JSON.stringify(rejected)).not.toContain('https://aistack.example');
+  });
+
+  it('CR-4: audits forbidden write attempts', async () => {
+    const audits: SystemServiceAuditEvent[] = [];
+    const app = buildApp({
+      store,
+      role: { memberId: 'viewer-1', role: 'viewer' },
+      auditSink: (e) => audits.push(e),
+    });
+    await app.request('/system-services/team', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ revision: 0, baseUrl: 'https://team.example' }),
+    });
+    const forbidden = audits.find((e) => e.rejected === 'forbidden');
+    expect(forbidden).toBeDefined();
+    expect(forbidden?.actorMemberId).toBe('viewer-1');
+  });
+
+  it('CR-8: rate-limits write endpoints with 429 and audited rejection', async () => {
+    const audits: SystemServiceAuditEvent[] = [];
+    const app = buildApp({
+      store,
+      role: { memberId: 'admin-1', role: 'admin' },
+      auditSink: (e) => audits.push(e),
+      rateLimit: { max: 2, windowMs: 60_000 },
+    });
+    const put = () =>
+      app.request('/system-services/team', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ revision: 0, baseUrl: 'https://t.example' }),
+      });
+    expect((await put()).status).toBe(200);
+    // 第二次 revision 已耗尽 → 409,但仍计入限流窗口
+    expect((await put()).status).toBe(409);
+    const limited = await put();
+    expect(limited.status).toBe(429);
+    expect(audits.find((e) => e.rejected === 'rate_limited')).toBeDefined();
+    // 限流按 (操作者,动作) 计数:另一动作不受影响
+    const check = await app.request('/system-services/team/check', {
+      method: 'POST',
+    });
+    expect(check.status).toBe(200);
   });
 });
