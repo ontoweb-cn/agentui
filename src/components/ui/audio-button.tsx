@@ -1,7 +1,8 @@
-import { AudioRecorder, useAudioRecorder } from 'react-audio-voice-recorder';
-
 import { Button } from '@/components/ui/button';
 import { Authorization } from '@/constants/authorization';
+// 内置 MediaRecorder hook,取代 react-audio-voice-recorder(内嵌 React 18
+// internals,React 19 下模块求值即崩,见 hooks/use-audio-recorder.ts 头注释)
+import { useAudioRecorder } from '@/hooks/use-audio-recorder';
 import { cn } from '@/lib/utils';
 import api from '@/utils/api';
 import { getAuthorization } from '@/utils/authorization-util';
@@ -226,18 +227,10 @@ export const AudioButton = ({
   const [recordingTime, setRecordingTime] = useState(0);
   const [transcript, setTranscript] = useState('');
   const [popoverOpen, setPopoverOpen] = useState(false);
-  const recorderControls = useAudioRecorder();
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   // Handle logic after recording is complete
   const handleRecordingComplete = async (blob: Blob) => {
     setIsRecording(false);
-
-    // const url = URL.createObjectURL(blob);
-    // const a = document.createElement('a');
-    // a.href = url;
-    // a.download = 'recording.webm';
-    // document.body.appendChild(a);
-    // a.click();
 
     setIsProcessing(true);
     if (intervalRef.current) {
@@ -284,6 +277,9 @@ export const AudioButton = ({
       setIsProcessing(false);
     }
   };
+  const recorderControls = useAudioRecorder({
+    onComplete: handleRecordingComplete,
+  });
 
   //  Start recording
   const startRecording = () => {
@@ -425,14 +421,6 @@ export const AudioButton = ({
             <Mic size={16} />
           )}
         </Button>
-      </div>
-
-      {/* Hide original component */}
-      <div className="hidden">
-        <AudioRecorder
-          onRecordingComplete={handleRecordingComplete}
-          recorderControls={recorderControls}
-        />
       </div>
     </div>
   );
