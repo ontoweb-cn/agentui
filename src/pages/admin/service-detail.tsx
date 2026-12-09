@@ -44,7 +44,7 @@ function ServiceDetail({ content }: ServiceDetailProps) {
 
     if (isPlainObject(content)) {
       return (
-        <dl className="text-sm text-text-primary grid grid-cols-[minmax(20%,auto),1fr] rounded-xl overflow-hidden bg-bg-card">
+        <dl className="text-sm text-text-primary grid grid-cols-[minmax(20%,_auto)_1fr] rounded-xl overflow-hidden bg-bg-card">
           {Object.entries<any>(content).map(([key, value]) => (
             <div
               key={key}

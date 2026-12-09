@@ -573,7 +573,7 @@ window.addEventListener('message',e=>{
             <div className="relative">
               <CopyToClipboard
                 text={text}
-                className="absolute right-3 top-3 z-10 border border-border bg-background/90 backdrop-blur-sm"
+                className="absolute right-3 top-3 z-10 border border-border bg-background/90 backdrop-blur-xs"
               />
               <SyntaxHighlighter
                 className="max-h-[350px] overflow-auto scrollbar-auto pr-14"

@@ -319,7 +319,7 @@ export function FileUploader(props: FileUploaderProps) {
             {...getRootProps()}
             className={cn(
               'group relative grid h-72 w-full cursor-pointer place-items-center rounded-lg border border-dashed border-border-default',
-              'px-5 py-2.5 text-center transition hover:bg-bg-card outline-none',
+              'px-5 py-2.5 text-center transition hover:bg-bg-card outline-hidden',
               'focus-visible:border-accent-primary focus-visible:bg-bg-card',
               isDragActive && 'border-border-button',
               isDisabled && 'pointer-events-none opacity-60',

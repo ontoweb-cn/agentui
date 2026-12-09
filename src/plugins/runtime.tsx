@@ -84,6 +84,15 @@ function isValidMountPath(path: unknown): path is string {
  * peer.react 硬校验(评审 M2/设计 §5.4):
  * 支持 '^18'、'^18.2'、'^18.2.0'、'>=18'、'>=18.2'、裸 '18.2'(按 >=)形态,
  * 其余形态视为未声明(放行,由 BFF 安装侧承担强校验职责)。
+ *
+ * 放宽(React 19 升级,feat/react19-tailwind4):宿主 React 19 起放行声明
+ * '^18' 的存量第三方插件——双 root 模型下插件自带 React,与大版本错位
+ * 结构上安全;^18 精确到 minor 的形态(^18.2)同样放行。
+ *
+ * 边界决策(2026-12-09 评审):用 hostMajor >= 19 而非 === 19,宿主后续升
+ * 20/21 时 ^18 存量插件继续放行,不随宿主升级反复调整本门禁。其余大版本
+ * 仍要求与宿主一致——^17 插件自带 React 17 结构上也安全,但按「保守放行、
+ * 逐级豁免」处理,确有真实插件需求时再单独放开(^17 或未来 ^20)。
  */
 function satisfiesPeerReact(range: string | undefined): boolean {
   if (!range) {
@@ -100,6 +109,9 @@ function satisfiesPeerReact(range: string | undefined): boolean {
     .split('.')
     .map((part) => Number.parseInt(part, 10));
   if (operator === '^') {
+    if (major === 18 && hostMajor >= 19) {
+      return true;
+    }
     return hostMajor === major && hostMinor >= minor;
   }
   // '>=' 与裸版本:不低于声明最低版本

@@ -32,7 +32,7 @@ const MAX_SELECTION_LENGTH = 10000;
 
 interface SelectedTextReplyProps {
   /** 监听选区的根节点 ref（Q3: 建议挂载到 <section> 或 <div> 上） */
-  chatRootRef: React.RefObject<HTMLElement>;
+  chatRootRef: React.RefObject<HTMLElement | null>;
   /** 追加引用文本到 textarea value */
   onQuote: (quotedText: string) => void;
 }
@@ -78,7 +78,7 @@ export function SelectedTextReply({
   const { t } = useTranslation();
   const [position, setPosition] = useState<ButtonPosition | null>(null);
   const [selectedText, setSelectedText] = useState('');
-  const debounceTimer = useRef<ReturnType<typeof setTimeout>>();
+  const debounceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // Q9: useCallback 依赖为 []，因为 chatRootRef 是 ref 对象（引用稳定），
   // 其 .current 是可变容器，闭包内始终读取最新值，无需重新创建 callback

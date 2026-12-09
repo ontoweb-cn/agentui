@@ -122,7 +122,7 @@ export default function Invites() {
               {t('admin.inviteCreate')}
             </Button>
             {generated && (
-              <span className="flex items-center gap-2 rounded bg-muted px-2 py-1 font-mono text-sm">
+              <span className="flex items-center gap-2 rounded-md bg-muted px-2 py-1 font-mono text-sm">
                 {generated}
                 <button
                   type="button"

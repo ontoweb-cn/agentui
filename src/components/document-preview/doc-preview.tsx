@@ -138,7 +138,7 @@ export const DocPreviewer: React.FC<DocPreviewerProps> = ({
           <button
             type="button"
             disabled={loading || !!error || zoomScale <= minZoom}
-            className="p-1 rounded hover:bg-gray-100 disabled:opacity-30 transition-opacity"
+            className="p-1 rounded-md hover:bg-gray-100 disabled:opacity-30 transition-opacity"
             onClick={handleZoomOut}
             aria-label="Zoom out"
           >
@@ -150,7 +150,7 @@ export const DocPreviewer: React.FC<DocPreviewerProps> = ({
           <button
             type="button"
             disabled={loading || !!error || zoomScale >= maxZoom}
-            className="p-1 rounded hover:bg-gray-100 disabled:opacity-30 transition-opacity"
+            className="p-1 rounded-md hover:bg-gray-100 disabled:opacity-30 transition-opacity"
             onClick={handleZoomIn}
             aria-label="Zoom in"
           >

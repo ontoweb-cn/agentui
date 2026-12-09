@@ -75,7 +75,7 @@ export function NextNodePopover({ children, nodeId, name }: IProps) {
                     }
                   : {}
               }
-              className={`bg-gray-100 p-1 rounded`}
+              className={`bg-gray-100 p-1 rounded-md`}
             >
               <Table>
                 <TableHeader>
@@ -105,7 +105,7 @@ export function NextNodePopover({ children, nodeId, name }: IProps) {
                     }
                   : {}
               }
-              className="bg-gray-100 p-1 rounded"
+              className="bg-gray-100 p-1 rounded-md"
             >
               <JsonView
                 src={replacedOutput}

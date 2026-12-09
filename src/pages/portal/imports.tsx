@@ -303,7 +303,7 @@ export default function ImportsPage() {
               <input
                 type="file"
                 accept=".csv,text/csv"
-                className="block w-full rounded-md border border-border-button bg-bg-input px-3 py-1.5 text-sm text-text-secondary file:mr-2 file:rounded file:border-0 file:bg-bg-secondary file:px-2 file:py-1 file:text-sm file:text-text-primary hover:file:bg-border-button"
+                className="block w-full rounded-md border border-border-button bg-bg-input px-3 py-1.5 text-sm text-text-secondary file:mr-2 file:rounded-md file:border-0 file:bg-bg-secondary file:px-2 file:py-1 file:text-sm file:text-text-primary hover:file:bg-border-button"
                 onChange={(event) => void readFile(event.target.files?.[0])}
               />
             </Field>

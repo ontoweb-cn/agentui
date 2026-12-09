@@ -1,5 +1,6 @@
 import { inspectorServer } from '@react-dev-inspector/vite-plugin';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 import fs from 'node:fs';
 import path from 'path';
 import { defineConfig, loadEnv, type ProxyOptions } from 'vite';
@@ -255,6 +256,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       inspectorBabelPlugin(),
       react(),
+      tailwindcss(),
       viteStaticCopy({
         targets: [
           {
@@ -294,9 +296,7 @@ export default defineConfig(({ mode }) => {
       modules: {
         localsConvention: 'camelCase',
       },
-      postcss: './postcss.config.js',
-      preprocessorOptions: {
-        less: {
+      preprocessorOptions: {        less: {
           javascriptEnabled: true,
           additionalData: `
             @import "@/less/variable.less";

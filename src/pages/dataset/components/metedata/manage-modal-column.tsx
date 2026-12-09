@@ -268,7 +268,7 @@ export const useMetadataColumns = ({
                             }
                           }}
                           autoFocus
-                          // className="text-sm min-w-20 max-w-32 outline-none bg-transparent px-1 py-0.5"
+                          // className="text-sm min-w-20 max-w-32 outline-hidden bg-transparent px-1 py-0.5"
                         />
                       )}
                     </div>

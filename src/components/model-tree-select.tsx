@@ -74,7 +74,7 @@ export function buildModelTree(
                 name={m.provider_name}
                 width={22}
                 height={22}
-                imgClass="size-[22px] flex-shrink-0"
+                imgClass="size-[22px] shrink-0"
               />
               <span className="truncate">{modelName}</span>
             </span>

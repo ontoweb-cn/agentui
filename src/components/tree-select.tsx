@@ -180,7 +180,7 @@ export function TreeSelect({
               }}
               onClick={() => handleSelect(node)}
             >
-              <span className="w-4 h-4 mr-0.5 flex-shrink-0 flex items-center justify-center">
+              <span className="w-4 h-4 mr-0.5 shrink-0 flex items-center justify-center">
                 {!leaf && (
                   <>
                     {expanded ? (
@@ -222,7 +222,7 @@ export function TreeSelect({
               ? renderSelected(selectedNode)
               : selectedNode?.title || placeholder || t('common.pleaseSelect')}
           </span>
-          <div className="flex items-center ml-2 flex-shrink-0">
+          <div className="flex items-center ml-2 shrink-0">
             {allowClear && value ? (
               <X
                 className="h-4 w-4 opacity-50 hover:opacity-100"
@@ -241,10 +241,10 @@ export function TreeSelect({
       >
         {showSearch && (
           <div className="flex items-center border-b px-3 py-2">
-            <Search className="h-4 w-4 text-slate-400 mr-2 flex-shrink-0" />
+            <Search className="h-4 w-4 text-slate-400 mr-2 shrink-0" />
             <input
               type="text"
-              className="flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400"
+              className="flex-1 bg-transparent text-sm outline-hidden placeholder:text-slate-400"
               placeholder={t('common.search')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}

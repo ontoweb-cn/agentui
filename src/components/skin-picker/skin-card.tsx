@@ -122,7 +122,7 @@ export function SkinCard({
       data-previewing={previewing ? 'true' : undefined}
       className={cn(
         'relative flex flex-col gap-1.5 rounded-lg border p-1.5 text-left transition-colors',
-        'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary',
+        'focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-accent-primary',
         selected
           ? 'border-accent-primary bg-accent-primary/10 ring-1 ring-accent-primary'
           : 'border-border-button hover:bg-bg-card',

@@ -24,7 +24,7 @@ export const useDeepCompareEffect = (
   effect: React.EffectCallback,
   deps: React.DependencyList,
 ) => {
-  const ref = useRef<React.DependencyList>();
+  const ref = useRef<React.DependencyList | undefined>(undefined);
   let callback: ReturnType<React.EffectCallback> = () => {};
   if (!isEqual(deps, ref.current)) {
     callback = effect();
@@ -51,7 +51,7 @@ export function useDynamicSVGImport(
   name: string,
   options: UseDynamicSVGImportOptions = {},
 ) {
-  const ImportedIconRef = useRef<React.FC<React.SVGProps<SVGSVGElement>>>();
+  const ImportedIconRef = useRef<React.FC<React.SVGProps<SVGSVGElement>> | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Error>();
 

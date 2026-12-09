@@ -230,7 +230,7 @@ export function NextMessageInput({
         onSubmit={onSubmit}
         className="
           relative flex w-full flex-col gap-2.5 rounded-md
-          border-0.5 border-border-default bg-bg-card p-2 outline-none
+          border-0.5 border-border-default bg-bg-card p-2 outline-hidden
           has-[textarea:focus]:outline-accent-primary has-[textarea:focus]:outline-1 has-[textarea:focus]:outline-offset-2
         "
       >
@@ -276,7 +276,7 @@ export function NextMessageInput({
           placeholder={t('chat.messagePlaceholder')}
           className="
             min-h-10 max-h-40 w-full p-0 overflow-auto
-            !outline-none !border-transparent !bg-transparent !shadow-none !ring-transparent !ring-offset-transparent
+            !outline-hidden !border-transparent !bg-transparent !shadow-none !ring-transparent !ring-offset-transparent
           "
           disabled={isUploading || disabled || sendLoading}
           onKeyDown={handleKeyDown}

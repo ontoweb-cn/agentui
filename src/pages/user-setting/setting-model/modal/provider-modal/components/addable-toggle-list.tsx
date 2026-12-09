@@ -94,7 +94,7 @@ export const AddableToggleList = ({
           }
         }}
         onClick={() => setDialogOpen(true)}
-        className="flex items-center justify-center gap-2 px-3 py-4 cursor-pointer bg-bg-card m-2 rounded-md outline-none hover:bg-border-button"
+        className="flex items-center justify-center gap-2 px-3 py-4 cursor-pointer bg-bg-card m-2 rounded-md outline-hidden hover:bg-border-button"
       >
         <Plus
           className="size-4 shrink-0 text-text-secondary"

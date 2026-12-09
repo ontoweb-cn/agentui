@@ -412,7 +412,7 @@ const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
                 readOnly={!allowInput}
                 placeholder={placeholder}
                 className={cn(
-                  'bg-bg-card hover:text-text-primary border-border-button w-full justify-between px-3 font-normal outline-offset-0 outline-none focus-visible:outline-[3px]',
+                  'bg-bg-card hover:text-text-primary border-border-button w-full justify-between px-3 font-normal outline-offset-0 outline-hidden focus-visible:outline-[3px]',
                   allowInput ? 'cursor-text' : 'cursor-pointer',
                   className,
                 )}

@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { CustomTimeline, TimelineNode } from '@/components/originui/timeline';
 import {
   LucideBlocks,

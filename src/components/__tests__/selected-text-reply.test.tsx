@@ -60,7 +60,7 @@ function mockSelection(text: string, withinRoot: boolean): Selection {
 function Wrapper({ onQuote }: { onQuote: (q: string) => void }) {
   const ref = useRef<HTMLElement>(null);
   return (
-    <div ref={ref as React.RefObject<HTMLDivElement>}>
+    <div ref={ref as React.Ref<HTMLDivElement>}>
       <SelectedTextReply chatRootRef={ref} onQuote={onQuote} />
     </div>
   );

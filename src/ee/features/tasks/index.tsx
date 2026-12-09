@@ -322,7 +322,7 @@ export default function TgcTaskCenterPage() {
                   {task.bizType}
                 </TableCell>
                 <TableCell>
-                  <span className={cn('rounded px-1.5 py-0.5 text-xs', statusClass(task.displayStatus || task.status))}>
+                  <span className={cn('rounded-md px-1.5 py-0.5 text-xs', statusClass(task.displayStatus || task.status))}>
                     {t(`models.tasks.status.${task.status}`, { defaultValue: task.status })}
                   </span>
                 </TableCell>
@@ -409,7 +409,7 @@ export default function TgcTaskCenterPage() {
           </header>
 
           {detail.degraded && (
-            <p className="rounded border border-state-warning/40 bg-state-warning/5 px-2 py-1 text-xs text-state-warning">
+            <p className="rounded-md border border-state-warning/40 bg-state-warning/5 px-2 py-1 text-xs text-state-warning">
               {t('models.tasks.degraded')}
               {detail.dataAsOf ? ` (${formatTime(detail.dataAsOf)})` : ''}
             </p>

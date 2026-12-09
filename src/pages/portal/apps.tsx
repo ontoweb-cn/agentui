@@ -76,7 +76,7 @@ const APPS_BASE = Routes.PortalApps;
 
 // 与 projects.tsx 同款原生 select 样式（下拉需带 disabled 选项与受控 value）。
 const SELECT_CLASS =
-  'h-8 w-full rounded-md border-0.5 border-border-button bg-bg-input px-2 text-sm text-text-primary outline-none transition-colors focus-visible:ring-1 focus-visible:ring-accent-primary disabled:cursor-not-allowed disabled:opacity-50';
+  'h-8 w-full rounded-md border-0.5 border-border-button bg-bg-input px-2 text-sm text-text-primary outline-hidden transition-colors focus-visible:ring-1 focus-visible:ring-accent-primary disabled:cursor-not-allowed disabled:opacity-50';
 
 const EMPTY_FORM: AppRegisterInput = {
   app_code: '',
@@ -317,7 +317,7 @@ export default function AppsPage() {
                 {visible.map((app) => (
                   <TableRow key={app.app_code}>
                     <TableCell>
-                      <code className="rounded bg-bg-secondary px-1 text-xs text-text-secondary">
+                      <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
                         {app.app_code}
                       </code>
                     </TableCell>
@@ -333,7 +333,7 @@ export default function AppsPage() {
                     <TableCell>{app.grant_count}</TableCell>
                     <TableCell>
                       {app.idp_ref ? (
-                        <code className="rounded bg-bg-secondary px-1 text-xs text-text-secondary">
+                        <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
                           {app.idp_ref}
                         </code>
                       ) : (
@@ -437,7 +437,7 @@ export default function AppsPage() {
                 {unmanaged.map((app) => (
                   <TableRow key={app.name}>
                     <TableCell>
-                      <code className="rounded bg-bg-secondary px-1 text-xs text-text-secondary">
+                      <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
                         {app.name}
                       </code>
                     </TableCell>
@@ -608,7 +608,7 @@ export default function AppsPage() {
             </p>
             <p className="text-xs text-text-secondary">
               应用{' '}
-              <code className="rounded bg-bg-secondary px-1 text-text-secondary">
+              <code className="rounded-md bg-bg-secondary px-1 text-text-secondary">
                 {target.app_code}
               </code>{' '}
               · {target.display_name}
@@ -647,7 +647,7 @@ export default function AppsPage() {
           <div className="flex flex-col gap-3">
             <p className="text-sm text-text-primary">
               物理删除注册行、权限目录、映射与直授历史，并清洗角色中悬空的{' '}
-              <code className="rounded bg-bg-secondary px-1 text-xs text-text-secondary">
+              <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
                 app/{target.app_code}:*
               </code>{' '}
               权限引用。仅用于防止同编码重注册复活，一般无需执行。

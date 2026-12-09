@@ -60,7 +60,7 @@ export function LabeledGroupNode({
 
   return (
     <BaseNode
-      className="bg-opacity-50 h-full overflow-hidden rounded-sm"
+      className="h-full overflow-hidden rounded-sm"
       {...props}
     >
       <Panel className="m-0 p-0" position={position}>

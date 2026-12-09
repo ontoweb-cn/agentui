@@ -160,7 +160,7 @@ const AddFieldButton: FC<AddFieldButtonProps & KeyInputProps> = ({
                     id={fieldRequiredId}
                     checked={fieldRequired}
                     onChange={(e) => setFieldRequired(e.target.checked)}
-                    className="rounded border-gray-300 shrink-0"
+                    className="rounded-md border-gray-300 shrink-0"
                   />
                   <label htmlFor={fieldRequiredId} className="text-sm">
                     {t.fieldRequiredLabel}
@@ -210,7 +210,7 @@ const AddFieldButton: FC<AddFieldButtonProps & KeyInputProps> = ({
                   <p className="text-xs font-medium mb-2">
                     {t.fieldTypeExample}
                   </p>
-                  <code className="text-sm bg-background/80 p-2 rounded block overflow-x-auto">
+                  <code className="text-sm bg-background/80 p-2 rounded-md block overflow-x-auto">
                     {fieldType === 'string' && '"example"'}
                     {fieldType === 'number' && '42'}
                     {fieldType === 'boolean' && 'true'}

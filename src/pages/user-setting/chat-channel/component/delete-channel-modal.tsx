@@ -26,7 +26,7 @@ export const delChannelModal = (props: IDelChannelModalProps) => {
           }}
         />
         <div className="flex items-center gap-1 p-2 border border-border-button rounded-md mb-3">
-          <div className="w-6 h-6 flex-shrink-0">
+          <div className="w-6 h-6 shrink-0">
             {data?.channel ? chatChannelInfo[data.channel].icon : ''}
           </div>
           <div className="flex items-center gap-2 text-text-secondary text-xs">

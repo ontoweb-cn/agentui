@@ -359,7 +359,7 @@ export default function AnnotationTaskNew({ loaders }: Props) {
           {chunks.map((c) => (
             <li
               key={c.id}
-              className="flex items-start gap-2 rounded px-1 py-1 text-sm hover:bg-bg-secondary"
+              className="flex items-start gap-2 rounded-md px-1 py-1 text-sm hover:bg-bg-secondary"
             >
               <Checkbox
                 checked={Boolean(selected[c.id])}

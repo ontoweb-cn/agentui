@@ -142,7 +142,7 @@ export function Header({
                 onClick={() => changeLanguage(x.code)}
               >
                 {/* 简称徽标 + 全称:徽标样式与横幅 System 标签同源(backgroundCoreWeak) */}
-                <span className="inline-flex h-5 min-w-8 items-center justify-center rounded-sm bg-backgroundCoreWeak px-1 text-xs font-semibold">
+                <span className="inline-flex h-5 min-w-8 items-center justify-center rounded-sm bg-background-core-weak px-1 text-xs font-semibold">
                   {x.shortName}
                 </span>
                 <span>{x.displayName}</span>
@@ -169,7 +169,7 @@ export function Header({
             className="size-8"
           />
           {/* Temporarily hidden */}
-          {/* <Badge className="h-5 w-8 absolute font-normal p-0 justify-center -right-8 -top-2 text-bg-base bg-gradient-to-l from-[#42D7E7] to-[#478AF5]">
+          {/* <Badge className="h-5 w-8 absolute font-normal p-0 justify-center -right-8 -top-2 text-bg-base bg-linear-to-l from-[#42D7E7] to-[#478AF5]">
             Pro
           </Badge> */}
         </Link>

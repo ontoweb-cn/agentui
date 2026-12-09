@@ -77,7 +77,7 @@ function ContextRingImpl({
       <TooltipTrigger asChild>
         <button
           type="button"
-          className="inline-flex items-center justify-center p-1 hover:bg-muted/50 rounded"
+          className="inline-flex items-center justify-center p-1 hover:bg-muted/50 rounded-md"
           data-testid="context-ring"
         >
           <svg

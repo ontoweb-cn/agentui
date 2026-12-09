@@ -43,26 +43,12 @@ dayjs.extend(localeData);
 dayjs.extend(weekOfYear);
 dayjs.extend(weekYear);
 
-// why-did-you-render 8.0.3 monkey-patch React.useCallback 后,
-// 与 React Router 7 的 useNavigateStable 内部 useCallback 调用不兼容,
-// 导致 areHookInputsEqual 收到 undefined deps,抛出
-// "Cannot read properties of undefined (reading 'length')" 错误,
-// 并触发 AuthWrapper 渲染期错误边界兜底。彻底禁用该开发工具
-// 以避免破坏 React Router 7 的 hook 调用链。
-// 如需启用,需先升级 why-did-you-render 至支持 React Router 7 的版本。
-// if (process.env.NODE_ENV === 'development') {
-//   import('@welldone-software/why-did-you-render').then(
-//     (whyDidYouRenderModule) => {
-//       const whyDidYouRender = whyDidYouRenderModule.default;
-//       whyDidYouRender(React, {
-//         trackAllPureComponents: true,
-//         trackExtraHooks: [],
-//         logOnDifferentValues: false,
-//         exclude: [/^RouterProvider$/],
-//       });
-//     },
-//   );
-// }
+// 渲染追踪开发工具说明:why-did-you-render 8.x monkey-patch
+// React.useCallback 后与 React Router 7 的 useNavigateStable 内部
+// useCallback 调用不兼容(areHookInputsEqual 收到 undefined deps 抛错),
+// 此前已禁用;React 19 升级(feat/react19-tailwind4)连同依赖一并移除
+// (其新版 10.x 仅面向 React 19,但 monkey-patch 机制对 Router 7 仍不安全,
+// 如需渲染追踪建议改用 React DevTools Profiler)。
 
 const queryClient = new QueryClient({
   defaultOptions: {

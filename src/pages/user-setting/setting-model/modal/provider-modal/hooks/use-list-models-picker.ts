@@ -56,7 +56,7 @@ interface UseListModelsPickerParams {
   initialValues?: Record<string, any>;
   llmFactory: string;
   config: ProviderConfig;
-  formRef: RefObject<DynamicFormRef>;
+  formRef: RefObject<DynamicFormRef | null>;
 }
 
 /**

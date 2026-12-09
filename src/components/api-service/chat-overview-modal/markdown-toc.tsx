@@ -62,7 +62,7 @@ const MarkdownToc: React.FC<MarkdownTocProps> = ({ content }) => {
 
   return (
     <div
-      className="markdown-toc bg-bg-base text-text-primary shadow shadow-text-secondary"
+      className="markdown-toc bg-bg-base text-text-primary shadow-xs shadow-text-secondary"
       style={{
         position: 'fixed',
         right: 30,

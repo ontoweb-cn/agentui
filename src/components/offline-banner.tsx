@@ -27,7 +27,7 @@ export function OfflineBanner() {
   const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
   const [probing, setProbing] = useState(false);
-  const probeTimer = useRef<ReturnType<typeof setInterval>>();
+  const probeTimer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
 
   const updateOnlineStatus = useCallback(() => {
     setVisible(!navigator.onLine);
@@ -83,7 +83,7 @@ export function OfflineBanner() {
 
   return (
     <div className="bg-yellow-500 text-black px-4 py-2 text-sm flex items-center gap-2 justify-center">
-      <WifiOff className="h-4 w-4 flex-shrink-0" />
+      <WifiOff className="h-4 w-4 shrink-0" />
       <span>{t('offline.browser')}</span>
       <Tooltip>
         <TooltipTrigger asChild>

@@ -534,7 +534,7 @@ function AdminSandboxSettings() {
                                   {provider.tags.map((tag) => (
                                     <span
                                       key={tag}
-                                      className="inline-flex items-center px-2 py-0.5 rounded text-xs bg-bg-card text-text-secondary"
+                                      className="inline-flex items-center px-2 py-0.5 rounded-md text-xs bg-bg-card text-text-secondary"
                                     >
                                       {tag}
                                     </span>
@@ -1011,7 +1011,7 @@ function AdminSandboxSettings() {
                   {/* Exit code and execution time；Go 只回耗时/状态码时不渲染空单元格 */}
                   <div className="grid grid-cols-2 gap-2 text-sm">
                     {testResult.details.exit_code !== undefined && (
-                      <div className="p-2 bg-muted rounded">
+                      <div className="p-2 bg-muted rounded-md">
                         <span className="font-medium">
                           {t(
                             'admin.sandboxSettingsPage.testConnectionResultModal.exitCode',
@@ -1022,7 +1022,7 @@ function AdminSandboxSettings() {
                       </div>
                     )}
                     {secondsFromDetails(testResult.details) !== undefined && (
-                      <div className="p-2 bg-muted rounded">
+                      <div className="p-2 bg-muted rounded-md">
                         <span className="font-medium">
                           {t(
                             'admin.sandboxSettingsPage.testConnectionResultModal.executionTime',
@@ -1036,7 +1036,7 @@ function AdminSandboxSettings() {
 
                   {/* Standard output */}
                   {testResult.details.stdout && (
-                    <div className="p-3 bg-muted rounded">
+                    <div className="p-3 bg-muted rounded-md">
                       <p className="text-xs font-medium mb-2 text-muted-foreground">
                         {t(
                           'admin.sandboxSettingsPage.testConnectionResultModal.stdout',
@@ -1051,7 +1051,7 @@ function AdminSandboxSettings() {
 
                   {/* Standard error (stack traces) */}
                   {testResult.details.stderr && (
-                    <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded">
+                    <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md">
                       <p className="text-xs font-medium mb-2 text-red-900 dark:text-red-100">
                         {t(
                           'admin.sandboxSettingsPage.testConnectionResultModal.stderr',

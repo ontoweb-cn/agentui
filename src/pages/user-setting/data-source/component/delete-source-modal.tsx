@@ -37,11 +37,11 @@ export const delSourceModal = <T extends IDataSourceBase>(
           />
         )}
         <div className="flex items-center gap-1 p-2 border border-border-button rounded-md mb-3">
-          <div className="w-6 h-6 flex-shrink-0">
+          <div className="w-6 h-6 shrink-0">
             {data?.source ? dataSourceInfo[data?.source].icon : ''}
           </div>
           <div className="flex items-center gap-2 text-text-secondary text-xs">
-            {/* <div className="h-6 flex-shrink-0 text-text-primary text-base">
+            {/* <div className="h-6 shrink-0 text-text-primary text-base">
               {data?.source ? DataSourceInfo[data?.source].name : ''}
             </div> */}
             {data?.name}

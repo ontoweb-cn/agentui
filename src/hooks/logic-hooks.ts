@@ -32,7 +32,7 @@ import { useSetPaginationParams } from './route-hook';
 import { useSaveSetting } from './use-user-setting-request';
 
 export function usePrevious<T>(value: T) {
-  const ref = useRef<T>();
+  const ref = useRef<T | undefined>(undefined);
   useEffect(() => {
     ref.current = value;
   }, [value]);
@@ -217,8 +217,8 @@ export const useSendMessageWithSse = () => {
   const [error, setError] = useState<string | null>(null);
   const { doneRecord, clearDoneRecord, setDoneRecordById, allDone } =
     useSetDoneRecord();
-  const timer = useRef<any>();
-  const sseRef = useRef<AbortController>();
+  const timer = useRef<any>(undefined);
+  const sseRef = useRef<AbortController | undefined>(undefined);
 
   const initializeSseRef = useCallback(() => {
     sseRef.current = new AbortController();
@@ -425,7 +425,7 @@ export const useSpeechWithSse = (url: string = api.chatsTts) => {
 
 export const useScrollToBottom = (
   messages?: unknown,
-  containerRef?: React.RefObject<HTMLDivElement>,
+  containerRef?: React.RefObject<HTMLDivElement | null>,
 ) => {
   const ref = useRef<HTMLDivElement>(null);
   const [isAtBottom, setIsAtBottom] = useState(true);
@@ -845,7 +845,7 @@ export const useResetFormOnCloseModal = ({
   form: FormInstance;
   visible?: boolean;
 }) => {
-  const prevOpenRef = useRef<boolean>();
+  const prevOpenRef = useRef<boolean | undefined>(undefined);
   useEffect(() => {
     prevOpenRef.current = visible;
   }, [visible]);

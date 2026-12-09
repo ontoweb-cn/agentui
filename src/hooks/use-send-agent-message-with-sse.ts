@@ -101,8 +101,8 @@ export const useSendAgentMessageWithSse = () => {
   const [done, setDone] = useState(true);
   const { doneRecord, setDoneRecordById, clearDoneRecord, allDone } =
     useDoneRecord();
-  const timer = useRef<ReturnType<typeof setTimeout>>();
-  const sseRef = useRef<AbortController>();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const sseRef = useRef<AbortController | undefined>(undefined);
 
   // reasoning/toolCalls/usage/error 实时状态（useRef 避免异步批处理问题）
   // 双字符串语义（参考 webui reasoningText + liveReasoningText）：

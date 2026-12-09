@@ -28,7 +28,7 @@ import { nodeTypes } from '../canvas';
 
 function Dot() {
   return (
-    <span className="w-2 h-2 inline-block rounded-full bg-accent-primary flex-shrink-0" />
+    <span className="w-2 h-2 inline-block rounded-full bg-accent-primary shrink-0" />
   );
 }
 
@@ -110,7 +110,7 @@ export function VersionDialog({
                           <IntellectTooltip tooltip={t('flow.productionTooltip')}>
                             <Button className="bg-accent-primary-5 ml-3">
                               <Dot></Dot>
-                              <span className="text-accent-primary pl-2 rounded">
+                              <span className="text-accent-primary pl-2 rounded-md">
                                 {t('flow.production')}
                               </span>
                             </Button>

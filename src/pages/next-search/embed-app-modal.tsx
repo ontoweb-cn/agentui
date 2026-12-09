@@ -116,7 +116,7 @@ const EmbedAppModal = (props: IEmbedAppModalProps) => {
               type="text"
               value={token}
               readOnly
-              className="flex-1 px-4 py-2 focus:outline-none bg-bg-base rounded-lg"
+              className="flex-1 px-4 py-2 focus:outline-hidden bg-bg-base rounded-lg"
             />
             <button
               type="button"

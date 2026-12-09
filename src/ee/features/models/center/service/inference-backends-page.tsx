@@ -416,7 +416,7 @@ function BackendCard({
               ? backend.frameworks.slice(0, 4).map((framework) => (
                   <span
                     key={framework}
-                    className="rounded bg-bg-card px-1.5 py-0.5 text-xs text-text-secondary"
+                    className="rounded-md bg-bg-card px-1.5 py-0.5 text-xs text-text-secondary"
                   >
                     {framework}
                   </span>

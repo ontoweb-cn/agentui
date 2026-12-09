@@ -48,7 +48,7 @@ export function AssetCard({
             {asset.label}
           </span>
           {asset.price > 0 && (
-            <span className="rounded border border-border px-1 text-[10px] text-text-secondary">
+            <span className="rounded-md border border-border px-1 text-[10px] text-text-secondary">
               {t('aihub.detail.enterprise')}
             </span>
           )}
@@ -60,13 +60,13 @@ export function AssetCard({
         {(hasHardwareLabel(asset.hardware) || gpuCount > 0) && (
           <div className="flex flex-wrap items-center gap-1 text-[10px] text-text-secondary">
             {asset.hardware?.arch && asset.hardware.arch !== 'unknown' && (
-              <span className="rounded border border-border px-1">
+              <span className="rounded-md border border-border px-1">
                 {t(archLabelKey(asset.hardware.arch))}
               </span>
             )}
             {asset.hardware?.accelerator &&
               asset.hardware.accelerator !== 'unknown' && (
-                <span className="rounded border border-border px-1">
+                <span className="rounded-md border border-border px-1">
                   {t(acceleratorLabelKey(asset.hardware.accelerator))}
                   {asset.hardware.accelerator_model
                     ? ` ${asset.hardware.accelerator_model}`
@@ -74,7 +74,7 @@ export function AssetCard({
                 </span>
               )}
             {gpuCount > 0 && (
-              <span className="rounded border border-border px-1">
+              <span className="rounded-md border border-border px-1">
                 {t('aihub.hardware.gpuCountValue', { count: gpuCount })}
               </span>
             )}

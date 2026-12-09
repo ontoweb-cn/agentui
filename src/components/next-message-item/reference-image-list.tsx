@@ -69,7 +69,7 @@ function ImagePhotoView({
       {documentId ? (
         <button
           type="button"
-          className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded bg-black/60 px-2 py-1 text-trae-xs text-white opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
+          className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-md bg-black/60 px-2 py-1 text-trae-xs text-white opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
           onClick={openSourceDocument}
           title={documentName || t('chat.openSourceDocument')}
           data-testid="reference-image-source-doc"

@@ -113,7 +113,7 @@ export const ArrayContainer = (props: IJsonContainerProps) => {
                   contentEditable={!isReadonly}
                   onBlur={handleSave}
                   className={cn(
-                    'w-full bg-transparent text-text-secondary border-none focus-visible:border-none focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none p-0',
+                    'w-full bg-transparent text-text-secondary border-none focus-visible:border-none focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-hidden p-0',
 
                     className,
                   )}

@@ -103,9 +103,9 @@ function SkinPanel({
               onClick={() => setTheme(mode)}
               className={cn(
                 'flex-1 rounded-md px-2 py-1 text-xs transition-colors',
-                'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary',
+                'focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-accent-primary',
                 active
-                  ? 'bg-bg-component font-medium text-text-primary shadow-sm'
+                  ? 'bg-bg-component font-medium text-text-primary shadow-xs'
                   : 'text-text-secondary hover:text-text-primary',
                 disabled && 'cursor-not-allowed opacity-50',
               )}

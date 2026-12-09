@@ -18,7 +18,7 @@ type ActionParams = {
   llmFactory: string;
   initialValues?: Record<string, any>;
   modelInfoList: IModelInfo[];
-  formRef: RefObject<DynamicFormRef>;
+  formRef: RefObject<DynamicFormRef | null>;
   /**
    * URL → regionKey map for each inputSelect field (built in
    * `useProviderFields`). Used to derive the `region` submit field

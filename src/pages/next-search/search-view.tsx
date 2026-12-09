@@ -131,7 +131,7 @@ export default function SearchingView({
                 <span className="text-text-secondary opacity-20 ml-4">|</span>
                 <button
                   type="button"
-                  className="rounded-full bg-text-primary p-1 text-bg-base shadow w-12 h-8 ml-4"
+                  className="rounded-full bg-text-primary p-1 text-bg-base shadow-xs w-12 h-8 ml-4"
                   onClick={() => {
                     if (sendingLoading) {
                       stopOutputMessage();
@@ -229,7 +229,7 @@ export default function SearchingView({
                                   ([key, value]) => (
                                     <div
                                       key={key}
-                                      className="text-xs border border-border-default rounded px-2 py-1"
+                                      className="text-xs border border-border-default rounded-md px-2 py-1"
                                     >
                                       <span className="text-text-secondary">
                                         {key}:

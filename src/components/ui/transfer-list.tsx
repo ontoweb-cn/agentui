@@ -100,7 +100,7 @@ export const TransferList = memo(function ({
 
   return (
     <div className="flex space-x-4">
-      <div className="w-1/2 shadow-sm bg-background rounded-sm">
+      <div className="w-1/2 shadow-xs bg-background rounded-sm">
         <div className="flex items-center justify-between">
           <Input
             placeholder="Search"
@@ -146,7 +146,7 @@ export const TransferList = memo(function ({
         </ul>
       </div>
 
-      <div className="w-1/2 shadow-sm bg-background rounded-sm">
+      <div className="w-1/2 shadow-xs bg-background rounded-sm">
         <div className="flex items-center justify-between">
           <Button
             className="rounded-tr-none rounded-br-none rounded-bl-none border-r-0"

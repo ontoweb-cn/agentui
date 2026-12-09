@@ -13,7 +13,7 @@ function Dot({ run }: { run: RunningStatus }) {
   const runningStatus = RunningStatusMap[run as keyof typeof RunningStatusMap];
   return (
     <span
-      className={'size-1 inline-block rounded'}
+      className={'size-1 inline-block rounded-md'}
       style={{ backgroundColor: runningStatus.color }}
     ></span>
   );

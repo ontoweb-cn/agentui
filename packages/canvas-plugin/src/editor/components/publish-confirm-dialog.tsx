@@ -40,7 +40,7 @@ function AssociatedDataset({
           {associatedDatasets.map((dataset) => (
             <div
               key={dataset.id}
-              className="flex items-center gap-2 px-2 py-2 bg-bg-card rounded text-sm text-text-primary"
+              className="flex items-center gap-2 px-2 py-2 bg-bg-card rounded-md text-sm text-text-primary"
             >
               <IntellectAvatar
                 avatar={dataset.avatar}
@@ -109,7 +109,7 @@ export function PublishConfirmDialog({
               )}
             </div>
 
-            <section className="bg-bg-input px-2.5 py-4 rounded border border-border-default">
+            <section className="bg-bg-input px-2.5 py-4 rounded-md border border-border-default">
               <div className="flex gap-2.5 items-center">
                 <IntellectAvatar
                   avatar={agentDetail.avatar}

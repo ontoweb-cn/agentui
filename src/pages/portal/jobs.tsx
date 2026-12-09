@@ -240,7 +240,7 @@ export default function JobsPage() {
                 {items.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell>
-                      <code className="rounded bg-bg-secondary px-1.5 py-0.5 text-xs">
+                      <code className="rounded-md bg-bg-secondary px-1.5 py-0.5 text-xs">
                         #{item.id}
                       </code>
                     </TableCell>
@@ -348,7 +348,7 @@ export default function JobsPage() {
               {outbox.map((item) => (
                 <TableRow key={item.id}>
                   <TableCell>
-                    <code className="rounded bg-bg-secondary px-1.5 py-0.5 text-xs">
+                    <code className="rounded-md bg-bg-secondary px-1.5 py-0.5 text-xs">
                       #{item.id}
                     </code>
                   </TableCell>

@@ -66,7 +66,7 @@ export const getFileLogsTableColumns = (
     //       type="checkbox"
     //       checked={table.getIsAllRowsSelected()}
     //       onChange={table.getToggleAllRowsSelectedHandler()}
-    //       className="rounded bg-gray-900 text-blue-500 focus:ring-blue-500"
+    //       className="rounded-md bg-gray-900 text-blue-500 focus:ring-blue-500"
     //     />
     //   ),
     //   cell: ({ row }) => (
@@ -74,7 +74,7 @@ export const getFileLogsTableColumns = (
     //       type="checkbox"
     //       checked={row.getIsSelected()}
     //       onChange={row.getToggleSelectedHandler()}
-    //       className="rounded border-gray-600 bg-gray-900 text-blue-500 focus:ring-blue-500"
+    //       className="rounded-md border-gray-600 bg-gray-900 text-blue-500 focus:ring-blue-500"
     //     />
     //   ),
     // },
@@ -248,7 +248,7 @@ export const getDatasetLogsTableColumns = (
     //     type="checkbox"
     //     checked={table.getIsAllRowsSelected()}
     //     onChange={table.getToggleAllRowsSelectedHandler()}
-    //     className="rounded bg-gray-900 text-blue-500 focus:ring-blue-500"
+    //     className="rounded-md bg-gray-900 text-blue-500 focus:ring-blue-500"
     //   />
     // ),
     // cell: ({ row }) => (
@@ -256,7 +256,7 @@ export const getDatasetLogsTableColumns = (
     //     type="checkbox"
     //     checked={row.getIsSelected()}
     //     onChange={row.getToggleSelectedHandler()}
-    //     className="rounded border-gray-600 bg-gray-900 text-blue-500 focus:ring-blue-500"
+    //     className="rounded-md border-gray-600 bg-gray-900 text-blue-500 focus:ring-blue-500"
     //   />
     // ),
     // },

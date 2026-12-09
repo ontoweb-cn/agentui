@@ -160,7 +160,7 @@ function AdminLogin() {
 
         <div className="flex items-center justify-center w-screen">
           <div className="w-full max-w-[540px] mt-72 mb-48">
-            <Card className="w-full bg-bg-component rounded-2xl shadow-none backdrop-blur-sm">
+            <Card className="w-full bg-bg-component rounded-2xl shadow-none backdrop-blur-xs">
               <CardContent className="px-10 pt-14 pb-10">
                 <Form {...form}>
                   <form

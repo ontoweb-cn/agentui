@@ -373,7 +373,7 @@ function AdminHarnessBackends() {
       columnHelper.accessor('id', {
         header: () => t('admin.harnessBackends.id'),
         cell: (info) => (
-          <code className="text-xs px-1.5 py-0.5 rounded bg-bg-muted">
+          <code className="text-xs px-1.5 py-0.5 rounded-md bg-bg-muted">
             {info.getValue()}
           </code>
         ),

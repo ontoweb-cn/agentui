@@ -331,8 +331,8 @@ export function AssetWorkspace({
             {!asset && detail.isLoading ? (
               <div className="flex flex-col gap-3 p-5" aria-busy="true">
                 <div className="h-40 w-full rounded-md bg-bg-secondary" />
-                <div className="h-4 w-3/4 rounded bg-bg-secondary" />
-                <div className="h-4 w-1/2 rounded bg-bg-secondary" />
+                <div className="h-4 w-3/4 rounded-md bg-bg-secondary" />
+                <div className="h-4 w-1/2 rounded-md bg-bg-secondary" />
               </div>
             ) : detail.isError ? (
               <div className="flex flex-col items-start gap-2 p-5 text-sm">
@@ -537,7 +537,7 @@ export function AssetWorkspace({
                       </Button>
                     </div>
                     {download.data && (
-                      <p className="break-all rounded bg-bg-secondary p-2 text-xs text-text-secondary">
+                      <p className="break-all rounded-md bg-bg-secondary p-2 text-xs text-text-secondary">
                         {download.data.storage_uri}
                       </p>
                     )}

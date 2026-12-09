@@ -101,7 +101,7 @@ const ChunkCard = ({
               <Image
                 t={imageCacheKey}
                 id={item.image_id}
-                className="mt-1 rounded !w-28 object-contain"
+                className="mt-1 rounded-md !w-28 object-contain"
               />
             </TooltipTrigger>
 

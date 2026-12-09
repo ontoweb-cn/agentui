@@ -173,7 +173,7 @@ const DataLayout = () => {
   // 开发管理专区：团队管理 / 项目管理 / 任务中心（原「专区通用」菜单，常驻不受能力门控）。
   const manageGroup = groupOf('manage');
   const pendingBadge = (
-    <span className="rounded bg-bg-secondary px-1 py-0.5 text-[10px] text-text-secondary">
+    <span className="rounded-md bg-bg-secondary px-1 py-0.5 text-[10px] text-text-secondary">
       {t('data.submenu.pending')}
     </span>
   );

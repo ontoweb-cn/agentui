@@ -730,7 +730,7 @@ function FragmentRow({
               model.categories.map((item) => (
                 <span
                   key={item}
-                  className="rounded bg-bg-card px-1.5 py-0.5 text-xs text-text-secondary"
+                  className="rounded-md bg-bg-card px-1.5 py-0.5 text-xs text-text-secondary"
                 >
                   {item}
                 </span>

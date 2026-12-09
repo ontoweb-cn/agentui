@@ -105,7 +105,7 @@ function ProviderErrorDetailsImpl({ details }: ProviderErrorDetailsProps) {
         {t('error.providerDetails')}
       </summary>
       {/* Q14: 保留 <pre> 标签，语义正确（代码块需保留空白与换行），与 ContextRing 的 <div> 用途不同 */}
-      <pre className="mt-2 p-2 bg-muted rounded overflow-auto whitespace-pre-wrap break-all max-h-60 font-mono">
+      <pre className="mt-2 p-2 bg-muted rounded-md overflow-auto whitespace-pre-wrap break-all max-h-60 font-mono">
         {formatted}
       </pre>
     </details>

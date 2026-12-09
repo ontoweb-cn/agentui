@@ -57,11 +57,11 @@ export default function ProfilePage() {
         title="账号信息"
         extra={
           me.bound ? (
-            <span className="rounded bg-state-success/10 px-2 py-0.5 text-xs text-state-success">
+            <span className="rounded-md bg-state-success/10 px-2 py-0.5 text-xs text-state-success">
               已绑定统一身份
             </span>
           ) : (
-            <span className="rounded bg-state-warning/10 px-2 py-0.5 text-xs text-state-warning">
+            <span className="rounded-md bg-state-warning/10 px-2 py-0.5 text-xs text-state-warning">
               未绑定统一身份
             </span>
           )
@@ -113,7 +113,7 @@ export default function ProfilePage() {
                   {scope.all ? '全校' : scope.name}
                 </span>
                 {scope.path ? (
-                  <code className="rounded bg-bg-secondary px-1 text-xs text-text-secondary">
+                  <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
                     {scope.path}
                   </code>
                 ) : null}
@@ -142,7 +142,7 @@ export default function ProfilePage() {
             {permissions.map((permission) => (
               <li
                 key={permission}
-                className="rounded bg-bg-secondary px-2 py-1 text-xs text-text-secondary"
+                className="rounded-md bg-bg-secondary px-2 py-1 text-xs text-text-secondary"
               >
                 {permission}
               </li>

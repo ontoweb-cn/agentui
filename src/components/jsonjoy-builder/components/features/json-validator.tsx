@@ -202,7 +202,7 @@ export function JsonValidator({
                           : validationResult.errors[0].path}
                       </span>
                       {validationResult.errors[0].line && (
-                        <span className="text-xs bg-gray-100 px-2 py-1 rounded text-gray-600">
+                        <span className="text-xs bg-gray-100 px-2 py-1 rounded-md text-gray-600">
                           {validationResult.errors[0].column
                             ? formatTranslation(
                                 t.validatorErrorLocationLineAndColumn,
@@ -243,7 +243,7 @@ export function JsonValidator({
                             </p>
                           </div>
                           {error.line && (
-                            <div className="text-xs bg-gray-100 px-2 py-1 rounded text-gray-600">
+                            <div className="text-xs bg-gray-100 px-2 py-1 rounded-md text-gray-600">
                               {error.column
                                 ? formatTranslation(
                                     t.validatorErrorLocationLineAndColumn,

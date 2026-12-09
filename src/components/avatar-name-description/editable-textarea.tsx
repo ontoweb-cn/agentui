@@ -131,7 +131,7 @@ export function EditableTextarea({
         <button
           type="button"
           onClick={handleEnterEdit}
-          className="p-1 text-text-secondary hover:text-text-primary transition-colors focus:outline-none focus:ring-1 focus:ring-accent-primary rounded shrink-0 opacity-0 group-hover:opacity-100"
+          className="p-1 text-text-secondary hover:text-text-primary transition-colors focus:outline-hidden focus:ring-1 focus:ring-accent-primary rounded-md shrink-0 opacity-0 group-hover:opacity-100"
           aria-label={ariaLabel ? `Edit ${ariaLabel}` : 'Edit'}
         >
           <LucidePencil className="w-3.5 h-3.5" />

@@ -227,7 +227,7 @@ export default function AgentTemplatesPanel() {
                           {templateCategories(template).map((item) => (
                             <span
                               key={item}
-                              className="rounded border border-border px-1.5 py-0.5 text-[11px] text-text-secondary"
+                              className="rounded-md border border-border px-1.5 py-0.5 text-[11px] text-text-secondary"
                             >
                               {categoryLabel(item)}
                             </span>
@@ -276,7 +276,7 @@ export default function AgentTemplatesPanel() {
                   {templateCategories(selected).map((item) => (
                     <span
                       key={item}
-                      className="rounded border border-border px-2 py-0.5 text-xs text-text-secondary"
+                      className="rounded-md border border-border px-2 py-0.5 text-xs text-text-secondary"
                     >
                       {categoryLabel(item)}
                     </span>

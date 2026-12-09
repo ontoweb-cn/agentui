@@ -73,7 +73,7 @@ export function LayoutRecognizeFormField({
           <span className="flex items-center gap-1.5 truncate">
             {node.label}
           </span>
-          <span className="text-state-error text-sm flex-shrink-0">
+          <span className="text-state-error text-sm shrink-0">
             Experimental
           </span>
         </div>

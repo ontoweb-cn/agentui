@@ -78,7 +78,7 @@ export const TypeDropdown: React.FC<TypeDropdownProps> = ({
                   setIsOpen(false);
                 }}
               >
-                <span className={cn('px-2 py-0.5 rounded', getTypeColor(type))}>
+                <span className={cn('px-2 py-0.5 rounded-md', getTypeColor(type))}>
                   {getTypeLabel(t, type)}
                 </span>
                 {value === type && <Check size={14} />}

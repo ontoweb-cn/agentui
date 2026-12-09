@@ -421,7 +421,7 @@ function AssetList({ type, assetId }: { type: string; assetId?: string }) {
               onChange={(event) => setSearch(event.target.value)}
               placeholder={t('aihub.search.placeholder')}
               aria-label={t('aihub.search.placeholder')}
-              className="h-8 w-full max-w-sm rounded border border-border bg-bg-input px-2 text-sm text-text-primary outline-none focus:border-border-button"
+              className="h-8 w-full max-w-sm rounded-md border border-border bg-bg-input px-2 text-sm text-text-primary outline-hidden focus:border-border-button"
             />
             <Button type="submit" variant="outline" size="sm">
               {t('aihub.search.action')}

@@ -194,7 +194,7 @@ const TimeRangePicker = ({
         <Button
           id={id}
           variant="outline"
-          className="group bg-muted-foreground/10 hover:bg-muted-foreground/10 border-input w-full justify-between px-3 font-normal outline-offset-0 outline-none focus-visible:outline-[3px]"
+          className="group bg-muted-foreground/10 hover:bg-muted-foreground/10 border-input w-full justify-between px-3 font-normal outline-offset-0 outline-hidden focus-visible:outline-[3px]"
         >
           <span className={cn('truncate', !date && 'text-muted-foreground')}>
             {date?.from ? (

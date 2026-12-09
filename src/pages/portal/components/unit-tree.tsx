@@ -88,7 +88,7 @@ export function UnitTree({
                   {node.short_name}
                 </span>
               ) : null}
-              <code className="rounded bg-bg-secondary px-1 text-xs text-text-secondary">
+              <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
                 {node.unit_code}
               </code>
               <StatusBadge status={node.status} />

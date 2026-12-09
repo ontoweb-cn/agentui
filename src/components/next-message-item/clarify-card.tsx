@@ -134,7 +134,7 @@ function ClarifyCardImpl({ clarify, onSubmit }: ClarifyCardProps) {
           {isSubmitted && (
             <div className="space-y-1">
               <div className="text-muted-foreground">{t('clarify.yourAnswer')}</div>
-              <div className="rounded bg-muted p-2 text-xs break-words">
+              <div className="rounded-md bg-muted p-2 text-xs break-words">
                 {clarify.submittedAnswer ?? ''}
               </div>
               <div className="flex items-center gap-1 text-muted-foreground">
@@ -196,7 +196,7 @@ function ClarifyCardImpl({ clarify, onSubmit }: ClarifyCardProps) {
                   placeholder={t('clarify.inputPlaceholder')}
                   className={cn(
                     'flex-1 rounded border bg-background px-2 py-1 text-xs',
-                    'focus:outline-none focus:ring-1 focus:ring-primary',
+                    'focus:outline-hidden focus:ring-1 focus:ring-primary',
                     'disabled:cursor-not-allowed disabled:opacity-50',
                     inputFailed && 'ring-2 ring-destructive',
                   )}

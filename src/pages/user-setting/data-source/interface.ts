@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { RunningStatus } from '@/constants/knowledge';
 import { DataSourceKey } from './constant';
 

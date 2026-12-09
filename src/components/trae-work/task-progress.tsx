@@ -208,7 +208,7 @@ function ProgressNodeItem({
                 <CollapsibleTrigger asChild>
                   <button
                     type="button"
-                    className="inline-flex size-4 shrink-0 items-center justify-center rounded text-trae-grey transition-colors hover:text-accent-primary-text"
+                    className="inline-flex size-4 shrink-0 items-center justify-center rounded-md text-trae-grey transition-colors hover:text-accent-primary-text"
                     aria-label={isExpanded ? t('taskProgress.collapse') : t('taskProgress.expand')}
                   >
                     <ChevronRight

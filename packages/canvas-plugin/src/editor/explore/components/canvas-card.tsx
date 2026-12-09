@@ -20,7 +20,7 @@ export function CanvasCard({ canvas, selected, onClick }: CanvasCardProps) {
     >
       <CardContent className="p-3 flex gap-2 items-start">
         <IntellectAvatar
-          className="w-[32px] h-[32px] flex-shrink-0"
+          className="w-[32px] h-[32px] shrink-0"
           avatar={canvas.avatar}
           name={canvas.title}
         />

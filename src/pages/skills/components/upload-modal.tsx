@@ -787,9 +787,9 @@ const UploadModal: React.FC<UploadModalProps> = ({
             >
               <div className="flex items-start gap-3">
                 {validationStatus === 'valid' ? (
-                  <CheckCircle className="size-5 text-state-success flex-shrink-0 mt-0.5" />
+                  <CheckCircle className="size-5 text-state-success shrink-0 mt-0.5" />
                 ) : validationStatus === 'invalid' ? (
-                  <XCircle className="size-5 text-state-error flex-shrink-0 mt-0.5" />
+                  <XCircle className="size-5 text-state-error shrink-0 mt-0.5" />
                 ) : null}
                 <div className="flex-1">
                   <p
@@ -1003,9 +1003,9 @@ const UploadModal: React.FC<UploadModalProps> = ({
             >
               <div className="flex items-start gap-3">
                 {gitValidationStatus === 'valid' ? (
-                  <CheckCircle className="size-5 text-state-success flex-shrink-0 mt-0.5" />
+                  <CheckCircle className="size-5 text-state-success shrink-0 mt-0.5" />
                 ) : (
-                  <XCircle className="size-5 text-state-error flex-shrink-0 mt-0.5" />
+                  <XCircle className="size-5 text-state-error shrink-0 mt-0.5" />
                 )}
                 <div className="flex-1">
                   <p

@@ -114,7 +114,7 @@ function ToolCallCardImpl({ record, defaultOpen = false }: ToolCallCardProps) {
           {argsText && (
             <div>
               <div className="mb-1 text-muted-foreground">args:</div>
-              <pre className="overflow-auto rounded bg-muted p-2 text-xs">
+              <pre className="overflow-auto rounded-md bg-muted p-2 text-xs">
                 {argsText}
               </pre>
             </div>
@@ -124,7 +124,7 @@ function ToolCallCardImpl({ record, defaultOpen = false }: ToolCallCardProps) {
               <div className="mb-1 text-muted-foreground">
                 {status === 'failed' ? 'error:' : 'result:'}
               </div>
-              <pre className="overflow-auto rounded bg-muted p-2 text-xs">
+              <pre className="overflow-auto rounded-md bg-muted p-2 text-xs">
                 {truncatedResult}
               </pre>
             </div>

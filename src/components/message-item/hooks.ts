@@ -54,7 +54,7 @@ export const useRemoveMessage = (
 export const useSpeech = (content: string, audioBinary?: string) => {
   const ref = useRef<HTMLAudioElement>(null);
   const { read } = useSpeechWithSse();
-  const player = useRef<SpeechPlayer>();
+  const player = useRef<SpeechPlayer | undefined>(undefined);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
 
   const initialize = useCallback(async () => {

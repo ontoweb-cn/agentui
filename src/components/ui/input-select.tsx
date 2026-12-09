@@ -100,7 +100,7 @@ const SingleSelectDisplay: React.FC<{
       </div>
       <button
         type="button"
-        className="ml-2 flex-[0_0_24px] text-text-secondary hover:text-text-primary focus:outline-none"
+        className="ml-2 flex-[0_0_24px] text-text-secondary hover:text-text-primary focus:outline-hidden"
         onClick={(e) => {
           e.stopPropagation();
           onRemove();
@@ -415,8 +415,8 @@ const InputSelect = React.forwardRef<HTMLInputElement, InputSelectProps>(
       <div
         className={cn(
           'flex items-center gap-1 w-full rounded-md border-0.5 border-border-button bg-bg-input px-3 py-1 min-h-8 cursor-text',
-          'outline-none transition-colors',
-          'focus-within:outline-none focus-within:ring-1 focus-within:ring-accent-primary',
+          'outline-hidden transition-colors',
+          'focus-within:outline-hidden focus-within:ring-1 focus-within:ring-accent-primary',
           className,
         )}
         style={style}
@@ -442,12 +442,12 @@ const InputSelect = React.forwardRef<HTMLInputElement, InputSelectProps>(
               return (
                 <div
                   key={`${tagValue}-${index}`}
-                  className="flex items-center bg-bg-card text-text-primary rounded px-2 py-1 text-xs mr-1 mb-1 border border-border-card truncate"
+                  className="flex items-center bg-bg-card text-text-primary rounded-md px-2 py-1 text-xs mr-1 mb-1 border border-border-card truncate"
                 >
                   <div className="flex-1  truncate">{option.label}</div>
                   <button
                     type="button"
-                    className="ml-1 text-text-secondary hover:text-text-primary focus:outline-none"
+                    className="ml-1 text-text-secondary hover:text-text-primary focus:outline-hidden"
                     onClick={(e) => {
                       e.stopPropagation();
                       handleRemoveTag(tagValue);
@@ -513,7 +513,7 @@ const InputSelect = React.forwardRef<HTMLInputElement, InputSelectProps>(
                   ? placeholder
                   : ''
               }
-              className="flex-grow min-w-[50px] border-none px-1 py-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 h-auto "
+              className="grow min-w-[50px] border-none px-1 py-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 h-auto "
               onClick={(e) => e.stopPropagation()}
               onFocus={handleInputFocus}
               onBlur={handleInputBlur}
