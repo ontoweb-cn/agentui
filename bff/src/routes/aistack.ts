@@ -386,6 +386,14 @@ function defaultConfigLoader(): AistackConfigResult {
   return cachedConfig;
 }
 
+/**
+ * 配置中心 P1：系统服务页保存 aistack 配置后调用，使代理下次请求重读解析层。
+ * 只失效进程内缓存；vault/注册表是唯一持久层（评审 R6 连带失效的一部分）。
+ */
+export function invalidateAistackRouteConfigCache(): void {
+  cachedConfig = undefined;
+}
+
 interface BreakerState {
   failures: number;
   openUntil: number;

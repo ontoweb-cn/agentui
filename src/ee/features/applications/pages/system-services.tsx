@@ -6,11 +6,26 @@
 // - 普通用户只读:canWrite 由 BFF 按 admin/owner 解析,页面不渲染可写控件;
 // - 密钥只展示「已配置/未配置」,永不回显明文(secretEnv 只是环境变量名);
 // - 启用时展开参数表单,保存前做本地校验,服务端仍会二次校验。
+//
+// 配置中心 P0+P1(方案 §8/§15.1,评审 R3/R5/R6 落地):
+// - 每卡新增「运行时状态」段:依赖清单 + 缺失影响提示。后端 runtimeDeps 仅
+//   管理员可见(canWrite);普通成员只显示粗粒度提示(部署姿态不暴露);
+// - 来源徽章(valueSource):部署环境 / 本页配置 / 默认值,显式 env 置灰;
+// - aistack 卡新增「服务密钥」输入:写入 token-vault,只写不回显,保存即时
+//   生效无需重启;探测门失败(422)提供「仍要保存(force)」显式旁路;
+// - 保存携带 revision 乐观锁,冲突(409)提示重新加载。
 
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { LucideRefreshCw, LucideSave, LucideServer } from 'lucide-react';
+import {
+  LucideCircleAlert,
+  LucideCircleCheck,
+  LucideKeyRound,
+  LucideRefreshCw,
+  LucideSave,
+  LucideServer,
+} from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -30,6 +45,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { useFeatureFlags, FeaturesQueryKey } from '@/hooks/use-feature-flags';
+import { useQueryClient as useRQClient } from '@tanstack/react-query';
 
 import {
   SYSTEM_SERVICE_AUTH_MODES,
@@ -43,8 +60,10 @@ import {
   type SystemService,
   type SystemServiceAuthMode,
   type SystemServiceId,
+  type SystemServiceRuntimeDep,
   type SystemServiceUpdatePayload,
 } from '@/services/system-services';
+
 
 const QUERY_KEY = ['applications/system-services'] as const;
 
@@ -96,13 +115,21 @@ function validateDraft(draft: ServiceDraft): string | null {
   return null;
 }
 
-function toPayload(draft: ServiceDraft): SystemServiceUpdatePayload {
+function toPayload(
+  draft: ServiceDraft,
+  service: SystemService,
+  options: { secretValue?: string; runtimeParams?: Record<string, string>; force?: boolean },
+): SystemServiceUpdatePayload {
   return {
     baseUrl: draft.baseUrl.trim(),
     authMode: draft.authMode,
     audience: draft.audience.trim(),
     timeoutMs: Number(draft.timeoutMs),
     secretEnv: draft.secretEnv.trim(),
+    revision: service.revision,
+    ...(options.secretValue !== undefined ? { secretValue: options.secretValue } : {}),
+    ...(options.runtimeParams ? { runtimeParams: options.runtimeParams } : {}),
+    ...(options.force ? { force: true } : {}),
   };
 }
 
@@ -114,9 +141,38 @@ function healthBadgeVariant(
   return 'secondary';
 }
 
+/**
+ * P0 静态依赖映射(后端 runtimeDeps 未覆盖的服务兜底)。
+ * 只展示前端可证事实(注册表字段 + features 旗标);部署侧专属项(如 exchange
+ * 密钥)以 features 联动旗标近似,详情指引联系管理员。漂移跟踪见调研笔记 §7。
+ */
+function staticRuntimeDeps(
+  service: SystemService,
+  features?: Record<string, boolean>,
+): SystemServiceRuntimeDep[] {
+  const deps: SystemServiceRuntimeDep[] = [
+    {
+      key: service.baseUrl ? 'baseUrl' : '',
+      configured: Boolean(service.baseUrl),
+      impactKey: service.baseUrl ? undefined : 'baseUrlMissing',
+    },
+  ];
+  if (service.id === 'kb-app') {
+    deps.push({
+      key: 'intellect-uid',
+      configured: features?.['intellect-uid'] === true,
+      impactKey: 'uidMissing',
+    });
+  }
+  return deps.filter((dep) => dep.key !== '');
+}
+
 export default function SystemServicesPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const { features } = useFeatureFlags();
+  // 保存/启用成功后 features 已被 BFF 失效,这里联动重取(评审 R6 前端配套)。
+  const featuresClient = useRQClient();
 
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: QUERY_KEY,
@@ -127,8 +183,12 @@ export default function SystemServicesPage() {
   const readOnly = data ? !data.canWrite : true;
 
   const [drafts, setDrafts] = useState<Record<string, ServiceDraft>>({});
+  // 密钥值草稿(只写不回显):dirty 才随保存提交。
+  const [secretDrafts, setSecretDrafts] = useState<Record<string, string>>({});
   const [editingId, setEditingId] = useState<SystemServiceId | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // 探测门失败(422):记录服务 id,展示「仍要保存(force)」入口。
+  const [probeBlocked, setProbeBlocked] = useState<Record<string, boolean>>({});
   // 社区版管理员令牌:仅当前会话,显式输入/锁定清除。
   const [adminToken, setAdminToken] = useState(getSystemServicesAdminToken);
   const [unlockError, setUnlockError] = useState<string | null>(null);
@@ -179,6 +239,50 @@ export default function SystemServicesPage() {
       [id]: { ...prev[id], ...patch },
     }));
 
+  /** 构造保存载荷;配置中心 P1:携带 revision/secretValue/force。
+   * 密钥草稿一旦被编辑过(含清空为空串)就必须提交——空串=清除,服务端语义。 */
+  const buildPayload = (
+    service: SystemService,
+    draft: ServiceDraft,
+    options: { force?: boolean } = {},
+  ): SystemServiceUpdatePayload => {
+    const secretDraft = secretDrafts[service.id];
+    const isAistack = service.id === 'aistack';
+    return toPayload(draft, service, {
+      ...(isAistack && secretDraft !== undefined
+        ? { secretValue: secretDraft }
+        : {}),
+      // 保存非空密钥时随流开启能力总闸(env 显式时解析层自动忽略 UI 值)。
+      ...(isAistack && secretDraft ? { runtimeParams: { enabled: 'true' } } : {}),
+      force: options.force,
+    });
+  };
+
+  const handleMutationError = (
+    err: Error,
+    service: SystemService,
+    draft: ServiceDraft,
+  ) => {
+    const status = (err as { status?: number }).status;
+    if (status === 422) {
+      // 探测门失败:不落盘;展示详情 + force 入口(评审 R1/D9)。
+      setProbeBlocked((prev) => ({ ...prev, [service.id]: true }));
+      setError(service.id, err.message);
+      return;
+    }
+    setProbeBlocked((prev) => {
+      const next = { ...prev };
+      delete next[service.id];
+      return next;
+    });
+    if (status === 409) {
+      // 并发冲突:展示服务端文案并刷新拿最新 revision。
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    }
+    setError(service.id, err.message);
+    void draft;
+  };
+
   const toggleMutation = useMutation({
     mutationFn: async ({
       service,
@@ -192,16 +296,26 @@ export default function SystemServicesPage() {
       const invalid = validateDraft(draft);
       if (invalid) throw new Error(t(invalid));
       // 启用前先把表单里的最新参数落盘,保证「启用即生效」
-      await updateSystemService(service.id, toPayload(draft));
-      return enableSystemService(service.id);
+      await updateSystemService(
+        service.id,
+        buildPayload(service, draft, { force: probeBlocked[service.id] === true }),
+      );
+      return enableSystemService(service.id, probeBlocked[service.id] === true);
     },
     onSuccess: (_service, { service, nextEnabled }) => {
       setError(service.id, null);
+      setProbeBlocked((prev) => {
+        const next = { ...prev };
+        delete next[service.id];
+        return next;
+      });
       if (!nextEnabled) setEditingId(null);
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      void featuresClient.invalidateQueries({ queryKey: [FeaturesQueryKey] });
     },
     onError: (err, { service }) => {
-      setError(service.id, (err as Error).message);
+      const draft = drafts[service.id] ?? toDraft(service);
+      handleMutationError(err as Error, service, draft);
     },
     retry: false,
   });
@@ -210,21 +324,34 @@ export default function SystemServicesPage() {
     mutationFn: async ({
       service,
       draft,
+      force,
     }: {
       service: SystemService;
       draft: ServiceDraft;
+      force?: boolean;
     }) => {
       const invalid = validateDraft(draft);
       if (invalid) throw new Error(t(invalid));
-      return updateSystemService(service.id, toPayload(draft));
+      return updateSystemService(service.id, buildPayload(service, draft, { force }));
     },
     onSuccess: (service) => {
       setError(service.id, null);
+      setProbeBlocked((prev) => {
+        const next = { ...prev };
+        delete next[service.id];
+        return next;
+      });
       setDrafts((prev) => ({ ...prev, [service.id]: toDraft(service) }));
+      setSecretDrafts((prev) => {
+        const next = { ...prev };
+        delete next[service.id];
+        return next;
+      });
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      void featuresClient.invalidateQueries({ queryKey: [FeaturesQueryKey] });
     },
-    onError: (err, { service }) => {
-      setError(service.id, (err as Error).message);
+    onError: (err, { service, draft }) => {
+      handleMutationError(err as Error, service, draft);
     },
     retry: false,
   });
@@ -371,6 +498,16 @@ export default function SystemServicesPage() {
           const showForm = service.enabled || editingId === service.id;
           const busy = pendingIds.has(service.id);
           const cardError = errors[service.id];
+          const canProbeRetry = probeBlocked[service.id] === true;
+          // 运行时状态:后端明细优先(仅管理员有),否则静态映射兜底;普通成员粗粒度。
+          const runtimeDeps =
+            service.runtimeDeps ??
+            staticRuntimeDeps(
+              service,
+              features as Record<string, boolean> | undefined,
+            );
+          const hasBlockingDep = runtimeDeps.some((dep) => !dep.configured);
+          const valueSource = service.valueSource ?? {};
 
           return (
             <li key={service.id}>
@@ -456,6 +593,7 @@ export default function SystemServicesPage() {
                     <SummaryRow
                       label={t('applications.services.baseUrl')}
                       value={service.baseUrl || '—'}
+                      badge={sourceBadgeLabel(valueSource.AISTACK_BASE_URL, t)}
                       testId={`system-service-summary-base-url-${service.id}`}
                     />
                     <SummaryRow
@@ -477,6 +615,7 @@ export default function SystemServicesPage() {
                           ? t('applications.services.secretConfigured')
                           : t('applications.services.secretNotConfigured')
                       }
+                      badge={sourceBadgeLabel(valueSource.AISTACK_API_KEY, t)}
                       testId={`system-service-summary-secret-${service.id}`}
                     />
                     <SummaryRow
@@ -486,6 +625,64 @@ export default function SystemServicesPage() {
                     />
                   </dl>
 
+                  {/* 运行时状态段(配置中心 P0):管理员看明细,普通成员粗粒度。 */}
+                  <div
+                    className="rounded-md border border-border-button p-3"
+                    data-testid={`system-service-runtime-status-${service.id}`}
+                  >
+                    <p className="text-xs font-medium text-text-secondary">
+                      {t('applications.services.runtimeStatus.title')}
+                    </p>
+                    {!readOnly ? (
+                      runtimeDeps.length > 0 ? (
+                        <ul className="mt-1.5 flex flex-col gap-1">
+                          {runtimeDeps.map((dep) => (
+                            <li
+                              key={dep.key}
+                              className="flex items-start gap-1.5 text-xs"
+                              data-testid={`system-service-dep-${service.id}-${dep.key}`}
+                            >
+                              {dep.configured ? (
+                                <LucideCircleCheck
+                                  className="mt-0.5 size-3.5 shrink-0 text-state-success"
+                                  aria-hidden
+                                />
+                              ) : (
+                                <LucideCircleAlert
+                                  className="mt-0.5 size-3.5 shrink-0 text-state-warning"
+                                  aria-hidden
+                                />
+                              )}
+                              <span className="min-w-0">
+                                <span className="font-mono">{dep.key}</span>
+                                {dep.source && (
+                                  <Badge variant="secondary" className="ms-1.5 text-[10px]">
+                                    {t(
+                                      `applications.services.sourceBadge.${dep.source}`,
+                                    )}
+                                  </Badge>
+                                )}
+                                {!dep.configured && dep.impactKey && (
+                                  <span className="ms-1 text-text-secondary">
+                                    {t(
+                                      `applications.services.impact.${dep.impactKey}`,
+                                    )}
+                                  </span>
+                                )}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null
+                    ) : (
+                      <p className="mt-1 text-xs text-text-secondary">
+                        {hasBlockingDep
+                          ? t('applications.services.runtimeStatus.coarseMember')
+                          : t('applications.services.runtimeStatus.memberOk')}
+                      </p>
+                    )}
+                  </div>
+
                   {cardError && (
                     <p
                       className="text-xs text-destructive"
@@ -494,6 +691,21 @@ export default function SystemServicesPage() {
                     >
                       {cardError}
                     </p>
+                  )}
+
+                  {canProbeRetry && (
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        data-testid={`system-service-force-save-${service.id}`}
+                        onClick={() =>
+                          saveMutation.mutate({ service, draft, force: true })
+                        }
+                      >
+                        {t('applications.services.forceSave')}
+                      </Button>
+                    </div>
                   )}
 
                   {showForm && (
@@ -509,7 +721,7 @@ export default function SystemServicesPage() {
                           id={`system-service-base-url-${service.id}`}
                           data-testid={`system-service-base-url-${service.id}`}
                           value={draft.baseUrl}
-                          disabled={readOnly}
+                          disabled={readOnly || valueSource.AISTACK_BASE_URL === 'env'}
                           placeholder="https://service.example.com"
                           onChange={(e) =>
                             updateDraft(service.id, {
@@ -611,6 +823,55 @@ export default function SystemServicesPage() {
                         </div>
                       </div>
 
+                      {/* 服务密钥(配置中心 P1):仅 aistack;只写不回显,写入 vault。 */}
+                      {service.id === 'aistack' && (
+                        <div className="space-y-1.5">
+                          <Label htmlFor={`system-service-secret-value-${service.id}`}>
+                            <span className="inline-flex items-center gap-1.5">
+                              <LucideKeyRound className="size-3.5" aria-hidden />
+                              {t('applications.services.secretValue')}
+                            </span>
+                          </Label>
+                          <div className="flex items-center gap-2">
+                            <Input
+                              id={`system-service-secret-value-${service.id}`}
+                              data-testid={`system-service-secret-value-${service.id}`}
+                              type="password"
+                              autoComplete="off"
+                              disabled={readOnly || valueSource.AISTACK_API_KEY === 'env'}
+                              placeholder="sk-…"
+                              value={secretDrafts[service.id] ?? ''}
+                              onChange={(e) =>
+                                setSecretDrafts((prev) => ({
+                                  ...prev,
+                                  [service.id]: e.target.value,
+                                }))
+                              }
+                            />
+                            {service.secretConfigured && !readOnly && (
+                              <Button
+                                variant="outline"
+                                data-testid={`system-service-secret-clear-${service.id}`}
+                                onClick={() => {
+                                  // 清除=显式提交空串(服务端语义:secretValue:'')
+                                  // → 免探测门(能力递减方向),保存即失效。
+                                  setSecretDrafts((prev) => ({
+                                    ...prev,
+                                    [service.id]: '',
+                                  }));
+                                  saveMutation.mutate({ service, draft });
+                                }}
+                              >
+                                {t('applications.services.secretClear')}
+                              </Button>
+                            )}
+                          </div>
+                          <p className="text-xs text-text-secondary">
+                            {t('applications.services.secretValueHint')}
+                          </p>
+                        </div>
+                      )}
+
                       {!readOnly && (
                         <div className="flex items-center justify-end gap-2">
                           <Button
@@ -621,6 +882,11 @@ export default function SystemServicesPage() {
                                 ...prev,
                                 [service.id]: toDraft(service),
                               }));
+                              setSecretDrafts((prev) => {
+                                const next = { ...prev };
+                                delete next[service.id];
+                                return next;
+                              });
                               setError(service.id, null);
                               setEditingId(null);
                             }}
@@ -651,19 +917,36 @@ export default function SystemServicesPage() {
   );
 }
 
+function sourceBadgeLabel(
+  source: 'env' | 'ui' | 'default' | undefined,
+  t: (key: string) => string,
+): string | undefined {
+  if (!source) return undefined;
+  return t(`applications.services.sourceBadge.${source}`);
+}
+
 function SummaryRow({
   label,
   value,
+  badge,
   testId,
 }: {
   label: string;
   value: string;
+  badge?: string;
   testId: string;
 }) {
   return (
     <div className="flex min-w-0 items-baseline gap-2" data-testid={testId}>
       <dt className="shrink-0 text-text-secondary">{label}</dt>
-      <dd className="min-w-0 truncate">{value}</dd>
+      <dd className="flex min-w-0 items-center gap-1.5">
+        <span className="truncate">{value}</span>
+        {badge && (
+          <Badge variant="secondary" className="shrink-0 text-[10px]">
+            {badge}
+          </Badge>
+        )}
+      </dd>
     </div>
   );
 }

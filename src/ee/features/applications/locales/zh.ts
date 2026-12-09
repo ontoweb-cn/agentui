@@ -14,6 +14,8 @@ export default {
       modelsDescription: '模型服务、资源与运维管理',
       clusterDescription: '集群资源与运维能力（建设中）',
       appsDescription: '应用与系统服务配置',
+      modelsDisabledReason:
+        '模型专区未就绪:需在「系统服务」中配置 AIStack 密钥与统一身份(uid)。',
     },
     cluster: {
       title: '集群专区',
@@ -59,6 +61,27 @@ export default {
       secretNotConfigured: '未配置',
       secretEnv: '密钥环境变量名',
       secretEnvHint: '只填写环境变量名,密钥值由部署环境提供,页面不回显。',
+      secretValue: '服务密钥',
+      secretClear: '清除密钥',
+      secretValueHint:
+        '粘贴服务账号 API Key,加密存储、只写不回显;保存前会先做连通性探测,保存后即时生效(无需重启)。',
+      forceSave: '仍要保存(跳过探测)',
+      sourceBadge: {
+        env: '部署环境',
+        ui: '本页配置',
+        default: '默认值',
+      },
+      runtimeStatus: {
+        title: '运行时状态',
+        coarseMember: '部分配置未就绪(联系管理员)',
+        memberOk: '配置就绪',
+      },
+      impact: {
+        aistackEnabledOff: 'aistack 能力总闸未开:模型专区与代理不可用',
+        baseUrlMissing: '服务地址未配置',
+        aistackApiKeyMissing: '服务密钥未配置:模型专区菜单隐藏',
+        uidMissing: '统一身份(uid)未配置:模型专区入口仍会隐藏(需 UID 四要素,当前仅支持部署侧配置)',
+      },
       updatedAt: '更新时间',
       save: '保存',
       cancel: '取消',

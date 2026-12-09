@@ -447,6 +447,14 @@ harnessStore.load()
       `[BFF] Stores loaded: ${harnessStore.list().length} backend(s), ${backendStore.listBackends().length} tenant(s)`,
     );
 
+    // 配置中心 P1：从 vault 水合服务密钥内存镜像（解析层同步读镜像）。
+    // 读取失败按未配置处理（fail-closed），不阻塞启动。
+    const { hydrateSystemServiceSecrets } = await import('./services/system-services-resolve');
+    const hydratedCount = await hydrateSystemServiceSecrets(tokenVault);
+    if (hydratedCount > 0) {
+      console.info(`[system-services] hydrated ${hydratedCount} service secret(s) from vault`);
+    }
+
     // spec-010 v8 B-1 (B1 修复):首次安装检测到无后端配置时,生成 Bootstrap Token。
     // 供 /admin/wizard/setup 端点鉴权(无 admin token 时通过 bootstrap token 完成首个 backend 创建)。
     // 多实例部署(BOOTSTRAP_ENABLED=false)时不生成,强制要求 admin 鉴权。

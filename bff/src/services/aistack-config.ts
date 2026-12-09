@@ -14,6 +14,8 @@
  * `${base}/v2/...`；凭据不得内嵌 URL。
  */
 
+import { resolveAistackSettings } from './system-services-resolve';
+
 export type AistackConfigFailureCode = 'AISTACK_PROXY_MISCONFIGURED';
 
 export interface AistackConfig {
@@ -43,11 +45,18 @@ function misconfigured(message: string): AistackConfigResult {
   };
 }
 
-/** 解析 AIStack 代理配置；缺失一律结构化失败，由 features 解析为 false。 */
+/** 解析 AIStack 代理配置；缺失一律结构化失败，由 features 解析为 false。
+ *
+ * 配置中心 P1：baseUrl/APIKey 走解析层（显式 env > 系统服务页 UI 值 > 默认）。
+ * 开关（enabled）不在本函数判定——与既有职责划分一致，由 resolveFeatures
+ * 的 `resolveServiceEnabledFlag('aistack')` 组合。env 显式设置时行为与既有
+ * 版本完全一致（硬验收 A11）；管理面 Key 仍仅走 env（P2）。
+ */
 export function loadAistackConfig(
   env: NodeJS.ProcessEnv = process.env,
 ): AistackConfigResult {
-  const rawBaseUrl = (env.AISTACK_BASE_URL ?? '').trim();
+  const resolved = resolveAistackSettings(env);
+  const rawBaseUrl = resolved.baseUrl.value;
   if (!rawBaseUrl) {
     return misconfigured('AISTACK_BASE_URL is required for the aistack proxy');
   }
@@ -74,7 +83,7 @@ export function loadAistackConfig(
     );
   }
 
-  const apiKey = (env.AISTACK_API_KEY ?? '').trim();
+  const apiKey = resolved.apiKey.value;
   if (!apiKey) {
     return misconfigured(
       'AISTACK_API_KEY is required (service-account API key for /v2 management API)',

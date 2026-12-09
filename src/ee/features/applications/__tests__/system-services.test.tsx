@@ -37,6 +37,20 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
+// 配置中心 P0:页面新增 use-feature-flags 依赖(运行时状态段);
+// 该 hook 链路会拖入 i18n 初始化,单测中直接桩掉。
+const mockUseFeatureFlags = jest.fn();
+jest.mock('@/hooks/use-feature-flags', () => ({
+  FeaturesQueryKey: 'bff-features',
+  useFeatureFlags: () =>
+    mockUseFeatureFlags() ?? {
+      features: undefined,
+      isLoading: false,
+      error: undefined,
+      refetch: jest.fn(),
+    },
+}));
+
 import SystemServicesPage from '../pages/system-services';
 import type { SystemService } from '@/services/system-services';
 
@@ -54,6 +68,7 @@ function buildService(
     secretEnv: '',
     secretConfigured: false,
     updatedAt: '',
+    revision: 0,
     health: {
       status: 'unknown',
       checkedAt: null,
@@ -185,6 +200,7 @@ describe('SystemServicesPage', () => {
         audience: 'team',
         timeoutMs: 30000,
         secretEnv: '',
+        revision: 0,
       });
       expect(mockEnableSystemService).toHaveBeenCalledWith('team');
     });
