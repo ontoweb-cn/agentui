@@ -87,8 +87,12 @@ function isValidMountPath(path: unknown): path is string {
  *
  * 放宽(React 19 升级,feat/react19-tailwind4):宿主 React 19 起放行声明
  * '^18' 的存量第三方插件——双 root 模型下插件自带 React,与大版本错位
- * 结构上安全;^18 精确到 minor 的形态(^18.2)同样放行。其余大版本
- * (^17/^20…)仍要求与宿主主版本一致。
+ * 结构上安全;^18 精确到 minor 的形态(^18.2)同样放行。
+ *
+ * 边界决策(2026-12-09 评审):用 hostMajor >= 19 而非 === 19,宿主后续升
+ * 20/21 时 ^18 存量插件继续放行,不随宿主升级反复调整本门禁。其余大版本
+ * 仍要求与宿主一致——^17 插件自带 React 17 结构上也安全,但按「保守放行、
+ * 逐级豁免」处理,确有真实插件需求时再单独放开(^17 或未来 ^20)。
  */
 function satisfiesPeerReact(range: string | undefined): boolean {
   if (!range) {

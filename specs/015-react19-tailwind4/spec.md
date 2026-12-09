@@ -112,7 +112,7 @@ error boundary)兼容;入口已是 createRoot。
 
 | 项 | 结果 |
 |---|---|
-| `npm run type-check`(3 守卫 + tsc) | ✅ exit 0 |
+| `npm run type-check`(4 守卫 + tsc) | ✅ exit 0 |
 | `npx jest`(135 套件 / 1225 测试 / 2 快照) | ✅ 全过,快照零变化 |
 | `npm run lint`(eslint + oxlint) | ✅ 0 错误(9 条存量 oxlint 警告) |
 | `npm run build`(vite production) | ✅ 39s |
@@ -155,3 +155,47 @@ error boundary)兼容;入口已是 createRoot。
 2. cognitive-wargame 插件仓的令牌同步:职责已移交项目主仓(见 3.3)。
 3. 后续可选:zustand 5 / react-i18next 15 官方 peer 对齐、ESLint 8 → 9
    flat config、`@theme inline` 中 `--radius` 档位与 v4 默认值进一步归一。
+
+## 6. 评审跟进(2026-12-09,按质量/安全评审意见落实)
+
+评审范围:相对 main 全量 diff(6+ commit)。结论:无阻塞项;以下为按意见
+完善的代码与文档,及决策记录。
+
+### 6.1 cmdk 嵌套钉版的解除条件(P2)
+
+`overrides."cmdk"."@radix-ui/react-dialog"` 钉在 1.1.15:1.3.x 需要
+`useDismissableLayerSurface`(dismissable-layer ≥1.1.5),与根级
+`"@radix-ui/react-dismissable-layer": "1.1.4"` 钉版冲突(package.json 无法
+写注释,本条为权威记录)。**解除条件**:未来升级根级 dismissable-layer 到
+≥1.1.5(需回归全部 Radix 弹层系组件:dialog/select/popover/dropdown/
+tooltip/hover-card)时,同步删除 cmdk 嵌套 override。
+
+### 6.2 peer 门禁放宽边界决策(P3)
+
+`satisfiesPeerReact` 用 `hostMajor >= 19` 而非 `=== 19` 为有意设计:双 root
+插件自带 React,宿主后续升 20/21 时 ^18 存量插件继续放行,门禁不需随宿主
+升级反复调整。`^17` 插件结构上同样安全,但按「保守放行、逐级豁免」暂不放行,
+确有真实插件需求时再单独放开。决策注释见 runtime.tsx satisfiesPeerReact。
+
+### 6.3 令牌完整性守卫固化(评审一次性核查 → 常驻门禁)
+
+- 新增 `scripts/check-theme-tokens.mjs` 并接入 `npm run type-check`:
+  ①悬空引用检查(@theme 内令牌引用的 var(--x) 必须在 tailwind.css
+  :root/.dark、global.less、less/、skins/ 有定义——否则样式静默失效);
+  ②令牌棘轮(theme-token-baseline.json,只增不减,删除需显式 --update);
+  ③重复声明检查。自测覆盖:制造悬空引用 → fail;删除令牌 → fail;还原 → pass。
+- **守卫首战即修复一个存量笔误**:`--color-colors-background-inverse-standard-foreground`
+  在 v3 config 中引用了从未定义的 `--colors-background-inverse-standard-foreground`
+  (同组 4 个兄弟条目均引用无前缀的 `--background-inverse-standard-foreground`);
+  该令牌类在源码中零使用,已按同组意图修正引用并附注释。这是 v1:1 忠实翻译
+  带过来的存量问题,非本升级引入的回归。
+
+### 6.4 供应链存量事项(记录,不在本分支处理)
+
+`.npmrc` registry 指向 npmmirror(第三方镜像)为既有配置;如需收紧供应链
+信任,可评估官方 registry + 组织级代理,属独立任务。
+
+### 6.5 其余评审结论(一次性,不设常态化守卫)
+
+危险 API 零新增;动态类名无 rounded/shadow 拼接;`row-reverse × space-x`
+组合不存在;codemod 误伤仅限注释掉的死代码;`rounded-3xs` 死键激活零使用。
