@@ -8,6 +8,7 @@ export default {
       ml: 'Deep learning zone',
       kg: 'Knowledge graph zone',
       data: 'Data zone',
+      manage: 'Management zone',
     },
     submenu: {
       team: 'Team management',
@@ -35,6 +36,9 @@ export default {
       kgDescription: 'Graph building, data ingestion and entity relations',
       data: 'Data',
       dataDescription: 'Datasets, metadata and annotation tasks',
+      manage: 'Management',
+      manageDescription:
+        'Team management, projects and the aggregated task center',
     },
     templates: {
       title: 'Agent templates',

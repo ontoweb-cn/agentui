@@ -217,7 +217,7 @@ export enum Routes {
   DevDataMetadataDimensions = `${Routes.Dev}/data/metadata/dimensions`,
   DevDataAnnotations = `${Routes.Dev}/data/annotations`,
   DevDataMultiAnnotations = `${Routes.Dev}/data/multi-annotation`,
-  // 专区通用能力：跨专区常驻在侧栏（团队管理 / 项目管理 / 任务中心）。
+  // 开发管理专区：团队管理 / 项目管理 / 任务中心。
   DevTeam = `${Routes.Dev}/team`,
   DevProjects = `${Routes.Dev}/projects`,
   DevTasks = `${Routes.Dev}/tasks`,
