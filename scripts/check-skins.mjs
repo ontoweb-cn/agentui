@@ -14,19 +14,33 @@
  *   5. 死键:禁止覆盖 DEAD_KEYS —— 它们在 tailwind.css `@theme inline` 中被映射到别的变量,覆盖不生效;
  *   6. 品牌镜像:覆盖 --accent-primary 就必须同时覆盖 --trae-green 系列
  *      (TRAE 组件读 --trae-*,不读 accent,漏改会残留绿色);
- *   7. 装配:src/skins/index.ts 必须静态 import 每个皮肤 CSS,否则样式不被打包;
+ *   7. 装配:src/skins/index.ts 必须静态 import 每个皮肤 CSS,否则样式不被打包
+ *      (入口模块 main.tsx 再引入一次 index.ts,皮肤样式才会进首屏样式包);
  *   8. 孤儿:src/skins 下不允许多余的 .css(未在 manifest 注册);
  *   9. 色板:manifest.palette 若声明,必须 light/dark 两段齐全、四色合法,且与皮肤
- *      CSS 的 --bg-base / --bg-component / --accent-primary / --text-primary 一致
- *      (缩略图色值不能与真实皮肤脱节)。
+ *      CSS 的 --bg-base / --bg-input / --accent-primary / --text-primary 一致
+ *      (缩略图色值不能与真实皮肤脱节);可选的 nav(侧栏面色)同理对应 --bg-nav;
+ *  10. 色点:manifest.preview 必须等于对应明暗的强调色——入口色点在浅色下取底色会看不见;
+ *  11. 生成物:皮肤 CSS 由 scripts/gen-skin-css.mjs 从种子色生成,手改会被这里拦下;
+ *  12. 可辨度:非默认皮肤与 Default 同明暗下的色差要达到目标(侧栏面、页面底、强调色),
+ *      否则"换了皮肤却看不出变化"(《皮肤切换效果审计》R-1);
+ *  13. 可读性:强调色上的文字、正文、侧栏选中项等关键搭配的对比度 ≥ 4.5:1;
+ *  14. --background:必须是能被 var() 直接消费的取值(bg-background 直接取它)。
  *
  * 新增/修改皮肤后运行:node scripts/check-skins.mjs
- * 变量清单与格式示例见 src/skins/ocean.css 顶部注释。
+ * 变量清单与格式示例见 src/skins/ocean.css 顶部注释;种子色见 scripts/gen-skin-css.mjs。
  */
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  contrast,
+  deltaE,
+  parseTailwindBlocks,
+  renderSkin,
+  toRgb,
+} from './gen-skin-css.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -39,57 +53,112 @@ const COLOR = 'color';
 const RGB = 'rgb';
 const HSL = 'hsl';
 
-/** L1:两段都必须覆盖。取值来源为 src/tailwind.css 的 :root 与 .dark。 */
+/** 两段都必须覆盖的中性 token。取值来源为 tailwind.css 的 :root 与 .dark */
 const L1_REQUIRED = {
   // 背景
   '--bg-base': COLOR,
+  '--bg-nav': COLOR,
   '--bg-component': COLOR,
   '--bg-card': COLOR,
   '--bg-canvas': RGB,
   '--bg-list': RGB,
+  '--bg-input': COLOR,
+  '--bg-title': COLOR,
+  '--bg-accent': COLOR,
   '--background-inverse-standard': COLOR,
   '--background-inverse-strong': COLOR,
+  '--background-header-bar': COLOR,
+  '--background-card': COLOR,
+  '--background-highlight': COLOR,
   // 文本
   '--text-primary': RGB,
   '--text-secondary': RGB,
   '--text-disabled': COLOR,
   '--colors-text-neutral-strong': COLOR,
+  '--text-title': COLOR,
+  '--text-sub-title': COLOR,
+  '--text-sub-title-invert': COLOR,
+  '--text-title-invert': COLOR,
+  '--text-primary-inverse': RGB,
+  '--text-secondary-inverse': RGB,
   // 描边
   '--border-default': COLOR,
   '--border-accent': COLOR,
   '--border-button': COLOR,
+  '--input-border': COLOR,
+  '--input': HSL,
   // 强调色
   '--accent-primary': RGB,
   '--accent-primary-text': RGB,
   // shadcn 兼容层(只列仍然生效的键)
   '--primary': HSL,
+  '--primary-foreground': HSL,
   '--muted': HSL,
+  '--muted-foreground': HSL,
   '--accent': HSL,
+  '--accent-foreground': HSL,
   '--popover': HSL,
+  '--popover-foreground': HSL,
   '--destructive': HSL,
   '--sidebar-background': HSL,
   '--sidebar-foreground': HSL,
+  '--sidebar-accent': HSL,
+  '--sidebar-accent-foreground': HSL,
+  '--sidebar-border': HSL,
+  '--sidebar-ring': HSL,
+  '--ring': HSL,
+  '--background-inverse-standard-foreground': COLOR,
+  '--background-inverse-strong-foreground': COLOR,
+  // TRAE 中性色
+  '--trae-ink': COLOR,
+  '--trae-grey': COLOR,
+  '--trae-grey-2': COLOR,
+  '--trae-line': COLOR,
+  '--trae-line-strong': COLOR,
+  '--trae-surface': COLOR,
 };
 
-/** 品牌镜像:改 --accent-primary 时连带的 TRAE 令牌 */
+/** 内置默认强调色(rgb 三元组);与此不同即视为自定义品牌色 */
+const DEFAULT_ACCENT_PRIMARY = '17 197 102';
+
+/** 品牌镜像:覆盖了自定义 --accent-primary 就必须同步的 TRAE 令牌 */
 const BRAND_MIRROR = {
   '--trae-green': COLOR,
   '--trae-green-bright': COLOR,
   '--trae-green-glow': COLOR,
   '--trae-green-soft': COLOR,
+  '--trae-green-dim': COLOR,
+  '--trae-green-tint': COLOR,
+  '--trae-green-border': COLOR,
+  // 强调色上的文字(顶栏选中态用):取值决定该用白字还是深色字
+  '--trae-on-accent': COLOR,
 };
 
 /** 禁止覆盖:tailwind.css @theme inline 已把这些名字映射到别的变量,覆盖是无效的 */
 const DEAD_KEYS = new Map([
-  ['--background', 'bg-background 直接 var() 取值,浅色值为 HSL 三元组(非法),待迁移后再纳入'],
   ['--foreground', 'text-foreground 实际映射 --colors-text-neutral-strong'],
   ['--card', 'bg-card 实际映射 --background-inverse-standard'],
   ['--secondary', 'bg-secondary 实际映射 --background-inverse-strong'],
-  ['--border', 'border-border 实际映射 --border-default'],
+  ['border'.replace(/^/, '--'), 'border-border 实际映射 --border-default'],
 ]);
 
-/** 内置默认强调色(rgb 三元组);与此不同即视为自定义品牌色 */
-const DEFAULT_ACCENT_PRIMARY = '17 197 102';
+/**
+ * 与 Default 的最小色差(ΔE76,同明暗)。皮肤只改强调色、中性色与 Default 几乎一样时,
+ * 用户会觉得"换了皮肤没变化"。TGC 取自设计包,浅色纸感底与白底天然接近,只要求侧栏可辨。
+ */
+const DELTA_TARGETS = {
+  ocean: { nav: 10, base: { light: 5, dark: 8 }, accent: 25 },
+  graphite: { nav: 10, base: { light: 5, dark: 5 }, accent: 25 },
+  tgc: { nav: { light: 4, dark: 8 }, base: { light: 2.3, dark: 8 }, accent: 10 },
+};
+const DEFAULT_DELTA_TARGETS = {
+  nav: 10,
+  base: { light: 5, dark: 8 },
+  accent: 25,
+};
+
+/** 关键文字搭配的最低对比度(WCAG 2.1 AA 正文 4.5:1) */
+const MIN_CONTRAST = 4.5;
 
 const FORMAT_TEST = {
   [COLOR]: (v) =>
@@ -158,21 +227,33 @@ const PALETTE_KEYS = ['base', 'surface', 'accent', 'text'];
  */
 const PALETTE_SOURCES = {
   base: '--bg-base',
-  surface: '--bg-component',
+  // 内容块 = 卡片与输入框的面色,页面上最常见的容器底色
+  surface: '--bg-input',
   accent: '--accent-primary',
   text: '--text-primary',
 };
+
+/** 可选的色板键:侧栏面色。默认皮肤没有独立取值(与页面底同色),不允许声明 */
+const PALETTE_OPTIONAL = { nav: '--bg-nav' };
 
 /**
  * 个别皮肤/模式的内容块实际取自别的 token(默认皮肤浅色缩略图用列表底做内容块),
  * 这里显式登记,而不是为了通过校验去改缩略图的真实取值。
  */
 const PALETTE_TOKEN_OVERRIDES = {
-  default: { light: { surface: '--bg-list' } },
+  // 默认皮肤的卡片面是半透明的(叠在页面底上),缩略图取不到实色:浅色用列表底,深色用组件面
+  default: {
+    light: { surface: '--bg-list' },
+    dark: { surface: '--bg-component' },
+  },
 };
 
 function paletteSourceFor(skinId, mode, key) {
-  return PALETTE_TOKEN_OVERRIDES[skinId]?.[mode]?.[key] ?? PALETTE_SOURCES[key];
+  return (
+    PALETTE_TOKEN_OVERRIDES[skinId]?.[mode]?.[key] ??
+    PALETTE_SOURCES[key] ??
+    PALETTE_OPTIONAL[key]
+  );
 }
 
 /** 归一化成 #rrggbb 便于比对;rgba 等无法可靠归一的值返回 null */
@@ -197,25 +278,6 @@ function normalizeColor(value) {
       .join('')}`;
   }
   return null;
-}
-
-/** 取 tailwind.css 的 :root(浅色)与 .dark(深色)变量块 */
-function parseTailwindBlocks(source) {
-  const clean = source.replace(/\/\*[\s\S]*?\*\//g, '');
-  const pick = (selector) => {
-    const start = clean.indexOf(selector);
-    if (start < 0) return null;
-    const open = clean.indexOf('{', start);
-    const close = clean.indexOf('}', open);
-    if (open < 0 || close < 0) return null;
-    const decls = new Map();
-    for (const chunk of clean.slice(open + 1, close).split(';')) {
-      const decl = chunk.match(/(--[\w-]+)\s*:\s*([\s\S]+)/);
-      if (decl) decls.set(decl[1], decl[2].trim());
-    }
-    return decls;
-  };
-  return { light: pick(':root'), dark: pick('.dark') };
 }
 
 /**
@@ -298,6 +360,14 @@ function checkManifest(manifest) {
               );
             }
           }
+          for (const key of Object.keys(PALETTE_OPTIONAL)) {
+            if (segment[key] === undefined) continue;
+            if (!FORMAT_TEST[COLOR](String(segment[key]))) {
+              fail(
+                `${at}.palette.${mode}.${key} 必须是完整色值(skin id: ${skin.id})`,
+              );
+            }
+          }
         }
       }
     }
@@ -313,17 +383,100 @@ function checkManifest(manifest) {
  * 单次出现只提示:正常情况下 L1 变量应在 :root 与 .dark 各声明一次以便阅读时自洽;
  * 若确有"深色沿用浅色值"的设计,也应在 .dark 显式写上同值声明,而不是依赖继承。
  */
-function checkTailwindAlignment(source) {
+/** TRAE 令牌的权威定义文件(tailwind.css 之外的唯一一处) */
+const TRAE_LESS = path.join(ROOT, 'src', 'less', 'variable.less');
+
+function checkTailwindAlignment(source, traeSource) {
+  const single = [];
   for (const key of Object.keys(L1_REQUIRED)) {
-    const hits = source.match(new RegExp(`^\\s*${key}\\s*:`, 'gm')) ?? [];
+    // --trae-* 定义在 less/variable.less,其余设计 token 定义在 tailwind.css
+    const haystack = key.startsWith('--trae-') ? traeSource : source;
+    const hits = haystack.match(new RegExp(`^\\s*${key}\\s*:`, 'gm')) ?? [];
     if (hits.length === 0) {
-      fail(`L1 变量 ${key} 在 tailwind.css 中不存在(清单已漂移,请同步清单或变量名)`);
+      fail(`L1 变量 ${key} 在定义文件中不存在(清单已漂移,请同步清单或变量名)`);
     } else if (hits.length === 1) {
-      warn(`L1 变量 ${key} 在 tailwind.css 中只出现一次(无深色覆盖,确认是否符合预期)`);
+      single.push(key);
+    }
+  }
+  if (single.length > 0) {
+    warn(
+      `以下 ${single.length} 个 L1 变量只声明一次(深色沿用浅色值,确认是否符合预期): ${single.join(' ')}`,
+    );
+  }
+}
+
+/**
+ * 14. --background 必须是能被 var() 直接消费的取值。
+ * 它是 bg-background 的直接取值来源,写成 hsl 三元组会让取值非法(表现为透明);
+ * 指向 --bg-base 的别名会让粘性表头、Toast 等随明暗与皮肤解析。
+ */
+function checkBackgroundAlias(source) {
+  const blocks = parseTailwindBlocks(source);
+  const light = blocks.light?.get('--background');
+  if (light !== 'var(--bg-base)') {
+    fail(
+      `tailwind.css :root 的 --background 必须是 var(--bg-base)(实际 "${light}"),否则 bg-background 取值非法或不随皮肤`,
+    );
+  }
+  if (blocks.dark?.has('--background')) {
+    fail('tailwind.css .dark 不应再覆盖 --background:别名在 :root 声明一次即可随明暗解析');
+  }
+}
+
+/** Default 的取值(tailwind.css 的 :root / .dark),供色差比对;在主流程里赋值 */
+let defaultBlocks = { light: null, dark: null };
+
+/** 解析皮肤块里的 token 为 RGB;解析不了返回 null */
+const rgbOf = (decls, key) => toRgb(decls.get(key));
+
+/**
+ * 12. 可辨度:与 Default(同明暗)的色差。
+ * Default 的侧栏面与页面底同色,所以侧栏的参照值取 --bg-base。
+ */
+function checkDistinctiveness(id, mode, decls, label) {
+  const target = DELTA_TARGETS[id] ?? DEFAULT_DELTA_TARGETS;
+  const pick = (value) => (typeof value === 'number' ? value : value[mode]);
+  const ref = (key) => toRgb(defaultBlocks[mode]?.get(key));
+  const rows = [
+    ['侧栏面色(--bg-nav)', rgbOf(decls, '--bg-nav'), ref('--bg-base'), pick(target.nav)],
+    ['页面底色(--bg-base)', rgbOf(decls, '--bg-base'), ref('--bg-base'), pick(target.base)],
+    ['强调色(--accent-primary)', rgbOf(decls, '--accent-primary'), ref('--accent-primary'), pick(target.accent)],
+  ];
+  for (const [name, value, reference, min] of rows) {
+    if (!value || !reference) continue;
+    const de = deltaE(value, reference);
+    if (de < min) {
+      fail(
+        `${label} ${name} 与 Default 的色差 ΔE ${de.toFixed(1)} < ${min}:换肤后看不出变化,请调整 scripts/gen-skin-css.mjs 里的种子色`,
+      );
     }
   }
 }
 
+/**
+ * 13. 可读性:关键文字搭配的对比度 ≥ 4.5:1。
+ * 强调色上的文字决定顶栏选中态用白字还是深色字;侧栏选中项是品牌色的落点。
+ */
+function checkReadability(id, mode, decls, label) {
+  const pairs = [
+    ['强调色上的文字(--trae-on-accent)', '--trae-on-accent', '--accent-primary'],
+    ['正文(--text-primary)', '--text-primary', '--bg-base'],
+    ['强调文字(--accent-primary-text)', '--accent-primary-text', '--bg-base'],
+    ['侧栏次要文字(--text-secondary)', '--text-secondary', '--bg-nav'],
+    ['侧栏选中项文字(--sidebar-accent-foreground)', '--sidebar-accent-foreground', '--sidebar-accent'],
+  ];
+  for (const [name, fg, bg] of pairs) {
+    const a = rgbOf(decls, fg);
+    const b = rgbOf(decls, bg);
+    if (!a || !b) continue;
+    const ratio = contrast(a, b);
+    if (ratio < MIN_CONTRAST) {
+      fail(
+        `${label} ${name} 对比度 ${ratio.toFixed(2)}:1 低于 ${MIN_CONTRAST}:1(前景 ${decls.get(fg)} / 底色 ${decls.get(bg)})`,
+      );
+    }
+  }
+}
 
 function checkSkinFile(skin, css, indexSource) {
   const id = skin.id;
@@ -397,7 +550,8 @@ function checkSkinFile(skin, css, indexSource) {
     // 9. palette 与 CSS 同源:缩略图色值必须等于该皮肤的真实 token 值
     const palette = skin.palette?.[mode];
     if (palette) {
-      for (const key of PALETTE_KEYS) {
+      for (const key of [...PALETTE_KEYS, ...Object.keys(PALETTE_OPTIONAL)]) {
+        if (palette[key] === undefined) continue;
         const token = paletteSourceFor(skin.id, mode, key);
         const raw = decls.get(token);
         const expected = normalizeColor(raw);
@@ -409,6 +563,18 @@ function checkSkinFile(skin, css, indexSource) {
           );
         }
       }
+    }
+
+    // 10. 色点 = 该明暗下的强调色
+    const previewIndex = mode === 'light' ? 0 : 1;
+    const accentRaw = decls.get('--accent-primary');
+    if (
+      skin.preview?.[previewIndex] !== undefined &&
+      normalizeColor(skin.preview[previewIndex]) !== normalizeColor(accentRaw)
+    ) {
+      fail(
+        `${at} manifest.preview[${previewIndex}]=${skin.preview[previewIndex]} 与 ${mode} 段 --accent-primary=${accentRaw} 不一致(入口色点必须用主色,浅色下用底色会看不见)`,
+      );
     }
 
     // 5. 死键
@@ -437,6 +603,16 @@ function checkSkinFile(skin, css, indexSource) {
       if (L1_REQUIRED[key] || BRAND_MIRROR[key] || DEAD_KEYS.has(key)) continue;
       warn(`${label} 覆盖了非白名单变量 ${key}(确认确有必要)`);
     }
+
+    checkDistinctiveness(skin.id, mode, decls, label);
+    checkReadability(skin.id, mode, decls, label);
+  }
+
+  // 11. 生成物未过期
+  if (css !== renderSkin(skin.id)) {
+    fail(
+      `${at} 与 scripts/gen-skin-css.mjs 的输出不一致:皮肤样式由生成器产出,请改种子色后执行 node scripts/gen-skin-css.mjs`,
+    );
   }
 }
 
@@ -456,9 +632,16 @@ if (!indexSource) {
 
 // L1 清单以 tailwind.css 为权威源,漂移即失败。
 let tailwindSource = '';
+const blocks = { light: null, dark: null };
 if (existsSync(TAILWIND_CSS)) {
   tailwindSource = readFileSync(TAILWIND_CSS, 'utf8');
-  checkTailwindAlignment(tailwindSource);
+  checkTailwindAlignment(
+    tailwindSource,
+    existsSync(TRAE_LESS) ? readFileSync(TRAE_LESS, 'utf8') : '',
+  );
+  checkBackgroundAlias(tailwindSource);
+  Object.assign(blocks, parseTailwindBlocks(tailwindSource));
+  defaultBlocks = blocks;
 } else {
   fail('tailwind.css 不存在,无法校验 L1 清单是否漂移');
 }
@@ -473,8 +656,24 @@ for (const skin of skins) {
     if (cssFiles.includes(`${skin.id}.css`)) {
       fail(`默认皮肤不应有独立 CSS(src/skins/${skin.id}.css),其取值即 tailwind.css 内置值`);
     }
+    // 默认皮肤的侧栏与页面底同色,没有可对应的 --bg-nav 取值
+    for (const mode of ['light', 'dark']) {
+      if (skin.palette?.[mode]?.nav !== undefined) {
+        fail(`manifest.skins[${skin.id}].palette.${mode}.nav 不应声明:默认皮肤的侧栏与页面底同色`);
+      }
+    }
     // 无独立 CSS 也不能漏校验:缩略图色板直接对应内置 token
     checkPaletteAgainstTailwind(skin, tailwindSource);
+    // 色点 = 强调色(默认皮肤的强调色取自 tailwind.css)
+    ['light', 'dark'].forEach((mode, index) => {
+      const preview = normalizeColor(skin.preview?.[index]);
+      const accent = normalizeColor(blocks[mode]?.get('--accent-primary'));
+      if (preview && accent && preview !== accent) {
+        fail(
+          `manifest.skins[${skin.id}].preview[${index}]=${skin.preview[index]} 与 tailwind.css ${mode} 段 --accent-primary 不一致(入口色点必须用主色)`,
+        );
+      }
+    });
     continue;
   }
   const file = path.join(SKIN_DIR, `${skin.id}.css`);

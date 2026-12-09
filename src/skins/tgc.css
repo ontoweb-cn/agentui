@@ -1,37 +1,62 @@
 /**
  * 皮肤 TGC(三峡职大 AI 中台专属)—— 仅覆盖 token,不改变明暗模式语义。
  *
- * 色值来源:湖北三峡职业技术大学 UI/UX 设计包 v1.3(design-tokens.css),
- * 只取 L1 白名单变量与品牌镜像;字体/圆角/辅助金属 P1,不在此文件。
- * 约束与格式说明见 ocean.css 顶部注释(与 scripts/check-skins.mjs 同源)。
+ * 本文件由 scripts/gen-skin-css.mjs 生成,不要手改:改配色请改脚本里的种子色后重新生成
+ * (scripts/check-skins.mjs 会拦下与生成器不一致的改动)。
  *
- * 派生值说明(设计包未直接给出,按既有语义推导,勿再另调色):
- *   --trae-green-bright 浅色 = 标准绿与纸感底按 85:15 混合 (#268B59)
- *   --destructive 深色       = 危险色与深色正文按 75:25 混合 (#C77768)
- *                             (原始 #BC4F3D 在深翠底上对比度仅 3.54:1)
+ * 色值来源与派生说明:
+ * 色值来源:湖北三峡职业技术大学 UI/UX 设计包 v1.3(design-tokens.css),括号内为设计包角色名。
+ * 原有 27 个 token 的取值逐条保持不变;新增 token 只映射设计包已有角色,派生仅限透明度与混合:
+ *   --trae-grey / --trae-grey-2   正文与次文按 50:50 / 25:75 混合(TRAE 次要文字比 --text-secondary 重一档)
+ *   --trae-on-accent 深色          取纸感主底(设计包没有「强调色上的文字」角色,浅色取 text-inverse)
+ *   --destructive 深色             危险色与深色正文按 75:25 混合(#C77768),原始 #BC4F3D 在深翠底上对比度仅 3.54:1
+ *   --trae-green-bright 浅色       标准绿与纸感底按 85:15 混合 (#268B59)
+ *
+ * 结构与格式(由 scripts/check-skins.mjs 强制):
+ * 1. light 段选择器带 :not(.dark):深色下若 light 段仍命中,其特异性(0,3,0)
+ *    会压过 tailwind.css 的 .dark(0,1,0),把默认值静默改掉;
+ * 2. 三种值格式不可混用:
+ *      --bg-base          完整色值(#hex / rgba())
+ *      --text-primary     rgb 三元组 "R G B"(消费侧写 rgb(var(--x)))
+ *      --primary          hsl 三元组 "H S% L%"(消费侧写 hsl(var(--x)))
+ * 3. 两段必须覆盖同一组键:只在一段声明的键,会在另一侧压掉 tailwind.css 的默认值;
+ * 4. 状态色(--state-*)不在此覆盖:成功 / 警示 / 错误三色所有皮肤共用,保证「红色代表错误」的语义不变;
+ *    图表色(--chart-*)是别名,引用到强调色 / 文字色的那几项会自动跟随皮肤。
  */
 
 :root[data-skin='tgc']:not(.dark) {
   /* 背景 */
   --bg-base: #faf9f6;
+  --bg-nav: #f2f0ea;
   --bg-component: #ffffff;
   --bg-card: #eef4f0;
   --bg-canvas: 250 249 246;
   --bg-list: 242 240 234;
+  --bg-input: #ffffff;
+  --bg-title: #f2f0ea;
+  --bg-accent: rgba(0, 119, 61, 0.05);
   --background-inverse-standard: rgba(26, 46, 34, 0.06);
   --background-inverse-strong: rgba(26, 46, 34, 0.1);
-
+  --background-header-bar: rgba(26, 46, 34, 0.05);
+  --background-card: rgba(26, 46, 34, 0.05);
+  --background-highlight: rgba(0, 119, 61, 0.1);
   /* 文本 */
   --text-primary: 26 46 34;
   --text-secondary: 92 110 99;
   --text-disabled: #65766c;
   --colors-text-neutral-strong: rgba(26, 46, 34, 1);
-
+  --text-title: rgba(26, 46, 34, 1);
+  --text-sub-title: rgba(92, 110, 99, 1);
+  --text-sub-title-invert: rgba(167, 188, 175, 1);
+  --text-title-invert: rgba(230, 240, 234, 1);
+  --text-primary-inverse: 230 240 234;
+  --text-secondary-inverse: 167 188 175;
   /* 描边 */
   --border-default: #d7e2db;
   --border-accent: #1a2e22;
   --border-button: rgba(26, 46, 34, 0.1);
-
+  --input-border: #d7e2db;
+  --input: 141.8 15.9% 86.5%;
   /* 强调色(品牌镜像同步) */
   --accent-primary: 0 119 61;
   --accent-primary-text: 0 98 50;
@@ -39,52 +64,106 @@
   --trae-green-bright: #268b59;
   --trae-green-glow: rgba(0, 119, 61, 0.18);
   --trae-green-soft: rgba(0, 119, 61, 0.12);
-
-  /* shadcn 兼容层:仅覆盖仍然生效的键 */
+  --trae-green-dim: #006232;
+  --trae-green-tint: rgba(0, 119, 61, 0.06);
+  --trae-green-border: rgba(0, 119, 61, 0.16);
+  --trae-on-accent: #ffffff;
+  /* shadcn 兼容层 */
   --primary: 150.8 100% 23.3%;
+  --primary-foreground: 144 25% 92.2%;
   --muted: 45 23.5% 93.3%;
+  --muted-foreground: 143.3 8.9% 39.6%;
   --accent: 140 21.4% 94.5%;
+  --accent-foreground: 144 27.8% 14.1%;
   --popover: 0 0% 100%;
+  --popover-foreground: 144 27.8% 14.1%;
   --destructive: 8.5 51% 48.8%;
   --sidebar-background: 45 28.6% 97.3%;
   --sidebar-foreground: 144 27.8% 14.1%;
+  --sidebar-accent: 143.1 28.9% 91.2%;
+  --sidebar-accent-foreground: 150.6 100% 19.2%;
+  --sidebar-border: 141.8 15.9% 86.5%;
+  --sidebar-ring: 150.8 100% 23.3%;
+  --ring: 142.1 15.7% 76.3%;
+  --background-inverse-standard-foreground: rgba(26, 46, 34, 1);
+  --background-inverse-strong-foreground: rgba(26, 46, 34, 1);
+  /* TRAE 中性色 */
+  --trae-ink: #1a2e22;
+  --trae-grey: #3b4e43;
+  --trae-grey-2: #4c5e53;
+  --trae-line: rgba(26, 46, 34, 0.14);
+  --trae-line-strong: rgba(26, 46, 34, 0.3);
+  --trae-surface: #ffffff;
 }
 
 :root[data-skin='tgc'].dark {
-  /* 背景(深翠) */
+  /* 背景 */
   --bg-base: #0c1f15;
+  --bg-nav: #12291c;
   --bg-component: #12291c;
   --bg-card: #1a3526;
   --bg-canvas: 12 31 21;
   --bg-list: 18 41 28;
+  --bg-input: #12291c;
+  --bg-title: #12291c;
+  --bg-accent: rgba(60, 219, 138, 0.05);
   --background-inverse-standard: rgba(230, 240, 234, 0.08);
   --background-inverse-strong: rgba(230, 240, 234, 0.14);
-
+  --background-header-bar: rgba(230, 240, 234, 0.05);
+  --background-card: rgba(230, 240, 234, 0.05);
+  --background-highlight: rgba(60, 219, 138, 0.1);
   /* 文本 */
   --text-primary: 230 240 234;
   --text-secondary: 167 188 175;
   --text-disabled: #7a9184;
   --colors-text-neutral-strong: rgba(230, 240, 234, 1);
-
+  --text-title: rgba(230, 240, 234, 1);
+  --text-sub-title: rgba(167, 188, 175, 1);
+  --text-sub-title-invert: rgba(92, 110, 99, 1);
+  --text-title-invert: rgba(26, 46, 34, 1);
+  --text-primary-inverse: 26 46 34;
+  --text-secondary-inverse: 92 110 99;
   /* 描边 */
   --border-default: #2a4a36;
   --border-accent: #e6f0ea;
   --border-button: rgba(230, 240, 234, 0.12);
-
-  /* 强调色(深色提亮,保证深翠底上可读) */
+  --input-border: #2a4a36;
+  --input: 142.5 27.6% 22.7%;
+  /* 强调色(品牌镜像同步) */
   --accent-primary: 60 219 138;
   --accent-primary-text: 107 230 168;
   --trae-green: #3cdb8a;
   --trae-green-bright: #6be6a8;
   --trae-green-glow: rgba(60, 219, 138, 0.22);
   --trae-green-soft: rgba(60, 219, 138, 0.16);
-
-  /* shadcn 兼容层:仅覆盖仍然生效的键 */
+  --trae-green-dim: #3cdb8a;
+  --trae-green-tint: rgba(60, 219, 138, 0.07);
+  --trae-green-border: rgba(60, 219, 138, 0.18);
+  --trae-on-accent: #0c1f15;
+  /* shadcn 兼容层 */
   --primary: 149.4 68.8% 54.7%;
+  --primary-foreground: 144 27.8% 14.1%;
   --muted: 146.7 34.2% 15.5%;
+  --muted-foreground: 142.9 13.5% 69.6%;
   --accent: 149 32% 19%;
+  --accent-foreground: 144 25% 92.2%;
   --popover: 146.1 39% 11.6%;
+  --popover-foreground: 144 25% 92.2%;
   --destructive: 9.5 45.9% 59.4%;
   --sidebar-background: 148.4 44.2% 8.4%;
   --sidebar-foreground: 144 25% 92.2%;
+  --sidebar-accent: 151 41.3% 14.7%;
+  --sidebar-accent-foreground: 149.8 71.1% 66.1%;
+  --sidebar-border: 142.5 27.6% 22.7%;
+  --sidebar-ring: 149.4 68.8% 54.7%;
+  --ring: 142.7 24.2% 30%;
+  --background-inverse-standard-foreground: rgba(230, 240, 234, 1);
+  --background-inverse-strong-foreground: rgba(230, 240, 234, 1);
+  /* TRAE 中性色 */
+  --trae-ink: #e6f0ea;
+  --trae-grey: #c7d6cd;
+  --trae-grey-2: #b7c9be;
+  --trae-line: rgba(230, 240, 234, 0.14);
+  --trae-line-strong: rgba(230, 240, 234, 0.3);
+  --trae-surface: #12291c;
 }

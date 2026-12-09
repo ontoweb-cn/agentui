@@ -32,6 +32,7 @@
     "--color-bg-input",
     "--color-bg-list",
     "--color-bg-member",
+    "--color-bg-nav",
     "--color-bg-title",
     "--color-border",
     "--color-border-accent",
@@ -185,5 +186,5 @@
     "--tracking-trae-wider",
     "--tracking-trae-widest"
   ],
-  "total": 183
+  "total": 184
 }

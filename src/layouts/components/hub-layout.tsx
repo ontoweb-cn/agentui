@@ -84,7 +84,7 @@ export function HubLayout({
     >
       <aside
         className={cn(
-          'shrink-0 w-16 bg-bg-base flex flex-col overflow-hidden',
+          'shrink-0 w-16 bg-bg-nav flex flex-col overflow-hidden',
           !collapsed && 'md:w-[303px]',
         )}
       >

@@ -1,40 +1,54 @@
 /**
  * 皮肤 Ocean(深海蓝)—— 仅覆盖 token,不改变明暗模式语义。
  *
- * 约束(由 scripts/check-skins.mjs 强制):
- * 1. 必须同时提供 light 段与 .dark 段,两段都覆盖全部 L1 变量;
- *    light 段选择器必须带 :not(.dark):深色下若 light 段仍命中,其特异性(0,3,0)
+ * 本文件由 scripts/gen-skin-css.mjs 生成,不要手改:改配色请改脚本里的种子色后重新生成
+ * (scripts/check-skins.mjs 会拦下与生成器不一致的改动)。
+ *
+ * 结构与格式(由 scripts/check-skins.mjs 强制):
+ * 1. light 段选择器带 :not(.dark):深色下若 light 段仍命中,其特异性(0,3,0)
  *    会压过 tailwind.css 的 .dark(0,1,0),把默认值静默改掉;
  * 2. 三种值格式不可混用:
- *      --bg-base              完整色值(#hex / rgba() / hsl())
- *      --text-primary         rgb 三元组 "R G B"(消费侧写 rgb(var(--x)))
- *      --primary              hsl 三元组 "H S% L%"(消费侧写 hsl(var(--x)))
- * 3. 品牌色有两份镜像,改 --accent-primary 必须同步 --trae-green 系列;
- * 4. 不要覆盖 --background/--foreground/--card/--secondary/--border:
- *    它们在 tailwind.config.js 里被映射到别的键,覆盖不生效。
+ *      --bg-base          完整色值(#hex / rgba())
+ *      --text-primary     rgb 三元组 "R G B"(消费侧写 rgb(var(--x)))
+ *      --primary          hsl 三元组 "H S% L%"(消费侧写 hsl(var(--x)))
+ * 3. 两段必须覆盖同一组键:只在一段声明的键,会在另一侧压掉 tailwind.css 的默认值;
+ * 4. 状态色(--state-*)不在此覆盖:成功 / 警示 / 错误三色所有皮肤共用,保证「红色代表错误」的语义不变;
+ *    图表色(--chart-*)是别名,引用到强调色 / 文字色的那几项会自动跟随皮肤。
  */
 
 :root[data-skin='ocean']:not(.dark) {
   /* 背景 */
-  --bg-base: #f7faff;
+  --bg-base: #ecf2fa;
+  --bg-nav: #d8e4f5;
   --bg-component: #ffffff;
   --bg-card: rgba(31, 78, 158, 0.05);
-  --bg-canvas: 247 250 255;
-  --bg-list: 238 244 253;
+  --bg-canvas: 236 242 250;
+  --bg-list: 227 236 248;
+  --bg-input: #ffffff;
+  --bg-title: #e3ecf8;
+  --bg-accent: rgba(37, 99, 235, 0.05);
   --background-inverse-standard: rgba(37, 99, 235, 0.08);
   --background-inverse-strong: rgba(37, 99, 235, 0.14);
-
+  --background-header-bar: rgba(22, 32, 51, 0.05);
+  --background-card: rgba(22, 32, 51, 0.05);
+  --background-highlight: rgba(37, 99, 235, 0.1);
   /* 文本 */
   --text-primary: 22 32 51;
-  --text-secondary: 104 118 140;
+  --text-secondary: 86 100 122;
   --text-disabled: #aeb9ca;
   --colors-text-neutral-strong: rgba(22, 32, 51, 1);
-
+  --text-title: rgba(22, 32, 51, 1);
+  --text-sub-title: rgba(86, 100, 122, 1);
+  --text-sub-title-invert: rgba(150, 165, 187, 1);
+  --text-title-invert: rgba(233, 240, 249, 1);
+  --text-primary-inverse: 233 240 249;
+  --text-secondary-inverse: 150 165 187;
   /* 描边 */
   --border-default: rgba(22, 32, 51, 0.2);
   --border-accent: #12243d;
   --border-button: rgba(22, 32, 51, 0.1);
-
+  --input-border: rgba(22, 32, 51, 0.2);
+  --input: 214.8 40.3% 84.9%;
   /* 强调色(品牌镜像同步) */
   --accent-primary: 37 99 235;
   --accent-primary-text: 29 78 216;
@@ -42,38 +56,71 @@
   --trae-green-bright: #60a5fa;
   --trae-green-glow: rgba(37, 99, 235, 0.5);
   --trae-green-soft: rgba(37, 99, 235, 0.12);
-
-  /* shadcn 兼容层:仅覆盖仍然生效的键 */
+  --trae-green-dim: #1e4fbc;
+  --trae-green-tint: rgba(37, 99, 235, 0.06);
+  --trae-green-border: rgba(37, 99, 235, 0.28);
+  --trae-on-accent: #ffffff;
+  /* shadcn 兼容层 */
   --primary: 218 62% 22%;
-  --muted: 214 46% 96%;
-  --accent: 214 46% 96%;
+  --primary-foreground: 213.8 57.1% 94.5%;
+  --muted: 214.3 60% 93.1%;
+  --muted-foreground: 216.7 17.3% 40.8%;
+  --accent: 214.3 60% 93.1%;
+  --accent-foreground: 219.3 39.7% 14.3%;
   --popover: 0 0% 100%;
+  --popover-foreground: 219.3 39.7% 14.3%;
   --destructive: 0 84% 60%;
   --sidebar-background: 216 40% 97%;
   --sidebar-foreground: 218 30% 26%;
+  --sidebar-accent: 220 84% 95.1%;
+  --sidebar-accent-foreground: 224.3 76.3% 48%;
+  --sidebar-border: 214.8 40.3% 84.9%;
+  --sidebar-ring: 221.2 83.2% 53.3%;
+  --ring: 215.5 25.6% 66.3%;
+  --background-inverse-standard-foreground: rgba(22, 32, 51, 1);
+  --background-inverse-strong-foreground: rgba(22, 32, 51, 1);
+  /* TRAE 中性色 */
+  --trae-ink: #162033;
+  --trae-grey: #364257;
+  --trae-grey-2: #465368;
+  --trae-line: rgba(22, 32, 51, 0.18);
+  --trae-line-strong: rgba(22, 32, 51, 0.3);
+  --trae-surface: #ffffff;
 }
 
 :root[data-skin='ocean'].dark {
   /* 背景 */
-  --bg-base: #080d16;
-  --bg-component: #111a28;
+  --bg-base: #0a1426;
+  --bg-nav: #101d35;
+  --bg-component: #182b4a;
   --bg-card: rgba(255, 255, 255, 0.06);
-  --bg-canvas: 8 13 22;
-  --bg-list: 27 38 55;
+  --bg-canvas: 10 20 38;
+  --bg-list: 27 45 76;
+  --bg-input: #13223d;
+  --bg-title: #1b2d4c;
+  --bg-accent: rgba(96, 165, 250, 0.05);
   --background-inverse-standard: rgba(255, 255, 255, 0.06);
   --background-inverse-strong: rgba(255, 255, 255, 0.12);
-
+  --background-header-bar: rgba(233, 240, 249, 0.05);
+  --background-card: rgba(233, 240, 249, 0.05);
+  --background-highlight: rgba(96, 165, 250, 0.1);
   /* 文本 */
   --text-primary: 233 240 249;
   --text-secondary: 150 165 187;
   --text-disabled: #5a6678;
-  --colors-text-neutral-strong: rgba(255, 255, 255, 1);
-
+  --colors-text-neutral-strong: rgba(233, 240, 249, 1);
+  --text-title: rgba(233, 240, 249, 1);
+  --text-sub-title: rgba(150, 165, 187, 1);
+  --text-sub-title-invert: rgba(86, 100, 122, 1);
+  --text-title-invert: rgba(22, 32, 51, 1);
+  --text-primary-inverse: 22 32 51;
+  --text-secondary-inverse: 86 100 122;
   /* 描边 */
-  --border-default: rgba(255, 255, 255, 0.2);
+  --border-default: rgba(233, 240, 249, 0.2);
   --border-accent: #ffffff;
-  --border-button: rgba(255, 255, 255, 0.1);
-
+  --border-button: rgba(233, 240, 249, 0.1);
+  --input-border: rgba(233, 240, 249, 0.2);
+  --input: 218.6 38.9% 28.2%;
   /* 强调色(品牌镜像同步) */
   --accent-primary: 96 165 250;
   --accent-primary-text: 147 197 253;
@@ -81,13 +128,34 @@
   --trae-green-bright: #93c5fd;
   --trae-green-glow: rgba(59, 130, 246, 0.5);
   --trae-green-soft: rgba(59, 130, 246, 0.14);
-
-  /* shadcn 兼容层:仅覆盖仍然生效的键 */
+  --trae-green-dim: #1d4ed8;
+  --trae-green-tint: rgba(59, 130, 246, 0.08);
+  --trae-green-border: rgba(59, 130, 246, 0.32);
+  --trae-on-accent: #0a1426;
+  /* shadcn 兼容层 */
   --primary: 214 40% 96%;
-  --muted: 217 36% 14%;
-  --accent: 217 36% 18%;
-  --popover: 219 44% 8%;
+  --primary-foreground: 219.3 39.7% 14.3%;
+  --muted: 218 47.6% 20.2%;
+  --muted-foreground: 215.7 21.4% 66.1%;
+  --accent: 218 47.6% 20.2%;
+  --accent-foreground: 213.8 57.1% 94.5%;
+  --popover: 217.2 51% 19.2%;
+  --popover-foreground: 213.8 57.1% 94.5%;
   --destructive: 0 62% 45%;
   --sidebar-background: 219 40% 9%;
   --sidebar-foreground: 215 30% 88%;
+  --sidebar-accent: 218 62.8% 22.2%;
+  --sidebar-accent-foreground: 211.7 96.4% 78.4%;
+  --sidebar-border: 218.6 38.9% 28.2%;
+  --sidebar-ring: 213.1 93.9% 67.8%;
+  --ring: 218.4 31.4% 40%;
+  --background-inverse-standard-foreground: rgba(233, 240, 249, 1);
+  --background-inverse-strong-foreground: rgba(233, 240, 249, 1);
+  /* TRAE 中性色 */
+  --trae-ink: #e9f0f9;
+  --trae-grey: #c0cbda;
+  --trae-grey-2: #abb8cb;
+  --trae-line: rgba(233, 240, 249, 0.18);
+  --trae-line-strong: rgba(233, 240, 249, 0.3);
+  --trae-surface: #13223d;
 }

@@ -4,7 +4,7 @@
     {
       "id": "default",
       "name": "Default",
-      "preview": ["#ffffff", "#11c566"],
+      "preview": ["#11c566", "#11c566"],
       "palette": {
         "light": {
           "base": "#ffffff",
@@ -23,17 +23,19 @@
     {
       "id": "ocean",
       "name": "Ocean",
-      "preview": ["#f7faff", "#2563eb"],
+      "preview": ["#2563eb", "#60a5fa"],
       "palette": {
         "light": {
-          "base": "#f7faff",
+          "base": "#ecf2fa",
           "surface": "#ffffff",
+          "nav": "#d8e4f5",
           "accent": "#2563eb",
           "text": "#162033"
         },
         "dark": {
-          "base": "#080d16",
-          "surface": "#111a28",
+          "base": "#0a1426",
+          "surface": "#13223d",
+          "nav": "#101d35",
           "accent": "#60a5fa",
           "text": "#e9f0f9"
         }
@@ -42,17 +44,19 @@
     {
       "id": "graphite",
       "name": "Graphite",
-      "preview": ["#f6f5f3", "#c86a08"],
+      "preview": ["#c86a08", "#f59e0b"],
       "palette": {
         "light": {
-          "base": "#f6f5f3",
+          "base": "#f1efea",
           "surface": "#ffffff",
+          "nav": "#e4e0d6",
           "accent": "#c86a08",
           "text": "#1c1b19"
         },
         "dark": {
-          "base": "#131311",
-          "surface": "#1c1c19",
+          "base": "#231d16",
+          "surface": "#28221b",
+          "nav": "#2c251d",
           "accent": "#f59e0b",
           "text": "#f4f3f0"
         }
@@ -61,17 +65,19 @@
     {
       "id": "tgc",
       "name": "TGC",
-      "preview": ["#faf9f6", "#3cdb8a"],
+      "preview": ["#00773d", "#3cdb8a"],
       "palette": {
         "light": {
           "base": "#faf9f6",
           "surface": "#ffffff",
+          "nav": "#f2f0ea",
           "accent": "#00773d",
           "text": "#1a2e22"
         },
         "dark": {
           "base": "#0c1f15",
           "surface": "#12291c",
+          "nav": "#12291c",
           "accent": "#3cdb8a",
           "text": "#e6f0ea"
         }

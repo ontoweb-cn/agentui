@@ -1,5 +1,5 @@
+import { AppToaster } from '@/components/app-toaster';
 import { OfflineBanner } from '@/components/offline-banner';
-import { Toaster as Sonner } from '@/components/ui/sonner';
 import { Toaster } from '@/components/ui/toaster';
 import { changeLanguageAsync } from '@/locales/config';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -20,7 +20,7 @@ import { ThemeProvider } from './components/theme-provider';
 import { TooltipProvider } from './components/ui/tooltip';
 import { ThemeEnum } from './constants/common';
 import { routers } from './routes';
-import { resolveDefaultSkin } from './skins';
+import { resolveDefaultSkin, THEME_STORAGE_KEY } from './skins';
 import storage from './utils/authorization-util';
 import { isBranded } from './utils/brand';
 
@@ -66,7 +66,7 @@ function Root({ children }: React.PropsWithChildren) {
 
       {children}
 
-      <Sonner position="top-right" expand richColors closeButton />
+      <AppToaster position="top-right" expand richColors closeButton />
 
       <Toaster />
     </>
@@ -87,7 +87,7 @@ const RootProvider = ({ children }: React.PropsWithChildren) => {
         <ThemeProvider
           defaultTheme={ThemeEnum.Dark}
           defaultSkin={resolveDefaultSkin(isBranded)}
-          storageKey="intellect-ui-theme"
+          storageKey={THEME_STORAGE_KEY}
         >
           <Root>{children}</Root>
         </ThemeProvider>

@@ -58,17 +58,30 @@ describe('tgc 皮肤 · 注册与默认值解析', () => {
     const skin = getSkin(TGC_SKIN_ID);
     expect(skin).toBeDefined();
     expect(skin?.name).toBe('TGC');
+    // paper / surface / paper-2 / brand / text
     expect(skin?.palette?.light).toEqual({
       base: '#faf9f6',
       surface: '#ffffff',
+      nav: '#f2f0ea',
       accent: '#00773d',
       text: '#1a2e22',
     });
     expect(skin?.palette?.dark).toEqual({
       base: '#0c1f15',
       surface: '#12291c',
+      nav: '#12291c',
       accent: '#3cdb8a',
       text: '#e6f0ea',
+    });
+  });
+
+  it('入口色点取各明暗的强调色(浅色下用底色会看不见)', () => {
+    const skin = getSkin(TGC_SKIN_ID);
+
+    expect(skin?.preview).toEqual(['#00773d', '#3cdb8a']);
+    SKINS.forEach((item) => {
+      expect(item.preview[0]).toBe(item.palette?.light.accent);
+      expect(item.preview[1]).toBe(item.palette?.dark.accent);
     });
   });
 

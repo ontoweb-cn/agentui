@@ -121,6 +121,42 @@ describe('SkinGrid 键盘与选择', () => {
     expect(onPreviewChange).toHaveBeenLastCalledWith(null);
   });
 
+it('缩略图的导航条取侧栏面色;未声明 nav 时退回内容块色', () => {
+  const withNav: SkinDefinition = {
+    id: 'nav-skin',
+    name: 'NavSkin',
+    preview: ['var(--accent-primary)', 'var(--accent-primary)'],
+    palette: {
+      light: {
+        base: 'var(--bg-base)',
+        surface: 'var(--bg-input)',
+        nav: 'var(--bg-nav)',
+        accent: 'var(--accent-primary)',
+        text: 'var(--text-primary)',
+      },
+      dark: {
+        base: 'var(--bg-base)',
+        surface: 'var(--bg-input)',
+        accent: 'var(--accent-primary)',
+        text: 'var(--text-primary)',
+      },
+    },
+  };
+
+  // 浅色声明了 nav:导航条如实反映侧栏面色(换肤后面积最大的变化)
+  expect(resolveThumbPalette(withNav, ThemeEnum.Light).nav).toBe(
+    'var(--bg-nav)',
+  );
+  // 深色未声明:退回内容块色,导航条仍然可见
+  expect(resolveThumbPalette(withNav, ThemeEnum.Dark).nav).toBe(
+    'var(--bg-input)',
+  );
+  // 不声明 palette 的皮肤同样有兜底
+  expect(
+    resolveThumbPalette({ ...withNav, palette: undefined }, ThemeEnum.Light)
+      .nav,
+  ).toBe('var(--bg-card)');
+});
   it('未声明 palette 的皮肤缩略图用中性底,不回退成品牌色', () => {
     const legacy: SkinDefinition = {
       id: 'legacy',

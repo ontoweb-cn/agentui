@@ -147,4 +147,47 @@ describe('SkinMenu 桌面/移动端两种载体', () => {
       expect(document.documentElement.hasAttribute('data-skin')).toBe(false),
     );
   });
+
+  /** 打开面板后返回「已选档位按钮」与「第一个档位按钮」 */
+  const openAndReadFocus = async () => {
+    const scope = () => document.querySelector('[role="group"]') as HTMLElement;
+    const pressed = () => scope().querySelector('button[aria-pressed="true"]');
+    const first = () => scope().querySelector('button');
+    return { pressed, first };
+  };
+
+  it('面板打开时焦点落在已选的明暗档位,而不是恒落在「浅色」', async () => {
+    // 深色是默认偏好:默认行为会聚焦第一个按钮「浅色」,看起来像选中的是浅色
+    localStorage.setItem('test-skin-menu', 'dark');
+    renderMenu();
+    fireEvent.click(screen.getByRole('button', { name: /Default/ }));
+    await screen.findByRole('radiogroup');
+    const { pressed, first } = await openAndReadFocus();
+
+    expect(document.activeElement).toBe(pressed());
+    expect(pressed()).not.toBe(first());
+  });
+
+  it('浅色偏好下焦点落在「浅色」档位', async () => {
+    localStorage.setItem('test-skin-menu', 'light');
+    renderMenu();
+    fireEvent.click(screen.getByRole('button', { name: /Default/ }));
+    await screen.findByRole('radiogroup');
+    const { pressed, first } = await openAndReadFocus();
+
+    expect(document.activeElement).toBe(pressed());
+    expect(pressed()).toBe(first());
+  });
+
+  it('移动端底部抽屉同样把焦点放在已选档位', async () => {
+    mockMobileState.value = true;
+    renderMenu();
+    fireEvent.click(screen.getByRole('button', { name: /Default/ }));
+    const dialog = await screen.findByRole('dialog');
+
+    const pressed = within(dialog)
+      .getAllByRole('button')
+      .find((button) => button.getAttribute('aria-pressed') === 'true');
+    expect(document.activeElement).toBe(pressed);
+  });
 });

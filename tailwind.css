@@ -102,6 +102,8 @@
   --color-bg-input: var(--bg-input);
   --color-bg-canvas: rgb(var(--bg-canvas));
   --color-bg-list: rgb(var(--bg-list));
+  /* 侧栏/导航面:Default 是底色的别名,皮肤可单独着色 */
+  --color-bg-nav: var(--bg-nav);
   --color-text-primary: rgb(var(--text-primary));
   --color-text-primary-inverse: rgb(var(--text-primary-inverse));
   --color-text-secondary: rgb(var(--text-secondary));
@@ -413,7 +415,9 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
+    /* 页面底色。必须是可以被 var() 直接消费的完整色值:bg-background 直接取本变量,
+       写成 hsl 三元组会让取值非法(表现为透明)。指向 --bg-base 后自动跟随皮肤。 */
+    --background: var(--bg-base);
     --foreground: 222.2 47.4% 11.2%;
 
     --muted: 210 40% 96.1%;
@@ -491,6 +495,8 @@
     --sidebar-ring: 217.2 91.2% 59.8%;
 
     --background-inverse-strong: rgba(255, 255, 255, 0.15);
+    /* 与深色段对齐:text-secondary-foreground 在浅色下不再回落到继承色 */
+    --background-inverse-strong-foreground: rgb(22, 22, 24);
 
     --background-badge: rgba(22, 22, 24, 0.5);
     --text-badge: rgba(151, 154, 171, 1);
@@ -515,6 +521,8 @@
     /* design colors */
 
     --bg-base: #ffffff;
+    /* 侧栏/导航面:默认皮肤与页面底同色(观感不变),其余皮肤在各自 CSS 里覆盖 */
+    --bg-nav: var(--bg-base);
     /* card color , dividing line */
     --bg-card: rgba(0, 0, 0, 0.05);
     --bg-component: #ffffff;
@@ -580,7 +588,7 @@
   }
 
   .dark {
-    --background: rgba(11, 10, 18, 1);
+    /* --background、--bg-nav 是指向 --bg-base 的别名,在 :root 声明一次即可随明暗与皮肤解析 */
     --foreground: 213 31% 91%;
 
     --muted: 223 47% 11%;
@@ -799,5 +807,30 @@
   .dark .scrollbar-auto:focus::-webkit-scrollbar-thumb,
   .dark .scrollbar-auto:active::-webkit-scrollbar-thumb {
     background-color: rgba(255, 255, 255, 0.3);
+  }
+}
+
+/*
+ * 换肤/换明暗过渡。ThemeProvider 在切换时(含悬停预览)给 <html> 临时加 .theme-transition,
+ * 约 300ms 后移除:只对颜色属性加短过渡,让整页配色「渐变过去」而不是硬切。
+ * - 放在层外:未分层的普通声明优先级高于 @layer utilities,能盖过组件自带的 transition;
+ *   内联样式与动画(animation)不受影响;
+ * - 只在系统未开启「减少动效」时生效。
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .theme-transition,
+  .theme-transition *,
+  .theme-transition *::before,
+  .theme-transition *::after {
+    transition:
+      color 240ms ease,
+      background-color 240ms ease,
+      border-color 240ms ease,
+      outline-color 240ms ease,
+      text-decoration-color 240ms ease,
+      fill 240ms ease,
+      stroke 240ms ease,
+      box-shadow 240ms ease;
+    transition-delay: 0ms;
   }
 }

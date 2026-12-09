@@ -23,7 +23,8 @@ export type SkinCardProps = {
 
 /**
  * 缩略图:四层小界面(底 / 导航条 / 内容块 / 强调块),让预览从"两条色块"
- * 变成能看出层级的迷你界面。
+ * 变成能看出层级的迷你界面。导航条取侧栏面色:换肤后面积最大的变化就在侧栏,
+ * 缩略图要如实反映它,而不是比真实页面更"花"。
  *
  * 色值全部来自 manifest.palette,只能内联 style —— 避免在 .tsx 里引入
  * 色值字面量,绕过 scripts/check-color-tokens.mjs 的 ratchet。
@@ -35,13 +36,15 @@ export function resolveThumbPalette(skin: SkinDefinition, mode: ThemeEnum) {
   return {
     base: palette?.base ?? 'var(--bg-base)',
     surface: palette?.surface ?? 'var(--bg-card)',
+    // 默认皮肤没有侧栏面色(与页面底同色),退回 surface 以保留一条可见的导航条
+    nav: palette?.nav ?? palette?.surface ?? 'var(--bg-card)',
     accent: palette?.accent ?? skin.preview[isDark ? 1 : 0],
     text: palette?.text ?? 'var(--text-disabled)',
   };
 }
 
 function SkinThumb({ skin, mode }: { skin: SkinDefinition; mode: ThemeEnum }) {
-  const { base, surface, accent, text } = resolveThumbPalette(skin, mode);
+  const { base, nav, surface, accent, text } = resolveThumbPalette(skin, mode);
 
   return (
     <span
@@ -49,9 +52,10 @@ function SkinThumb({ skin, mode }: { skin: SkinDefinition; mode: ThemeEnum }) {
       className="flex h-11 flex-col gap-1 overflow-hidden rounded-sm border border-border-button p-1.5"
       style={{ backgroundColor: base }}
     >
+      {/* 导航条 = 侧栏面色 */}
       <span
         className="h-1 w-full rounded-[2px]"
-        style={{ backgroundColor: surface }}
+        style={{ backgroundColor: nav }}
       />
       <span className="flex flex-1 gap-1">
         <span

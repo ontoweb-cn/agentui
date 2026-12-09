@@ -16,7 +16,7 @@ import {
 import { ThemeEnum } from '@/constants/common';
 import { cn } from '@/lib/utils';
 import { LucideChevronDown, LucideMoon, LucideSun } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export type SkinMenuProps = {
@@ -42,10 +42,13 @@ const MODE_LABEL_KEYS: Record<string, string> = {
 function SkinPanel({
   open,
   className,
+  activeModeRef,
 }: {
   /** 浮层是否展开:关闭时清掉预览态,避免退场动画期间还挂着过期"预览中"文案 */
   open: boolean;
   className?: string;
+  /** 已选明暗档位的按钮:浮层打开时把焦点放在它上面 */
+  activeModeRef?: React.Ref<HTMLButtonElement>;
 }) {
   const { t } = useTranslation();
   const { theme, themePreference, setTheme } = useTheme();
@@ -92,6 +95,7 @@ function SkinPanel({
           return (
             <button
               key={mode}
+              ref={active ? activeModeRef : undefined}
               type="button"
               aria-pressed={active}
               disabled={disabled}
@@ -174,6 +178,16 @@ export default function SkinMenu({
   const previewColor =
     theme === ThemeEnum.Dark ? current.preview[1] : current.preview[0];
 
+  /**
+   * 打开时把焦点放到已选的明暗档位。默认会聚焦第一个按钮(「浅色」)并带焦点环,
+   * 深色用户会误以为选中的是浅色。键盘打开时焦点环照常显示,鼠标打开时不显示。
+   */
+  const activeModeRef = useRef<HTMLButtonElement | null>(null);
+  const focusActiveMode = (event: Event) => {
+    event.preventDefault();
+    activeModeRef.current?.focus();
+  };
+
   const handleOpenChange = (next: boolean) => {
     // 关闭时清掉悬停预览:内容卸载后 mouseleave 不会再触发,否则配色会残留
     if (!next) {
@@ -227,6 +241,7 @@ export default function SkinMenu({
         <SheetContent
           side="bottom"
           aria-describedby={undefined}
+          onOpenAutoFocus={focusActiveMode}
           className="max-h-[85vh] overflow-y-auto rounded-t-xl px-4 pt-3"
           // 底部安全区:iOS 的 home indicator 会压住最后一行卡片
           style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
@@ -239,7 +254,7 @@ export default function SkinMenu({
           <SheetTitle className="pb-3 pr-8 text-sm font-medium text-text-primary">
             {t('skin.title')}
           </SheetTitle>
-          <SkinPanel open={open} />
+          <SkinPanel open={open} activeModeRef={activeModeRef} />
         </SheetContent>
       </Sheet>
     );
@@ -249,12 +264,16 @@ export default function SkinMenu({
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
 
-      <PopoverContent align={align} className="w-[320px] p-4">
+      <PopoverContent
+        align={align}
+        onOpenAutoFocus={focusActiveMode}
+        className="w-[320px] p-4"
+      >
         <div className="pb-3 text-sm font-medium text-text-primary">
           {t('skin.title')}
         </div>
 
-        <SkinPanel open={open} />
+        <SkinPanel open={open} activeModeRef={activeModeRef} />
       </PopoverContent>
     </Popover>
   );

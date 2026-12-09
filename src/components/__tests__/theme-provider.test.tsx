@@ -1,6 +1,7 @@
 import { ThemeEnum } from '@/constants/common';
 import { emitHostEvent } from '@/plugins/host-global';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
 
 import { ThemeProvider, useSkin, useTheme } from '../theme-provider';
 
@@ -324,5 +325,315 @@ describe('ThemeProvider 悬停预览', () => {
       expect(document.documentElement.getAttribute('data-skin')).toBe('ocean'),
     );
     expect(emitHostEventMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('ThemeProvider 本地存储不可用', () => {
+  const descriptor = Object.getOwnPropertyDescriptor(window, 'localStorage');
+  const root = document.documentElement;
+
+  /** 替换 window.localStorage:传 getter 时定义为会抛错的访问器,否则定义为固定值 */
+  const installStorage = (value: unknown, get?: () => unknown) =>
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      ...(get ? { get } : { value }),
+    });
+
+  beforeEach(() => {
+    root.className = '';
+    root.removeAttribute('data-skin');
+  });
+
+  afterEach(() => {
+    if (descriptor) {
+      Object.defineProperty(window, 'localStorage', descriptor);
+    } else {
+      delete (window as { localStorage?: unknown }).localStorage;
+    }
+  });
+
+  it('访问 localStorage 抛错(站点存储被禁)时照常启动,回落默认外观', () => {
+    installStorage(undefined, () => {
+      throw new DOMException(
+        'Access is denied for this document',
+        'SecurityError',
+      );
+    });
+
+    expect(() => renderWithProvider()).not.toThrow();
+    expect(root.classList.contains(ThemeEnum.Dark)).toBe(true);
+    expect(root.hasAttribute('data-skin')).toBe(false);
+    expect(screen.getByTestId('skin').textContent).toBe('default');
+  });
+
+  it('存储抛错时切换仍然生效,只是不被记住', () => {
+    installStorage(undefined, () => {
+      throw new DOMException(
+        'Access is denied for this document',
+        'SecurityError',
+      );
+    });
+    renderWithProvider();
+
+    expect(() => fireEvent.click(screen.getByText('to-ocean'))).not.toThrow();
+
+    expect(root.getAttribute('data-skin')).toBe('ocean');
+    expect(screen.getByTestId('skin').textContent).toBe('ocean');
+  });
+
+  it('localStorage 为 null 时同样照常启动', () => {
+    installStorage(null);
+
+    expect(() => renderWithProvider()).not.toThrow();
+
+    expect(root.classList.contains(ThemeEnum.Dark)).toBe(true);
+  });
+
+  it('写入抛错(存储已满)时不影响切换', () => {
+    const memory = new Map<string, string>();
+    installStorage({
+      getItem: (key: string) => memory.get(key) ?? null,
+      setItem: () => {
+        throw new DOMException('QuotaExceededError');
+      },
+    });
+    renderWithProvider();
+
+    expect(() => fireEvent.click(screen.getByText('to-ocean'))).not.toThrow();
+
+    expect(root.getAttribute('data-skin')).toBe('ocean');
+  });
+});
+
+describe('ThemeProvider 多标签页同步', () => {
+  const root = document.documentElement;
+
+  /** 模拟别的标签页写入后,浏览器派发给本页的 storage 事件 */
+  const fireStorage = (key: string, newValue: string | null) =>
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key, newValue }));
+    });
+
+  beforeEach(() => {
+    localStorage.clear();
+    root.className = '';
+    root.removeAttribute('data-skin');
+  });
+
+  it('别的标签页切换明暗与皮肤后,本页无需刷新即跟随', () => {
+    renderWithProvider();
+
+    fireStorage('test-theme', ThemeEnum.Light);
+    fireStorage('test-theme-skin', 'graphite');
+
+    expect(screen.getByTestId('theme').textContent).toBe(ThemeEnum.Light);
+    expect(screen.getByTestId('skin').textContent).toBe('graphite');
+    expect(root.classList.contains(ThemeEnum.Light)).toBe(true);
+    expect(root.getAttribute('data-skin')).toBe('graphite');
+  });
+
+  it('跟随后同样通知运行时插件', () => {
+    const emitHostEventMock = emitHostEvent as jest.MockedFunction<
+      typeof emitHostEvent
+    >;
+    renderWithProvider();
+    emitHostEventMock.mockClear();
+
+    fireStorage('test-theme-skin', 'ocean');
+
+    expect(emitHostEventMock).toHaveBeenLastCalledWith('themechange', {
+      theme: ThemeEnum.Dark,
+      skin: 'ocean',
+    });
+  });
+
+  it('记忆被清空或写入非法值时保持现状,不强制跳回默认', () => {
+    localStorage.setItem('test-theme', ThemeEnum.Light);
+    localStorage.setItem('test-theme-skin', 'ocean');
+    renderWithProvider();
+
+    // key 为 null 对应另一个标签页执行了 clear()
+    fireStorage('test-theme', null);
+    fireStorage('test-theme-skin', null);
+    fireStorage('test-theme', 'purple');
+    fireStorage('test-theme-skin', 'not-a-skin');
+
+    expect(screen.getByTestId('theme').textContent).toBe(ThemeEnum.Light);
+    expect(screen.getByTestId('skin').textContent).toBe('ocean');
+    expect(root.getAttribute('data-skin')).toBe('ocean');
+  });
+
+  it('其它存储键的变化不触发跟随', () => {
+    const emitHostEventMock = emitHostEvent as jest.MockedFunction<
+      typeof emitHostEvent
+    >;
+    renderWithProvider();
+    emitHostEventMock.mockClear();
+
+    fireStorage('some-other-key', 'light');
+
+    expect(screen.getByTestId('theme').textContent).toBe(ThemeEnum.Dark);
+    expect(emitHostEventMock).not.toHaveBeenCalled();
+  });
+
+  it('卸载后不再监听 storage', () => {
+    const { unmount } = renderWithProvider();
+    unmount();
+
+    fireStorage('test-theme-skin', 'ocean');
+
+    expect(root.hasAttribute('data-skin')).toBe(false);
+  });
+});
+
+describe('ThemeProvider 换肤过渡', () => {
+  const root = document.documentElement;
+  const TRANSITION_CLASS = 'theme-transition';
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    localStorage.clear();
+    root.className = '';
+    root.removeAttribute('data-skin');
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('挂载时不加过渡类;之后的切换先加类,约 300ms 后移除', () => {
+    renderWithProvider();
+    expect(root.classList.contains(TRANSITION_CLASS)).toBe(false);
+
+    // 挂载稳定后才进入"可过渡"状态:首屏外观已由启动脚本写好,这里只是对齐
+    act(() => {
+      jest.advanceTimersByTime(1);
+    });
+    expect(root.classList.contains(TRANSITION_CLASS)).toBe(false);
+
+    fireEvent.click(screen.getByText('to-ocean'));
+
+    expect(root.getAttribute('data-skin')).toBe('ocean');
+    expect(root.classList.contains(TRANSITION_CLASS)).toBe(true);
+
+    // 过渡是 240ms,类要等过渡结束后再撤:提前撤掉颜色会直接跳到终值
+    act(() => {
+      jest.advanceTimersByTime(299);
+    });
+    expect(root.classList.contains(TRANSITION_CLASS)).toBe(true);
+
+    act(() => {
+      jest.advanceTimersByTime(2);
+    });
+    expect(root.classList.contains(TRANSITION_CLASS)).toBe(false);
+  });
+
+  it('切换明暗同样带过渡', () => {
+    renderWithProvider();
+    act(() => {
+      jest.advanceTimersByTime(1);
+    });
+
+    fireEvent.click(screen.getByText('to-light'));
+
+    expect(root.classList.contains(ThemeEnum.Light)).toBe(true);
+    expect(root.classList.contains(TRANSITION_CLASS)).toBe(true);
+  });
+
+  it('连续切换时过渡窗口顺延,不会提前撤掉', () => {
+    renderWithProvider();
+    act(() => {
+      jest.advanceTimersByTime(1);
+    });
+
+    fireEvent.click(screen.getByText('to-ocean'));
+    act(() => {
+      jest.advanceTimersByTime(200);
+    });
+    fireEvent.click(screen.getByText('to-light'));
+    act(() => {
+      jest.advanceTimersByTime(150);
+    });
+
+    // 距第一次切换已 350ms,但距第二次只有 150ms:过渡类仍在
+    expect(root.classList.contains(TRANSITION_CLASS)).toBe(true);
+
+    act(() => {
+      jest.advanceTimersByTime(151);
+    });
+    expect(root.classList.contains(TRANSITION_CLASS)).toBe(false);
+  });
+
+  it('悬停预览也带过渡,移出还原时同样', () => {
+    renderWithProvider();
+    act(() => {
+      jest.advanceTimersByTime(1);
+    });
+
+    fireEvent.click(screen.getByText('preview-graphite'));
+    // 预览的 DOM 写入合并在下一帧
+    act(() => {
+      jest.advanceTimersByTime(20);
+    });
+    expect(root.getAttribute('data-skin')).toBe('graphite');
+    expect(root.classList.contains(TRANSITION_CLASS)).toBe(true);
+
+    act(() => {
+      jest.advanceTimersByTime(400);
+    });
+    expect(root.classList.contains(TRANSITION_CLASS)).toBe(false);
+  });
+
+  it('卸载时清掉过渡类与定时器', () => {
+    const { unmount } = renderWithProvider();
+    act(() => {
+      jest.advanceTimersByTime(1);
+    });
+    fireEvent.click(screen.getByText('to-ocean'));
+    expect(root.classList.contains(TRANSITION_CLASS)).toBe(true);
+
+    unmount();
+
+    expect(root.classList.contains(TRANSITION_CLASS)).toBe(false);
+    // 卸载后定时器不应再碰根节点
+    act(() => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(root.classList.contains(TRANSITION_CLASS)).toBe(false);
+  });
+});
+
+describe('ThemeProvider Context 稳定性', () => {
+  it('ThemeProvider 因父组件重渲染而重渲染时,useTheme 返回同一个对象', () => {
+    const seen: unknown[] = [];
+
+    function Consumer() {
+      const value = useTheme();
+      seen.push(value);
+      return <span data-testid="consumer">{value.skin}</span>;
+    }
+
+    function Wrapper() {
+      const [, setTick] = useState(0);
+      return (
+        <>
+          <button onClick={() => setTick((n) => n + 1)}>tick</button>
+          <ThemeProvider defaultTheme={ThemeEnum.Dark} storageKey="test-theme">
+            <Consumer />
+          </ThemeProvider>
+        </>
+      );
+    }
+
+    localStorage.clear();
+    render(<Wrapper />);
+    // 首次渲染;父组件重渲染 3 次而外观没变
+    fireEvent.click(screen.getByText('tick'));
+    fireEvent.click(screen.getByText('tick'));
+    fireEvent.click(screen.getByText('tick'));
+
+    expect(seen.length).toBeGreaterThan(1);
+    const distinct = new Set(seen);
+    expect(distinct.size).toBe(1);
   });
 });

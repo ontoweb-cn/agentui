@@ -1,29 +1,54 @@
 /**
  * 皮肤 Graphite(石墨暖)—— 仅覆盖 token,不改变明暗模式语义。
- * 约束与格式说明见 ocean.css 顶部注释(与 scripts/check-skins.mjs 同源)。
+ *
+ * 本文件由 scripts/gen-skin-css.mjs 生成,不要手改:改配色请改脚本里的种子色后重新生成
+ * (scripts/check-skins.mjs 会拦下与生成器不一致的改动)。
+ *
+ * 结构与格式(由 scripts/check-skins.mjs 强制):
+ * 1. light 段选择器带 :not(.dark):深色下若 light 段仍命中,其特异性(0,3,0)
+ *    会压过 tailwind.css 的 .dark(0,1,0),把默认值静默改掉;
+ * 2. 三种值格式不可混用:
+ *      --bg-base          完整色值(#hex / rgba())
+ *      --text-primary     rgb 三元组 "R G B"(消费侧写 rgb(var(--x)))
+ *      --primary          hsl 三元组 "H S% L%"(消费侧写 hsl(var(--x)))
+ * 3. 两段必须覆盖同一组键:只在一段声明的键,会在另一侧压掉 tailwind.css 的默认值;
+ * 4. 状态色(--state-*)不在此覆盖:成功 / 警示 / 错误三色所有皮肤共用,保证「红色代表错误」的语义不变;
+ *    图表色(--chart-*)是别名,引用到强调色 / 文字色的那几项会自动跟随皮肤。
  */
 
 :root[data-skin='graphite']:not(.dark) {
   /* 背景 */
-  --bg-base: #f6f5f3;
+  --bg-base: #f1efea;
+  --bg-nav: #e4e0d6;
   --bg-component: #ffffff;
   --bg-card: rgba(28, 27, 25, 0.05);
-  --bg-canvas: 246 245 243;
-  --bg-list: 237 235 232;
+  --bg-canvas: 241 239 234;
+  --bg-list: 233 229 221;
+  --bg-input: #ffffff;
+  --bg-title: #e9e5dd;
+  --bg-accent: rgba(200, 106, 8, 0.05);
   --background-inverse-standard: rgba(28, 27, 25, 0.06);
   --background-inverse-strong: rgba(28, 27, 25, 0.12);
-
+  --background-header-bar: rgba(28, 27, 25, 0.05);
+  --background-card: rgba(28, 27, 25, 0.05);
+  --background-highlight: rgba(200, 106, 8, 0.1);
   /* 文本 */
   --text-primary: 28 27 25;
-  --text-secondary: 110 106 100;
+  --text-secondary: 100 96 90;
   --text-disabled: #b3aea7;
   --colors-text-neutral-strong: rgba(28, 27, 25, 1);
-
+  --text-title: rgba(28, 27, 25, 1);
+  --text-sub-title: rgba(100, 96, 90, 1);
+  --text-sub-title-invert: rgba(168, 164, 157, 1);
+  --text-title-invert: rgba(244, 243, 240, 1);
+  --text-primary-inverse: 244 243 240;
+  --text-secondary-inverse: 168 164 157;
   /* 描边 */
   --border-default: rgba(28, 27, 25, 0.2);
   --border-accent: #1c1b19;
   --border-button: rgba(28, 27, 25, 0.1);
-
+  --input-border: rgba(28, 27, 25, 0.2);
+  --input: 37.5 17% 81.6%;
   /* 强调色(品牌镜像同步) */
   --accent-primary: 200 106 8;
   --accent-primary-text: 154 78 4;
@@ -31,38 +56,71 @@
   --trae-green-bright: #f59e0b;
   --trae-green-glow: rgba(200, 106, 8, 0.5);
   --trae-green-soft: rgba(200, 106, 8, 0.12);
-
-  /* shadcn 兼容层:仅覆盖仍然生效的键 */
+  --trae-green-dim: #9a5207;
+  --trae-green-tint: rgba(200, 106, 8, 0.06);
+  --trae-green-border: rgba(200, 106, 8, 0.28);
+  --trae-on-accent: #1c1b19;
+  /* shadcn 兼容层 */
   --primary: 26 8% 18%;
-  --muted: 36 9% 95%;
-  --accent: 36 9% 95%;
+  --primary-foreground: 45 15.4% 94.9%;
+  --muted: 40 21.4% 89%;
+  --muted-foreground: 36 5.3% 37.3%;
+  --accent: 40 21.4% 89%;
+  --accent-foreground: 40 5.7% 10.4%;
   --popover: 0 0% 100%;
+  --popover-foreground: 40 5.7% 10.4%;
   --destructive: 0 72% 51%;
   --sidebar-background: 36 8% 96%;
   --sidebar-foreground: 30 8% 24%;
+  --sidebar-accent: 35.3 77.3% 91.4%;
+  --sidebar-accent-foreground: 29.6 94.9% 31%;
+  --sidebar-border: 37.5 17% 81.6%;
+  --sidebar-ring: 30.6 92.3% 40.8%;
+  --ring: 34.7 11.1% 66.5%;
+  --background-inverse-standard-foreground: rgba(28, 27, 25, 1);
+  --background-inverse-strong-foreground: rgba(28, 27, 25, 1);
+  /* TRAE 中性色 */
+  --trae-ink: #1c1b19;
+  --trae-grey: #403e3a;
+  --trae-grey-2: #524f4a;
+  --trae-line: rgba(28, 27, 25, 0.18);
+  --trae-line-strong: rgba(28, 27, 25, 0.3);
+  --trae-surface: #ffffff;
 }
 
 :root[data-skin='graphite'].dark {
   /* 背景 */
-  --bg-base: #131311;
-  --bg-component: #1c1c19;
+  --bg-base: #231d16;
+  --bg-nav: #2c251d;
+  --bg-component: #322a21;
   --bg-card: rgba(255, 255, 255, 0.06);
-  --bg-canvas: 19 19 17;
-  --bg-list: 43 43 39;
+  --bg-canvas: 35 29 22;
+  --bg-list: 50 45 38;
+  --bg-input: #28221b;
+  --bg-title: #322d26;
+  --bg-accent: rgba(245, 158, 11, 0.05);
   --background-inverse-standard: rgba(255, 255, 255, 0.06);
   --background-inverse-strong: rgba(255, 255, 255, 0.12);
-
+  --background-header-bar: rgba(244, 243, 240, 0.05);
+  --background-card: rgba(244, 243, 240, 0.05);
+  --background-highlight: rgba(245, 158, 11, 0.1);
   /* 文本 */
   --text-primary: 244 243 240;
   --text-secondary: 168 164 157;
   --text-disabled: #6b675f;
-  --colors-text-neutral-strong: rgba(255, 255, 255, 1);
-
+  --colors-text-neutral-strong: rgba(244, 243, 240, 1);
+  --text-title: rgba(244, 243, 240, 1);
+  --text-sub-title: rgba(168, 164, 157, 1);
+  --text-sub-title-invert: rgba(100, 96, 90, 1);
+  --text-title-invert: rgba(28, 27, 25, 1);
+  --text-primary-inverse: 28 27 25;
+  --text-secondary-inverse: 100 96 90;
   /* 描边 */
-  --border-default: rgba(255, 255, 255, 0.2);
+  --border-default: rgba(244, 243, 240, 0.2);
   --border-accent: #ffffff;
-  --border-button: rgba(255, 255, 255, 0.1);
-
+  --border-button: rgba(244, 243, 240, 0.1);
+  --input-border: rgba(244, 243, 240, 0.2);
+  --input: 34.7 14.7% 25.3%;
   /* 强调色(品牌镜像同步) */
   --accent-primary: 245 158 11;
   --accent-primary-text: 252 211 77;
@@ -70,13 +128,34 @@
   --trae-green-bright: #fbbf24;
   --trae-green-glow: rgba(245, 158, 11, 0.5);
   --trae-green-soft: rgba(245, 158, 11, 0.12);
-
-  /* shadcn 兼容层:仅覆盖仍然生效的键 */
+  --trae-green-dim: #b26a05;
+  --trae-green-tint: rgba(245, 158, 11, 0.08);
+  --trae-green-border: rgba(245, 158, 11, 0.32);
+  --trae-on-accent: #231d16;
+  /* shadcn 兼容层 */
   --primary: 40 8% 96%;
-  --muted: 40 5% 16%;
-  --accent: 40 5% 20%;
-  --popover: 40 5% 11%;
+  --primary-foreground: 40 5.7% 10.4%;
+  --muted: 35 13.6% 17.3%;
+  --muted-foreground: 38.2 5.9% 63.7%;
+  --accent: 35 13.6% 17.3%;
+  --accent-foreground: 45 15.4% 94.9%;
+  --popover: 31.8 20.5% 16.3%;
+  --popover-foreground: 45 15.4% 94.9%;
   --destructive: 0 62% 42%;
   --sidebar-background: 40 5% 12%;
   --sidebar-foreground: 40 6% 88%;
+  --sidebar-accent: 40 56.8% 14.5%;
+  --sidebar-accent-foreground: 45.9 96.7% 64.5%;
+  --sidebar-border: 34.7 14.7% 25.3%;
+  --sidebar-ring: 37.7 92.1% 50.2%;
+  --ring: 35.2 16.6% 34.3%;
+  --background-inverse-standard-foreground: rgba(244, 243, 240, 1);
+  --background-inverse-strong-foreground: rgba(244, 243, 240, 1);
+  /* TRAE 中性色 */
+  --trae-ink: #f4f3f0;
+  --trae-grey: #ceccc7;
+  --trae-grey-2: #bbb8b2;
+  --trae-line: rgba(244, 243, 240, 0.18);
+  --trae-line-strong: rgba(244, 243, 240, 0.3);
+  --trae-surface: #28221b;
 }
