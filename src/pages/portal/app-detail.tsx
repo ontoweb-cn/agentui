@@ -5,7 +5,8 @@
  * - 各页签按权限点独立门控（role:admin → 目录维护；project:write / unit:write → 映射与直授）；
  * - 未激活页签不挂载（Radix Tabs 默认卸载，对齐源页条件渲染），切换即重新拉取；
  * - 目录停用为整行替换（带全量字段 + status=revoked，评审 #11）；直授撤销需确认（评审 #7）；
- * - 下拉数据显式 page_size=500 并给出截断提示（评审 #4）；人员搜索带并发序号防陈旧。
+ * - 下拉数据显式 page_size=500 并给出截断提示（评审 #4）；人员搜索带并发序号防陈旧；
+ * - 新增权限点的编码从应用契约选择（方案 B，逻辑见 app-perm-contract.ts）。
  */
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -29,6 +30,7 @@ import {
   api,
   errorMessage,
   type AppBindings,
+  type AppContract,
   type AppGrantView,
   type AppPermission,
   type AppRegistry,
@@ -51,6 +53,13 @@ import {
   StatusBadge,
 } from './components/state';
 import { AppStatusBadge, syncModeLabel } from './apps';
+import {
+  contractCandidates,
+  formFromContract,
+  pairKey,
+  registeredStatuses,
+  validatePermForm,
+} from './app-perm-contract';
 import { useMe } from './hooks';
 
 const APPS_BASE = Routes.PortalApps;
@@ -254,6 +263,11 @@ function PermsTab({
   const [busy, setBusy] = useState(false);
   // 撤销目录行（评审 #11）：upsert 为整行替换，需带全量现有字段 + status=revoked。
   const [revokeTarget, setRevokeTarget] = useState<AppPermission | null>(null);
+  // 内置权限契约（与 uid-portal 同源：GET /api/app-contracts）。三态区分加载中 /
+  // 加载失败 / 真实无契约，避免把接口故障误报成"未登记契约"。
+  const [contract, setContract] = useState<AppContract | undefined>(undefined);
+  const [contractLoading, setContractLoading] = useState(true);
+  const [contractError, setContractError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -272,20 +286,66 @@ function PermsTab({
     void load();
   }, [load]);
 
-  async function submit() {
+  useEffect(() => {
+    let cancelled = false;
+    setContract(undefined);
+    setContractLoading(true);
+    setContractError(null);
+    api
+      .appContracts()
+      .then((result) => {
+        if (cancelled) return;
+        const list = Array.isArray(result.data) ? result.data : [];
+        setContract(list.find((item) => item.app_code === appCode));
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setContract(undefined);
+        setContractError(errorMessage(err));
+      })
+      .finally(() => {
+        if (!cancelled) setContractLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [appCode]);
+
+  const candidates = contractCandidates(contract);
+  // 未登记契约的应用退回手填：agentui 没有移植批量导入，不像 uid-portal 那样直接停用入口。
+  const manualCode = !contractLoading && !contractError && candidates.length === 0;
+  const addPermDisabled = contractLoading || !!contractError;
+  let addPermTitle: string | undefined;
+  if (contractLoading) addPermTitle = '正在加载内置权限契约…';
+  else if (contractError) addPermTitle = '内置权限契约加载失败，请刷新重试';
+  const registered = registeredStatuses(perms);
+  const selectedIndex = candidates.findIndex(
+    (permission) => permission.perm_code === form.perm_code && permission.kind === form.kind,
+  );
+
+  function selectContractPerm(value: string) {
     setFormError('');
-    if (!/^[a-z0-9][a-z0-9-]{1,30}$/.test(form.perm_code)) {
-      setFormError('权限编码须为小写字母/数字/连字符，2~31 位');
+    // 选回占位项（value=''）时清空表单；注意 Number('') === 0，不能直接索引。
+    if (value === '') {
+      setForm(EMPTY_PERM);
       return;
     }
-    if (!form.display_name.trim()) {
-      setFormError('请填写显示名称');
+    const picked = candidates[Number(value)];
+    if (picked) setForm(formFromContract(picked, perms));
+  }
+
+  async function submit() {
+    setFormError('');
+    const invalid = validatePermForm(form, { candidates, contractFailed: !!contractError });
+    if (invalid) {
+      setFormError(invalid);
       return;
     }
     setBusy(true);
     try {
       await api.upsertAppPermission(appCode, {
         ...form,
+        perm_code: form.perm_code.trim(),
         display_name: form.display_name.trim(),
         assignable: form.kind === 'platform' ? false : form.assignable,
       });
@@ -331,6 +391,9 @@ function PermsTab({
         {active && canAdmin ? (
           <Button
             size="sm"
+            disabled={addPermDisabled}
+            aria-describedby={addPermDisabled ? 'perm-contract-hint' : undefined}
+            title={addPermTitle}
             onClick={() => {
               setForm(EMPTY_PERM);
               setFormError('');
@@ -341,6 +404,23 @@ function PermsTab({
           </Button>
         ) : null}
       </div>
+      {contractLoading || contractError || manualCode ? (
+        <div className="px-4 pb-3">
+          {contractLoading ? (
+            <p id="perm-contract-hint" role="status" className="text-sm text-text-secondary">
+              正在加载内置权限契约…
+            </p>
+          ) : null}
+          {!contractLoading && contractError ? (
+            <p id="perm-contract-hint" role="alert" className="text-sm text-state-error">
+              内置权限契约加载失败：{contractError}。新增权限点暂不可用，请刷新重试。
+            </p>
+          ) : null}
+          {manualCode ? (
+            <p className="text-sm text-text-secondary">该应用未登记权限契约，权限编码需手动填写。</p>
+          ) : null}
+        </div>
+      ) : null}
       {loading ? (
         <div className="px-4 pb-4">
           <LoadingState />
@@ -487,14 +567,40 @@ function PermsTab({
           }
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label="权限编码 *">
-              <Input
-                value={form.perm_code}
-                onChange={(event) => setForm({ ...form, perm_code: event.target.value })}
-                placeholder="如 admin / project-dev"
-                disabled={busy}
-              />
-            </Field>
+            {manualCode ? (
+              <Field label="权限编码 *">
+                <Input
+                  value={form.perm_code}
+                  onChange={(event) => setForm({ ...form, perm_code: event.target.value })}
+                  placeholder="如 admin / project-dev"
+                  disabled={busy}
+                />
+              </Field>
+            ) : (
+              <Field label="权限编码 *（从契约选择）">
+                <select
+                  className={SELECT_CLASS}
+                  value={selectedIndex >= 0 ? String(selectedIndex) : ''}
+                  onChange={(event) => selectContractPerm(event.target.value)}
+                  disabled={busy || candidates.length === 0}
+                >
+                  <option value="">请选择权限编码</option>
+                  {candidates.map((permission, index) => {
+                    const status = registered.get(pairKey(permission.perm_code, permission.kind));
+                    let note = '';
+                    if (status === 'active') note = ' · 已登记（保存将覆盖）';
+                    else if (status === 'revoked') note = ' · 已停用（保存将恢复）';
+                    return (
+                      <option key={pairKey(permission.perm_code, permission.kind)} value={String(index)}>
+                        {permission.perm_code}（{KIND_LABEL[permission.kind] ?? permission.kind}） ·{' '}
+                        {permission.display_name}
+                        {note}
+                      </option>
+                    );
+                  })}
+                </select>
+              </Field>
+            )}
             <Field label="显示名称 *">
               <Input
                 value={form.display_name}
@@ -504,12 +610,12 @@ function PermsTab({
                 disabled={busy}
               />
             </Field>
-            <Field label="档位">
+            <Field label={manualCode ? '档位' : '档位（随编码带出）'}>
               <select
                 className={SELECT_CLASS}
                 value={form.kind}
                 onChange={(event) => setForm({ ...form, kind: event.target.value })}
-                disabled={busy}
+                disabled={busy || !manualCode}
               >
                 <option value="platform">平台档（RBAC 单源，不可直授）</option>
                 <option value="project">项目档</option>
