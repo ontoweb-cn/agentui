@@ -136,9 +136,14 @@ describe('compatibilityReason(兼容性校验:卡片保留+明确原因)', () =>
   });
 
   it('peer.react 主版本不满足 → 原因含声明与宿主版本', () => {
-    const reason = compatibilityReason({ ...meta, peer: { react: '^19' } });
+    // 宿主 React 19 起:^18 存量插件放行(双 root 自带 React,结构安全),
+    // ^19 本身兼容;仅其余大版本(^17/^20…)仍要求与宿主一致。
+    expect(compatibilityReason({ ...meta, peer: { react: '^18' } })).toBeNull();
+    expect(compatibilityReason({ ...meta, peer: { react: '^18.2' } })).toBeNull();
+    expect(compatibilityReason({ ...meta, peer: { react: '^19' } })).toBeNull();
+    const reason = compatibilityReason({ ...meta, peer: { react: '^17' } });
     expect(reason).toContain('peer.react');
-    expect(reason).toContain('^19');
+    expect(reason).toContain('^17');
     expect(compatibilityReason({ ...meta, peer: { react: '>=17' } })).toBeNull();
   });
 

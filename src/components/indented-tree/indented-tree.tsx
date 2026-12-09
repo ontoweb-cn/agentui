@@ -29,7 +29,7 @@ export const IndentedTree = (props: GraphProps) => {
   const { onRender, onDestroy, data } = props;
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const graphRef = useRef<G6Graph>();
+  const graphRef = useRef<G6Graph | undefined>(undefined);
 
   const options = useMemo(
     () => ({

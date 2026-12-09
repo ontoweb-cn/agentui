@@ -6,6 +6,7 @@
  *
  */
 
+import type { JSX } from 'react';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import {
   LexicalTypeaheadMenuPlugin,
@@ -438,7 +439,7 @@ export default function VariablePickerMenuPlugin({
     return null;
   }, []);
 
-  const previousValue = useRef<string | undefined>();
+  const previousValue = useRef<string | undefined>(undefined);
   const [queryString, setQueryString] = React.useState<string>('');
 
   let options = queryVariableOptions ?? [];

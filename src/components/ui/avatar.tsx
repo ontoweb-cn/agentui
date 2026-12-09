@@ -82,11 +82,14 @@ export const AvatarGroup = ({
       )}
       {displayedAvatars.map((avatar, index) => {
         if (!React.isValidElement(avatar)) return null;
+        // @types/react 19:isValidElement 只收窄到 ReactElement<unknown>,
+        // 需显式断言后读取 props(cloneElement 入参同源,避免二次断言)。
+        const avatarEl = avatar as React.ReactElement<AvatarProps>;
 
         return (
           <div key={index} className="-ml-2 hover:z-10 relative">
-            {React.cloneElement(avatar as React.ReactElement<AvatarProps>, {
-              className: cn('ring-2 ring-background', avatar.props.className),
+            {React.cloneElement(avatarEl, {
+              className: cn('ring-2 ring-background', avatarEl.props.className),
             })}
           </div>
         );

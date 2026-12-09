@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { ChatChannelKey } from './constant';
 
 export interface IChatChannelInfo {

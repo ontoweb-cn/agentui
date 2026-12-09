@@ -44,7 +44,7 @@ const NumberInput = forwardRef<
     return initialValue ?? 0;
   });
 
-  const valueRef = useRef<number>();
+  const valueRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     if (initialValue !== undefined) {
@@ -130,7 +130,7 @@ const NumberInput = forwardRef<
         {hideIcons || (
           <button
             type="button"
-            className="w-10 p-2 focus:outline-none border-r-[1px]"
+            className="w-10 p-2 focus:outline-hidden border-r-[1px]"
             onClick={handleDecrement}
             style={style}
           >
@@ -143,7 +143,7 @@ const NumberInput = forwardRef<
           onChange={handleChange}
           onBlur={handleBlur}
           className={cn(
-            'w-full flex-1 text-center bg-transparent focus-visible:outline-none number-input-hide-spin',
+            'w-full flex-1 text-center bg-transparent focus-visible:outline-hidden number-input-hide-spin',
             'disabled:cursor-not-allowed disabled:opacity-50 transition-colors',
             {
               'focus-visible:ring-1 focus-visible:ring-accent-primary rounded-lg':
@@ -158,7 +158,7 @@ const NumberInput = forwardRef<
         {hideIcons || (
           <button
             type="button"
-            className="w-10 p-2 focus:outline-none border-l-[1px]"
+            className="w-10 p-2 focus:outline-hidden border-l-[1px]"
             onClick={handleIncrement}
             style={style}
           >

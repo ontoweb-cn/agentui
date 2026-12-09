@@ -98,7 +98,7 @@ export const useShowMindMapDrawer = (
   searchId = '',
 ) => {
   const { visible, showModal, hideModal } = useSetModalState();
-  const ref = useRef<any>();
+  const ref = useRef<any | undefined>(undefined);
 
   const {
     fetchMindMap,
@@ -598,7 +598,7 @@ export const useCheckSettings = (data: ISearchAppDetailProps) => {
 
 export const usePendingMindMap = () => {
   const [count, setCount] = useState<number>(0);
-  const ref = useRef<NodeJS.Timeout>();
+  const ref = useRef<NodeJS.Timeout | undefined>(undefined);
 
   const setCountInterval = useCallback(() => {
     ref.current = setInterval(() => {

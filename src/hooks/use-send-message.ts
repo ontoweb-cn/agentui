@@ -99,8 +99,8 @@ const getSseErrorMessage = (payload: any, fallback = 'Request failed') => {
 export const useSendMessageBySSE = (url: string) => {
   const [answerList, setAnswerList] = useState<IEventList>([]);
   const [done, setDone] = useState(true);
-  const timer = useRef<any>();
-  const sseRef = useRef<AbortController>();
+  const timer = useRef<any | undefined>(undefined);
+  const sseRef = useRef<AbortController | undefined>(undefined);
 
   const initializeSseRef = useCallback(() => {
     sseRef.current = new AbortController();
