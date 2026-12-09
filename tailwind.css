@@ -152,8 +152,11 @@
   --color-colors-background-inverse-standard: var(
     --colors-background-inverse-standard
   );
+  /* v3 config 此处误写为 var(--colors-background-inverse-standard-foreground)
+     (该变量从未定义,兄弟条目均引用无前缀的 --background-inverse-standard-foreground);
+     升级翻译时由 check-theme-tokens 守卫发现,按同组意图修正。 */
   --color-colors-background-inverse-standard-foreground: var(
-    --colors-background-inverse-standard-foreground
+    --background-inverse-standard-foreground
   );
   --color-colors-background-inverse-strong: var(
     --colors-background-inverse-strong
