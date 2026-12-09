@@ -20,11 +20,11 @@ export const LLMLabel = ({ value }: IProps) => {
         name={iconName}
         width={22}
         height={22}
-        imgClass="size-[22px] flex-shrink-0"
+        imgClass="size-[22px] shrink-0"
       />
       <span className="font-medium truncate">{modelName}</span>
       {instanceName && (
-        <span className="text-slate-400 truncate flex-shrink-0">
+        <span className="text-slate-400 truncate shrink-0">
           {instanceName}
         </span>
       )}

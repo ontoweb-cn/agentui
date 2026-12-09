@@ -21,7 +21,8 @@ const config: StorybookConfig = {
                 loader: 'postcss-loader',
                 options: {
                   postcssOptions: {
-                    plugins: [require('tailwindcss'), require('autoprefixer')],
+                    // Tailwind v4:统一经 @tailwindcss/postcss(autoprefixer 已内建)
+                    plugins: [require('@tailwindcss/postcss')],
                   },
                 },
               },
@@ -36,7 +37,8 @@ const config: StorybookConfig = {
                 loader: 'postcss-loader',
                 options: {
                   postcssOptions: {
-                    plugins: [require('tailwindcss'), require('autoprefixer')],
+                    // Tailwind v4:统一经 @tailwindcss/postcss(autoprefixer 已内建)
+                    plugins: [require('@tailwindcss/postcss')],
                   },
                 },
               },

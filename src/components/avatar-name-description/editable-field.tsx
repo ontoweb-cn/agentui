@@ -85,7 +85,7 @@ export function EditableField({
               <button
                 type="button"
                 onClick={() => handleEnterEdit(field.value || '')}
-                className="p-1 text-text-secondary hover:text-text-primary transition-colors focus:outline-none focus:ring-1 focus:ring-accent-primary rounded shrink-0"
+                className="p-1 text-text-secondary hover:text-text-primary transition-colors focus:outline-hidden focus:ring-1 focus:ring-accent-primary rounded-md shrink-0"
                 aria-label={ariaLabel ? `Edit ${ariaLabel}` : 'Edit'}
               >
                 <LucidePencil className="w-3.5 h-3.5" />

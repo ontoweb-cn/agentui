@@ -127,7 +127,7 @@ export function GatewayProviderPanel() {
 
       {/* Add Provider Form */}
       {showAddForm && (
-        <div className="flex gap-2 mb-4 p-2 border rounded">
+        <div className="flex gap-2 mb-4 p-2 border rounded-md">
           <Input
             placeholder="Provider ID (e.g. openai)"
             value={newProvider.id}
@@ -154,7 +154,7 @@ export function GatewayProviderPanel() {
       ) : (
         <div className="space-y-3">
           {providers.map(p => (
-            <div key={p.id} className="border rounded p-3">
+            <div key={p.id} className="border rounded-md p-3">
               <div className="flex items-center justify-between mb-2">
                 <div>
                   <span className="font-medium">{p.display_name || p.id}</span>

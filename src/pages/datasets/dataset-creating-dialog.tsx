@@ -168,7 +168,7 @@ export function DatasetCreatingDialog({
   return (
     <Dialog open onOpenChange={hideModal}>
       <DialogContent
-        className="sm:max-w-[425px] focus-visible:!outline-none flex flex-col"
+        className="sm:max-w-[425px] focus-visible:!outline-hidden flex flex-col"
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();

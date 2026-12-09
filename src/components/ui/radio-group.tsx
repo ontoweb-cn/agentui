@@ -32,7 +32,7 @@ const RadioGroupItem = React.forwardRef<
       data-slot="radio-group-item"
       className={cn(
         'text-primary aspect-square size-4 shrink-0 rounded-full',
-        'transition-all outline-none border border-border-button bg-bg-component',
+        'transition-all outline-hidden border border-border-button bg-bg-component',
         'hover:border-border-default hover:bg-border-default',
         'focus-visible:border-border-default focus-visible:bg-border-default',
         'aria-[invalid]:border-state-error aria-[invalid]:bg-state-error/5 aria-[invalid]:text-state-error',

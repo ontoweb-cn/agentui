@@ -337,7 +337,7 @@ export function Sessions({ handleConversationCardClick }: SessionProps) {
                 >
                   <button
                     type="button"
-                    className="focus-visible:outline-none px-3 py-2 text-left flex-1 truncate"
+                    className="focus-visible:outline-hidden px-3 py-2 text-left flex-1 truncate"
                     onClick={() => handleConversationCardClick(x.id, x.is_new)}
                     data-testid="chat-detail-session-item"
                     data-session-id={x.id}

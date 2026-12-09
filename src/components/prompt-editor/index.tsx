@@ -130,7 +130,7 @@ function PromptContent({
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <label className="flex cursor-pointer items-center rounded-sm border border-border bg-bg-base/95 px-1 py-0.5 shadow-sm backdrop-blur-sm">
+              <label className="flex cursor-pointer items-center rounded-sm border border-border bg-bg-base/95 px-1 py-0.5 shadow-xs backdrop-blur-xs">
                 <span className="sr-only">{t('flow.mergePath')}</span>
                 <div className="origin-right scale-75">
                   <Switch
@@ -153,7 +153,7 @@ function PromptContent({
           <div className="absolute inset-y-0 right-2 z-10 flex items-center">
             <Tooltip>
               <TooltipTrigger asChild>
-                <label className="flex cursor-pointer items-center rounded-sm border border-border bg-bg-base/95 px-1 py-0.5 shadow-sm backdrop-blur-sm">
+                <label className="flex cursor-pointer items-center rounded-sm border border-border bg-bg-base/95 px-1 py-0.5 shadow-xs backdrop-blur-xs">
                   <span className="sr-only">{t('flow.mergePath')}</span>
                   <div className="origin-right scale-75">
                     <Switch
@@ -173,7 +173,7 @@ function PromptContent({
         )}
         <ContentEditable
           className={cn(
-            'relative px-2 py-1 pr-14 focus-visible:outline-none max-h-[50vh] overflow-auto text-sm',
+            'relative px-2 py-1 pr-14 focus-visible:outline-hidden max-h-[50vh] overflow-auto text-sm',
             {
               'min-h-40': multiLine,
             },

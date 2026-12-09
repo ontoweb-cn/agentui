@@ -106,7 +106,7 @@ export function AgentChat({
           id="aihub-chat-model"
           value={model}
           onChange={(event) => setModel(event.target.value)}
-          className="h-7 min-w-0 flex-1 rounded border border-border bg-bg-input px-2 text-xs text-text-primary outline-none"
+          className="h-7 min-w-0 flex-1 rounded-md border border-border bg-bg-input px-2 text-xs text-text-primary outline-hidden"
         >
           {models.length === 0 && (
             <option value="">{t('aihub.chat.defaultModel')}</option>
@@ -189,7 +189,7 @@ export function AgentChat({
           placeholder={t('aihub.chat.placeholder')}
           aria-label={t('aihub.chat.placeholder')}
           rows={2}
-          className="min-h-16 flex-1 resize-none rounded border border-border bg-bg-input px-2 py-1 text-sm text-text-primary outline-none focus:border-border-button"
+          className="min-h-16 flex-1 resize-none rounded-md border border-border bg-bg-input px-2 py-1 text-sm text-text-primary outline-hidden focus:border-border-button"
         />
         <Button
           type="submit"

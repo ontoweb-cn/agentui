@@ -202,7 +202,7 @@ const Modal: ModalType = ({
     if (type && typeIcons[type]) {
       return (
         <div className="flex items-start gap-3">
-          <div className="flex-shrink-0 mt-0.5">{typeIcons[type]}</div>
+          <div className="shrink-0 mt-0.5">{typeIcons[type]}</div>
           <div className="flex-1">
             {title && (
               <DialogPrimitive.Title className="text-lg font-medium text-foreground mb-2">
@@ -227,7 +227,7 @@ const Modal: ModalType = ({
         >
           <DialogPrimitive.Content
             className={cn(
-              `relative w-[700px] ${full ? 'max-w-full' : sizeClasses[size]} ${className} bg-bg-base rounded-lg shadow-lg border border-border-default transition-all focus-visible:!outline-none`,
+              `relative w-[700px] ${full ? 'max-w-full' : sizeClasses[size]} ${className} bg-bg-base rounded-lg shadow-lg border border-border-default transition-all focus-visible:!outline-hidden`,
               { 'pt-10': closable && !title && !type },
             )}
             data-testid={testId}
@@ -253,7 +253,7 @@ const Modal: ModalType = ({
               <DialogPrimitive.Close asChild>
                 <button
                   type="button"
-                  className="flex absolute end-5 top-5 h-7 w-7 items-center justify-center text-text-secondary rounded-full hover:text-text-primary focus-visible:outline-none"
+                  className="flex absolute end-5 top-5 h-7 w-7 items-center justify-center text-text-secondary rounded-full hover:text-text-primary focus-visible:outline-hidden"
                   onClick={handleCancel}
                 >
                   {closeIcon}
@@ -261,7 +261,7 @@ const Modal: ModalType = ({
               </DialogPrimitive.Close>
             )}
 
-            <div className="py-2 px-6 overflow-y-auto scrollbar-auto max-h-[calc(100vh-280px)] focus-visible:!outline-none">
+            <div className="py-2 px-6 overflow-y-auto scrollbar-auto max-h-[calc(100vh-280px)] focus-visible:!outline-hidden">
               {destroyOnClose && !open ? null : contentEl}
             </div>
 

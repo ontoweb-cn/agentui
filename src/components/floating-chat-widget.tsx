@@ -570,7 +570,7 @@ const FloatingChatWidget = () => {
             }}
           >
             <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-white bg-opacity-20 rounded-full flex items-center justify-center">
+              <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
                 <MessageCircle size={18} />
               </div>
               <div>
@@ -713,7 +713,7 @@ const FloatingChatWidget = () => {
                     onKeyPress={handleKeyPress}
                     placeholder={t('chat.typeYourMessage')}
                     rows={1}
-                    className="w-full resize-none border border-gray-300 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:border-transparent"
+                    className="w-full resize-none border border-gray-300 rounded-2xl px-4 py-3 text-sm focus:outline-hidden focus:ring-2 focus:border-transparent"
                     style={inputStyle}
                     disabled={hasError || sendLoading}
                   />
@@ -765,7 +765,7 @@ const FloatingChatWidget = () => {
             }}
           >
             <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-white bg-opacity-20 rounded-full flex items-center justify-center">
+              <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
                 <MessageCircle size={18} />
               </div>
               <div>
@@ -784,14 +784,14 @@ const FloatingChatWidget = () => {
               <button
                 type="button"
                 onClick={minimizeChat}
-                className="p-1.5 hover:bg-white hover:bg-opacity-20 rounded-full transition-colors"
+                className="p-1.5 hover:bg-white/20 rounded-full transition-colors"
               >
                 <Minimize2 size={16} />
               </button>
               <button
                 type="button"
                 onClick={toggleChat}
-                className="p-1.5 hover:bg-white hover:bg-opacity-20 rounded-full transition-colors"
+                className="p-1.5 hover:bg-white/20 rounded-full transition-colors"
               >
                 <X size={16} />
               </button>
@@ -919,7 +919,7 @@ const FloatingChatWidget = () => {
                       onKeyPress={handleKeyPress}
                       placeholder={t('chat.typeYourMessage')}
                       rows={1}
-                      className="w-full resize-none border border-gray-300 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:border-transparent"
+                      className="w-full resize-none border border-gray-300 rounded-2xl px-4 py-3 text-sm focus:outline-hidden focus:ring-2 focus:border-transparent"
                       style={inputStyle}
                       disabled={hasError || sendLoading}
                     />

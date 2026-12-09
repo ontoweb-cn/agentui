@@ -46,7 +46,7 @@ export function DocumentDownloadButton({
     <div
       className={`flex items-center gap-3 p-4 border rounded-lg bg-background-card ${className || ''}`}
     >
-      <div className="flex-shrink-0">
+      <div className="shrink-0">
         <div className="p-2 bg-accent-primary/10 rounded-lg">
           <FileText className="w-6 h-6 text-accent-primary-text" />
         </div>

@@ -46,7 +46,7 @@ const SkillCard: React.FC<SkillCardProps> = ({
         onClick={() => onView(skill)}
       >
         <div className="flex gap-4">
-          <div className="flex-shrink-0 mt-1">
+          <div className="shrink-0 mt-1">
             <SvgIcon name="home-icon/skill-folder" width={24} height={24} />
           </div>
 

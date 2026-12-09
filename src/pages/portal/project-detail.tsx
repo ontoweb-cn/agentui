@@ -47,7 +47,7 @@ const PROJECTS_BASE = Routes.DevProjects;
 
 // 与 projects.tsx 同款原生 select 样式（下拉需带受控 value 与逐行禁用）。
 const SELECT_CLASS =
-  'h-8 w-full rounded-md border-0.5 border-border-button bg-bg-input px-2 text-sm text-text-primary outline-none transition-colors focus-visible:ring-1 focus-visible:ring-accent-primary disabled:cursor-not-allowed disabled:opacity-50';
+  'h-8 w-full rounded-md border-0.5 border-border-button bg-bg-input px-2 text-sm text-text-primary outline-hidden transition-colors focus-visible:ring-1 focus-visible:ring-accent-primary disabled:cursor-not-allowed disabled:opacity-50';
 
 /** 单个已 link 应用的项目档直授视图：成员 × 应用角色选择器（方案 §4.4）。 */
 interface LinkedApp {
@@ -306,7 +306,7 @@ export default function ProjectDetailPage() {
           项目管理
         </Link>
         <span>/</span>
-        <code className="rounded bg-bg-secondary px-1 text-xs">
+        <code className="rounded-md bg-bg-secondary px-1 text-xs">
           {project.project_code}
         </code>
       </p>
@@ -374,7 +374,7 @@ export default function ProjectDetailPage() {
                         {person?.name ?? `#${member.PersonID}`}
                       </TableCell>
                       <TableCell>
-                        <code className="rounded bg-bg-secondary px-1 text-xs text-text-secondary">
+                        <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
                           {person?.person_no ?? '—'}
                         </code>
                       </TableCell>

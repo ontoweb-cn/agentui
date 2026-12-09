@@ -16,7 +16,7 @@ const ThemeSwitch = forwardRef<
     <Root
       ref={ref}
       className={cn(
-        'group/theme-switch relative rounded-full outline-none self-center focus-visible:ring-1 focus-visible:ring-accent-primary',
+        'group/theme-switch relative rounded-full outline-hidden self-center focus-visible:ring-1 focus-visible:ring-accent-primary',
         className,
       )}
       {...props}

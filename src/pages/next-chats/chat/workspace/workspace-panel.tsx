@@ -113,7 +113,7 @@ export function WorkspacePanel({
     <section
       data-testid="chat-workspace"
       className={cn(
-        'transition-[width] ease-out duration-300 flex-shrink-0 flex flex-col overflow-hidden',
+        'transition-[width] ease-out duration-300 shrink-0 flex flex-col overflow-hidden',
         visible ? 'w-[440px]' : 'w-0',
       )}
     >

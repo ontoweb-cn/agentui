@@ -11,7 +11,7 @@
  *        :root[data-skin='id'] 与 :root[data-skin='id'].dark 两个块;
  *   3. 完整:两块都必须覆盖 L1_REQUIRED 全部键(缺键 = 该区域回落到别的配色);
  *   4. 格式:取值必须匹配声明格式(color / rgb / hsl),禁止混用;
- *   5. 死键:禁止覆盖 DEAD_KEYS —— 它们被 tailwind.config.js 映射到别的变量,覆盖不生效;
+ *   5. 死键:禁止覆盖 DEAD_KEYS —— 它们在 tailwind.css `@theme inline` 中被映射到别的变量,覆盖不生效;
  *   6. 品牌镜像:覆盖 --accent-primary 就必须同时覆盖 --trae-green 系列
  *      (TRAE 组件读 --trae-*,不读 accent,漏改会残留绿色);
  *   7. 装配:src/skins/index.ts 必须静态 import 每个皮肤 CSS,否则样式不被打包;
@@ -79,7 +79,7 @@ const BRAND_MIRROR = {
   '--trae-green-soft': COLOR,
 };
 
-/** 禁止覆盖:tailwind.config.js 已把这些名字映射到别的变量,覆盖是无效的 */
+/** 禁止覆盖:tailwind.css @theme inline 已把这些名字映射到别的变量,覆盖是无效的 */
 const DEAD_KEYS = new Map([
   ['--background', 'bg-background 直接 var() 取值,浅色值为 HSL 三元组(非法),待迁移后再纳入'],
   ['--foreground', 'text-foreground 实际映射 --colors-text-neutral-strong'],

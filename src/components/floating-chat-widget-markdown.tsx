@@ -176,13 +176,13 @@ const FloatingChatWidgetMarkdown = ({
               <TooltipTrigger asChild>
                 <Image
                   id={imageId}
-                  className="w-24 h-24 object-contain rounded m-1 cursor-pointer"
+                  className="w-24 h-24 object-contain rounded-md m-1 cursor-pointer"
                 />
               </TooltipTrigger>
               <TooltipContent side="left">
                 <Image
                   id={imageId}
-                  className="max-w-[80vw] max-h-[60vh] rounded"
+                  className="max-w-[80vw] max-h-[60vh] rounded-md"
                 />
               </TooltipContent>
             </Tooltip>
@@ -192,7 +192,7 @@ const FloatingChatWidgetMarkdown = ({
               dangerouslySetInnerHTML={{
                 __html: DOMPurify.sanitize(chunkItem?.content ?? ''),
               }}
-              className="max-h-[250px] overflow-y-auto text-xs leading-relaxed p-2 bg-gray-50 dark:bg-gray-800 rounded prose-sm"
+              className="max-h-[250px] overflow-y-auto text-xs leading-relaxed p-2 bg-gray-50 dark:bg-gray-800 rounded-md prose-sm"
             ></div>
             {documentId && (
               <section className="flex gap-1 justify-center">
@@ -200,7 +200,7 @@ const FloatingChatWidgetMarkdown = ({
                   <img
                     src={fileThumbnail}
                     alt={document?.doc_name}
-                    className="w-6 h-6 rounded"
+                    className="w-6 h-6 rounded-md"
                   />
                 ) : (
                   <SvgIcon name={`file-icon/${fileExtension}`} width={20} />
@@ -265,7 +265,7 @@ const FloatingChatWidgetMarkdown = ({
             <Image
               key={`img-${i}`}
               id={imageId}
-              className="block object-contain max-w-full max-h-48 rounded my-2 cursor-pointer"
+              className="block object-contain max-w-full max-h-48 rounded-md my-2 cursor-pointer"
               onClick={handleDocumentButtonClick(
                 documentId,
                 chunkItem,

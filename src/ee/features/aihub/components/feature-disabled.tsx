@@ -14,7 +14,7 @@ export function FeatureDisabledState() {
       </p>
       <p className="max-w-md text-sm text-text-secondary">
         {t('aihub.disabled.description')}{' '}
-        <code className="rounded bg-bg-secondary px-1">
+        <code className="rounded-md bg-bg-secondary px-1">
           {t('aihub.disabled.flag')}
         </code>{' '}
         {t('aihub.disabled.descriptionSuffix')}

@@ -4,7 +4,7 @@
  *
  * Project convention (mirrors upstream RAGFlow web/AGENTS.md "Color Tokens"):
  * component code must use the semantic color tokens defined in tailwind.css
- * (the --colors-* and design-color variables mapped in tailwind.config.js),
+ * (the --colors-* and design-color variables mapped in the `@theme inline` block of tailwind.css),
  * never raw hex/rgb()/hsl() literals or Tailwind's default palette classes.
  *
  * The codebase still contains a fixed number of legacy violations. This

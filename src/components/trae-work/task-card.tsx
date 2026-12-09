@@ -98,7 +98,7 @@ export const TaskCard = React.forwardRef<HTMLDivElement, TaskCardProps>(
             onClick && 'cursor-pointer',
             'group-hover:border-trae-line-strong',
             'group-hover:bg-trae-card-hover',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary-text',
+            'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-primary-text',
             compact ? 'p-3' : 'p-[18px] ps-[22px]',
           )}
           data-testid={`task-card-${id}`}
@@ -213,7 +213,7 @@ export const TaskCard = React.forwardRef<HTMLDivElement, TaskCardProps>(
               <button
                 type="button"
                 onClick={handleRetry}
-                className="inline-flex size-6 items-center justify-center rounded-trae-sm text-trae-grey transition-colors hover:bg-trae-green-soft hover:text-accent-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary-text"
+                className="inline-flex size-6 items-center justify-center rounded-trae-sm text-trae-grey transition-colors hover:bg-trae-green-soft hover:text-accent-primary-text focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-primary-text"
                 aria-label={t('taskCard.retry')}
                 title={t('taskCard.retry')}
               >
@@ -224,7 +224,7 @@ export const TaskCard = React.forwardRef<HTMLDivElement, TaskCardProps>(
               <button
                 type="button"
                 onClick={handleDelete}
-                className="inline-flex size-6 items-center justify-center rounded-trae-sm text-trae-grey transition-colors hover:bg-trae-error/10 hover:text-trae-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary-text"
+                className="inline-flex size-6 items-center justify-center rounded-trae-sm text-trae-grey transition-colors hover:bg-trae-error/10 hover:text-trae-error focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-primary-text"
                 aria-label={t('taskCard.delete')}
                 title={t('taskCard.delete')}
               >

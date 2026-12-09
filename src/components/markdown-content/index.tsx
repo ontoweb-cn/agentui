@@ -183,7 +183,7 @@ const MarkdownContent = ({
             ></div>
             {chunkItem?.document_metadata &&
               Object.keys(chunkItem.document_metadata).length > 0 && (
-                <section className="space-y-1 border border-border-default rounded p-2">
+                <section className="space-y-1 border border-border-default rounded-md p-2">
                   {Object.entries(chunkItem.document_metadata).map(
                     ([key, value]) => (
                       <div key={key} className="text-xs">

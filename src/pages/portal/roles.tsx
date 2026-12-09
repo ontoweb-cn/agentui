@@ -267,7 +267,7 @@ export default function RolesPage() {
                 {visible.map((role) => (
                   <TableRow key={role.code}>
                     <TableCell>
-                      <code className="rounded bg-bg-secondary px-1 text-xs text-text-secondary">
+                      <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
                         {role.code}
                       </code>
                     </TableCell>
@@ -283,7 +283,7 @@ export default function RolesPage() {
                         {appPermBadges(role.permissions).map(([code, count]) => (
                           <span
                             key={code}
-                            className="rounded bg-state-warning/10 px-1 text-xs text-state-warning"
+                            className="rounded-md bg-state-warning/10 px-1 text-xs text-state-warning"
                             title={`应用权限：app/${code}:* ×${count}（经 IdP 角色壳分发平台档）`}
                           >
                             {code} ×{count}
@@ -678,7 +678,7 @@ export function RoleEditor({ code, onClose, onSaved, onCreated }: RoleEditorProp
           <label>
             <span className="mb-1 block text-xs text-text-secondary">角色编码</span>
             {role ? (
-              <code className="inline-block rounded bg-bg-secondary px-2 py-1 text-sm text-text-primary">
+              <code className="inline-block rounded-md bg-bg-secondary px-2 py-1 text-sm text-text-primary">
                 {role.code}
               </code>
             ) : (
@@ -805,7 +805,7 @@ export function RoleEditor({ code, onClose, onSaved, onCreated }: RoleEditorProp
                             {item.badges.map((badge) => (
                               <span
                                 key={badge}
-                                className="rounded bg-bg-secondary px-1 text-[10px] text-text-secondary"
+                                className="rounded-md bg-bg-secondary px-1 text-[10px] text-text-secondary"
                               >
                                 {badge}
                               </span>

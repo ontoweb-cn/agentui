@@ -62,8 +62,8 @@ export function GlobalSearch({
         onChange={(e) => onChange?.(e.target.value)}
         placeholder={placeholder ?? t('globalSearch.placeholder', '搜索任务、应用、数据集...')}
         className={cn(
-          'flex h-8 w-full rounded-md border-0.5 border-border-button bg-bg-input px-7 py-2 outline-none text-sm text-text-primary',
-          'placeholder:text-text-disabled focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary transition-colors',
+          'flex h-8 w-full rounded-md border-0.5 border-border-button bg-bg-input px-7 py-2 outline-hidden text-sm text-text-primary',
+          'placeholder:text-text-disabled focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-accent-primary transition-colors',
         )}
         aria-label={t('globalSearch.ariaLabel', '全局搜索')}
       />

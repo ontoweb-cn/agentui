@@ -57,7 +57,7 @@ const APPS_BASE = Routes.PortalApps;
 
 // 与 projects.tsx 同款原生 select 样式（下拉需带 disabled 选项与受控 value）。
 const SELECT_CLASS =
-  'h-8 w-full rounded-md border-0.5 border-border-button bg-bg-input px-2 text-sm text-text-primary outline-none transition-colors focus-visible:ring-1 focus-visible:ring-accent-primary disabled:cursor-not-allowed disabled:opacity-50';
+  'h-8 w-full rounded-md border-0.5 border-border-button bg-bg-input px-2 text-sm text-text-primary outline-hidden transition-colors focus-visible:ring-1 focus-visible:ring-accent-primary disabled:cursor-not-allowed disabled:opacity-50';
 
 type TabKey = 'overview' | 'perms' | 'roles' | 'plinks' | 'ulinks' | 'grants' | 'reconcile';
 
@@ -162,7 +162,7 @@ export default function AppDetailPage() {
           应用管理
         </Link>
         <span>/</span>
-        <code className="rounded bg-bg-secondary px-1 text-xs">{app.app_code}</code>
+        <code className="rounded-md bg-bg-secondary px-1 text-xs">{app.app_code}</code>
       </p>
       <PageHeader
         title={app.display_name}
@@ -228,7 +228,7 @@ function OverviewTab({ app }: { app: AppRegistry }) {
       </dl>
       <p className="mt-4 text-xs text-text-secondary">
         分发通道：平台档权限经 IdP 角色壳（
-        <code className="rounded bg-bg-secondary px-1">user.app_roles</code>
+        <code className="rounded-md bg-bg-secondary px-1">user.app_roles</code>
         ）随 userinfo/Token 下发；项目/团队档经 API 直连推送（origin=uid 行）；仅登记模式不自动分发。
       </p>
     </Panel>
@@ -370,7 +370,7 @@ function PermsTab({
               {perms.map((p) => (
                 <TableRow key={p.perm_code}>
                   <TableCell>
-                    <code className="rounded bg-bg-secondary px-1 text-xs text-text-secondary">
+                    <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
                       {p.perm_code}
                     </code>
                   </TableCell>
@@ -446,14 +446,14 @@ function PermsTab({
           <div className="flex flex-col gap-3">
             <p className="text-sm text-text-primary">
               停用后该权限点停止分发：角色中对应的{' '}
-              <code className="rounded bg-bg-secondary px-1 text-xs text-text-secondary">
+              <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
                 app/{appCode}:{revokeTarget.perm_code}
               </code>{' '}
               引用不再生效，其名下 active 直授一并撤销。可重新登记同编码恢复。
             </p>
             <p className="text-xs text-text-secondary">
               权限点{' '}
-              <code className="rounded bg-bg-secondary px-1 text-text-secondary">
+              <code className="rounded-md bg-bg-secondary px-1 text-text-secondary">
                 {revokeTarget.perm_code}
               </code>
               （{revokeTarget.display_name}）
@@ -601,7 +601,7 @@ function BindingsTab({ appCode }: { appCode: string }) {
             {bindings.role_refs.map((ref) => (
               <TableRow key={ref.perm_code}>
                 <TableCell>
-                  <code className="rounded bg-bg-secondary px-1 text-xs text-text-secondary">
+                  <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
                     {ref.perm_code}
                   </code>
                   {ref.display_name ? `（${ref.display_name}）` : ''}
@@ -768,7 +768,7 @@ function ProjectLinksTab({
                 <TableRow key={link.id}>
                   <TableCell>{link.project_id}</TableCell>
                   <TableCell>
-                    <code className="rounded bg-bg-secondary px-1 text-xs text-text-secondary">
+                    <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
                       {link.app_project_name}
                     </code>
                   </TableCell>
@@ -978,7 +978,7 @@ function UnitLinksTab({
                 <TableRow key={link.id}>
                   <TableCell>{link.unit_id}</TableCell>
                   <TableCell>
-                    <code className="rounded bg-bg-secondary px-1 text-xs text-text-secondary">
+                    <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
                       {link.app_unit_name}
                     </code>
                   </TableCell>
@@ -1285,7 +1285,7 @@ function GrantsTab({
                         : `团队 #${grant.unit_id}`}
                     </TableCell>
                     <TableCell>
-                      <code className="rounded bg-bg-secondary px-1 text-xs text-text-secondary">
+                      <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
                         {grant.app_role}
                       </code>
                     </TableCell>
@@ -1358,7 +1358,7 @@ function GrantsTab({
             </p>
             <p className="text-xs text-text-secondary">
               {revokeTarget.person_name || `#${revokeTarget.person_id}`} ·{' '}
-              <code className="rounded bg-bg-secondary px-1 text-text-secondary">
+              <code className="rounded-md bg-bg-secondary px-1 text-text-secondary">
                 {revokeTarget.app_role}
               </code>
             </p>
@@ -1438,7 +1438,7 @@ function GrantsTab({
                         >
                           <TableCell>{p.name}</TableCell>
                           <TableCell>
-                            <code className="rounded bg-bg-secondary px-1 text-xs text-text-secondary">
+                            <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
                               {p.person_no}
                             </code>
                           </TableCell>
@@ -1606,7 +1606,7 @@ function ReconcileTab({ appCode, me }: { appCode: string; me: Me }) {
         driftTotal === 0 ? (
           <p className="mt-3 text-sm text-text-secondary">
             三维均无漂移（应用{' '}
-            <code className="rounded bg-bg-secondary px-1 text-xs text-text-secondary">
+            <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
               {report.app_code}
             </code>
             ）。
@@ -1616,7 +1616,7 @@ function ReconcileTab({ appCode, me }: { appCode: string; me: Me }) {
             {report.grant_drifts.map((d, index) => (
               <li key={`g-${index}`} className="flex flex-wrap items-center gap-1.5">
                 <DriftBadge>直授</DriftBadge>
-                <code className="rounded bg-bg-secondary px-1 text-xs text-text-secondary">
+                <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
                   {d.app_role}
                 </code>
                 <span>
@@ -1629,7 +1629,7 @@ function ReconcileTab({ appCode, me }: { appCode: string; me: Me }) {
                 <DriftBadge>映射</DriftBadge>
                 <span>
                   {d.scope_kind === 'project' ? '项目' : '团队'}{' '}
-                  <code className="rounded bg-bg-secondary px-1 text-xs text-text-secondary">
+                  <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
                     {d.app_object_name}
                   </code>{' '}
                   {d.username} · 期望 {d.expected_role || '无'} / 实际 {d.actual_role || '无'}
@@ -1641,7 +1641,7 @@ function ReconcileTab({ appCode, me }: { appCode: string; me: Me }) {
               <li key={`r-${index}`} className="flex flex-wrap items-center gap-1.5">
                 <DriftBadge>角色壳</DriftBadge>
                 <span>
-                  <code className="rounded bg-bg-secondary px-1 text-xs text-text-secondary">
+                  <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
                     {d.role_name}
                   </code>{' '}
                   · {d.type} {d.users ? `(${d.users})` : ''} {d.message ?? ''}

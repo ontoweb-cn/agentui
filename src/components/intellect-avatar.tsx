@@ -69,7 +69,7 @@ export const IntellectAvatar = memo(
       >
         <AvatarImage src={avatar} />
         <AvatarFallback
-          className="flex items-center justify-center bg-gradient-to-b text-white"
+          className="flex items-center justify-center bg-linear-to-b text-white"
           style={{
             backgroundImage: `linear-gradient(to bottom, ${from}, ${to})`,
           }}

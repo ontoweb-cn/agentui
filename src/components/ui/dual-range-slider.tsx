@@ -37,7 +37,7 @@ const DualRangeSlider = React.forwardRef<
           <SliderPrimitive.Thumb
             className="
             relative block h-2.5 w-2.5 rounded-full border-2 border-accent-primary bg-white ring-offset-background transition-colors
-            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2
+            focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2
             disabled:pointer-events-none disabled:opacity-50 cursor-pointer"
           >
             {label && (

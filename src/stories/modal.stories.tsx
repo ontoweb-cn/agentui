@@ -508,7 +508,7 @@ export const FullScreen: Story = {
           This modal takes up the full screen. Useful for complex workflows or
           when you need maximum space.
         </p>
-        <div className="flex-grow bg-muted rounded-md p-4">
+        <div className="grow bg-muted rounded-md p-4">
           <p>Content area that can expand to fill available space</p>
         </div>
       </div>
@@ -555,7 +555,7 @@ const [open, setOpen] = useState(false);
     <p className="text-muted-foreground mb-4">
       This modal takes up the full screen. Useful for complex workflows or when you need maximum space.
     </p>
-    <div className="flex-grow bg-muted rounded-md p-4">
+    <div className="grow bg-muted rounded-md p-4">
       <p>Content area that can expand to fill available space</p>
     </div>
   </div>

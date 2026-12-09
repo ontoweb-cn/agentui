@@ -79,14 +79,14 @@ const MarkdownViewer: React.FC<MarkdownViewerProps> = ({ content }) => {
 
             return (
               <code
-                className={`${className} bg-bg-elevated text-text-primary px-1.5 py-0.5 rounded font-mono text-sm`}
+                className={`${className} bg-bg-elevated text-text-primary px-1.5 py-0.5 rounded-md font-mono text-sm`}
               >
                 {children}
               </code>
             );
           },
           img: ({ src, alt }) => (
-            <img src={src} alt={alt} className="max-w-full h-auto rounded" />
+            <img src={src} alt={alt} className="max-w-full h-auto rounded-md" />
           ),
           table: ({ children }) => (
             <table className="w-full border-collapse mb-4">{children}</table>

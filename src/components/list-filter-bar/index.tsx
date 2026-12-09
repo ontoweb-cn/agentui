@@ -45,7 +45,7 @@ export const FilterButton = React.forwardRef<
       <Funnel />
 
       {count > 0 && (
-        <span className="rounded bg-text-badge px-1 py-0.5 text-xs leading-none text-text-primary">
+        <span className="rounded-md bg-text-badge px-1 py-0.5 text-xs leading-none text-text-primary">
           {count}
         </span>
       )}

@@ -126,7 +126,7 @@ export function DatasetPublish({
   }
 
   const inputClass =
-    'h-8 w-full rounded border border-border bg-bg-input px-2 text-sm text-text-primary outline-none focus:border-border-button';
+    'h-8 w-full rounded border border-border bg-bg-input px-2 text-sm text-text-primary outline-hidden focus:border-border-button';
 
   return (
     <section
@@ -234,7 +234,7 @@ export function DatasetPublish({
             value={form.description}
             onChange={(event) => patch({ description: event.target.value })}
             rows={2}
-            className="w-full resize-none rounded border border-border bg-bg-input px-2 py-1 text-sm text-text-primary outline-none focus:border-border-button"
+            className="w-full resize-none rounded-md border border-border bg-bg-input px-2 py-1 text-sm text-text-primary outline-hidden focus:border-border-button"
           />
         </label>
       </div>

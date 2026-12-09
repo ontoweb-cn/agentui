@@ -207,7 +207,7 @@ export function ToggleList<V = unknown>({
           'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded text-sm',
           'h-8 px-3 bg-bg-card text-text-secondary border border-border-button self-start',
           'hover:bg-border-button hover:text-text-primary',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/40',
+          'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-primary/40',
           buttonClassName,
         )}
       >
@@ -244,7 +244,7 @@ export function ToggleList<V = unknown>({
                 value={query}
                 onChange={(e) => handleQueryChange(e.target.value)}
                 placeholder={searchPlaceholder}
-                className="flex-1 min-w-0 bg-transparent text-sm outline-none placeholder:text-text-secondary/60"
+                className="flex-1 min-w-0 bg-transparent text-sm outline-hidden placeholder:text-text-secondary/60"
               />
               {searchLoading && (
                 <Loader2 className="size-4 shrink-0 animate-spin text-text-secondary" />

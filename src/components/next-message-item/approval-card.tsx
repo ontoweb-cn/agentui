@@ -182,7 +182,7 @@ function ApprovalCardImpl({ approval, onSubmit }: ApprovalCardProps) {
       {open && truncatedArgs && (
         <div className="space-y-1 border-t p-2">
           <div className="mb-1 text-muted-foreground">arguments:</div>
-          <pre className="overflow-auto rounded bg-muted p-2 text-xs">
+          <pre className="overflow-auto rounded-md bg-muted p-2 text-xs">
             {truncatedArgs}
           </pre>
         </div>

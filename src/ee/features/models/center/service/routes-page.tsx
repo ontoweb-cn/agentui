@@ -546,7 +546,7 @@ function RouteRows({
               ? route.categories.map((category) => (
                   <span
                     key={category}
-                    className="rounded bg-bg-card px-1.5 py-0.5 text-xs text-text-secondary"
+                    className="rounded-md bg-bg-card px-1.5 py-0.5 text-xs text-text-secondary"
                   >
                     {category}
                   </span>

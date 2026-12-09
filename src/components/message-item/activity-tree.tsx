@@ -150,7 +150,7 @@ export function ActivityTree({
             <button
               type="button"
               onClick={() => setShowAll(true)}
-              className="w-full rounded px-2 py-1.5 text-xs text-accent-primary-text transition-colors hover:bg-muted/50"
+              className="w-full rounded-md px-2 py-1.5 text-xs text-accent-primary-text transition-colors hover:bg-muted/50"
               data-testid="activity-show-more"
             >
               {t('activity.showMore', { count: hiddenCount })}
@@ -160,7 +160,7 @@ export function ActivityTree({
             <button
               type="button"
               onClick={() => setShowAll(false)}
-              className="w-full rounded px-2 py-1.5 text-xs text-text-secondary transition-colors hover:bg-muted/50"
+              className="w-full rounded-md px-2 py-1.5 text-xs text-text-secondary transition-colors hover:bg-muted/50"
               data-testid="activity-show-less"
             >
               {t('activity.showLess')}

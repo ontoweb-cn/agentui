@@ -1,6 +1,412 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/*
+ * Tailwind CSS v4 CSS-first 入口(feat/react19-tailwind4 升级,替代 tailwind.config.js)。
+ *
+ * 架构约定:
+ * - @theme inline:token 只内联进工具类、不落盘为 CSS 变量,避免与
+ *   Less/皮肤定义的同名运行时变量(--font-sans、--trae-* 等)冲突,
+ *   并保证皮肤(data-skin)与暗色(.dark)对设计变量的覆盖照常生效。
+ * - token 键名与 v3 tailwind.config.js 的颜色/圆角键一一对应,存量工具类名零改动。
+ *   两处例外(v3 驼峰键 → v4 kebab):buttonBlueText → button-blue-text(零使用)、
+ *   backgroundCoreWeak → background-core-weak(header.tsx 单点已同步改)。
+ * - source(none) + @source:复刻 v3 content globs(src/stories 仍不扫描,
+ *   stories 依赖被扫描组件自身携带的类名,行为与 v3 一致)。
+ * - 圆角档位沿用 v3 config 覆写值(xs=4px/sm=5px/md=6px…);v3 裸 `rounded`
+ *   (DEFAULT=6px)在 v4 会落到 --radius-sm(5px),全部改为显式 rounded-md。
+ * - 动画插件 tailwindcss-animate → tw-animate-css(@import,提供 animate-in/out/
+ *   enter/exit);line-clamp 与容器查询已是 v4 核心,不再需要插件。
+ */
+
+@import 'tailwindcss' source(none);
+@import 'tw-animate-css';
+
+@source './src/pages/**/*.tsx';
+@source './src/components/**/*.tsx';
+@source './src/layouts/**/*.tsx';
+@source './src/features/**/*.{ts,tsx}';
+@source './src/ee/**/*.{ts,tsx}';
+@source './packages/canvas-plugin/src/**/*.{ts,tsx}';
+
+/* v3 darkMode: ['selector'] 的 v4 等价物(.dark 挂在 html 上) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  /* ===== screens(v3 theme.extend.screens;sm–2xl 用 v4 默认值)===== */
+  --breakpoint-3xl: 1780px;
+  --breakpoint-4xl: 1980px;
+
+  /* ===== colors(v3 theme.extend.colors,键名与 v3 完全一致)===== */
+  --color-border: var(--border-default);
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-background: var(--background);
+  --color-foreground: var(--colors-text-neutral-strong);
+  --color-button-blue-text: var(--button-blue-text);
+
+  --color-colors-outline-sentiment-primary: var(
+    --colors-outline-sentiment-primary
+  );
+  --color-colors-outline-neutral-strong: var(--colors-outline-neutral-strong);
+  --color-colors-outline-neutral-standard: var(
+    --colors-outline-neutral-standard
+  );
+
+  --color-colors-text-core-standard: var(--colors-text-core-standard);
+  --color-colors-text-neutral-strong: var(--colors-text-neutral-strong);
+  --color-colors-text-neutral-standard: var(--colors-text-neutral-standard);
+  --color-colors-text-neutral-weak: var(--colors-text-neutral-weak);
+  --color-colors-text-functional-danger: var(--colors-text-functional-danger);
+  --color-colors-text-inverse-strong: var(--colors-text-inverse-strong);
+  --color-colors-text-persist-light: var(--colors-text-persist-light);
+  --color-colors-text-inverse-weak: var(--colors-text-inverse-weak);
+
+  /* Semantic role aliases(Intellect --colors-* 命名)覆盖设计色变量,
+     见下方 :root/.dark;v3 config 同源注释。 */
+  --color-colors-background-neutral-card: var(
+    --colors-background-neutral-card
+  );
+  --color-colors-background-neutral-component: var(
+    --colors-background-neutral-component
+  );
+  --color-colors-background-neutral-input: var(
+    --colors-background-neutral-input
+  );
+  --color-colors-background-neutral-list: var(
+    --colors-background-neutral-list
+  );
+  --color-colors-text-neutral-disabled: var(--colors-text-neutral-disabled);
+  --color-colors-text-title: var(--colors-text-title);
+  --color-colors-text-subtitle: var(--colors-text-subtitle);
+  --color-colors-outline-neutral-button: var(--colors-outline-neutral-button);
+  --color-colors-outline-sentiment-accent: var(
+    --colors-outline-sentiment-accent
+  );
+
+  --color-background-badge: var(--background-badge);
+  --color-text-badge: var(--text-badge);
+  --color-text-title: var(--text-title);
+  --color-text-sub-title: var(--text-sub-title);
+  --color-text-sub-title-invert: var(--text-sub-title-invert);
+  --color-text-title-invert: var(--text-title-invert);
+  --color-background-header-bar: var(--background-header-bar);
+  --color-background-card: var(--background-card);
+  --color-background-note: var(--background-note);
+  --color-background-highlight: var(--background-highlight);
+
+  --color-input-border: var(--input-border);
+
+  /* design colors */
+  --color-bg-title: var(--bg-title);
+  --color-bg-base: var(--bg-base);
+  --color-bg-card: var(--bg-card);
+  --color-bg-component: var(--bg-component);
+  --color-bg-input: var(--bg-input);
+  --color-bg-canvas: rgb(var(--bg-canvas));
+  --color-bg-list: rgb(var(--bg-list));
+  --color-text-primary: rgb(var(--text-primary));
+  --color-text-primary-inverse: rgb(var(--text-primary-inverse));
+  --color-text-secondary: rgb(var(--text-secondary));
+  --color-text-secondary-inverse: rgb(var(--text-secondary-inverse));
+  --color-text-disabled: var(--text-disabled);
+  --color-text-input-tip: var(--text-input-tip);
+  --color-border-default: var(--border-default);
+  --color-border-accent: var(--border-accent);
+  --color-border-button: var(--border-button);
+  --color-accent-primary: rgb(var(--accent-primary));
+  --color-accent-primary-5: rgba(var(--accent-primary) / 0.05);
+  --color-accent-primary-text: rgb(var(--accent-primary-text));
+  --color-bg-accent: var(--bg-accent);
+  --color-state-success: rgb(var(--state-success));
+  --color-state-success-5: rgba(var(--state-success) / 0.05);
+  --color-state-warning: rgb(var(--state-warning));
+  --color-state-warning-5: rgba(var(--state-warning) / 0.05);
+  --color-state-error: rgb(var(--state-error));
+  --color-state-error-5: rgba(var(--state-error) / 0.05);
+  --color-team-group: var(--team-group);
+  --color-team-member: var(--team-member);
+  --color-team-department: var(--team-department);
+  --color-bg-group: var(--bg-group);
+  --color-bg-member: var(--bg-member);
+  --color-bg-department: var(--bg-department);
+
+  /* shadcn 语义层(v3 嵌套对象 DEFAULT/foreground 的平面化) */
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: var(--background-inverse-strong);
+  --color-secondary-foreground: var(--background-inverse-strong-foreground);
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-card: var(--background-inverse-standard);
+  --color-card-foreground: var(--background-inverse-standard-foreground);
+  /* v3 驼峰键 backgroundCoreWeak → kebab(header.tsx 使用点已同步) */
+  --color-background-core-weak: var(--background-core-weak);
+  --color-background-core-weak-foreground: var(
+    --background-core-weak-foreground
+  );
+
+  --color-colors-background-inverse-standard: var(
+    --colors-background-inverse-standard
+  );
+  --color-colors-background-inverse-standard-foreground: var(
+    --colors-background-inverse-standard-foreground
+  );
+  --color-colors-background-inverse-strong: var(
+    --colors-background-inverse-strong
+  );
+  --color-colors-background-inverse-strong-foreground: var(
+    --background-inverse-standard-foreground
+  );
+  --color-colors-background-neutral-standard: var(
+    --colors-background-neutral-standard
+  );
+  --color-colors-background-neutral-standard-foreground: var(
+    --background-inverse-standard-foreground
+  );
+  --color-colors-background-neutral-strong: var(
+    --colors-background-neutral-strong
+  );
+  --color-colors-background-neutral-strong-foreground: var(
+    --background-inverse-standard-foreground
+  );
+  --color-colors-background-neutral-weak: var(--colors-background-neutral-weak);
+  --color-colors-background-neutral-weak-foreground: var(
+    --background-inverse-standard-foreground
+  );
+
+  --color-sidebar: hsl(var(--sidebar-background));
+  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+  --color-sidebar-primary: hsl(var(--sidebar-primary));
+  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
+  --color-sidebar-accent: hsl(var(--sidebar-accent));
+  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
+  --color-sidebar-border: hsl(var(--sidebar-border));
+  --color-sidebar-ring: hsl(var(--sidebar-ring));
+
+  /* spec-013 P0-2: TRAE Work Token 颜色映射(权威源 var(--trae-xxx)) */
+  --color-trae-green: var(--trae-green);
+  --color-trae-green-dim: var(--trae-green-dim);
+  --color-trae-green-bright: var(--trae-green-bright);
+  --color-trae-green-glow: var(--trae-green-glow);
+  --color-trae-green-soft: var(--trae-green-soft);
+  --color-trae-green-tint: var(--trae-green-tint);
+  --color-trae-green-border: var(--trae-green-border);
+  --color-trae-ink: var(--trae-ink);
+  --color-trae-ink-2: var(--trae-ink-2);
+  --color-trae-grey: var(--trae-grey);
+  --color-trae-grey-2: var(--trae-grey-2);
+  --color-trae-line: var(--trae-line);
+  --color-trae-line-strong: var(--trae-line-strong);
+  --color-trae-card: var(--trae-card-bg);
+  --color-trae-nav: var(--trae-nav-bg);
+  --color-trae-surface: var(--trae-surface);
+  /* Route B 补充:错误态与强调色前景色 */
+  --color-trae-error: rgb(var(--trae-error));
+  --color-trae-error-text: rgb(var(--trae-error-text));
+  --color-trae-on-accent: var(--trae-on-accent);
+
+  /* ===== borderRadius(v3 theme.extend.borderRadius 档位覆写)=====
+     注意:xs=4px/sm=5px/md=6px…为 v3 覆写值,非 v4 默认档;裸 `rounded`
+     在 v4 读 --radius-sm,源码已全部改为显式 rounded-md(同值 6px)。 */
+  --radius-px: 1px;
+  --radius-4xl: 1rem;
+  --radius-3xl: 0.75rem;
+  --radius-2xl: 0.625rem;
+  --radius-xl: 0.5rem;
+  --radius-lg: 0.4375rem;
+  --radius-md: 0.375rem;
+  --radius-sm: 0.3125rem;
+  --radius-xs: 0.25rem;
+  --radius-2xs: 0.1875rem;
+  /* v3 config 此键缺单位('0.125')是死键、从未生成工具类;此处补全为合法值 */
+  --radius-3xs: 0.125rem;
+  /* spec-013 P0-2: TRAE Work 圆角映射 */
+  --radius-trae-xs: var(--trae-radius-xs);
+  --radius-trae-sm: var(--trae-radius-sm);
+  --radius-trae-md: var(--trae-radius-md);
+  --radius-trae-lg: var(--trae-radius-lg);
+  --radius-trae-xl: var(--trae-radius-xl);
+  --radius-trae-2xl: var(--trae-radius-2xl);
+  --radius-trae-3xl: var(--trae-radius-3xl);
+  --radius-trae-full: var(--trae-radius-full);
+
+  /* ===== fontSize(spec-013 P0-2: TRAE Work 字号映射,含行高)===== */
+  --text-trae-xs: var(--trae-text-xs);
+  --text-trae-xs--line-height: var(--trae-leading-normal);
+  --text-trae-sm: var(--trae-text-sm);
+  --text-trae-sm--line-height: var(--trae-leading-normal);
+  --text-trae-sm-2: var(--trae-text-sm-2);
+  --text-trae-sm-2--line-height: var(--trae-leading-normal);
+  --text-trae-base: var(--trae-text-base);
+  --text-trae-base--line-height: var(--trae-leading-normal);
+  --text-trae-md: var(--trae-text-md);
+  --text-trae-md--line-height: var(--trae-leading-relaxed);
+  --text-trae-lg: var(--trae-text-lg);
+  --text-trae-lg--line-height: var(--trae-leading-2);
+  --text-trae-xl: var(--trae-text-xl);
+  --text-trae-xl--line-height: var(--trae-leading-normal);
+  --text-trae-2xl: var(--trae-text-2xl);
+  --text-trae-2xl--line-height: var(--trae-leading-snug);
+  --text-trae-3xl: var(--trae-text-3xl);
+  --text-trae-3xl--line-height: var(--trae-leading-tight);
+  --text-trae-4xl: var(--trae-text-4xl);
+  --text-trae-4xl--line-height: var(--trae-leading-tight);
+  --text-trae-5xl: var(--trae-text-5xl);
+  --text-trae-5xl--line-height: var(--trae-leading-tight);
+
+  /* ===== boxShadow(spec-013 P0-2: TRAE Work 阴影映射)===== */
+  --shadow-trae-glow-sm: var(--trae-shadow-glow-sm);
+  --shadow-trae-glow-md: var(--trae-shadow-glow-md);
+  --shadow-trae-cta-hover: var(--trae-shadow-cta-hover);
+  --shadow-trae-elev-1: var(--trae-shadow-elev-1);
+  --shadow-trae-elev-2: var(--trae-shadow-elev-2);
+
+  /* ===== fontFamily(v3 经 tailwindcss/defaultTheme 展开;
+     inline 模式不落盘,var(--font-sans) 解析到 global.less 的运行时别名)===== */
+  --font-sans:
+    var(--font-sans), ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+    'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  /* spec-013 P0-2: T3.5 经 --font-display/--font-mono 语义别名(global.less) */
+  --font-display:
+    var(--font-display), ui-sans-serif, system-ui, sans-serif,
+    'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-mono:
+    var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    'Liberation Mono', 'Courier New', monospace;
+
+  /* ===== letterSpacing(spec-013 P0-2: TRAE Work 字间距映射)===== */
+  --tracking-trae-tight: var(--trae-tracking-tight);
+  --tracking-trae-wide: var(--trae-tracking-wide);
+  --tracking-trae-wider: var(--trae-tracking-wider);
+  --tracking-trae-widest: var(--trae-tracking-widest);
+
+  /* ===== backdropBlur(spec-013 P0-2: TRAE Work 毛玻璃模糊映射)===== */
+  --blur-trae-nav: var(--trae-blur-nav);
+
+  /* ===== animation(v3 theme.extend.animation)===== */
+  --animate-accordion-down: accordion-down 0.2s ease-out;
+  --animate-accordion-up: accordion-up 0.2s ease-out;
+  --animate-caret-blink: caret-blink 1.25s ease-out infinite;
+  --animate-spin-reverse: spin-reverse 1s linear infinite;
+  --animate-bell-shake: bell-shake 2s 1s cubic-bezier(0.33, 1, 0.68, 1) infinite;
+}
+
+/* v3 config theme.extend.keyframes(v4 在根层声明,随 --animate-* 一起被引用) */
+@keyframes accordion-down {
+  from {
+    height: 0;
+  }
+  to {
+    height: var(--radix-accordion-content-height);
+  }
+}
+@keyframes accordion-up {
+  from {
+    height: var(--radix-accordion-content-height);
+  }
+  to {
+    height: 0;
+  }
+}
+@keyframes caret-blink {
+  0%,
+  70%,
+  100% {
+    opacity: 1;
+  }
+  20%,
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes spin-reverse {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@keyframes bell-shake {
+  0%,
+  25% {
+    transform: rotate(0);
+    transform-origin: center 25%;
+  }
+  3.125% {
+    transform: rotate(-12.5deg);
+  }
+  9.375% {
+    transform: rotate(11deg);
+  }
+  15.625% {
+    transform: rotate(-9.5deg);
+  }
+  21.875% {
+    transform: rotate(7.5deg);
+  }
+}
+
+/*
+ * v3 config 无命名空间的 theme 段(v4 无对应 theme 命名空间,以 @utility 定义;
+ * 名称与 v3 生成的工具类一致,支持 hover: 等变体)。
+ */
+@utility bg-metallic-gradient {
+  background-image: linear-gradient(
+    104deg,
+    rgb(var(--text-primary)) 30%,
+    var(--metallic) 50%,
+    rgb(var(--text-primary)) 70%
+  );
+}
+/* spec-013 P2-B3: TRAE Work 卡片悬停渐变(替代任意值语法 bg-[image:var(...)]) */
+@utility bg-trae-card-hover {
+  background-image: var(--trae-card-bg-hover);
+}
+/* spec-013 P0-2: TRAE Work 过渡时长映射 */
+@utility duration-trae-fast {
+  transition-duration: var(--trae-transition-fast);
+}
+@utility duration-trae-base {
+  transition-duration: var(--trae-transition-base);
+}
+@utility duration-trae-slow {
+  transition-duration: var(--trae-transition-slow);
+}
+@utility duration-trae-x-slow {
+  transition-duration: var(--trae-transition-x-slow);
+}
+
+/*
+ * v3 插件 tailwind-scrollbar 3.x 与 v4 不兼容(require('tailwindcss/lib/util/toColorValue')
+ * 内部路径已移除,依赖一并删除)。仓库仅使用 scrollbar/scrollbar-thin 两个类,
+ * 且从未使用 track/thumb 颜色定制(--scrollbar-* 变量从未被赋值,颜色规则
+ * 在 v3 就落在 initial),按 v3 编译产物忠实移植核心规则。
+ */
+@utility scrollbar {
+  scrollbar-width: auto;
+  scrollbar-color: var(--scrollbar-thumb, initial) var(--scrollbar-track, initial);
+
+  &::-webkit-scrollbar {
+    display: block;
+    width: var(--scrollbar-width, 16px);
+    height: var(--scrollbar-height, 16px);
+  }
+}
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb, initial) var(--scrollbar-track, initial);
+
+  &::-webkit-scrollbar {
+    display: block;
+    width: 8px;
+    height: 8px;
+  }
+}
 
 @layer base {
   :root {
@@ -259,7 +665,7 @@
     --sidebar-primary: 224.3 76.3% 48%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
     --sidebar-border: 240 3.7% 15.9%;
     --sidebar-ring: 217.2 91.2% 59.8%;
 

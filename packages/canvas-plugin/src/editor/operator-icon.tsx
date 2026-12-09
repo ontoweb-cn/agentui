@@ -97,7 +97,7 @@ const OperatorIcon = ({ name, className }: IProps) => {
           className,
         )}
       >
-        <HousePlus className="rounded size-3" />
+        <HousePlus className="rounded-md size-3" />
       </div>
     );
   }

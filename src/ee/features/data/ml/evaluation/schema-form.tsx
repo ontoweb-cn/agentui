@@ -25,7 +25,7 @@ import { fieldEditable, fieldLabel, parseRange } from './schema';
 
 const TEXTAREA_CLASS = cn(
   'w-full rounded-md border-0.5 border-border-button bg-bg-input px-3 py-2 text-sm text-text-primary',
-  'outline-none placeholder:text-text-secondary focus-visible:border-accent-primary',
+  'outline-hidden placeholder:text-text-secondary focus-visible:border-accent-primary',
   'disabled:cursor-not-allowed disabled:opacity-60',
 );
 

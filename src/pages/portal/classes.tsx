@@ -34,7 +34,7 @@ const PAGE_SIZE = 20;
 const OPTION_LIMIT = 300;
 
 const SELECT_CLASS =
-  'h-8 w-full rounded-md border-0.5 border-border-button bg-bg-input px-2 text-sm text-text-primary outline-none transition-colors focus-visible:ring-1 focus-visible:ring-accent-primary disabled:cursor-not-allowed disabled:opacity-50';
+  'h-8 w-full rounded-md border-0.5 border-border-button bg-bg-input px-2 text-sm text-text-primary outline-hidden transition-colors focus-visible:ring-1 focus-visible:ring-accent-primary disabled:cursor-not-allowed disabled:opacity-50';
 
 const CLASS_STATUSES = [
   { value: 'all', label: '全部状态' },
@@ -429,7 +429,7 @@ export default function ClassesPage() {
                     <TableRow key={item.id}>
                       <TableCell className="font-medium">{item.name}</TableCell>
                       <TableCell>
-                        <code className="rounded bg-bg-secondary px-1 text-xs text-text-secondary">
+                        <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
                           {item.class_code}
                         </code>
                       </TableCell>

@@ -425,7 +425,7 @@ function ProviderRow({
         </div>
       </TableCell>
       <TableCell>
-        <span className="rounded bg-bg-card px-2 py-0.5 text-xs">
+        <span className="rounded-md bg-bg-card px-2 py-0.5 text-xs">
           {provider.providerType || '-'}
         </span>
       </TableCell>

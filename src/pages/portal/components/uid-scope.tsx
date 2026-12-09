@@ -34,9 +34,9 @@ export function FeatureDisabledState() {
       <p className="text-base font-medium text-text-primary">门户能力未启用</p>
       <p className="max-w-md text-sm text-text-secondary">
         当前部署未开启{' '}
-        <code className="rounded bg-bg-secondary px-1">intellect-uid</code>
+        <code className="rounded-md bg-bg-secondary px-1">intellect-uid</code>
         能力，或断言代理配置不完整。请联系部署管理员开启
-        <code className="mx-1 rounded bg-bg-secondary px-1">
+        <code className="mx-1 rounded-md bg-bg-secondary px-1">
           INTELLECT_UID_ENABLED
         </code>
         并完成密钥配置。

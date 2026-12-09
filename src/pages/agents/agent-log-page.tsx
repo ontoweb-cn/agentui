@@ -287,7 +287,7 @@ const AgentLogPage: React.FC = () => {
             </div>
             <button
               type="button"
-              className="bg-foreground  text-text-title-invert  px-4 py-1 rounded"
+              className="bg-foreground  text-text-title-invert  px-4 py-1 rounded-md"
               onClick={() => {
                 handleClickSearch();
               }}
@@ -296,7 +296,7 @@ const AgentLogPage: React.FC = () => {
             </button>
             <button
               type="button"
-              className="bg-transparent text-foreground px-4 py-1 rounded border"
+              className="bg-transparent text-foreground px-4 py-1 rounded-md border"
               onClick={() => handleReset()}
             >
               {t('common.reset')}
@@ -306,7 +306,7 @@ const AgentLogPage: React.FC = () => {
         <div className="border rounded-md overflow-auto">
           {/* <div className="max-h-[500px] overflow-y-auto w-full"> */}
           <Table rootClassName="max-h-[calc(100vh-200px)]">
-            <TableHeader className="sticky top-0 bg-background z-10 shadow-sm">
+            <TableHeader className="sticky top-0 bg-background z-10 shadow-xs">
               <TableRow>
                 {columns.map((column) => (
                   <TableHead

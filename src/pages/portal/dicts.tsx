@@ -26,7 +26,7 @@ import {
 import { useMe } from './hooks';
 
 const TEXTAREA_CLASS =
-  'min-h-20 w-full rounded-md border-0.5 border-border-button bg-bg-input px-3 py-2 text-sm text-text-primary outline-none transition-colors placeholder:text-text-disabled focus-visible:ring-1 focus-visible:ring-accent-primary disabled:cursor-not-allowed disabled:opacity-50';
+  'min-h-20 w-full rounded-md border-0.5 border-border-button bg-bg-input px-3 py-2 text-sm text-text-primary outline-hidden transition-colors placeholder:text-text-disabled focus-visible:ring-1 focus-visible:ring-accent-primary disabled:cursor-not-allowed disabled:opacity-50';
 
 interface FormState {
   dict_type: string;
@@ -248,7 +248,7 @@ export default function DictsPage() {
                 {items.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell>
-                      <code className="rounded bg-bg-secondary px-1 text-xs text-text-secondary">
+                      <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
                         {item.dict_type}
                       </code>
                     </TableCell>

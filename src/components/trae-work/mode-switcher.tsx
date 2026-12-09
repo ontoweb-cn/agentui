@@ -125,7 +125,7 @@ export const ModeSwitcher = React.forwardRef<HTMLDivElement, ModeSwitcherProps>(
               className={cn(
                 'inline-flex items-center justify-center gap-1.5 rounded-trae-sm relative',
                 'font-semibold tracking-trae-wide transition-all duration-trae-base',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary-text',
+                'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-primary-text',
                 sizePadding,
                 isVertical && 'flex-col py-2',
                 isActive

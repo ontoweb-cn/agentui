@@ -129,7 +129,7 @@ export default function InstallationsPage() {
                 </div>
               </div>
               {opened?.id === item.id && (
-                <pre className="overflow-x-auto rounded bg-bg-secondary p-2 text-xs text-text-secondary">
+                <pre className="overflow-x-auto rounded-md bg-bg-secondary p-2 text-xs text-text-secondary">
                   {JSON.stringify(opened.binding, null, 2)}
                 </pre>
               )}

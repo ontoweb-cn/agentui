@@ -81,7 +81,7 @@ export default function ExpandableContent({
       </div>
 
       {!isExpanded && isOverflowing && (
-        <div className="absolute bottom-0 left-0 right-0 h-20 bg-gradient-to-t from-bg-base to-transparent pointer-events-none" />
+        <div className="absolute bottom-0 left-0 right-0 h-20 bg-linear-to-t from-bg-base to-transparent pointer-events-none" />
       )}
 
       {isOverflowing && (

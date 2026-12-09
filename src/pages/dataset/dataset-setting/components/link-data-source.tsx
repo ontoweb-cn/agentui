@@ -55,7 +55,7 @@ const DataSourceItem = (props: DataSourceItemProps) => {
   return (
     <div className="flex items-center justify-between gap-1 px-2 h-10 rounded-md border group hover:bg-bg-card">
       <div className="flex items-center gap-1">
-        <div className="w-6 h-6 flex-shrink-0">{icon}</div>
+        <div className="w-6 h-6 shrink-0">{icon}</div>
         <div className="text-base text-text-primary">
           {dataSourceInfo[source].name}
         </div>
