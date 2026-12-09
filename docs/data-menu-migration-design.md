@@ -12,6 +12,7 @@
 
 | 版本 | 变更 |
 |---|---|
+| v0.10 | 2026-12-09：数据专区侧栏改为两个二级分组——「元数据」（`header.metadata`：库表 / 指标 / 维表）与「媒体数据」（`header.mediaData`：数据集 / 数据标注 / 标注管理），URL 不变；「多人标注」菜单改名「标注管理」（`header.multiAnnotations`，路由与页面内文案不变）；「项目管理」（`/dev/projects`）补 uid 门控壳（`data/uid-outlet`），修复迁入开发专区后 `useMe()` 取不到 Outlet context 导致的整页报错；门户 uid 门控抽为 `pages/portal/components/uid-scope`（两处共用），并修复会话失效后 `/api/me` 无限重查；新增常驻专区「开发管理」（团队管理 / 项目管理 / 任务中心，入口 `/dev/projects`），其菜单作为常驻分组固定显示在每个专区侧栏底部，不列入「切换专区」 |
 | v0.9 | 2026-12-08：专区「机器学习」改名「深度学习」（`data.landing.ml` / `data.zones.ml` / `header.machineLearning`）；该专区侧栏新增「模型微调」二级分组（`header.fineTuning`），其下为「微调任务」（aidevops 外链）与「评估任务」（`/dev/ml/evaluation`） |
 | v0.8 | 2026-12-07：一级菜单「数据」改名「开发」（`header.dev`，`order` 仍为 95），侧栏改为四专区（智能体常驻 / 机器学习 `aistack` / 知识图谱 `kg` / 数据 `aidevops`）；nav 去掉 `feature: 'aidevops'`，一级入口常驻；`/data` 落点改为按能力选择（`index-redirect`），不再无条件跳数据集；菜单文案迁入 i18n（`header.*`）；补 `data/__tests__/{layout,index-redirect}.test.tsx`。遗留：`/aihub` 五中心页在顶栏下线后暂无 UI 入口，见 §0.1.3 |
 | v0.7 | 依 Label Studio 账号集成分析结论：**账号集成另立项目**，本方案不做 SSO/账号映射；§9.8 改为「结论与移交」，阶段 D 移除 LS 账号任务，D-32/D-33 改为移交决策，R-26/R-27 标注由独立项目承接；本方案仅保留 LS 能力探测与禁用态；⑥ §9.8.3 补 A/B/C 精简对照表 |
@@ -60,10 +61,11 @@
 | 智能体 | 常驻 | 智能体 / 智能体模板 | `/tasks/agent`（`/agents` 仅剩兼容重定向）、`/agent-templates` |
 | 深度学习 | `features.aistack` | 模型微调（微调任务 / 评估任务） | 微调：aidevops 外链；评估：`/dev/ml/evaluation` |
 | 知识图谱 | `features.kg` | 知识图谱 | `/knowledge/kg` |
-| 数据 | `features.aidevops` | 数据集 / 库表 / 指标 / 维表 / 数据标注 / 多人标注 | `/data/media/datasets`、`/data/metadata/*`、`/data/annotations`、`/data/multi-annotation` |
+| 数据 | `features.aidevops` | 元数据（库表 / 指标 / 维表）、媒体数据（数据集 / 数据标注 / 标注管理） | `/data/metadata/*`、`/data/media/datasets`、`/data/annotations`、`/data/multi-annotation` |
+| 开发管理 | 常驻 | 团队管理 / 项目管理 / 任务中心（菜单常驻在各专区侧栏底部） | `/dev/team`、`/dev/projects`、`/dev/tasks`（专区入口落 `/dev/projects`） |
 
 - 除数据组外，其余三组都是**跨模块直达**既有路由，不迁移 URL、不新增三级侧栏；进入后由目标模块布局接管，`/data` 两栏壳退出。
-- 侧栏文案全部走 i18n（`header.flow / agentTemplates / machineLearning / fineTuning / kg / datasets / tables / metrics / dimensions / dataAnnotations / multiAnnotations`），不再硬编码中文。
+- 侧栏文案全部走 i18n（`header.flow / agentTemplates / machineLearning / fineTuning / kg / datasets / tables / metrics / dimensions / dataAnnotations / multiAnnotations / metadata / mediaData`），不再硬编码中文。
 - 门控实现：`src/ee/features/data/layout.tsx`；菜单契约测试：`src/ee/features/data/__tests__/layout.test.tsx`。
 
 ### 0.1.2 `/data` 落点

@@ -27,13 +27,18 @@ function renderLanding() {
 }
 
 describe('DataLanding', () => {
-  it('智能体常驻；能力全关时不渲染其他专区', () => {
+  it('智能体与开发管理常驻；能力全关时不渲染其他专区', () => {
     mockFeatures.mockReturnValue({ features: ALL_OFF, isLoading: false });
     renderLanding();
 
     expect(screen.getByTestId('data-zone-agents')).toHaveAttribute(
       'href',
       AppRoutes.DevAgents,
+    );
+    // 开发管理入口落到首个可用页「项目管理」
+    expect(screen.getByTestId('data-zone-manage')).toHaveAttribute(
+      'href',
+      AppRoutes.DevProjects,
     );
     expect(screen.queryByTestId('data-zone-ml')).not.toBeInTheDocument();
     expect(screen.queryByTestId('data-zone-kg')).not.toBeInTheDocument();
@@ -80,15 +85,23 @@ describe('DataLanding', () => {
     );
   });
 
-  it('能力全开时四个专区都渲染', () => {
+  it('能力全开时五个专区都渲染，开发管理排在最后', () => {
     mockFeatures.mockReturnValue({
       features: { aistack: true, kg: true, aidevops: true },
       isLoading: false,
     });
     renderLanding();
 
-    for (const id of ['agents', 'ml', 'kg', 'data']) {
-      expect(screen.getByTestId(`data-zone-${id}`)).toBeInTheDocument();
-    }
+    const cardIds = Array.from(
+      document.querySelectorAll('[data-testid^="data-zone-"]'),
+      (card) => card.getAttribute('data-testid'),
+    );
+    expect(cardIds).toEqual([
+      'data-zone-agents',
+      'data-zone-ml',
+      'data-zone-kg',
+      'data-zone-data',
+      'data-zone-manage',
+    ]);
   });
 });

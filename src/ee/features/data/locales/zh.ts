@@ -8,6 +8,7 @@ export default {
       ml: '深度学习专区',
       kg: '知识图谱专区',
       data: '数据专区',
+      manage: '开发管理专区',
     },
     submenu: {
       team: '团队管理',
@@ -34,6 +35,8 @@ export default {
       kgDescription: '图谱构建、数据接入与实体关系管理',
       data: '数据',
       dataDescription: '数据集、元数据与标注任务',
+      manage: '开发管理',
+      manageDescription: '团队管理、项目管理与聚合任务中心',
     },
     templates: {
       title: '智能体模板',

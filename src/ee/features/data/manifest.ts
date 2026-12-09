@@ -72,21 +72,28 @@ const definition: ModuleDefinition = {
               Component: () => import('./templates'),
             },
             {
-              // 专区通用：团队管理（待开发占位）。
+              // 开发管理专区：团队管理（待开发占位）。
               path: 'team',
               Component: () => import('./team'),
             },
             {
-              // 专区通用：项目管理（原 uid 门户「项目与邀请」，/uid/projects 仅保留 302）。
+              // 开发管理专区：项目管理（原 uid 门户「项目与邀请」，/uid/projects 仅保留 302）。
+              // 页面经 useMe() 读 Outlet context，须挂在 uid 门控壳下取 /api/me。
               path: 'projects',
-              Component: () => import('@/pages/portal/projects'),
+              Component: () => import('./uid-outlet'),
+              children: [
+                {
+                  index: true,
+                  Component: () => import('@/pages/portal/projects'),
+                },
+                {
+                  path: ':id',
+                  Component: () => import('@/pages/portal/project-detail'),
+                },
+              ],
             },
             {
-              path: 'projects/:id',
-              Component: () => import('@/pages/portal/project-detail'),
-            },
-            {
-              // 专区通用：聚合任务中心（原 /models/tasks，消费 tgc-aihub-backend）。
+              // 开发管理专区：聚合任务中心（原 /models/tasks，消费 tgc-aihub-backend）。
               path: 'tasks',
               Component: () => import('@/ee/features/tasks'),
             },

@@ -30,10 +30,11 @@ import { Outlet, useLocation } from 'react-router';
 /**
  * 「开发」一级菜单的两栏壳，按专区分组。
  *
- * - `/dev`：侧栏列出全部可用专区（智能体 / 深度学习 / 知识图谱 / 数据）；
- * - `/dev/<zone>/*`：侧栏只显示当前专区的菜单，顶部保留「切换专区」入口。
+ * - `/dev`：侧栏列出全部可用专区（智能体 / 深度学习 / 知识图谱 / 数据 / 开发管理）；
+ * - `/dev/<zone>/*`：侧栏只显示当前专区的菜单，顶部保留「切换专区」入口，
+ *   底部常驻「开发管理」分组（团队管理 / 项目管理 / 任务中心）。
  *
- * 专区清单与能力门控来自 `./zones`（与 landing 同源），智能体常驻；
+ * 专区清单与能力门控来自 `./zones`（与 landing 同源），智能体与开发管理常驻；
  * 微调为 aidevops 外链，知识图谱在内容区内用页签切换。
  */
 const DataLayout = () => {
@@ -49,9 +50,12 @@ const DataLayout = () => {
     ),
   );
 
+  const pinnedZone = zones.find((zone) => zone.pinned);
+
   const zoneSwitchItems: HubMenuItem[] = zones
-    // 当前专区已由下方子菜单表达，切换列表只保留其他专区，避免重复。
-    .filter((zone) => zone.key !== activeZone?.key)
+    // 当前专区已由下方子菜单表达，常驻分组固定在侧栏底部：
+    // 两者都不进切换列表，避免同一入口重复。
+    .filter((zone) => zone.key !== activeZone?.key && !zone.pinned)
     .map((zone) => ({
       key: zone.to,
       label: t(zone.labelKey),
@@ -116,48 +120,86 @@ const DataLayout = () => {
     },
   ];
 
+  // 数据专区：两个二级分组——「元数据」（库表 / 指标 / 维表）与
+  // 「媒体数据」（数据集 / 数据标注 / 标注管理）。
+  const metadataGroup = { key: 'data-metadata', label: t('header.metadata') };
+  const mediaGroup = { key: 'data-media', label: t('header.mediaData') };
+
   const dataItems: HubMenuItem[] = [
-    {
-      key: Routes.DevDataMediaDatasets,
-      label: t('header.datasets'),
-      group: groupOf('data'),
-      icon: <LucideDatabase className="size-[1em]" />,
-      testId: 'data-submenu-datasets',
-    },
     {
       key: Routes.DevDataMetadataTables,
       label: t('header.tables'),
-      group: groupOf('data'),
+      group: metadataGroup,
       icon: <LucideTable2 className="size-[1em]" />,
       testId: 'data-submenu-tables',
     },
     {
       key: Routes.DevDataMetadataMetrics,
       label: t('header.metrics'),
-      group: groupOf('data'),
+      group: metadataGroup,
       icon: <LucideLayers className="size-[1em]" />,
       testId: 'data-submenu-metrics',
     },
     {
       key: Routes.DevDataMetadataDimensions,
       label: t('header.dimensions'),
-      group: groupOf('data'),
+      group: metadataGroup,
       icon: <LucideLayers className="size-[1em]" />,
       testId: 'data-submenu-dimensions',
     },
     {
+      key: Routes.DevDataMediaDatasets,
+      label: t('header.datasets'),
+      group: mediaGroup,
+      icon: <LucideDatabase className="size-[1em]" />,
+      testId: 'data-submenu-datasets',
+    },
+    {
       key: Routes.DevDataAnnotations,
       label: t('header.dataAnnotations'),
-      group: groupOf('data'),
+      group: mediaGroup,
       icon: <LucideTags className="size-[1em]" />,
       testId: 'data-submenu-data-annotations',
     },
     {
       key: Routes.DevDataMultiAnnotations,
       label: t('header.multiAnnotations'),
-      group: groupOf('data'),
+      group: mediaGroup,
       icon: <LucideUsers className="size-[1em]" />,
       testId: 'data-submenu-multi-annotations',
+    },
+  ];
+
+  // 开发管理专区：团队管理 / 项目管理 / 任务中心（原「专区通用」菜单，常驻不受能力门控）。
+  const manageGroup = groupOf('manage');
+  const pendingBadge = (
+    <span className="rounded bg-bg-secondary px-1 py-0.5 text-[10px] text-text-secondary">
+      {t('data.submenu.pending')}
+    </span>
+  );
+
+  const manageItems: HubMenuItem[] = [
+    {
+      key: Routes.DevTeam,
+      label: t('data.submenu.team'),
+      group: manageGroup,
+      icon: <LucideUsers className="size-[1em]" />,
+      testId: 'data-submenu-team',
+      suffix: pendingBadge,
+    },
+    {
+      key: Routes.DevProjects,
+      label: t('data.submenu.projects'),
+      group: manageGroup,
+      icon: <LucideFolderKanban className="size-[1em]" />,
+      testId: 'data-submenu-projects',
+    },
+    {
+      key: Routes.DevTasks,
+      label: t('data.submenu.tasksCenter'),
+      group: manageGroup,
+      icon: <LucideListChecks className="size-[1em]" />,
+      testId: 'data-submenu-tasks',
     },
   ];
 
@@ -166,54 +208,26 @@ const DataLayout = () => {
     ml: mlItems,
     kg: kgItems,
     data: dataItems,
+    manage: manageItems,
   };
 
-  // 专区通用菜单：选中任一专区都展示，跨专区能力只维护这一份。
-  const pendingBadge = (
-    <span className="rounded bg-bg-secondary px-1 py-0.5 text-[10px] text-text-secondary">
-      {t('data.submenu.pending')}
-    </span>
-  );
+  // 常驻分组（开发管理）：除其自身专区内（已作为当前专区菜单显示）外，
+  // 固定显示在每个专区侧栏底部。
+  const pinnedItems: HubMenuItem[] =
+    pinnedZone && pinnedZone.key !== activeZone?.key
+      ? zoneItems[pinnedZone.key]
+      : [];
 
-  const commonItems: HubMenuItem[] = [
-    {
-      key: Routes.DevTeam,
-      label: t('data.submenu.team'),
-      icon: <LucideUsers className="size-[1em]" />,
-      testId: 'data-submenu-team',
-      suffix: pendingBadge,
-    },
-    {
-      key: Routes.DevProjects,
-      label: t('data.submenu.projects'),
-      icon: <LucideFolderKanban className="size-[1em]" />,
-      testId: 'data-submenu-projects',
-    },
-    {
-      key: Routes.DevTasks,
-      label: t('data.submenu.tasksCenter'),
-      icon: <LucideListChecks className="size-[1em]" />,
-      testId: 'data-submenu-tasks',
-    },
-  ];
-
-  // 通用页（团队管理 / 项目管理 / 任务中心）不属于任何专区：仍显示专区切换
-  // 与通用菜单，避免从专区跳进来后侧栏退化成首页的专区卡片。
-  const isCommonPath = [Routes.DevTeam, Routes.DevProjects, Routes.DevTasks].some(
-    (base) => pathname === base || pathname.startsWith(`${base}/`),
-  );
-
+  // 进入任一专区：顶部「切换专区」列出其余专区，其下是当前专区的菜单与常驻分组。
   const items: HubMenuItem[] = activeZone
-    ? [...zoneSwitchItems, ...zoneItems[activeZone.key], ...commonItems]
-    : isCommonPath
-      ? [...zoneSwitchItems, ...commonItems]
-      : zones.map((zone) => ({
-          key: zone.to,
-          label: t(zone.labelKey),
-          icon: <zone.Icon className="size-[1em]" />,
-          testId: zone.menuTestId,
-          group: { key: 'zones', label: t('data.zones.title') },
-        }));
+    ? [...zoneSwitchItems, ...zoneItems[activeZone.key], ...pinnedItems]
+    : zones.map((zone) => ({
+        key: zone.to,
+        label: t(zone.labelKey),
+        icon: <zone.Icon className="size-[1em]" />,
+        testId: zone.menuTestId,
+        group: { key: 'zones', label: t('data.zones.title') },
+      }));
 
   if (isLoading) {
     return <p className="p-6 text-sm text-text-secondary">{t('data.checking')}</p>;

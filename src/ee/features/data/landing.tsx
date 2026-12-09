@@ -6,13 +6,13 @@ import { useFeatureFlags } from '@/hooks/use-feature-flags';
 import { availableDevZones } from './zones';
 
 /**
- * 「开发」首页：四个专区的入口页。
+ * 「开发」首页：各专区的入口页。
  *
  * 不再按能力自动 redirect：能力开启时跳到 /models/* 或 /knowledge/* 会让
  * 「开发」侧栏整体消失（那些路由不属于本布局），观感上像「点开发被踢走」。
  * 这里始终停留在 /dev，把可用专区以卡片列出，未启用的专区不渲染。
  *
- * 专区清单与门控来自 `./zones`（与侧栏同源）；智能体是常驻能力。
+ * 专区清单与门控来自 `./zones`（与侧栏同源）；智能体与开发管理是常驻专区。
  */
 export default function DataLanding() {
   const { t } = useTranslation();

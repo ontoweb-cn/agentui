@@ -1,12 +1,18 @@
-import { LucideBot, LucideCpu, LucideDatabase, LucideNetwork } from 'lucide-react';
+import {
+  LucideBot,
+  LucideCpu,
+  LucideDatabase,
+  LucideNetwork,
+  LucideSlidersHorizontal,
+} from 'lucide-react';
 import type { ComponentType } from 'react';
 
 import { Routes } from '@/constants/routes';
 
 /** 「开发」专区标识。 */
-export type DevZoneKey = 'agents' | 'ml' | 'kg' | 'data';
+export type DevZoneKey = 'agents' | 'ml' | 'kg' | 'data' | 'manage';
 
-/** 专区可用性所依赖的系统能力开关（智能体常驻，无 feature）。 */
+/** 专区可用性所依赖的系统能力开关（智能体 / 开发管理常驻，无 feature）。 */
 export type DevZoneFeature = 'aistack' | 'kg' | 'aidevops';
 
 export interface DevZone {
@@ -23,6 +29,11 @@ export interface DevZone {
   /** 首页专区卡片 testId */
   cardTestId: string;
   feature?: DevZoneFeature;
+  /**
+   * 常驻分组：菜单固定显示在每个专区侧栏底部，因此不列入「切换专区」
+   * （当前专区即该分组时只显示一次）。
+   */
+  pinned?: boolean;
 }
 
 /**
@@ -72,6 +83,19 @@ export const DEV_ZONES: DevZone[] = [
     menuTestId: 'dev-zone-data',
     cardTestId: 'data-zone-data',
     feature: 'aidevops',
+  },
+  {
+    // 开发管理常驻：团队 / 项目 / 任务三个页面各自挂在 /dev 一级路径下（未收敛到
+    // 统一前缀），故用多个前缀参与匹配；专区入口落到首个可用页「项目管理」。
+    key: 'manage',
+    labelKey: 'data.landing.manage',
+    descriptionKey: 'data.landing.manageDescription',
+    to: Routes.DevProjects,
+    matches: [Routes.DevTeam, Routes.DevProjects, Routes.DevTasks],
+    Icon: LucideSlidersHorizontal,
+    menuTestId: 'dev-zone-manage',
+    cardTestId: 'data-zone-manage',
+    pinned: true,
   },
 ];
 

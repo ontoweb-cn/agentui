@@ -1,12 +1,10 @@
 /**
  * 门户（intellect-uid）一级菜单布局。
  *
- * 能力门控：features['intellect-uid'] !== true 时不发起任何 uid 业务请求。
+ * 能力/会话门控见 `./components/uid-scope`（与开发专区「项目管理」共用同一份）。
  * 权限门控：/api/me 成功后按 permissions 过滤二级导航；后端仍是最终裁决。
  */
 
-import { useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import {
   LucideActivity,
   LucideBookOpen,
@@ -26,23 +24,11 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 
-import { Button } from '@/components/ui/button';
 import { Routes } from '@/constants/routes';
-import { useFeatureFlags } from '@/hooks/use-feature-flags';
 import { HubLayout, type HubMenuItem } from '@/layouts/components/hub-layout';
-import {
-  api,
-  isApiError,
-  errorMessage,
-  UNAUTHORIZED_EVENT,
-  type Me,
-} from '@/services/uid/api';
+import type { Me } from '@/services/uid/api';
 import { hasPermission } from '@/services/uid/format';
-import {
-  ErrorState,
-  ForbiddenState,
-  LoadingState,
-} from './components/state';
+import { UidScope } from './components/uid-scope';
 
 interface NavItem {
   to: string;
@@ -157,24 +143,6 @@ const NAV_ITEMS: NavItem[] = [
   },
 ];
 
-export function FeatureDisabledState() {
-  return (
-    <div className="flex size-full flex-col items-center justify-center gap-2 p-8 text-center">
-      <p className="text-base font-medium text-text-primary">
-        门户能力未启用
-      </p>
-      <p className="max-w-md text-sm text-text-secondary">
-        当前部署未开启 <code className="rounded bg-bg-secondary px-1">intellect-uid</code>
-        能力，或断言代理配置不完整。请联系部署管理员开启
-        <code className="mx-1 rounded bg-bg-secondary px-1">
-          INTELLECT_UID_ENABLED
-        </code>
-        并完成密钥配置。
-      </p>
-    </div>
-  );
-}
-
 function visibleNav(me: Me): NavItem[] {
   const orgScope = me.scopes.some((scope) => scope.all);
   return NAV_ITEMS.filter((item) => {
@@ -192,97 +160,32 @@ function visibleNav(me: Me): NavItem[] {
 
 export default function PortalLayout() {
   const { t } = useTranslation();
-  const { features, isLoading: featuresLoading } = useFeatureFlags();
-  const enabled = features?.['intellect-uid'] === true;
-
-  const meQuery = useQuery({
-    queryKey: ['uid', 'me'],
-    queryFn: async () => (await api.me()).data,
-    enabled,
-    retry: false,
-  });
-
-  // 任一业务请求返回 401：重新校验会话，布局会切到“未登录/会话失效”状态。
-  const refetchMe = meQuery.refetch;
-  useEffect(() => {
-    if (!enabled) return;
-    const onUnauthorized = () => void refetchMe();
-    window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
-    return () =>
-      window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
-  }, [enabled, refetchMe]);
-
-  if (featuresLoading) {
-    return <LoadingState label="正在查询门户能力…" />;
-  }
-
-  if (!enabled) {
-    return <FeatureDisabledState />;
-  }
-
-  if (meQuery.isLoading) {
-    return <LoadingState label="正在校验门户会话…" />;
-  }
-
-  if (meQuery.error) {
-    const err = meQuery.error;
-    if (isApiError(err) && err.status === 401) {
-      return (
-        <div className="flex size-full flex-col items-center justify-center gap-3 p-8 text-center">
-          <p className="text-base font-medium text-text-primary">
-            未登录或会话已失效
-          </p>
-          <p className="text-sm text-text-secondary">
-            请重新登录 AgentUI 后再访问门户。
-          </p>
-          <Button asLink to={Routes.Login}>
-            前往登录
-          </Button>
-        </div>
-      );
-    }
-    if (isApiError(err) && err.status === 403) {
-      return (
-        <ForbiddenState
-          message="无权限访问门户"
-          detail="当前账号已登录，但没有访问管理门户的权限。"
-        />
-      );
-    }
-    return (
-      <ErrorState
-        message={errorMessage(err)}
-        onRetry={() => void meQuery.refetch()}
-      />
-    );
-  }
-
-  const me = meQuery.data;
-  if (!me) {
-    return <ErrorState message="无法获取当前会话" />;
-  }
-
-  const nav = visibleNav(me);
-
-  // 二级菜单沿用「知识 / 资源」hub 的两栏壳：左侧菜单 + 右侧内容。
-  const items: HubMenuItem[] = nav.map((item) => {
-    const Icon = item.icon;
-    return {
-      key: item.to,
-      label: t(item.labelKey),
-      icon: <Icon className="size-[1em]" />,
-      testId: `portal-submenu-${item.to.split('/').pop()}`,
-    };
-  });
 
   return (
-    <HubLayout
-      testIdPrefix="portal"
-      title={t('header.portal')}
-      icon={<LucideLayoutDashboard className="size-5 shrink-0 stroke-[1.5]" />}
-      items={items}
-    >
-      <Outlet context={me} />
-    </HubLayout>
+    <UidScope>
+      {(me) => {
+        // 二级菜单沿用「知识 / 资源」hub 的两栏壳：左侧菜单 + 右侧内容。
+        const items: HubMenuItem[] = visibleNav(me).map((item) => {
+          const Icon = item.icon;
+          return {
+            key: item.to,
+            label: t(item.labelKey),
+            icon: <Icon className="size-[1em]" />,
+            testId: `portal-submenu-${item.to.split('/').pop()}`,
+          };
+        });
+
+        return (
+          <HubLayout
+            testIdPrefix="portal"
+            title={t('header.portal')}
+            icon={<LucideLayoutDashboard className="size-5 shrink-0 stroke-[1.5]" />}
+            items={items}
+          >
+            <Outlet context={me} />
+          </HubLayout>
+        );
+      }}
+    </UidScope>
   );
 }
