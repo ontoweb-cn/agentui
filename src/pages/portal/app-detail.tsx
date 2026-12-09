@@ -725,7 +725,7 @@ function BindingsTab({ appCode }: { appCode: string }) {
                         <span
                           key={role.code}
                           className={cn(
-                            'rounded px-1 text-xs',
+                            'rounded-md px-1 text-xs',
                             role.status === 'active'
                               ? 'bg-accent-primary/5 text-accent-primary'
                               : 'bg-bg-secondary text-text-secondary',
