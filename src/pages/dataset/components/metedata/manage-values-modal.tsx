@@ -144,7 +144,7 @@ export const ManageValuesModal = (props: IManageValuesProps) => {
   } = useManageValues(props);
   const { t } = useTranslation();
 
-  const formRef = useRef<any | undefined>(undefined);
+  const formRef = useRef<any>(undefined);
 
   const [valueType, setValueType] = useState<MetadataValueType>(
     metaData.valueType || 'string',

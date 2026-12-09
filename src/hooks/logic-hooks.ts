@@ -217,7 +217,7 @@ export const useSendMessageWithSse = () => {
   const [error, setError] = useState<string | null>(null);
   const { doneRecord, clearDoneRecord, setDoneRecordById, allDone } =
     useSetDoneRecord();
-  const timer = useRef<any | undefined>(undefined);
+  const timer = useRef<any>(undefined);
   const sseRef = useRef<AbortController | undefined>(undefined);
 
   const initializeSseRef = useCallback(() => {

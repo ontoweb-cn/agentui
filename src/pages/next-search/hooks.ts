@@ -98,7 +98,7 @@ export const useShowMindMapDrawer = (
   searchId = '',
 ) => {
   const { visible, showModal, hideModal } = useSetModalState();
-  const ref = useRef<any | undefined>(undefined);
+  const ref = useRef<any>(undefined);
 
   const {
     fetchMindMap,
