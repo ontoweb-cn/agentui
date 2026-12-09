@@ -245,3 +245,17 @@ en→zh 全量翻转、139 个新键以中文写入英文包、34 处键引号�
   补译英文,若与原文有出入请以原意为准修订;
 - 后续切片请勿整体覆盖 en.ts,英文值缺失时请在 en.ts 用英文新增键
   (守卫会拦截中文值入库)。
+
+### 7.5 发版链路修复(2026-12-09)
+
+v0.7.0 tag 推送后 webhook 未触发构建,排查定位与修复:
+
+- 旧 gitee webhook 指向 `agentui-ci`(dev 分支 CI 任务):origin/dev 分支
+  已删除、任务已禁用,且 Jenkins 权限调整后匿名 Build 被拒(403)——三重失效;
+- 已将 gitee hook(id 2150742)回调地址改指 Multibranch 发版管线
+  `agentui-release`,测试投递被 Jenkins 接受(自动触发链路恢复 ✅);
+- Multibranch 重新索引:v0.7.0 与全部历史 tag 分支项正常,测试投递产生的
+  `test_version` 杂散项已清理;
+- v0.7.0 镜像本体经手动触发 `agentui-release/job/v0.7.0` 构建产出;
+- 遗留:`agentui-ci` 保持禁用(dev CI,分支已删);下次发版起 tag 推送
+  自动构建,无需人工触发。
