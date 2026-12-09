@@ -1062,6 +1062,9 @@ NER：使用 spaCy NER 和基于规则的关键词提取来抽取实体和关系
       loadFailed: '会话加载失败',
       loadFailedDescription:
         '会话可能已被删除,或后端返回了错误。可以重试,或返回聊天列表。',
+      sessionNotFound: '会话不存在或已被删除',
+      sessionNotFoundDescription:
+        '该会话可能已被删除,或链接指向了不可访问的会话。',
       retryLoad: '重试',
       backToChats: '返回聊天列表',
       groupToday: '今天',

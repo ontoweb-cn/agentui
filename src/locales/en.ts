@@ -1057,6 +1057,9 @@ export default {
       loadFailed: 'Failed to load chat',
       loadFailedDescription:
         'The session may have been deleted, or the backend returned an error. You can retry or return to the chat list.',
+      sessionNotFound: 'Session not found',
+      sessionNotFoundDescription:
+        'This conversation may have been deleted or is no longer accessible.',
       retryLoad: 'Retry',
       backToChats: 'Back to chats',
       groupToday: 'Today',

@@ -350,6 +350,27 @@ export class IntellectEnterpriseAdapter implements IHarnessAdapter {
       );
     }
 
+    // 深链一致性告警:网关可能改发 session_id(如请求的 session 不存在时按其
+    // 策略新建并返回新 id)。前端 URL 仍持旧 id,后续 GET /api/sessions/{旧id}
+    // 将 404(2026-12-09 生产聊天页事故的旁路风险面)。仅告警不阻断:run 已
+    // 创建,流式继续;id 漂移是网关侧行为,BFF 无法单方面修正。
+    // 日志注入防护:两个 id 均来自前端请求体(外部可控),JSON.stringify 转义
+    // 控制字符 + 截断,防伪造日志行(与网关 auth.rs 的 fingerprint 策略对齐)。
+    if (
+      req.sessionId &&
+      runResponse.session_id &&
+      runResponse.session_id !== req.sessionId
+    ) {
+      const requested = JSON.stringify(req.sessionId.slice(0, 128));
+      const returned = JSON.stringify(runResponse.session_id.slice(0, 128));
+      console.warn(
+        `[IntellectEnterpriseAdapter] sendMessage: gateway reassigned session_id ` +
+          `(requested=${requested}, returned=${returned}, ` +
+          `backend=${JSON.stringify(ctx.backendId)}); ` +
+          `client deep-links to the requested id will 404`,
+      );
+    }
+
     // 记录 session → 最近 run(cancelMessage 停止生成用),租户作用域 + 容量上限防泄漏
     if (req.sessionId) {
       this.sessionRuns.set(sessionRunKey(ctx.backendId, req.sessionId), runId);

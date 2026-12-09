@@ -628,6 +628,146 @@ describe('IntellectEnterpriseAdapter', () => {
       ).rejects.toThrow(IntellectBackendError);
     });
 
+    // 深链一致性:网关改发 session_id 时必须告警(前端 URL 仍持旧 id,后续 GET 404)
+    it('网关返回 session_id 与请求不一致 → console.warn 含双方 id', async () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      httpClientMock.request.mockResolvedValueOnce({
+        run_id: 'run-drift',
+        status: 'started',
+        session_id: 'api_new_session',
+      });
+      const sseBytes = new TextEncoder().encode(
+        `data: ${JSON.stringify({
+          event: 'run.completed',
+          run_id: 'run-drift',
+          timestamp: 2.0,
+        })}\n\n`,
+      );
+      const mockStream = new ReadableStream({
+        start(controller) {
+          controller.enqueue(sseBytes);
+          controller.close();
+        },
+      });
+      httpClientMock.requestGetStream.mockResolvedValueOnce(mockStream);
+
+      const iterable = await adapter.sendMessage(ctx, {
+        sessionId: 'api_old_session',
+        content: 'hi',
+      });
+      for await (const _c of iterable) {
+        // 消费流
+      }
+
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining('api_old_session'),
+      );
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining('api_new_session'),
+      );
+      warnSpy.mockRestore();
+    });
+
+    // 日志注入防护:请求体可控的 session_id 含换行时,日志不得出现未转义换行
+    it('session_id 含控制字符 → 日志经 JSON 转义,无裸换行', async () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      httpClientMock.request.mockResolvedValueOnce({
+        run_id: 'run-inject',
+        session_id: 'api_clean',
+      });
+      const stream = new ReadableStream({
+        start(controller) {
+          controller.enqueue(
+            new TextEncoder().encode(
+              `data: ${JSON.stringify({
+                event: 'run.completed',
+                run_id: 'run-inject',
+                timestamp: 2.0,
+              })}\n\n`,
+            ),
+          );
+          controller.close();
+        },
+      });
+      httpClientMock.requestGetStream.mockResolvedValueOnce(stream);
+
+      const iterable = await adapter.sendMessage(ctx, {
+        sessionId: 'evil\nFAKE LOG LINE\n',
+        content: 'hi',
+      });
+      for await (const _c of iterable) {
+        // 消费流
+      }
+
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+      const logged = warnSpy.mock.calls[0][0] as string;
+      // 注入串被转义为字面 \n,不产生真实换行
+      expect(logged).not.toContain('\nFAKE');
+      expect(logged).toContain('FAKE LOG LINE');
+      warnSpy.mockRestore();
+    });
+
+    it('网关返回 session_id 与请求一致 / 响应无 session_id → 不告警', async () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      // 场景 1:一致
+      httpClientMock.request.mockResolvedValueOnce({
+        run_id: 'run-ok',
+        session_id: 'sess-1',
+      });
+      const stream1 = new ReadableStream({
+        start(controller) {
+          controller.enqueue(
+            new TextEncoder().encode(
+              `data: ${JSON.stringify({
+                event: 'run.completed',
+                run_id: 'run-ok',
+                timestamp: 2.0,
+              })}\n\n`,
+            ),
+          );
+          controller.close();
+        },
+      });
+      httpClientMock.requestGetStream.mockResolvedValueOnce(stream1);
+      const iterable1 = await adapter.sendMessage(ctx, {
+        sessionId: 'sess-1',
+        content: 'hi',
+      });
+      for await (const _c of iterable1) {
+        // 消费流
+      }
+
+      // 场景 2:响应无 session_id 字段
+      httpClientMock.request.mockResolvedValueOnce({ run_id: 'run-no-sid' });
+      const stream2 = new ReadableStream({
+        start(controller) {
+          controller.enqueue(
+            new TextEncoder().encode(
+              `data: ${JSON.stringify({
+                event: 'run.completed',
+                run_id: 'run-no-sid',
+                timestamp: 2.0,
+              })}\n\n`,
+            ),
+          );
+          controller.close();
+        },
+      });
+      httpClientMock.requestGetStream.mockResolvedValueOnce(stream2);
+      const iterable2 = await adapter.sendMessage(ctx, {
+        sessionId: 'sess-1',
+        content: 'hi',
+      });
+      for await (const _c of iterable2) {
+        // 消费流
+      }
+
+      expect(warnSpy).not.toHaveBeenCalled();
+      warnSpy.mockRestore();
+    });
+
     it('Team/Project 组织隔离头通过 ctx 传入(Principle V)', async () => {
       httpClientMock.request.mockResolvedValueOnce({
         run_id: 'run-ctx',

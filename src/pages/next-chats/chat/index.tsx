@@ -34,6 +34,12 @@ import { useAddChatBox } from './use-add-box';
 import { useSwitchDebugMode } from './use-switch-debug-mode';
 import { WorkspacePanel } from './workspace/workspace-panel';
 
+// BFF 对「会话不存在/无权访问」统一返回 HTTP 404({code:404})。
+// 404 重试无意义,应给明确文案并引导回列表;其余错误(网络/后端故障)保留重试。
+const isSessionNotFoundError = (err: unknown): boolean => {
+  return (err as { response?: { status?: number } } | null)?.response?.status === 404;
+};
+
 export default function Chat() {
   const { t } = useTranslation();
   const [currentConversation, setCurrentConversation] =
@@ -41,7 +47,11 @@ export default function Chat() {
 
   const { fetchSessionManually } = useFetchSessionManually();
   const { navigateToChatList } = useNavigatePage();
-  const [loadError, setLoadError] = useState(false);
+  // 会话加载失败类别:null=加载中/成功;'notFound'=HTTP 404(会话不存在);
+  // 'generic'=其余错误(网络/后端故障)。404 与 generic 的文案和操作引导不同。
+  const [loadError, setLoadError] = useState<'generic' | 'notFound' | null>(
+    null,
+  );
 
   const { handleConversationCardClick, controller, stopOutputMessage } =
     useHandleClickConversationCard();
@@ -93,7 +103,7 @@ export default function Chat() {
       const isGatewayChat =
         !!effectiveConversationId && effectiveConversationId === chatId;
       if (effectiveConversationId && (!isNew || isGatewayChat)) {
-        setLoadError(false);
+        setLoadError(null);
         try {
           const conversation =
             await fetchSessionManually(effectiveConversationId);
@@ -104,7 +114,7 @@ export default function Chat() {
           // 进入本分支即意味着需要加载会话(!isNew 或 Gateway)。Gateway URL 可能残留
           // isNew=true(对 Gateway 无效),失败时仍须展示错误态,不能静默成空聊天。
           console.debug('[chat] fetchSessionManually failed:', err);
-          setLoadError(true);
+          setLoadError(isSessionNotFoundError(err) ? 'notFound' : 'generic');
         }
       }
     },
@@ -180,7 +190,11 @@ export default function Chat() {
               >
               <CardTitle className="flex justify-between items-center text-base gap-2">
                 <div className="truncate">
-                  {loadError ? t('chat.loadFailed') : currentConversationName}
+                  {loadError
+                    ? loadError === 'notFound'
+                      ? t('chat.sessionNotFound')
+                      : t('chat.loadFailed')
+                    : currentConversationName}
                 </div>
 
                 {/* 按钮组:justify-between 下若直接追加第三个子元素,
@@ -242,21 +256,30 @@ export default function Chat() {
                     className="flex h-full flex-col items-center justify-center gap-2 p-8 text-center"
                   >
                     <p className="text-base font-semibold text-trae-ink">
-                      {t('chat.loadFailed')}
+                      {loadError === 'notFound'
+                        ? t('chat.sessionNotFound')
+                        : t('chat.loadFailed')}
                     </p>
                     <p className="max-w-md text-sm text-text-secondary">
-                      {t('chat.loadFailedDescription')}
+                      {loadError === 'notFound'
+                        ? t('chat.sessionNotFoundDescription')
+                        : t('chat.loadFailedDescription')}
                     </p>
                     <div className="flex gap-2 pt-2">
+                      {/* 404(会话不存在)重试无意义,只给回列表引导;其余错误保留重试 */}
+                      {loadError === 'generic' && (
+                        <Button
+                          onClick={() =>
+                            fetchConversation(conversationId, isNew === 'true')
+                          }
+                        >
+                          {t('chat.retryLoad')}
+                        </Button>
+                      )}
                       <Button
-                        onClick={() =>
-                          fetchConversation(conversationId, isNew === 'true')
+                        variant={
+                          loadError === 'notFound' ? 'default' : 'outline'
                         }
-                      >
-                        {t('chat.retryLoad')}
-                      </Button>
-                      <Button
-                        variant="outline"
                         onClick={navigateToChatList}
                       >
                         {t('chat.backToChats')}
