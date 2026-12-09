@@ -14,6 +14,8 @@ export interface SystemServiceAuditEvent {
   actorMemberId: string | null;
   /** 仅 update：本次提交涉及的字段名（不含值）。 */
   fields?: string[];
+  /** true = 探测未通过但管理员显式 force 保存（配置中心 P1，评审 R1/D9「未经验证」）。 */
+  unverified?: boolean;
   at: string;
 }
 

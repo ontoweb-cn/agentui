@@ -19,6 +19,7 @@ import { loadTgcAihubConfig } from './tgc-aihub-config';
 import type { TgcAihubConfigResult } from './tgc-aihub-config';
 import { loadAistackConfig } from './aistack-config';
 import type { AistackConfigResult } from './aistack-config';
+import { resolveServiceEnabledFlag } from './system-services-resolve';
 import type { Features } from '../types/features';
 
 export type UidConfigLoader = (
@@ -90,7 +91,9 @@ export function resolveFeatures(
   const aihubEnabled = isEnabledByDefault(env.AIHUB_ENABLED);
   const kgEnabled = isEnabledFlag(env.ONTOWEB_KG_ENABLED);
   const tgcAihubEnabled = isEnabledFlag(env.TGC_AIHUB_ENABLED);
-  const aistackEnabled = isEnabledFlag(env.AISTACK_ENABLED);
+  // 配置中心 P1:aistack 开关走解析层(显式 env > 注册表 runtimeParams.enabled > 默认关)。
+  // 其余开关维持 isEnabledFlag 原语义,UI 值待 P2 逐个接通。
+  const aistackEnabled = resolveServiceEnabledFlag('aistack', env);
   return {
     'intellect-uid': uidEnabled && configLoader(env).ok,
     aihub: aihubEnabled && aihubLoader(env).ok,
@@ -126,6 +129,15 @@ export function getFeatures(): Features {
 
 /** 测试用：清除进程内缓存。 */
 export function resetFeaturesCacheForTests(): void {
+  resetFeaturesCache();
+}
+
+/**
+ * 受控缓存失效（配置中心 P1，评审 R6/D8）：系统服务页保存配置后同步调用，
+ * 使 features 门控即时反映新配置（含 kgProbeFailed 连带状态）。
+ * 不暴露 HTTP 端点——只由保存动作内联触发。
+ */
+export function resetFeaturesCache(): void {
   cachedFeatures = undefined;
   kgProbeFailed = false;
 }

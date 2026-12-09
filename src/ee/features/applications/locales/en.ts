@@ -14,6 +14,8 @@ export default {
       modelsDescription: 'Model services, resources and operations',
       clusterDescription: 'Cluster resources and operations (under construction)',
       appsDescription: 'Apps and system service configuration',
+      modelsDisabledReason:
+        'Model zone is not ready: configure the AIStack secret and unified identity (uid) under System Services.',
     },
     cluster: {
       title: 'Cluster zone',
@@ -61,6 +63,26 @@ export default {
       secretEnv: 'Secret env var name',
       secretEnvHint:
         'Only the environment variable name is stored; the value stays in the deployment environment and is never echoed.',
+      secretValue: 'Service secret',
+      secretClear: 'Clear secret',
+      secretValueHint:
+        'Paste the service-account API key. Stored encrypted, write-only, never echoed. A connectivity probe runs before saving; changes take effect immediately without restart.',
+      forceSave: 'Save anyway (skip probe)',
+      sourceBadge: {
+        env: 'Deployment env',
+        ui: 'Configured here',
+        default: 'Default',
+      },
+      runtimeStatus: {
+        title: 'Runtime status',
+        coarseMember: 'Some configuration is not ready (contact an administrator)',
+        memberOk: 'Configuration ready',
+      },
+      runtimeDep: {
+        baseUrlMissing: 'Service base URL is not configured',
+        uidMissing:
+          'Unified identity (uid) is not configured: the model zone stays hidden; requires deployment-side UID settings',
+      },
       updatedAt: 'Updated',
       save: 'Save',
       cancel: 'Cancel',

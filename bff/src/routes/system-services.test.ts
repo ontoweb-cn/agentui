@@ -21,12 +21,15 @@ import {
   JSONFileSystemServicesStore,
   SYSTEM_SERVICE_IDS,
 } from '../services/system-services-store';
+import { __resetUiSecretsForTest } from '../services/system-services-resolve';
 import type { AuthSession } from '../types/auth';
 import type { AuthMode } from '../types/tenant';
 import type {
   SystemServiceAuditEvent,
   SystemServiceAuditSink,
 } from '../services/system-services-audit';
+import type { ITokenVault } from '../services/token-vault';
+import type { GateProbeResult } from './system-services';
 
 interface BuildOptions {
   store: JSONFileSystemServicesStore;
@@ -34,17 +37,32 @@ interface BuildOptions {
   authMode?: AuthMode;
   probe?: () => Promise<SystemServiceHealth>;
   auditSink?: SystemServiceAuditSink;
+  gateProbe?: (serviceId: string, apiKey: string) => Promise<GateProbeResult>;
+  tokenVault?: ITokenVault;
 }
 
-function buildApp({ store, role, authMode, probe, auditSink }: BuildOptions) {
+function buildApp({
+  store,
+  role,
+  authMode,
+  probe,
+  auditSink,
+  gateProbe,
+  tokenVault,
+}: BuildOptions) {
   resolveMemberInfoFromContext.mockResolvedValue(role);
-  const app = new Hono<{ Variables: { authSession: AuthSession } }>();
+  const app = new Hono<{
+    Variables: { authSession: AuthSession; tokenVault: ITokenVault };
+  }>();
   app.use('*', async (c, next) => {
     c.set('authSession', {
       token: 'imt-test',
       backendId: 'tenant-1',
       authMode: authMode ?? 'intellect-enterprise',
     });
+    if (tokenVault) {
+      c.set('tokenVault', tokenVault);
+    }
     await next();
   });
   app.route(
@@ -53,6 +71,8 @@ function buildApp({ store, role, authMode, probe, auditSink }: BuildOptions) {
       store,
       probe,
       auditSink,
+      ...(gateProbe ? { gateProbe: (s, key) => gateProbe(s.id, key) } : {}),
+      ...(tokenVault ? { tokenVault } : {}),
       now: () => Date.now(),
       healthCacheTtlMs: 0,
     }),
@@ -125,8 +145,7 @@ describe('system services routes', () => {
 
     const update = await app.request('/system-services/team', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ baseUrl: 'https://team.example' }),
+      body: JSON.stringify({ revision: 0,  baseUrl: 'https://team.example'  }),
     });
     expect(update.status).toBe(403);
   });
@@ -190,8 +209,7 @@ describe('system services routes', () => {
 
     const response = await app.request('/system-services/aidevops', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ authMode: 'uid_assertion', audience: 'rogue-aud' }),
+      body: JSON.stringify({ revision: 0,  authMode: 'uid_assertion', audience: 'rogue-aud'  }),
     });
 
     expect(response.status).toBe(400);
@@ -207,8 +225,7 @@ describe('system services routes', () => {
 
     const response = await app.request('/system-services/kb-app', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ audience: 'kb-app' }),
+      body: JSON.stringify({ revision: 0,  audience: 'kb-app'  }),
     });
 
     expect(response.status).toBe(200);
@@ -230,8 +247,8 @@ describe('system services routes', () => {
 
     const response = await app.request('/system-services/aidevops', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        revision: 0,
         baseUrl: 'https://aidevops.example',
         authMode: 'uid_assertion',
         audience: 'aidevops',
@@ -263,8 +280,7 @@ describe('system services routes', () => {
     const app = buildApp({ store, role: undefined });
     const update = await app.request('/system-services/rag', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ baseUrl: 'https://rag.example' }),
+      body: JSON.stringify({ revision: 0,  baseUrl: 'https://rag.example'  }),
     });
     expect(update.status).toBe(403);
   });
@@ -277,29 +293,25 @@ describe('system services routes', () => {
 
     const badUrl = await app.request('/system-services/team', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ baseUrl: 'ftp://team.example' }),
+      body: JSON.stringify({ revision: 0,  baseUrl: 'ftp://team.example'  }),
     });
     expect(badUrl.status).toBe(400);
 
     const emptyAudience = await app.request('/system-services/team', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ audience: '   ' }),
+      body: JSON.stringify({ revision: 0,  audience: '   '  }),
     });
     expect(emptyAudience.status).toBe(400);
 
     const badTimeout = await app.request('/system-services/team', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ timeoutMs: 999 }),
+      body: JSON.stringify({ revision: 0,  timeoutMs: 999  }),
     });
     expect(badTimeout.status).toBe(400);
 
     const unknown = await app.request('/system-services/nope', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ audience: 'team' }),
+      body: JSON.stringify({ revision: 0,  audience: 'team'  }),
     });
     expect(unknown.status).toBe(404);
   });
@@ -313,8 +325,8 @@ describe('system services routes', () => {
 
     const response = await app.request('/system-services/team', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        revision: 0,
         baseUrl: 'https://team.example/',
         authMode: 'service_token',
         audience: 'team',
@@ -450,8 +462,7 @@ describe('system services routes', () => {
 
     const rejected = await app.request('/system-services/team', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ baseUrl: 'https://team.example' }),
+      body: JSON.stringify({ revision: 0,  baseUrl: 'https://team.example'  }),
     });
     expect(rejected.status).toBe(403);
 
@@ -463,7 +474,7 @@ describe('system services routes', () => {
           'Content-Type': 'application/json',
           'X-System-Services-Admin-Token': 'community-admin',
         },
-        body: JSON.stringify({ baseUrl: 'https://team.example' }),
+        body: JSON.stringify({ revision: 0, baseUrl: 'https://team.example' }),
       });
       expect(allowed.status).toBe(200);
     } finally {
@@ -501,10 +512,343 @@ describe('system services routes', () => {
 
     const response = await app.request('/system-services/aidevops', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ baseUrl: 'http://169.254.169.254/latest/meta-data' }),
+      body: JSON.stringify({ revision: 0,  baseUrl: 'http://169.254.169.254/latest/meta-data'  }),
     });
 
     expect(response.status).toBe(400);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 配置中心 P1(评审 R1/R2/R3/R5/R6):探测门/乐观锁/vault/来源徽章/依赖明细
+// ---------------------------------------------------------------------------
+
+describe('system services config center (P1)', () => {
+  let dir: string;
+  let store: JSONFileSystemServicesStore;
+
+  beforeEach(() => {
+    resolveMemberInfoFromContext.mockReset();
+    __resetUiSecretsForTest();
+    dir = mkdtempSync(join(tmpdir(), 'system-services-p1-'));
+    store = new JSONFileSystemServicesStore(join(dir, 'system-services.json'));
+    store.load();
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+    __resetUiSecretsForTest();
+    vi.unstubAllEnvs();
+  });
+
+  function mockVault() {
+    const calls: Array<{ op: string; ref: string; token?: string }> = [];
+    const vault: ITokenVault = {
+      getCredentials: async (ref) =>
+        calls.some((c) => c.op === 'set' && c.ref === ref)
+          ? {
+              kind: 'bearer-token',
+              token: calls.filter((c) => c.ref === ref).at(-1)?.token ?? '',
+            }
+          : null,
+      setCredentials: async (ref, credential) => {
+        if (credential.kind === 'bearer-token') {
+          calls.push({ op: 'set', ref, token: credential.token });
+        }
+      },
+      deleteCredentials: async (ref) => {
+        calls.push({ op: 'delete', ref });
+      },
+      listBackendIds: async () => [],
+    };
+    return { vault, calls };
+  }
+
+  it('returns valueSource to everyone and runtimeDeps to admins only (R3)', async () => {
+    const adminApp = buildApp({
+      store,
+      role: { memberId: 'admin-1', role: 'admin' },
+    });
+    const adminBody = (await (
+      await adminApp.request('/system-services')
+    ).json()) as {
+      data: {
+        services: Array<{
+          id: string;
+          valueSource: Record<string, string>;
+          runtimeDeps?: Array<{ key: string; configured: boolean }>;
+        }>;
+      };
+    };
+    const aistack = adminBody.data.services.find((s) => s.id === 'aistack');
+    expect(aistack?.valueSource.AISTACK_BASE_URL).toBe('default');
+    expect(aistack?.runtimeDeps?.length).toBeGreaterThan(0);
+    expect(
+      adminBody.data.services.find((s) => s.id === 'team')?.runtimeDeps,
+    ).toEqual([]);
+
+    const memberApp = buildApp({
+      store,
+      role: { memberId: 'viewer-1', role: 'viewer' },
+    });
+    const memberBody = (await (
+      await memberApp.request('/system-services')
+    ).json()) as {
+      data: {
+        services: Array<{
+          id: string;
+          runtimeDeps?: unknown;
+          valueSource?: Record<string, string>;
+        }>;
+      };
+    };
+    const memberAistack = memberBody.data.services.find(
+      (s) => s.id === 'aistack',
+    );
+    expect(memberAistack?.runtimeDeps).toBeUndefined();
+    // 来源徽章全员可见
+    expect(memberAistack?.valueSource?.AISTACK_BASE_URL).toBe('default');
+  });
+
+  it('rejects stale revision with 409 and bumps revision on success (R5)', async () => {
+    const app = buildApp({
+      store,
+      role: { memberId: 'admin-1', role: 'admin' },
+    });
+    const conflict = await app.request('/system-services/team', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ revision: 5, baseUrl: 'https://team.example' }),
+    });
+    expect(conflict.status).toBe(409);
+
+    const allowed = await app.request('/system-services/team', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ revision: 0, baseUrl: 'https://team.example' }),
+    });
+    expect(allowed.status).toBe(200);
+    const body = (await allowed.json()) as {
+      data: { service: { revision: number } };
+    };
+    expect(body.data.service.revision).toBe(1);
+
+    const replay = await app.request('/system-services/team', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ revision: 0, baseUrl: 'https://team2.example' }),
+    });
+    expect(replay.status).toBe(409);
+  });
+
+  it('saves aistack secret after a passing gate probe; audit has no value (R1/D1)', async () => {
+    const { vault, calls } = mockVault();
+    const audits: SystemServiceAuditEvent[] = [];
+    const app = buildApp({
+      store,
+      role: { memberId: 'admin-1', role: 'admin' },
+      gateProbe: async () => ({ ok: true, stage: null, message: 'HTTP 200' }),
+      tokenVault: vault,
+      auditSink: (e) => audits.push(e),
+    });
+    const response = await app.request('/system-services/aistack', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        revision: 0,
+        secretValue: 'e2e-test-key-1',
+        runtimeParams: { enabled: 'true' },
+      }),
+    });
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      data: { service: { secretConfigured: boolean; secretRef?: string } };
+    };
+    expect(body.data.service.secretConfigured).toBe(true);
+    expect(body.data.service.secretRef).toBe('system-service:aistack');
+    expect(calls.some((c) => c.op === 'set' && c.ref === 'system-service:aistack')).toBe(true);
+    const audit = audits.find((e) => e.action === 'update');
+    expect(audit?.fields).toContain('secretRef');
+    expect(JSON.stringify(audit)).not.toContain('e2e-test-key-1');
+  });
+
+  it('blocks unreachable upstream with 422 and persists only with force (R1/D9)', async () => {
+    const { vault, calls } = mockVault();
+    const audits: SystemServiceAuditEvent[] = [];
+    const app = buildApp({
+      store,
+      role: { memberId: 'admin-1', role: 'admin' },
+      gateProbe: async () => ({
+        ok: false,
+        stage: 'reachability',
+        message: '地址不可达:connection refused',
+      }),
+      tokenVault: vault,
+      auditSink: (e) => audits.push(e),
+    });
+    const rejected = await app.request('/system-services/aistack', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ revision: 0, secretValue: 'e2e-test-key-2' }),
+    });
+    expect(rejected.status).toBe(422);
+    // 未保存:revision 未变,vault 已回滚
+    expect(store.get('aistack').revision ?? 0).toBe(0);
+    expect(
+      calls.some((c) => c.op === 'delete' && c.ref === 'system-service:aistack'),
+    ).toBe(true);
+
+    const forced = await app.request('/system-services/aistack', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        revision: 0,
+        secretValue: 'e2e-test-key-2',
+        force: true,
+      }),
+    });
+    expect(forced.status).toBe(200);
+    const audit = audits.find((e) => e.action === 'update' && e.unverified);
+    expect(audit).toBeDefined();
+  });
+
+  it('rejects non-whitelisted runtimeParams keys with 400 (R2)', async () => {
+    const app = buildApp({
+      store,
+      role: { memberId: 'admin-1', role: 'admin' },
+    });
+    const response = await app.request('/system-services/aistack', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        revision: 0,
+        runtimeParams: { apiKey: 'sk-evil' },
+      }),
+    });
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { message: string };
+    expect(body.message).toContain('不允许的键');
+  });
+
+  it('clears the secret via empty secretValue', async () => {
+    const { vault, calls } = mockVault();
+    const app = buildApp({
+      store,
+      role: { memberId: 'admin-1', role: 'admin' },
+      gateProbe: async () => ({ ok: true, stage: null, message: 'HTTP 200' }),
+      tokenVault: vault,
+    });
+    await app.request('/system-services/aistack', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ revision: 0, secretValue: 'e2e-test-key-3' }),
+    });
+    // 清空 secretValue:探测会失败(baseUrl 未配置),需 force
+    const cleared = await app.request('/system-services/aistack', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ revision: 1, secretValue: '', force: true }),
+    });
+    expect(cleared.status).toBe(200);
+    const body = (await cleared.json()) as {
+      data: { service: { secretConfigured: boolean; secretRef?: string } };
+    };
+    expect(body.data.service.secretConfigured).toBe(false);
+    expect(
+      calls.some((c) => c.op === 'delete' && c.ref === 'system-service:aistack'),
+    ).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 代码评审 CR-1/CR-2 修复的锁定用例
+// ---------------------------------------------------------------------------
+
+describe('system services config center (review fixes)', () => {
+  let dir: string;
+  let store: JSONFileSystemServicesStore;
+
+  beforeEach(() => {
+    resolveMemberInfoFromContext.mockReset();
+    __resetUiSecretsForTest();
+    dir = mkdtempSync(join(tmpdir(), 'system-services-cr-'));
+    store = new JSONFileSystemServicesStore(join(dir, 'system-services.json'));
+    store.load();
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+    __resetUiSecretsForTest();
+    vi.unstubAllEnvs();
+  });
+
+  it('CR-2: rejects secretValue for services without UI-secret support', async () => {
+    const app = buildApp({
+      store,
+      role: { memberId: 'admin-1', role: 'admin' },
+    });
+    const response = await app.request('/system-services/team', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ revision: 0, secretValue: 'sk-evil' }),
+    });
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { message: string };
+    expect(body.message).toContain('仅 aistack');
+  });
+
+  it('CR-1: enable gate blocks failing aistack probe with 422; force enables with unverified audit', async () => {
+    const audits: SystemServiceAuditEvent[] = [];
+    await store.update('aistack', {
+      baseUrl: 'https://aistack.example',
+      audience: 'aistack',
+    });
+    const app = buildApp({
+      store,
+      role: { memberId: 'admin-1', role: 'admin' },
+      gateProbe: async () => ({
+        ok: false,
+        stage: 'authentication',
+        message: '密钥被上游拒绝(HTTP 401)',
+      }),
+      auditSink: (e) => audits.push(e),
+    });
+
+    const blocked = await app.request('/system-services/aistack/enable', {
+      method: 'POST',
+    });
+    expect(blocked.status).toBe(422);
+    expect(store.get('aistack').enabled).toBe(false);
+
+    const forced = await app.request('/system-services/aistack/enable', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ force: true }),
+    });
+    expect(forced.status).toBe(200);
+    expect(store.get('aistack').enabled).toBe(true);
+    const audit = audits.find((e) => e.action === 'enable');
+    expect(audit?.unverified).toBe(true);
+  });
+
+  it('CR-1: enable gate passes for non-aistack services without probing', async () => {
+    let probeCalls = 0;
+    await store.update('team', {
+      baseUrl: 'https://team.example',
+      audience: 'team',
+    });
+    const app = buildApp({
+      store,
+      role: { memberId: 'admin-1', role: 'admin' },
+      gateProbe: async () => {
+        probeCalls += 1;
+        return { ok: false, stage: 'reachability', message: 'should not be called' };
+      },
+    });
+    const response = await app.request('/system-services/team/enable', {
+      method: 'POST',
+    });
+    expect(response.status).toBe(200);
+    expect(probeCalls).toBe(0);
   });
 });

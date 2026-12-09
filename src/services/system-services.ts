@@ -39,6 +39,14 @@ export interface SystemServiceHealth {
   message: string | null;
 }
 
+export interface SystemServiceRuntimeDep {
+  key: string;
+  configured: boolean;
+  source?: 'env' | 'ui' | 'default';
+  /** 缺失时的影响提示(仅管理员可见)。 */
+  impact?: string;
+}
+
 export interface SystemService {
   id: SystemServiceId;
   enabled: boolean;
@@ -51,6 +59,12 @@ export interface SystemService {
   /** 密钥是否已在部署环境配置(不回显明文)。 */
   secretConfigured: boolean;
   updatedAt: string;
+  /** 乐观锁版本号;保存时随 payload 回传,冲突返回 409。 */
+  revision: number;
+  /** 逐参数生效来源(配置中心 P1,来源徽章);暂仅 aistack 提供键值。 */
+  valueSource?: Record<string, 'env' | 'ui' | 'default'>;
+  /** 运行时依赖明细(仅管理员;普通成员响应省略此字段)。 */
+  runtimeDeps?: SystemServiceRuntimeDep[];
   health: SystemServiceHealth;
 }
 
@@ -66,6 +80,14 @@ export interface SystemServiceUpdatePayload {
   audience?: string;
   timeoutMs?: number;
   secretEnv?: string;
+  /** 运行时参数覆盖(白名单键;P1 仅 aistack.enabled)。 */
+  runtimeParams?: Record<string, string>;
+  /** 密钥值,只写不回显;空串=清除。 */
+  secretValue?: string;
+  /** 乐观锁版本号(必填,取自最近一次列表)。 */
+  revision: number;
+  /** 探测门失败时的显式旁路(审计标注「未经验证」)。 */
+  force?: boolean;
 }
 
 interface ApiEnvelope<T> {
@@ -168,10 +190,15 @@ export async function updateSystemService(
 
 export async function enableSystemService(
   id: SystemServiceId,
+  force?: boolean,
 ): Promise<SystemService> {
   const data = await requestJson<{ service: SystemService }>(
     servicePath(id, 'enable'),
-    { method: 'POST' },
+    {
+      method: 'POST',
+      // 启用探测门(P1 评审 CR-1):422 后再次切换携带 force 强制启用。
+      ...(force ? { body: JSON.stringify({ force: true }) } : {}),
+    },
   );
   return data.service;
 }
