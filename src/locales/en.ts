@@ -26,11 +26,8 @@ export default {
         reconcile: 'Reconciliation',
         auditLogs: 'Audit Logs',
         imports: 'Import & Export',
-        smtpSettings: 'Email Notifications',
-        profile: 'Profile',
         my: 'My Workspace',
-        myMemberships: 'My Memberships',
-        myInvitations: 'My Invitations',
+        smtpSettings: 'Email Notifications',
       },
       profile: {
         title: 'Profile',
@@ -47,6 +44,7 @@ export default {
       myWorkspace: {
         description: 'Your self-service hub: projects, departments, invitations and profile in one place.',
         refresh: 'Refresh',
+        tabsLabel: 'My workspace sections',
         cardProjects: 'My Projects',
         cardProjectsNote: 'Projects I joined or manage',
         cardUnits: 'My Departments',

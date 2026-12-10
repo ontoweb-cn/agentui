@@ -114,7 +114,7 @@ export function UidScope({ children }: { children: (me: Me) => ReactNode }) {
       return (
         <ForbiddenState
           message="账号尚未开通门户身份"
-          detail="当前账号在统一身份（uid）中没有人员档案，请联系管理员在门户「人员」中建档绑定后重试。"
+          detail="当前账号在统一身份（uid）中没有人员档案，请联系管理员在门户「人员」中建档绑定后重试；如你认为应已有权限，请一并请管理员核查账号状态。"
         />
       );
     }

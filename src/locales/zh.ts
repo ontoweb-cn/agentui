@@ -26,11 +26,8 @@ export default {
         reconcile: '对账看板',
         auditLogs: '审计日志',
         imports: '导入导出',
-        smtpSettings: '邮件通知',
-        profile: '个人资料',
         my: '我的工作台',
-        myMemberships: '我的成员',
-        myInvitations: '我的邀请',
+        smtpSettings: '邮件通知',
       },
       profile: {
         title: '个人资料',
@@ -47,6 +44,7 @@ export default {
       myWorkspace: {
         description: '你的个人自助中心：项目、部门、邀请与个人资料都在这里。',
         refresh: '刷新',
+        tabsLabel: '我的工作台分区',
         cardProjects: '我的项目',
         cardProjectsNote: '我加入与我管理的项目',
         cardUnits: '我的部门',

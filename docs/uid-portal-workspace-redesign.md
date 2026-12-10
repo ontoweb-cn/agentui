@@ -166,7 +166,7 @@ my-workspace/
 
 | 场景 | 处理 |
 |---|---|
-| 旧书签 `/uid/my/memberships` 等 | 路由层 302 → `/uid/my?tab=memberships`（书签/收藏无损） |
+| 旧书签 `/uid/my/memberships` 等 | 路由层客户端重定向（`<Navigate replace>`，非 HTTP 302）→ `/uid/my?tab=memberships`；旧 query 参数不保留（评审 CR-11） |
 | `/uid/my`（原我的工作台） | 路径不变，页面内默认概览 TAB |
 | 「我的项目」跳开发专区 | 列表内联后，详情行仍可跳 `/dev/projects/:id`（管理功能不迁移） |
 | 回滚 | git revert 单提交即可；TAB 化为纯前端重组，无接口/数据变更 |

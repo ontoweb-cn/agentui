@@ -91,8 +91,8 @@ describe('我的工作台 TAB 容器（门户工作台重构 R2）', () => {
     fireEvent.click(await screen.findByTestId('my-workspace-card-projects'));
     // TAB 激活 + 内联列表渲染（role_code=owner → 我管理徽章）
     expect(
-      screen.getByTestId('my-workspace-tab-projects').getAttribute('aria-current'),
-    ).toBe('page');
+      screen.getByTestId('my-workspace-tab-projects').getAttribute('aria-selected'),
+    ).toBe('true');
     await waitFor(() => {
       expect(screen.getByTestId('my-projects-list')).toBeInTheDocument();
     });
