@@ -1,0 +1,314 @@
+{
+  "summary": {
+    "label": "baseline",
+    "dist": "/home/simon/projects/agentui/.tmp/mobile-audit-dist",
+    "baselineDist": null,
+    "at": "2026-12-10T06:54:45.099Z",
+    "pass": 6,
+    "fail": 37,
+    "total": 43
+  },
+  "results": [
+    {
+      "group": "TC-MS-01",
+      "id": "TC-MS-01-01",
+      "title": "1024px：一级菜单全部完整可见",
+      "pass": false,
+      "detail": "导航 296/624px，仅 3/7 完整可见：首页、任务、开发"
+    },
+    {
+      "group": "TC-MS-01",
+      "id": "TC-MS-01-02",
+      "title": "1280px：一级菜单全部可见且显示字标",
+      "pass": false,
+      "detail": "6/7 可见，字标可见"
+    },
+    {
+      "group": "TC-MS-01",
+      "id": "TC-MS-01-03",
+      "title": "1440px：三段布局与当前栏目高亮",
+      "pass": true,
+      "detail": "首页高亮「首页」，知识库页高亮「知识」"
+    },
+    {
+      "group": "TC-MS-01",
+      "id": "TC-MS-01-04",
+      "title": "搜索入口是图标：点击展开并聚焦，再点收起",
+      "pass": false,
+      "detail": "ERROR 找不到元素：document.querySelector(\"[data-testid=\\\"global-search-toggle\\\"]\")"
+    },
+    {
+      "group": "TC-MS-01",
+      "id": "TC-MS-01-05",
+      "title": "Ctrl+K 聚焦搜索框",
+      "pass": true,
+      "detail": "输入框展开并获得焦点"
+    },
+    {
+      "group": "TC-MS-01",
+      "id": "TC-MS-01-06",
+      "title": "1024px 英文长文案：不换行、当前项可见",
+      "pass": false,
+      "detail": "换行无；完整可见 2/7；当前项「Knowledge」被裁（TC-MS-01-06-english-1024.png）"
+    },
+    {
+      "group": "TC-MS-02",
+      "id": "TC-MS-02-01",
+      "title": "390px：顶栏只有菜单按钮、logo、头像",
+      "pass": false,
+      "detail": "菜单按钮不存在；内联导航仍显示（118/624px）；顶栏不溢出"
+    },
+    {
+      "group": "TC-MS-02",
+      "id": "TC-MS-02-02",
+      "title": "打开菜单抽屉：7 个一级菜单带文字、当前项高亮",
+      "pass": false,
+      "detail": "没有菜单按钮，无法打开抽屉"
+    },
+    {
+      "group": "TC-MS-02",
+      "id": "TC-MS-02-03",
+      "title": "抽屉含语言、外观、服务状态、用户设置入口",
+      "pass": false,
+      "detail": "ERROR 找不到元素：document.querySelector(\"[data-testid=\\\"app-menu-button\\\"]\")"
+    },
+    {
+      "group": "TC-MS-02",
+      "id": "TC-MS-02-04",
+      "title": "点「知识」：跳转并关闭抽屉",
+      "pass": false,
+      "detail": "ERROR 找不到元素：[...document.querySelectorAll(\"[data-testid=\\\"app-menu-drawer\\\"] a, [data-testid"
+    },
+    {
+      "group": "TC-MS-02",
+      "id": "TC-MS-02-05",
+      "title": "抽屉打开时路由变化：自动关闭",
+      "pass": false,
+      "detail": "没有菜单按钮"
+    },
+    {
+      "group": "TC-MS-02",
+      "id": "TC-MS-02-06",
+      "title": "点遮罩关闭；Esc 关闭后焦点回到菜单按钮",
+      "pass": false,
+      "detail": "没有菜单按钮"
+    },
+    {
+      "group": "TC-MS-02",
+      "id": "TC-MS-02-07",
+      "title": "360px：顶栏不溢出，菜单按钮在屏内",
+      "pass": false,
+      "detail": "顶栏不溢出；菜单按钮不在屏内"
+    },
+    {
+      "group": "TC-MS-02",
+      "id": "TC-MS-02-08",
+      "title": "顶栏按钮点击区不小于 44×44",
+      "pass": false,
+      "detail": "菜单按钮 —×—，头像 32×32"
+    },
+    {
+      "group": "TC-MS-02",
+      "id": "TC-MS-02-09",
+      "title": "767/1023px 用抽屉，1024px 起内联",
+      "pass": false,
+      "detail": "767：菜单按钮无/导航有；1023：无/有；1024：菜单按钮无/导航有"
+    },
+    {
+      "group": "TC-MS-02",
+      "id": "TC-MS-02-10",
+      "title": "窄屏调宽：抽屉关闭、内联导航恢复",
+      "pass": false,
+      "detail": "抽屉已关闭；内联可见 4/7"
+    },
+    {
+      "group": "TC-MS-03",
+      "id": "TC-MS-03-01",
+      "title": "首页：页签条带文字，无图标栏，内容区占满",
+      "pass": false,
+      "detail": "页签条不存在；侧栏64px（0 项带文字）；内容区 326px（TC-MS-03-01-home-tabs.png）"
+    },
+    {
+      "group": "TC-MS-03",
+      "id": "TC-MS-03-02",
+      "title": "任务：3 个页签，点击后高亮更新",
+      "pass": false,
+      "detail": "ERROR 找不到元素：[...document.querySelectorAll(\"[data-testid$=\\\"-mobile-tabs\\\"] button, [data-tes"
+    },
+    {
+      "group": "TC-MS-03",
+      "id": "TC-MS-03-03",
+      "title": "知识：5 个页签带文字，内容区占满",
+      "pass": false,
+      "detail": "页签 0 个，带文字否；内容区 326px（TC-MS-03-03-knowledge-tabs.png）"
+    },
+    {
+      "group": "TC-MS-03",
+      "id": "TC-MS-03-04",
+      "title": "系统：页签条带文字",
+      "pass": false,
+      "detail": "页签条不存在；侧栏 64px"
+    },
+    {
+      "group": "TC-MS-03",
+      "id": "TC-MS-03-05",
+      "title": "767px 仍是页签条，768px 恢复左侧栏",
+      "pass": false,
+      "detail": "767：页签无；768：页签无，侧栏 303px（3/3 项带文字）"
+    },
+    {
+      "group": "TC-MS-04",
+      "id": "TC-MS-04-01",
+      "title": "开发：标题栏菜单按钮，抽屉列出专区",
+      "pass": false,
+      "detail": "没有菜单按钮；侧栏 64px（0/5 项带文字）"
+    },
+    {
+      "group": "TC-MS-04",
+      "id": "TC-MS-04-02",
+      "title": "门户：抽屉列出全部菜单，点击后跳转并关闭",
+      "pass": false,
+      "detail": "没有菜单按钮"
+    },
+    {
+      "group": "TC-MS-04",
+      "id": "TC-MS-04-03",
+      "title": "资源：抽屉列出资源类型",
+      "pass": false,
+      "detail": "没有菜单按钮"
+    },
+    {
+      "group": "TC-MS-04",
+      "id": "TC-MS-04-04",
+      "title": "用户设置：抽屉列出设置入口、帮助与退出登录",
+      "pass": false,
+      "detail": "没有菜单按钮"
+    },
+    {
+      "group": "TC-MS-04",
+      "id": "TC-MS-04-05",
+      "title": "Esc 关闭二级抽屉",
+      "pass": false,
+      "detail": "没有菜单按钮"
+    },
+    {
+      "group": "TC-MS-04",
+      "id": "TC-MS-04-06",
+      "title": "768px：恢复左侧栏",
+      "pass": true,
+      "detail": "侧栏 303px"
+    },
+    {
+      "group": "TC-MS-05",
+      "id": "TC-MS-05-01",
+      "title": "390px：聊天卡片占满宽度，会话列表默认不显示",
+      "pass": false,
+      "detail": "卡片 84px；会话列表显示（296px）（TC-MS-05-01-chat-mobile.png）"
+    },
+    {
+      "group": "TC-MS-05",
+      "id": "TC-MS-05-02",
+      "title": "点「会话」按钮：左侧滑出会话抽屉并列出会话",
+      "pass": false,
+      "detail": "没有「会话」按钮"
+    },
+    {
+      "group": "TC-MS-05",
+      "id": "TC-MS-05-03",
+      "title": "点某个会话：切换并关闭抽屉",
+      "pass": false,
+      "detail": "ERROR 找不到元素：document.querySelector(\"[data-testid=\\\"chat-detail-session-item\\\"][data-session-"
+    },
+    {
+      "group": "TC-MS-05",
+      "id": "TC-MS-05-04",
+      "title": "点遮罩 / Esc 关闭会话抽屉",
+      "pass": false,
+      "detail": "ERROR 找不到元素：document.querySelector(\"[data-testid=\\\"chat-detail-sessions-toggle\\\"]\")"
+    },
+    {
+      "group": "TC-MS-05",
+      "id": "TC-MS-05-05",
+      "title": "聊天设置：全屏覆盖，点取消关闭",
+      "pass": false,
+      "detail": "设置面板宽 440px，position static；取消后关闭（TC-MS-05-05-settings-overlay.png）"
+    },
+    {
+      "group": "TC-MS-05",
+      "id": "TC-MS-05-06",
+      "title": "工作区全屏覆盖；与设置互斥",
+      "pass": false,
+      "detail": "ERROR 找不到元素：document.querySelector(\"[data-testid=\\\"chat-detail-settings-cancel\\\"]\")"
+    },
+    {
+      "group": "TC-MS-05",
+      "id": "TC-MS-05-07",
+      "title": "768px：会话列表内联常驻，无「会话」按钮",
+      "pass": true,
+      "detail": "会话栏 296px（static）"
+    },
+    {
+      "group": "TC-MS-06",
+      "id": "TC-MS-06-01",
+      "title": "390px：名称加页签条，5 个页签带文字，内容区占满",
+      "pass": false,
+      "detail": "页签 0 个；侧栏 256px；内容区 880px（TC-MS-06-01-dataset-tabs.png）"
+    },
+    {
+      "group": "TC-MS-06",
+      "id": "TC-MS-06-02",
+      "title": "点「检索测试」页签：跳转并高亮",
+      "pass": false,
+      "detail": "ERROR 找不到元素：[...document.querySelectorAll(\"[data-testid$=\\\"-mobile-tabs\\\"] button, [data-tes"
+    },
+    {
+      "group": "TC-MS-06",
+      "id": "TC-MS-06-03",
+      "title": "768px：左侧栏 256px 带文字",
+      "pass": true,
+      "detail": "侧栏 256px（5 项带文字）"
+    },
+    {
+      "group": "TC-MS-08",
+      "id": "TC-MS-08-01",
+      "title": "构建产物 index.html 含 viewport-fit=cover",
+      "pass": false,
+      "detail": "viewport 缺 viewport-fit=cover"
+    },
+    {
+      "group": "TC-MS-08",
+      "id": "TC-MS-08-02",
+      "title": "产物反查：含菜单抽屉与页签条的新串",
+      "pass": false,
+      "detail": "产物缺少：app-menu-button、-mobile-tabs"
+    },
+    {
+      "group": "TC-MS-08",
+      "id": "TC-MS-08-03",
+      "title": "锁定目录 src/components/ui 无改动",
+      "pass": true,
+      "detail": "无改动"
+    },
+    {
+      "group": "TC-MS-09",
+      "id": "TC-MS-09-01",
+      "title": "Tab 到菜单按钮后回车打开抽屉",
+      "pass": false,
+      "detail": "按 6 次 Tab 未到达菜单按钮"
+    },
+    {
+      "group": "TC-MS-09",
+      "id": "TC-MS-09-02",
+      "title": "Esc 关闭后焦点回到菜单按钮",
+      "pass": false,
+      "detail": "抽屉未打开（上一项失败）"
+    },
+    {
+      "group": "TC-MS-09",
+      "id": "TC-MS-09-03",
+      "title": "二级菜单按钮：回车打开、Esc 关闭并回焦",
+      "pass": false,
+      "detail": "没有二级菜单按钮"
+    }
+  ]
+}
