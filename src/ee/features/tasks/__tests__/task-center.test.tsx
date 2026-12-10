@@ -83,6 +83,8 @@ beforeEach(() => {
   mockStats.mockRejectedValue(
     new TgcTaskApiError('仅管理员可查看统计', 'FORBIDDEN', 403),
   );
+  // 停止操作现在有二次确认（d896888 移植）；测试里默认同意。
+  jest.spyOn(window, 'confirm').mockReturnValue(true);
 });
 
 describe('B6c 任务中心页', () => {
@@ -130,7 +132,7 @@ describe('B6c 任务中心页', () => {
     expect(screen.getByTestId('tgc-task-op-pause')).toHaveAttribute('title', '源不支持暂停');
   });
 
-  it('点击操作后调用 operate 并刷新列表', async () => {
+  it('点击操作后调用 operate 并局部更新状态（不重置分页，d896888）', async () => {
     mockList.mockResolvedValue({ items: [task], nextCursor: '', hasMore: false, warnings: [] });
     mockOperate.mockResolvedValue({
       taskUid: task.taskUid,
@@ -143,7 +145,49 @@ describe('B6c 任务中心页', () => {
     await screen.findByText('知识抽取 #1');
     await userEvent.click(screen.getByTestId('tgc-task-cancel-kg:task:1'));
     await waitFor(() => expect(mockOperate).toHaveBeenCalledWith('kg:task:1', 'cancel'));
-    await waitFor(() => expect(mockList.mock.calls.length).toBeGreaterThanOrEqual(2));
+    // 只在首次加载请求一次；操作后局部更新行状态，不整体重拉列表（评审 P2-F2）。
+    await waitFor(() => expect(mockList).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText('cancelled')).toBeInTheDocument();
+  });
+
+  it('停止操作前弹出二次确认，取消确认则不发请求（d896888）', async () => {
+    const confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(false);
+    mockList.mockResolvedValue({ items: [task], nextCursor: '', hasMore: false, warnings: [] });
+    render(<TgcTaskCenterPage />);
+    await screen.findByText('知识抽取 #1');
+    await userEvent.click(screen.getByTestId('tgc-task-cancel-kg:task:1'));
+    expect(confirmSpy).toHaveBeenCalled();
+    expect(mockOperate).not.toHaveBeenCalled();
+    confirmSpy.mockRestore();
+  });
+
+  it('操作后详情刷新失败时保留旧行能力快照（宁误灰勿误点，评审 P3）', async () => {
+    const caps = JSON.stringify({ cancel: true, pause: false, resume: false, retry: false });
+    mockList.mockResolvedValue({ items: [{ ...task, capabilities: caps }], nextCursor: '', hasMore: false, warnings: [] });
+    mockOperate.mockResolvedValue({
+      taskUid: task.taskUid,
+      status: 'cancelled',
+      displayStatus: 'cancelled',
+      paused: false,
+      changed: true,
+    });
+    // 首次开详情成功；操作成功后、随后的详情刷新才失败（走 openDetail 返回 null 路径）
+    mockDetail
+      .mockResolvedValueOnce({
+        task: { ...task, capabilities: caps },
+        capabilities: { cancel: true, pause: false, resume: false, retry: false },
+        denyReasons: {},
+      })
+      .mockRejectedValueOnce(new Error('detail boom'));
+    mockEvents.mockResolvedValue({ items: [], nextAfterId: 0 });
+    render(<TgcTaskCenterPage />);
+    await userEvent.click(await screen.findByTestId('tgc-task-detail-kg:task:1'));
+    expect(await screen.findByTestId('tgc-task-detail-panel')).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('tgc-task-cancel-kg:task:1'));
+    await waitFor(() => expect(mockOperate).toHaveBeenCalledWith('kg:task:1', 'cancel'));
+    // 详情刷新失败 → 面板关闭并提示错误；行按钮的旧行能力快照保留（宁误灰勿误点）
+    expect(await screen.findByText('detail boom')).toBeInTheDocument();
+    expect(screen.getByTestId('tgc-task-cancel-kg:task:1')).toBeEnabled();
   });
 
   it('hasMore 时展示加载更多并追加结果', async () => {

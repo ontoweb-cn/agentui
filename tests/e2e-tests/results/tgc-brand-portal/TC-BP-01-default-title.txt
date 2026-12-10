@@ -1,0 +1,6 @@
+缺省品牌构建（无品牌 env）— 2026-12-10
+构建: ✓ built in 1m 13s
+dist/aihub.html:<title>INTELLECT</title>
+dist/index.html:<title>INTELLECT</title>
+brand/tgc 引用数: dist/aihub.html:0,dist/index.html:0
+find dist -path '*brand/tgc*' → 空

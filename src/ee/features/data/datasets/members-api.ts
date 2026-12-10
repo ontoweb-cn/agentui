@@ -1,4 +1,6 @@
 import { bffPath } from '@/utils/bff-base';
+
+import { requestEnvelope } from '@/utils/tgc-http';
 /**
  * 资源成员客户端（D34-A：通用资源成员模型）。
  *
@@ -53,51 +55,15 @@ export class ResourceMemberApiError extends Error {
   }
 }
 
-interface Envelope<T> {
-  code?: string;
-  message?: string;
-  data?: T;
-}
-
-function readToken(): string | null {
-  try {
-    return localStorage.getItem('Authorization');
-  } catch {
-    return null;
-  }
-}
-
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers);
-  headers.set('Accept', 'application/json');
-  if (init.body && !headers.has('Content-Type')) {
-    headers.set('Content-Type', 'application/json');
-  }
-  const token = readToken();
-  if (token && !headers.has('Authorization')) {
-    headers.set('Authorization', token.startsWith('Bearer ') ? token : token);
-  }
-
-  const response = await fetch(`${TGC_RESOURCE_API_BASE}${path}`, {
-    ...init,
-    headers,
-    credentials: 'include',
-  });
-  const text = await response.text();
-  let env: Envelope<T> | null = null;
-  try {
-    env = text ? (JSON.parse(text) as Envelope<T>) : null;
-  } catch {
-    env = null;
-  }
-  if (!response.ok || (env?.code && env.code !== 'OK')) {
-    throw new ResourceMemberApiError(
-      env?.message ?? response.statusText ?? '请求失败',
-      env?.code ?? String(response.status),
-      response.status,
-    );
-  }
-  return (env?.data ?? ({} as T)) as T;
+  // 评审 P2-F5（d896888 移植）：统一走共用请求层（65s 超时/调用方取消/token 形态/
+  // 信封解析）。此前这里有 `token.startsWith('Bearer ') ? token : token` 的死三元
+  // （恒发裸 token），且无超时。
+  return requestEnvelope<T>(
+    `${TGC_RESOURCE_API_BASE}${path}`,
+    init,
+    (message, code, status) => new ResourceMemberApiError(message, code, status),
+  );
 }
 
 /** 列出某资源的成员（只返回生效中）。 */
