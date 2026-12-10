@@ -81,7 +81,7 @@ spec:
             # rag-go 的 storage 探针因单桶模型未定会显示 red，避免用户可见回归。
             # 回滚 = 删除本变量并重启 Pod（空值等价于全量 Python）。
             - name: RAG_GO_RULES
-              value: /api/v1/system/version=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382,/api/v1/system/ping=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382
+              value: /api/v1/system/version=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382,/api/v1/system/ping=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382,/api/v1/system/config=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382
             # cognitive-wargame:wargamesrv 网关化到 /wargame(网关剥前缀前提,
             # 见 cluster-rollout.md §0.2);REST 通道(nginx)与 BFF 插件代理共用
             - name: WARGAME_UPSTREAM
