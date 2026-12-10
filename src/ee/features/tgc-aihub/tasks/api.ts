@@ -11,10 +11,16 @@ import { bffPath } from '@/utils/bff-base';
  * EventView / OpView）与 `internal/annotations/taskcenter.go`（G4 同库源投影）。
  */
 
+import { requestEnvelope, TGC_API_TIMEOUT_MS } from '../http';
+
 export const TGC_TASK_API_BASE = bffPath('/tgc-aihub');
 
-/** 前端预算需大于 BFF 读超时（60s 上游读），否则看不到 BFF 的降级语义。 */
-export const TGC_TASK_TIMEOUT_MS = 35_000;
+/**
+ * 前端预算必须大于 BFF 的读超时（上游读 60s），否则 BFF 的降级结果还没返回，
+ * 前端就先报「请求超时」——降级语义被抵消（评审 P2-F4）。此前 35_000 即此 bug。
+ * 具体数值与共用请求层保持一致。
+ */
+export const TGC_TASK_TIMEOUT_MS = TGC_API_TIMEOUT_MS;
 
 export type TaskCapabilityKey = 'cancel' | 'pause' | 'resume' | 'retry';
 
@@ -150,82 +156,23 @@ export class TgcTaskApiError extends Error {
   }
 }
 
-interface Envelope {
-  code?: string;
-  message?: string;
-  data?: unknown;
-}
-
-function readToken(): string | null {
-  try {
-    return localStorage.getItem('Authorization');
-  } catch {
-    return null;
-  }
-}
-
-function withBearer(token: string): string {
-  if (token.startsWith('Bearer ')) return token;
-  return token.split('.').length === 3 ? `Bearer ${token}` : token;
-}
-
 async function requestTgcTask<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers);
-  headers.set('Accept', 'application/json');
-  if (init.body && !headers.has('Content-Type')) {
-    headers.set('Content-Type', 'application/json');
-  }
-  const token = readToken();
-  if (token && !headers.has('Authorization')) {
-    headers.set('Authorization', withBearer(token));
-  }
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TGC_TASK_TIMEOUT_MS);
-  const callerSignal = init.signal;
-  const relayAbort = () => controller.abort();
-  if (callerSignal) {
-    if (callerSignal.aborted) controller.abort();
-    else callerSignal.addEventListener('abort', relayAbort);
-  }
-
-  try {
-    const response = await fetch(`${TGC_TASK_API_BASE}${path}`, {
-      ...init,
-      headers,
-      credentials: 'include',
-      signal: controller.signal,
-    });
-    const text = await response.text();
-    let envelope: Envelope | null = null;
-    try {
-      envelope = text ? (JSON.parse(text) as Envelope) : null;
-    } catch {
-      envelope = null;
-    }
-    if (!response.ok || (envelope?.code && envelope.code !== 'OK')) {
-      throw new TgcTaskApiError(
-        envelope?.message ?? response.statusText ?? '请求失败',
-        envelope?.code ?? String(response.status),
-        response.status,
-      );
-    }
-    return (envelope?.data ?? ({} as T)) as T;
-  } catch (error) {
-    if ((error as { name?: string } | null)?.name === 'AbortError') {
-      throw new TgcTaskApiError('请求超时', 'TIMEOUT', 504);
-    }
-    throw error;
-  } finally {
-    clearTimeout(timer);
-    callerSignal?.removeEventListener('abort', relayAbort);
-  }
+  // 评审 P2-F5：统一走共用请求层（65s 预算/调用方取消/ABORTED 区分/信封缺 data 报错）。
+  // 此前本文件自带 35s 定时器（< BFF 60s 读超时，假超时吞降级）与本地 token/信封三件套。
+  return requestEnvelope<T>(
+    `${TGC_TASK_API_BASE}${path}`,
+    init,
+    (message, code, status) => new TgcTaskApiError(message, code, status),
+    TGC_TASK_TIMEOUT_MS,
+  );
 }
 
 function toQueryString(q: TgcTaskListQuery): string {
   const params = new URLSearchParams();
   for (const [k, v] of Object.entries(q)) {
-    if (v === undefined || v === null || v === '' || v === 'all') continue;
+    if (v === undefined || v === null || v === '') continue;
+    // 只有 owner 的「全部」是语义值；其它字段（如 keyword='all'）必须保留（评审 P3-F2）。
+    if (k === 'owner' && v === 'all') continue;
     params.set(k, String(v));
   }
   const s = params.toString();

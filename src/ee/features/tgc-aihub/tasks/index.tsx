@@ -7,7 +7,7 @@
  * - D11：v1 租户内全可见（只读），操作仅管理员（后端强制，前端只做提示）。
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@/components/ui/badge';
@@ -137,6 +137,11 @@ export default function TgcTaskCenterPage() {
   const [source, setSource] = useState('');
   const [domain, setDomain] = useState('');
   const [keyword, setKeyword] = useState('');
+  // 关键词防抖后的实际查询值：避免每敲一个字符发一次请求（评审 P1-F1，镜像 d896888 移植）。
+  const [appliedKeyword, setAppliedKeyword] = useState('');
+  // 请求取消与序号：只接受最新一次请求的结果，防止乱序响应覆盖新结果。
+  const abortRef = useRef<AbortController | null>(null);
+  const seqRef = useRef(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [detail, setDetail] = useState<TgcTaskDetail | null>(null);
@@ -149,19 +154,32 @@ export default function TgcTaskCenterPage() {
   // 数据源状态：用于区分「未启用」与「启用但降级/无数据」
   const [sources, setSources] = useState<TgcTaskSource[]>([]);
 
+  useEffect(() => {
+    const timer = setTimeout(() => setAppliedKeyword(keyword.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [keyword]);
+
   const load = useCallback(
     async (cursor = '') => {
+      const seq = ++seqRef.current;
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
       setLoading(true);
       setError('');
       try {
-        const res = await listTgcTasks({
-          status,
-          source,
-          domain,
-          keyword: keyword.trim(),
-          cursor,
-          limit: PAGE_SIZE,
-        });
+        const res = await listTgcTasks(
+          {
+            status,
+            source,
+            domain,
+            keyword: appliedKeyword,
+            cursor,
+            limit: PAGE_SIZE,
+          },
+          controller.signal,
+        );
+        if (seq !== seqRef.current) return;
         setItems((prev) => (cursor ? [...prev, ...res.items] : res.items));
         setRowCaps(() => {
           const next: Record<string, Partial<Record<TaskCapabilityKey, boolean>>> = {};
@@ -173,46 +191,82 @@ export default function TgcTaskCenterPage() {
         setWarnings(res.warnings ?? []);
         if (Array.isArray(res.sources)) setSources(res.sources);
       } catch (e) {
+        // 请求被更新的搜索/翻页取消（ABORTED）时静默忽略，不渲染过期错误
+        if ((e as TgcTaskApiError).code === 'ABORTED') return;
         const err = e as TgcTaskApiError;
+        if (seq !== seqRef.current) return;
         setError(err.message || String(e));
         if (!cursor) setItems([]);
       } finally {
-        setLoading(false);
+        if (seq === seqRef.current) setLoading(false);
       }
     },
-    [status, source, domain, keyword],
+    [status, source, domain, appliedKeyword],
   );
 
   useEffect(() => {
     void load();
+    return () => abortRef.current?.abort();
   }, [load]);
 
-  const openDetail = useCallback(async (uid: string) => {
+  const openDetail = useCallback(async (uid: string): Promise<TgcTaskDetail | null> => {
     setDetail(null);
     setEvents([]);
     try {
       const [d, ev] = await Promise.all([getTgcTask(uid), getTgcTaskEvents(uid)]);
       setDetail(d);
       setEvents(ev.items ?? []);
+      return d;
     } catch (e) {
       setError((e as TgcTaskApiError).message || String(e));
+      return null;
     }
   }, []);
 
   const runOp = useCallback(
     async (uid: string, op: TaskCapabilityKey) => {
+      // 破坏性操作先确认（评审 P2-F3，镜像 d896888 移植）。
+      if (op === 'cancel' && !window.confirm(t('tgcAihub.tasks.confirm.cancel'))) {
+        return;
+      }
       setOpBusy(`${uid}:${op}`);
+      setError('');
       try {
-        await operateTgcTask(uid, op);
-        await load();
-        if (detail?.task.taskUid === uid) await openDetail(uid);
+        const res = await operateTgcTask(uid, op);
+        // 局部更新目标行，不重新拉第一页，避免丢掉已加载的分页（评审 P2-F2）。
+        setItems((prev) =>
+          prev.map((task) =>
+            task.taskUid === uid
+              ? {
+                  ...task,
+                  status: res.status,
+                  displayStatus: res.displayStatus,
+                  paused: res.paused,
+                }
+              : task,
+          ),
+        );
+        if (detail?.task.taskUid === uid) {
+          const d = await openDetail(uid);
+          if (d) {
+            // 详情是最新权威数据：回填该行能力快照，置灰态随操作结果更新
+            setRowCaps((prev) => ({ ...prev, [uid]: parseRowCapabilities(d.task) }));
+          }
+        } else {
+          // 未开详情时无法拿到操作后的能力位，清掉旧快照避免置灰态过期
+          setRowCaps((prev) => {
+            const next = { ...prev };
+            delete next[uid];
+            return next;
+          });
+        }
       } catch (e) {
         setError((e as TgcTaskApiError).message || String(e));
       } finally {
         setOpBusy('');
       }
     },
-    [load, detail?.task.taskUid, openDetail],
+    [detail?.task.taskUid, openDetail, t],
   );
 
   const empty = !loading && items.length === 0 && !error;

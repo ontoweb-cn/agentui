@@ -255,6 +255,9 @@ export default {
       title: 'Task Center',
       subtitle: 'Unified view of KG, training and annotation tasks (read & stop)',
       refresh: 'Refresh',
+      confirm: {
+        cancel: 'Stop this task? This cannot be undone.',
+      },
       loadMore: 'Load more',
       loading: 'Loading tasks…',
       empty: 'No tasks.',

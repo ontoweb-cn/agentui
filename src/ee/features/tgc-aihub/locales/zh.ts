@@ -255,6 +255,10 @@ export default {
       title: '任务中心',
       subtitle: '知识图谱、训练与标注任务的统一视图（可查看、可停止）',
       refresh: '刷新',
+      confirm: {
+        // 停止为破坏性操作（镜像仓 d896888 移植）：先确认再执行
+        cancel: '确定停止该任务？停止后不可恢复。',
+      },
       loadMore: '加载更多',
       loading: '正在加载任务…',
       empty: '暂无任务。',
