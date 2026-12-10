@@ -7,7 +7,11 @@
 // 标记,保证主 SPA 的 /aihub 页渲染与改动前完全一致(品牌/部署形态强绑定纪律)。
 // san 卡片左 3px 色条:route 型 teal / path 型 绿;chip 标注入口形态
 // (内嵌/跳转),与色条语义一致。两支 testid 保持一致。
+// 无权限语义(决策 D5=锁定卡,2026-12-10):品牌构建的盘点面渲染全量入口,
+// feature-off 入口为锁定卡(可见不可入,点击 toast 说明);缺省品牌与二级
+// 菜单维持 fail-closed 隐藏不变。
 
+import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useFeatureFlags } from '@/hooks/use-feature-flags';
@@ -16,21 +20,31 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { isBranded } from '@/utils/brand';
 
-import { AIHUB_DEFAULT_CENTER, visibleCenterEntries } from '../nav';
+import {
+  AIHUB_DEFAULT_CENTER,
+  centerEntriesWithLockState,
+  visibleCenterEntries,
+} from '../nav';
 import { resolveCenterFromPathname } from './center';
 
 const Launcher = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { features } = useFeatureFlags();
+  const { features, isLoading } = useFeatureFlags();
 
   const center = resolveCenterFromPathname(pathname);
   if (!center) {
     return <Navigate to={AIHUB_DEFAULT_CENTER} replace />;
   }
 
-  const entries = visibleCenterEntries(center.entries, features);
+  // 品牌构建:盘点面(全量+锁定态);缺省品牌:fail-closed 过滤(原行为)
+  const entries = isBranded
+    ? centerEntriesWithLockState(center.entries, features, !isLoading)
+    : visibleCenterEntries(center.entries, features).map((entry) => ({
+        entry,
+        locked: false,
+      }));
 
   return (
     <div className="flex flex-col gap-4 p-4 md:p-6">
@@ -60,7 +74,7 @@ const Launcher = () => {
           isBranded ? 'gap-3.5' : 'gap-4',
         )}
       >
-        {entries.map((entry) => {
+        {entries.map(({ entry, locked }) => {
           const Icon = entry.icon;
           const target = entry.route
             ? `${center.path}/${entry.route}`
@@ -93,6 +107,34 @@ const Launcher = () => {
                   {t(entry.descriptionKey)}
                 </span>
               </Button>
+            );
+          }
+
+          if (locked) {
+            // D5 锁定卡:能力未开通——可见不可入,点击 toast 说明(san 锁定卡 DNA)
+            return (
+              <button
+                key={entry.key}
+                type="button"
+                data-kind="locked"
+                data-locked="1"
+                aria-disabled="true"
+                data-testid={testId}
+                title={t('tgcAihub.portal.lockedHint')}
+                className="tgc-app-card locked cursor-not-allowed"
+                onClick={() => toast(t('tgcAihub.portal.lockedHint'))}
+              >
+                <span className="flex w-full items-center gap-2.5">
+                  <Icon className="size-5 shrink-0 stroke-[1.5]" />
+                  <span className="tgc-serif text-[14.5px]">{t(entry.labelKey)}</span>
+                  <span className="tgc-chip locked ml-auto">
+                    {t('tgcAihub.portal.locked')}
+                  </span>
+                </span>
+                <span className="text-[12px] leading-relaxed">
+                  {t(entry.descriptionKey)}
+                </span>
+              </button>
             );
           }
 

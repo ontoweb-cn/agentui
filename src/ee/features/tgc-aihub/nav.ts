@@ -285,9 +285,40 @@ export const getAihubCenter = (key?: string | null): AihubCenter | undefined =>
 /**
  * 按能力开关过滤二级入口(纯函数,便于单测)。
  * feature 未声明 → 展示;声明了但 features 缺失/非 true → 隐藏(fail-closed)。
+ *
+ * 消费方:中心页二级菜单(center.tsx)——导航面只呈现可用功能。
  */
 export const visibleCenterEntries = (
   entries: AihubCenterEntry[],
   features?: Partial<Features>,
 ): AihubCenterEntry[] =>
   entries.filter((entry) => !entry.feature || features?.[entry.feature] === true);
+
+/** 全量入口 + 锁定态(launcher 盘点面用,决策 D5=san 式锁定卡)。 */
+export interface CenterEntryState {
+  entry: AihubCenterEntry;
+  /** true=能力未开通(feature 声明但开关未放行)→ 锁定卡可见不可入 */
+  locked: boolean;
+}
+
+/**
+ * 全量入口 + 锁定态(纯函数,便于单测;决策 D5=锁定卡,2026-12-10)。
+ *
+ * 锁定语义 =「能力未开通/未配置」(feature-off),不含角色级权限
+ * (角色仍由目标页强制,门户不做假的角色锁定)。盘点面(launcher)渲染
+ * 锁定卡使功能点"在场";导航面(二级菜单)继续走 visibleCenterEntries
+ * 的 fail-closed 隐藏——与 sanzhi 启动台/业务导航的分工一致。
+ *
+ * resolved=false(能力开关加载中)时 feature 声明项暂不渲染:
+ * 避免「锁定→解锁」闪烁,与旧行为的加载期形态一致。
+ */
+export const centerEntriesWithLockState = (
+  entries: AihubCenterEntry[],
+  features?: Partial<Features>,
+  resolved = true,
+): CenterEntryState[] =>
+  entries.flatMap((entry) => {
+    if (!entry.feature) return [{ entry, locked: false }];
+    if (!resolved) return [];
+    return [{ entry, locked: features?.[entry.feature] !== true }];
+  });

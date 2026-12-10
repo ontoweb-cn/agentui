@@ -5,7 +5,11 @@ import appEn from '@/ee/features/applications/locales/en';
 import appZh from '@/ee/features/applications/locales/zh';
 import aihubPortalEn from '@/ee/features/tgc-aihub/locales/en';
 import aihubPortalZh from '@/ee/features/tgc-aihub/locales/zh';
-import { AIHUB_CENTERS, visibleCenterEntries } from '@/ee/features/tgc-aihub/nav';
+import {
+  AIHUB_CENTERS,
+  centerEntriesWithLockState,
+  visibleCenterEntries,
+} from '@/ee/features/tgc-aihub/nav';
 
 // 菜单需求(2026-12 起顶栏替换为 tgc-aihub 五中心,需求《3.9软件开发(AI中台)》):
 // 首页(静态项)+ 开发中心→应用中心→组件中心→知识中心→模型中心。
@@ -82,6 +86,23 @@ describe('feature registry:顶部导航与应用插件', () => {
       expect(missing.map((e) => e.key)).not.toContain('idpApps');
       // 未声明 feature 的入口不受影响
       expect(hidden.map((e) => e.key)).toContain('appManagement');
+    });
+
+    it('centerEntriesWithLockState：feature-off 为锁定卡（D5），加载中暂不渲染', () => {
+      const entries = appsCenter?.entries ?? [];
+      // 开关放行 → 正常态
+      const enabled = centerEntriesWithLockState(entries, { 'intellect-auth': true });
+      expect(enabled.find((s) => s.entry.key === 'idpApps')?.locked).toBe(false);
+      // 开关关闭 → 锁定卡(可见不可入,盘点面语义)
+      const disabled = centerEntriesWithLockState(entries, { 'intellect-auth': false });
+      expect(disabled.find((s) => s.entry.key === 'idpApps')?.locked).toBe(true);
+      expect(disabled.find((s) => s.entry.key === 'appManagement')?.locked).toBe(false);
+      // 未声明 feature 的入口永远正常态
+      expect(disabled.map((s) => s.entry.key)).toContain('appManagement');
+      // 加载中(resolved=false):feature 声明项暂不渲染,避免「锁定→解锁」闪烁
+      const loading = centerEntriesWithLockState(entries, undefined, false);
+      expect(loading.map((s) => s.entry.key)).not.toContain('idpApps');
+      expect(loading.map((s) => s.entry.key)).toContain('appManagement');
     });
   });
 

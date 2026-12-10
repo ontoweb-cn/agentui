@@ -240,7 +240,7 @@ html[data-brand='tgc'] .tgc-app-card:focus-visible {
   outline-offset: 2px;
 }
 
-/* 状态 chip：route=内嵌（teal），path=跳转（绿） */
+/* 状态 chip：route=内嵌（teal），path=跳转（绿），locked=未开通（金棕） */
 html[data-brand='tgc'] .tgc-chip {
   font-size: 10px;
   font-weight: 700;
@@ -255,6 +255,32 @@ html[data-brand='tgc'] .tgc-chip.route {
 html[data-brand='tgc'] .tgc-chip.jump {
   background: var(--tgc-green-soft);
   color: var(--tgc-green);
+}
+html[data-brand='tgc'] .tgc-chip.locked {
+  background: var(--tgc-gold-soft);
+  color: #8a6a34;
+}
+
+/* 锁定卡（决策 D5=san 式锁定卡，2026-12-10）：能力未开通——
+   可见不可入：虚线边 + 灰阶 + 不参与 hover 上浮；点击仅 toast 说明。 */
+html[data-brand='tgc'] .tgc-app-card.locked {
+  background: #fafaf8;
+  border-style: dashed;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+html[data-brand='tgc'] .tgc-app-card.locked::before {
+  background: #c9d2cb;
+}
+html[data-brand='tgc'] .tgc-app-card.locked:hover {
+  transform: none;
+  border-color: var(--tgc-hairline);
+  box-shadow: none;
+}
+html[data-brand='tgc'] .tgc-app-card.locked .tgc-serif,
+html[data-brand='tgc'] .tgc-app-card.locked svg,
+html[data-brand='tgc'] .tgc-app-card.locked > span:last-child {
+  color: var(--tgc-ink-3);
 }
 
 /* ---------------- HubLayout san 变体（侧栏：选中=深绿底奶油字，题=宋体） ----------------

@@ -317,6 +317,9 @@ export default {
     portal: {
       embedded: '门户内',
       jump: '跳转',
+      // D5 锁定卡(能力未开通,可见不可入)
+      locked: '未开通',
+      lockedHint: '该功能尚未开通，待管理员配置后开放。',
       empty: '该中心暂无二级功能入口。',
     },
   },

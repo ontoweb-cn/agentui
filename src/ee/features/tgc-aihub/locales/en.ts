@@ -317,6 +317,8 @@ export default {
     portal: {
       embedded: 'Portal',
       jump: 'Jump',
+      locked: 'Not enabled',
+      lockedHint: 'This feature is not enabled yet. It will become available once configured.',
       empty: 'No entries in this center yet.',
     },
   },
