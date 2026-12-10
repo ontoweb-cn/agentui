@@ -239,6 +239,18 @@ export function HubLayout({
             })}
           </ul>
         </nav>
+
+        {/* 版本号脚注:主侧栏底部,收起态隐藏(布局方案:仅主侧栏底部) */}
+        {!collapsed && (
+          <footer className="hidden px-6 pb-3 pt-2 md:block">
+            <span
+              className="text-[11px] text-text-secondary select-none"
+              data-testid="app-version"
+            >
+              v{import.meta.env.APP_VERSION}
+            </span>
+          </footer>
+        )}
       </aside>
 
       {/* 内容区间距对齐 chat 页:上 2px/左右 10px/下 10px */}
