@@ -92,3 +92,14 @@ fail-fast）、P3×3（mask 前缀/依赖注释/ENV 元数据留痕记录）。�
 - **新增测试资产**：`src/ee/features/tgc-aihub/__tests__/http.test.ts`（NETWORK/ABORTED/
   TIMEOUT/BAD_ENVELOPE/成功路径 5 用例，abort 语义桩模拟真实 fetch）；task-center 用例 +
   2。回归：type-check ✓、jest 95 套件/1005 用例全绿、eslint 0 error。
+
+## 10. 任务中心移植的评审整改（2026-12-10 追加，agentui main `07d75b7`）
+
+任务中心移植（随方向 B 合并进 main）评审结论「无安全问题 + P3×2」，已整改：
+- **P3-1**：confirm 词条命名空间对齐——`models.tasks.confirm.cancel`（tasks/locales 宿主），
+  消除孤儿键与调用风格割裂；
+- **P3-2**：openDetail 补 seq 守卫（快速连点不同任务只渲染最新详情，操作后回填取本次
+  返回值）——评审原建议「登记后续批次」，实施时顺手闭合（复用 load 的 seq 模式）。
+- 登记保留：main 线 tgcAihub 词条宿主缺失的既有遗留已因 tasks/locales 恢复而实际改善
+  （models.tasks.* 全键可解析）。
+回归：type-check✓ jest 146 套件/1306 用例全绿✓ eslint 0 error✓。
