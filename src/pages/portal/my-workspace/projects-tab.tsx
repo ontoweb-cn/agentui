@@ -18,6 +18,8 @@ import {
 } from '@/components/ui/table';
 import { Routes } from '@/constants/routes';
 import { api, errorMessage } from '@/services/uid/api';
+import { hasPermission } from '@/services/uid/format';
+import { useMe } from '../hooks';
 import { Panel } from '../components/page';
 import { EmptyState, ErrorState, LoadingState, StatusBadge } from '../components/state';
 import { WORKSPACE_STALE_TIME_MS } from './tabs';
@@ -31,6 +33,12 @@ function ownershipBadge(roleCode?: string): { label: string; managed: boolean } 
 }
 
 export function ProjectsTab() {
+  const me = useMe();
+  // 「查看详情」跳开发专区项目详情页，后端 requireAny(project:read|read:own|read:member)——
+  // 无任一权限点的用户隐藏链接，避免点击后 403（基线核实结论，2026-12-10）。
+  const canViewDetail = ['project:read', 'project:read:own', 'project:read:member'].some(
+    (permission) => hasPermission(me.permissions, permission),
+  );
   const query = useQuery({
     queryKey: ['uid', 'me-memberships'],
     queryFn: async () => (await api.meMemberships()).data,
@@ -92,12 +100,16 @@ export function ProjectsTab() {
                         <StatusBadge status={item.status} />
                       </TableCell>
                       <TableCell>
-                        <Link
-                          to={`${Routes.DevProjects}/${item.scope_id}`}
-                          className="text-accent-primary hover:underline"
-                        >
-                          查看详情
-                        </Link>
+                        {canViewDetail ? (
+                          <Link
+                            to={`${Routes.DevProjects}/${item.scope_id}`}
+                            className="text-accent-primary hover:underline"
+                          >
+                            查看详情
+                          </Link>
+                        ) : (
+                          <span className="text-text-tertiary">—</span>
+                        )}
                       </TableCell>
                     </TableRow>
                   );

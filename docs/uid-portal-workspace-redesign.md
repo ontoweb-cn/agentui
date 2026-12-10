@@ -106,7 +106,10 @@
 | 「我的工作台」门槛 | `project:read:member` | **降为无门槛**：`/api/me` 拉到 person 即渲染（工作台是纯个人自助视图，不该依赖项目权限点）；普通正式用户必然可见第 1、2 项 |
 | **新增：未绑定/非正式用户态** | UidScope 非 401 错误 → 裸 ErrorState | 新增「未开通」友好态：契约已有 `Me.bound` 字段（contract.ts:37）——`bound=false` 时展示「你的账号尚未开通门户身份，请联系管理员」+ 返回首页按钮；401 仍走会话失效态 |
 
-**后端基线要求（需 uid 侧确认）**：正式用户默认角色的权限基线须含 `project:read:member`（我的成员/邀请 TAB 的数据接口按该权限点鉴权）——若默认角色不含，需要 uid 域调整默认角色模板，否则普通用户工作台 TAB 数据请求会 403。
+**后端基线核实结论（2026-12-10，intellect-uid @ origin/main v0.6.10）**：
+- `/api/me/summary|memberships|invitations` 三条路由均 `requireAuthenticated`（零权限点）→ 工作台五 TAB 对**无任何角色**的正式用户完全可用，基线要求解除；
+- `project:read:member` 已在 uid 后端原生定义（access.go:21-22「普通用户基线权限」），且 `/api/projects/{id}` 详情的 requireAny 已收录——普通用户**分配了含该权限点的角色**即可查看详情；
+- uid 域**无默认角色自动授予机制**（建档/绑定不调 AssignRole，迁移无种子）——新用户 permissions=[]，此时项目 TAB 正常但「查看详情」链接已被前端按权限隐藏（避免 403）；需要详情能力的用户由管理员显式分配含 `project:read:member` 的角色。
 
 ### 4.2 R2+R3 菜单收敛与排序
 

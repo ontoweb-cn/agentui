@@ -128,4 +128,16 @@ describe('我的工作台 TAB 容器（门户工作台重构 R2）', () => {
     const cell = await screen.findByTitle('group');
     expect(cell).toHaveTextContent('其他');
   });
+
+  it('无项目读权限的用户隐藏「查看详情」链接（基线核实：详情接口 requireAny 三权限点）', async () => {
+    const saved = [...mockMe.permissions];
+    mockMe.permissions = [];
+    try {
+      renderAt('/uid/my?tab=projects');
+      await screen.findByText('e2e 项目 A');
+      expect(screen.queryByText('查看详情')).not.toBeInTheDocument();
+    } finally {
+      mockMe.permissions = saved;
+    }
+  });
 });
