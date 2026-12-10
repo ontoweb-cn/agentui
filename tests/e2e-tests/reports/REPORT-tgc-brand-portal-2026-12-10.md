@@ -64,3 +64,17 @@
 fail-fast）、P3×3（mask 前缀/依赖注释/ENV 元数据留痕记录）。除 ENV 留痕记为已知风险（brand-pack
 设计文档 §7）外全部整改并提交；负例模拟证据 `results/tgc-brand-portal/TC-BP-03-hardening-sim.txt`
 （白名单放行 `brand-pack`/拦截引号逃逸与 `..` 穿越/单引号值 fail-fast，全符合预期）。
+
+## 8. 边界与镜像仓纪律修正（2026-12-10 推送阶段追加）
+
+- **边界精确化（用户澄清）**：gitee.com/wustbd 全系**闭源**（正常提交无影响）；
+  **github.com/onteweb-cn/agentui 为开源环境**，同步前须按 D-C 以干净起点新建——
+  本分支历史含校方资产（public/brand/tgc 于 f307faf 才移除、2eaae00 起的 brand 字符串），
+  **禁止直接推分支到 github**。本分支仅推送了 gitee。
+- **镜像仓 src 同步撤回**：tgc-aihub-web 自 12-08 起为归档仓（src 冻结，README 横幅），
+  且远端含镜像侧源码修复（d896888 http.ts/任务中心收口）。今天先前的 4 个 src 快照提交
+  已从镜像仓本地历史撤出（备份 `backup/pre-reshape-20261210`），改按归档纪律只推
+  `brand/` + `docs/`（推送 d873be7..99253eb）；本方案源码真源 = agentui
+  `feat/tgc-aihub-ui-san`。镜像仓 `docs/tgc-sanzhi-theme-handoff.md`（12-08 设计包交接，
+  #00773D/data-skin/禁 blur 红线）与本项目风格来源（已上线系统 #0E6B4F 系）为两条规范线，
+  仲裁待用户（见 §5 遗留建议第 2 条修订）。
