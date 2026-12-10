@@ -92,7 +92,8 @@ export async function requestEnvelope<T>(
       );
     }
     if (!envelope || envelope.data === undefined) {
-      throw makeError('响应缺少 data 字段', envelope?.code ?? 'BAD_ENVELOPE', response.status);
+      // 错误码恒用 BAD_ENVELOPE（不透传信封里的 'OK'，评审单测逼出的瑕疵）
+      throw makeError('响应缺少 data 字段', 'BAD_ENVELOPE', response.status);
     }
     return envelope.data as T;
   } catch (error) {
@@ -101,6 +102,11 @@ export async function requestEnvelope<T>(
         throw makeError('请求已取消', 'ABORTED', 0);
       }
       throw makeError('请求超时', 'TIMEOUT', 504);
+    }
+    // 评审 P3：网络层失败（断网/DNS/连接中断在 fetch 表现为 TypeError）归一为
+    // 友好文案，不再把 "Failed to fetch" 英文原文透传到页面。
+    if (error instanceof TypeError) {
+      throw makeError('网络异常，请重试', 'NETWORK', 0);
     }
     throw error;
   } finally {

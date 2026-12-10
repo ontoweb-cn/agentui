@@ -61,9 +61,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 export async function listResourceMembers(
   type: ResourceType,
   resourceId: string,
+  signal?: AbortSignal,
 ): Promise<ResourceMember[]> {
   const data = await request<{ items?: ResourceMember[] }>(
     `/api/v1/resources/${type}/${encodeURIComponent(resourceId)}/members`,
+    { signal },
   );
   return data.items ?? [];
 }
@@ -74,10 +76,11 @@ export async function upsertResourceMember(
   resourceId: string,
   memberId: string,
   role: ResourceMemberRole = 'viewer',
+  signal?: AbortSignal,
 ): Promise<ResourceMember> {
   return request<ResourceMember>(
     `/api/v1/resources/${type}/${encodeURIComponent(resourceId)}/members`,
-    { method: 'POST', body: JSON.stringify({ memberId, role }) },
+    { method: 'POST', body: JSON.stringify({ memberId, role }), signal },
   );
 }
 
@@ -86,17 +89,22 @@ export async function revokeResourceMember(
   type: ResourceType,
   resourceId: string,
   memberId: string,
+  signal?: AbortSignal,
 ): Promise<void> {
   await request<unknown>(
     `/api/v1/resources/${type}/${encodeURIComponent(resourceId)}/members/${encodeURIComponent(memberId)}`,
-    { method: 'DELETE' },
+    { method: 'DELETE', signal },
   );
 }
 
 /** 我参与的资源 id 列表（D34-A：「已加入」态一次拉取，避免 N 次请求）。 */
-export async function listMyResources(type: ResourceType): Promise<string[]> {
+export async function listMyResources(
+  type: ResourceType,
+  signal?: AbortSignal,
+): Promise<string[]> {
   const data = await request<{ items?: string[] }>(
     `/api/v1/resources/members/me?type=${type}`,
+    { signal },
   );
   return data.items ?? [];
 }
@@ -114,9 +122,10 @@ export async function batchJoinResources(
   memberIds: string[],
   items: { type: ResourceType; id: string }[],
   role: ResourceMemberRole = 'viewer',
+  signal?: AbortSignal,
 ): Promise<{ ok: string[]; skipped: string[]; failed: BatchJoinFailedItem[] }> {
   return request(
     '/api/v1/resources/members/batch',
-    { method: 'POST', body: JSON.stringify({ memberIds, items, role }) },
+    { method: 'POST', body: JSON.stringify({ memberIds, items, role }), signal },
   );
 }

@@ -252,14 +252,10 @@ export default function TgcTaskCenterPage() {
             // 详情是最新权威数据：回填该行能力快照，置灰态随操作结果更新
             setRowCaps((prev) => ({ ...prev, [uid]: parseRowCapabilities(d.task) }));
           }
-        } else {
-          // 未开详情时无法拿到操作后的能力位，清掉旧快照避免置灰态过期
-          setRowCaps((prev) => {
-            const next = { ...prev };
-            delete next[uid];
-            return next;
-          });
+          // 评审 P3：详情刷新失败时**保留旧快照**——严格置灰语义（显式 true 才可点）
+          // 下，宁「误灰」（不可点）勿「误点」（点了必 403）；下次列表加载自然修正。
         }
+        // 未开详情时同样保留旧快照（同上取舍）；操作语义已由行内状态更新体现。
       } catch (e) {
         setError((e as TgcTaskApiError).message || String(e));
       } finally {
