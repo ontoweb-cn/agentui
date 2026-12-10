@@ -20,6 +20,7 @@ import { Routes } from '@/constants/routes';
 import { api, errorMessage } from '@/services/uid/api';
 import { Panel } from '../components/page';
 import { EmptyState, ErrorState, LoadingState, StatusBadge } from '../components/state';
+import { WORKSPACE_STALE_TIME_MS } from './tabs';
 
 /** role_code → 徽章：owner 视为「我管理」，其余一律「已加入」。 */
 function ownershipBadge(roleCode?: string): { label: string; managed: boolean } {
@@ -35,6 +36,7 @@ export function ProjectsTab() {
     queryFn: async () => (await api.meMemberships()).data,
     retry: false,
     select: (items) => items.filter((item) => item.kind === 'project'),
+    staleTime: WORKSPACE_STALE_TIME_MS,
   });
 
   const items = query.data ?? [];

@@ -68,8 +68,8 @@
 | CR-10 | P3 | UX/文案 | 403 文案把原因写死为「无人员档案」——若后端存在其他 403 诱因（停用人员等）会误导 | ✅ 已补中性指引「如你认为应已有权限，请一并请管理员核查账号状态」 |
 | CR-11 | P3 | 文档 | 设计文档/报告把旧路径重定向写成「302」——实际是客户端 `<Navigate replace>`（非 HTTP 302）；且旧 query 参数不保留 | ✅ 两处文档已更正；参数不保留属有意为之（旧入口无有意义参数），已注明 |
 | CR-12 | P3 | 质量 | `portal.nav.myMemberships/myInvitations/profile` 三个词条成死键 | ✅ 已删除（nav.my 保留，仍在用） |
-| CR-13 | P3 | 性能 | TAB 切换每次 remount 触发 react-query refetch（无 staleTime） | 记录：与原页面语义一致（每次进入即刷新），且同 queryKey 网络去重；如需节流后续统一加 staleTime |
-| CR-14 | P3 | 质量 | members-tab 对未来新增成员关系 kind 会显示裸代码（KIND_LABEL 兜底） | 记录：uid 域契约新增 kind 时同步补词条 |
+| CR-13 | P3 | 性能 | TAB 切换每次 remount 触发 react-query refetch（无 staleTime） | ✅ 已修复：四个 TAB 查询统一 `WORKSPACE_STALE_TIME_MS=30s`（tabs.ts），窗口内切换不重发；「刷新」按钮 invalidateQueries 仍强制更新 |
+| CR-14 | P3 | 质量 | members-tab 对未来新增成员关系 kind 会显示裸代码（KIND_LABEL 兜底） | ✅ 已修复：未知 kind 显示「其他」+ title 保留原始码；1 条单测锁定 |
 
 ### 7.2 评审确认的安全设计（无问题项）
 
@@ -81,4 +81,4 @@
 
 ### 7.3 修复后回归
 
-- 前端全量 jest：**139 套件 / 1247 用例全绿**（portal 32/32）；tsc 零错误。
+- 前端全量 jest：**139 套件 / 1248 用例全绿**（portal 33/33，含 CR-14 锁定用例）；tsc 零错误。

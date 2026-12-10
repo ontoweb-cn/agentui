@@ -24,6 +24,7 @@ const mockMemberships = [
   { kind: 'project', id: 11, scope_id: 101, name: 'e2e 项目 A', role_code: 'owner', status: 'active' },
   { kind: 'project', id: 12, scope_id: 102, name: 'e2e 项目 B', role_code: 'member', status: 'active' },
   { kind: 'unit', id: 21, scope_id: 201, name: 'e2e 部门', role_code: 'member', status: 'active' },
+  { kind: 'group', id: 22, scope_id: 202, name: 'e2e 组', role_code: 'member', status: 'active' },
 ];
 const mockInvitations = [
   { id: 31, project_id: 101, project_name: 'e2e 项目 A', status: 'pending', max_uses: 5, used_count: 0 },
@@ -120,5 +121,11 @@ describe('我的工作台 TAB 容器（门户工作台重构 R2）', () => {
     expect(await screen.findByText('e2e 部门')).toBeInTheDocument();
     expect(screen.queryByText('e2e 项目 A')).not.toBeInTheDocument();
     expect(screen.queryByText('e2e 项目 B')).not.toBeInTheDocument();
+  });
+
+  it('未知成员关系 kind 兜底显示「其他」并经 title 保留原始码（评审 CR-14）', async () => {
+    renderAt('/uid/my?tab=members');
+    const cell = await screen.findByTitle('group');
+    expect(cell).toHaveTextContent('其他');
   });
 });

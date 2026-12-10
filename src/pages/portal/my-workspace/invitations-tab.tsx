@@ -23,12 +23,14 @@ import {
   LoadingState,
   StatusBadge,
 } from '../components/state';
+import { WORKSPACE_STALE_TIME_MS } from './tabs';
 
 export function InvitationsTab() {
   const query = useQuery({
     queryKey: ['uid', 'me-invitations'],
     queryFn: async () => (await api.meInvitations()).data,
     retry: false,
+    staleTime: WORKSPACE_STALE_TIME_MS,
   });
 
   const items = query.data ?? [];

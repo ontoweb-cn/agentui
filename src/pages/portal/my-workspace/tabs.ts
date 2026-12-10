@@ -23,3 +23,7 @@ export function parseTab(raw: string | null): TabKey {
     ? (raw as TabKey)
     : 'overview';
 }
+
+/** 工作台 TAB 查询的缓存保鲜期（评审 CR-13）：窗口内切换 TAB 不重发请求，
+ * 「刷新」按钮（invalidateQueries）仍强制更新。 */
+export const WORKSPACE_STALE_TIME_MS = 30_000;

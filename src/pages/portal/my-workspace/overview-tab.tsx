@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { api, errorMessage } from '@/services/uid/api';
 import { ErrorState, LoadingState } from '../components/state';
 import type { TabKey } from './tabs';
+import { WORKSPACE_STALE_TIME_MS } from './tabs';
 
 export function OverviewTab({ onOpenTab }: { onOpenTab: (tab: TabKey) => void }) {
   const { t } = useTranslation();
@@ -17,6 +18,7 @@ export function OverviewTab({ onOpenTab }: { onOpenTab: (tab: TabKey) => void })
     queryKey: ['uid', 'me-summary'],
     queryFn: async () => (await api.meSummary()).data,
     retry: false,
+    staleTime: WORKSPACE_STALE_TIME_MS,
   });
 
   const summary = query.data;
