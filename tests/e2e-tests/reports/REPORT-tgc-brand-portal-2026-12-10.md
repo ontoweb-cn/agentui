@@ -78,3 +78,17 @@ fail-fast）、P3×3（mask 前缀/依赖注释/ENV 元数据留痕记录）。�
   `feat/tgc-aihub-ui-san`。镜像仓 `docs/tgc-sanzhi-theme-handoff.md`（12-08 设计包交接，
   #00773D/data-skin/禁 blur 红线）与本项目风格来源（已上线系统 #0E6B4F 系）为两条规范线，
   仲裁待用户（见 §5 遗留建议第 2 条修订）。
+
+## 9. 任务中心移植（d896888）及其评审整改（2026-12-10 追加）
+
+- **移植**：`930006a` 把镜像仓 d896888（v0.2.5 已验证修复）带回产线——http.ts 共用请求层
+  （65s 预算修 35s 假超时 P2-F4/ABORTED 区分/BAD_ENVELOPE/Bearer 统一）、搜索防抖+取消+序号
+  （P1-F1）、操作后局部更新不重置分页（P2-F2）、停止二次确认（P2-F3）、members-api 死三元
+  修复；保留产线增量（bffPath/parseRowCapabilities/rowCaps/sources）。产线缺陷行号实证与
+  移植纪律见提交说明。
+- **移植后评审（P3×3）整改**：`161019d`——①网络层 TypeError 归一 NETWORK 文案；②操作后
+  详情刷新失败保留旧行能力快照（宁误灰勿误点）；③members-api 全部业务函数补 signal 透传。
+  整改过程单测逼出 http.ts 一处契约瑕疵（BAD_ENVELOPE 分支误传真封 code='OK'）一并修正。
+- **新增测试资产**：`src/ee/features/tgc-aihub/__tests__/http.test.ts`（NETWORK/ABORTED/
+  TIMEOUT/BAD_ENVELOPE/成功路径 5 用例，abort 语义桩模拟真实 fetch）；task-center 用例 +
+  2。回归：type-check ✓、jest 95 套件/1005 用例全绿、eslint 0 error。
