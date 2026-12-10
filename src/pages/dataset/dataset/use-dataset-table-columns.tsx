@@ -85,7 +85,8 @@ export function useDatasetTableColumns({
           </div>
         );
       },
-      meta: { cellClassName: 'max-w-[20vw]' },
+      // 名称列按视口宽度取上限;手机上 20vw 只剩 78px,连普通文件名都被截断,放宽到 60vw
+      meta: { cellClassName: 'max-w-[60vw] md:max-w-[20vw]' },
       cell: ({ row }) => {
         const name: string = row.getValue('name');
 
@@ -130,8 +131,9 @@ export function useDatasetTableColumns({
         );
       },
       cell: ({ row }) => (
+        // 手机上表格按最小宽度收缩时,日期会在空格处折成两行把整行撑高
         <time
-          className="lowercase"
+          className="lowercase max-md:whitespace-nowrap"
           dateTime={new Date(row.getValue('create_time')).toISOString()}
         >
           {formatDate(row.getValue('create_time'))}

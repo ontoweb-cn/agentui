@@ -26,6 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useIsMobile } from '@/components/hooks/use-mobile';
 import { UseRowSelectionType } from '@/hooks/logic-hooks/use-row-selection';
 import { useFetchDocumentList } from '@/hooks/use-document-request';
 import { getExtension } from '@/utils/document-util';
@@ -47,6 +48,13 @@ export type DatasetTableProps = Pick<
     showManageMetadataModal: (config: ShowManageMetadataModalProps) => void;
   };
 
+// 手机上不显示的列：分块数与元数据是次要信息，挪到桌面看，
+// 表格在卡片里横向滑动时才够得着后面的操作列
+const COLUMNS_HIDDEN_ON_MOBILE: VisibilityState = {
+  chunk_count: false,
+  meta_fields: false,
+};
+
 export function DatasetTable({
   documents,
   pagination,
@@ -61,6 +69,7 @@ export function DatasetTable({
   );
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>({});
+  const isMobile = useIsMobile();
 
   const {
     changeParserLoading,
@@ -119,7 +128,9 @@ export function DatasetTable({
     state: {
       sorting,
       columnFilters,
-      columnVisibility,
+      columnVisibility: isMobile
+        ? { ...columnVisibility, ...COLUMNS_HIDDEN_ON_MOBILE }
+        : columnVisibility,
       rowSelection,
       pagination: currentPagination,
     },
@@ -128,7 +139,8 @@ export function DatasetTable({
 
   return (
     <div className="w-full">
-      <Table rootClassName="max-h-[calc(100vh-222px)]">
+      {/* 手机上表格不限高度:纵向只留页面这一层滚动,免得表格里、页面里各滚各的 */}
+      <Table rootClassName="max-md:max-h-none md:max-h-[calc(100vh-222px)]">
         <TableHeader>
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id}>
@@ -176,7 +188,8 @@ export function DatasetTable({
           )}
         </TableBody>
       </Table>
-      <div className="flex items-center justify-end  py-4 absolute bottom-3 right-3">
+      {/* 桌面:浮在表格右下角;手机:排在表格下方,不压住最后一行 */}
+      <div className="flex items-center justify-end py-3 max-md:static max-md:justify-center md:py-4 md:absolute md:bottom-3 md:right-3">
         <div className="space-x-2">
           <IntellectPagination
             {...pick(pagination, 'current', 'pageSize')}

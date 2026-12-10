@@ -179,7 +179,10 @@ export default function DatasetVersions() {
   }
 
   return (
-    <div className="size-full overflow-y-auto p-7" data-testid="dataset-versions-page">
+    <div
+      className="size-full overflow-y-auto p-5 md:p-7"
+      data-testid="dataset-versions-page"
+    >
       <header className="mb-6">
         <h2 className="text-xl font-medium text-text-primary">
           {t('datasetVersions.title')}
@@ -305,10 +308,19 @@ export default function DatasetVersions() {
               <thead>
                 <tr className="border-b border-border-default text-left text-text-secondary">
                   <th className="py-2 pr-3 font-medium">{t('datasetVersions.version')}</th>
-                  <th className="py-2 pr-3 font-medium">{t('datasetVersions.itemCount')}</th>
-                  <th className="py-2 pr-3 font-medium">{t('datasetVersions.note')}</th>
-                  <th className="py-2 pr-3 font-medium">{t('datasetVersions.createdBy')}</th>
-                  <th className="py-2 pr-3 font-medium">{t('datasetVersions.createdAt')}</th>
+                  <th className="py-2 pr-3 font-medium max-md:whitespace-nowrap">
+                    {t('datasetVersions.itemCount')}
+                  </th>
+                  {/* 手机上不显示说明、创建人两列：次要信息，列表才放得下 */}
+                  <th className="hidden py-2 pr-3 font-medium md:table-cell">
+                    {t('datasetVersions.note')}
+                  </th>
+                  <th className="hidden py-2 pr-3 font-medium md:table-cell">
+                    {t('datasetVersions.createdBy')}
+                  </th>
+                  <th className="py-2 pr-3 font-medium max-md:whitespace-nowrap">
+                    {t('datasetVersions.createdAt')}
+                  </th>
                   <th className="py-2 font-medium" />
                 </tr>
               </thead>
@@ -320,10 +332,14 @@ export default function DatasetVersions() {
                     data-testid={`dataset-version-row-${row.version}`}
                   >
                     <td className="py-2 pr-3 font-medium">{row.version}</td>
-                    <td className="py-2 pr-3">{row.itemCount}</td>
-                    <td className="py-2 pr-3 text-text-secondary">{row.note || '—'}</td>
-                    <td className="py-2 pr-3 text-text-secondary">{row.createdBy || '—'}</td>
-                    <td className="py-2 pr-3 text-text-secondary">
+                    <td className="py-2 pr-3 max-md:whitespace-nowrap">{row.itemCount}</td>
+                    <td className="hidden py-2 pr-3 text-text-secondary md:table-cell">
+                      {row.note || '—'}
+                    </td>
+                    <td className="hidden py-2 pr-3 text-text-secondary md:table-cell">
+                      {row.createdBy || '—'}
+                    </td>
+                    <td className="py-2 pr-3 text-text-secondary max-md:whitespace-nowrap">
                       {row.createdAt?.replace('T', ' ').slice(0, 19) || '—'}
                     </td>
                     <td className="py-2 text-right">

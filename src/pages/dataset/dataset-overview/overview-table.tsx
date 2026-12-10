@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useIsMobile } from '@/components/hooks/use-mobile';
 import {
   Tooltip,
   TooltipContent,
@@ -32,6 +33,7 @@ import {
   ColumnFiltersState,
   Row,
   SortingState,
+  VisibilityState,
   flexRender,
   getCoreRowModel,
   getFilteredRowModel,
@@ -47,6 +49,13 @@ import { RunningStatus } from '../dataset/constant';
 import ProcessLogModal, { ILogInfo } from '../process-log-modal';
 import { LogTabs, ProcessingType, ProcessingTypeMap } from './dataset-common';
 import { DocumentLog, FileLogsTableProps, IFileLogItem } from './interface';
+
+// 手机上「文件」页签不显示的列：来源、数据管道是次要信息，挪到桌面看，
+// 表格在卡片里横向滑动时才够得着后面的操作列
+const FILE_LOGS_COLUMNS_HIDDEN_ON_MOBILE: VisibilityState = {
+  source_from: false,
+  pipeline_title: false,
+};
 
 export const getFileLogsTableColumns = (
   t: TFunction<'translation', string>,
@@ -81,14 +90,18 @@ export const getFileLogsTableColumns = (
     {
       accessorKey: 'id',
       header: 'ID',
+      // 手机上表格按最小宽度收缩时,ID 与时间会折成好几行把整行撑高:这两类短内容不折行
       cell: ({ row }) => (
-        <div className="text-text-primary">{row.original.id}</div>
+        <div className="text-text-primary max-md:whitespace-nowrap">
+          {row.original.id}
+        </div>
       ),
     },
     {
       accessorKey: 'fileName',
       header: t('fileName'),
-      meta: { cellClassName: 'max-w-[20vw]' },
+      // 名称列按视口宽度取上限;手机上 20vw 只剩 78px,普通名字也被截断,放宽到 60vw
+      meta: { cellClassName: 'max-w-[60vw] md:max-w-[20vw]' },
       cell: ({ row }) => (
         <Tooltip>
           <TooltipTrigger asChild>
@@ -172,7 +185,7 @@ export const getFileLogsTableColumns = (
         );
       },
       cell: ({ row }) => (
-        <div className="text-text-primary">
+        <div className="text-text-primary max-md:whitespace-nowrap">
           {formatDate(row.original.process_begin_at)}
         </div>
       ),
@@ -200,7 +213,8 @@ export const getFileLogsTableColumns = (
       id: 'operations',
       header: t('operations'),
       cell: ({ row }) => (
-        <div className="flex justify-start space-x-2 opacity-0 group-hover:opacity-100 transition-opacity">
+        // 触屏没有悬停:指针不精细的设备上常显
+        <div className="flex justify-start space-x-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-coarse:opacity-100">
           <Button
             variant="ghost"
             size="icon-sm"
@@ -264,7 +278,9 @@ export const getDatasetLogsTableColumns = (
       accessorKey: 'id',
       header: 'ID',
       cell: ({ row }) => (
-        <div className="text-text-primary">{row.original.id}</div>
+        <div className="text-text-primary max-md:whitespace-nowrap">
+          {row.original.id}
+        </div>
       ),
     },
     {
@@ -286,7 +302,7 @@ export const getDatasetLogsTableColumns = (
         );
       },
       cell: ({ row }) => (
-        <div className="text-text-primary">
+        <div className="text-text-primary max-md:whitespace-nowrap">
           {formatDate(row.original.process_begin_at)}
         </div>
       ),
@@ -334,7 +350,8 @@ export const getDatasetLogsTableColumns = (
       id: 'operations',
       header: t('operations'),
       cell: ({ row }) => (
-        <div className="flex justify-start space-x-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+        // 触屏没有悬停:指针不精细的设备上常显
+        <div className="flex justify-start space-x-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity pointer-coarse:opacity-100">
           <Button
             variant="ghost"
             size="icon-sm"
@@ -361,6 +378,7 @@ const FileLogsTable: FC<FileLogsTableProps> = ({
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [rowSelection, setRowSelection] = useState({});
+  const isMobile = useIsMobile();
   const { t } = useTranslate('knowledgeDetails');
   const { t: tDatasetOverview } = useTranslate('datasetOverview');
   const [isModalVisible, setIsModalVisible] = useState(false);
@@ -420,6 +438,11 @@ const FileLogsTable: FC<FileLogsTableProps> = ({
       sorting,
       columnFilters,
       rowSelection,
+      // 手机上只有「文件」页签隐藏两列;「知识库」页签本来就只有 5 列
+      columnVisibility:
+        isMobile && active === LogTabs.FILE_LOGS
+          ? FILE_LOGS_COLUMNS_HIDDEN_ON_MOBILE
+          : {},
       pagination: currentPagination,
     },
     pageCount: pagination.total
@@ -444,7 +467,8 @@ const FileLogsTable: FC<FileLogsTableProps> = ({
             </TableRow>
           ))}
         </TableHeader>
-        <TableBody className="relative min-w-[1280px] overflow-auto">
+        {/* 1280px 最小宽度只在 768px 及以上生效;手机上表格在卡片内横向滑动 */}
+        <TableBody className="relative md:min-w-[1280px] overflow-auto">
           {table.getRowModel().rows?.length ? (
             table.getRowModel().rows.map((row) => (
               <TableRow

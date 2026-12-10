@@ -238,8 +238,148 @@ const SESSIONS = Array.from({ length: 8 }, (_, i) => ({
   update_date: '2026-12-09 10:20:30',
 }));
 
-function bffStub(pathname, res) {
+// ---------------------------------------------------------------------------
+// 知识库详情子页的数据（阶段二「逐项适配」）。
+// 时间与解析状态全部写死：文件列表里有「解析中」的文件时页面会每 5 秒轮询，
+// 桌面像素比对就有噪声。kb-1 的 8 个文件都是稳定态，桌面回归用的是它；
+// kb-2 另有一个「解析中」的文件，只在手机用例里看解析状态列。
+// ---------------------------------------------------------------------------
+
+const DOC_BASE_MS = Date.UTC(2026, 11, 8, 9, 0);
+
+// 第 6、7 个是超长文件名（无空格长串 / 中英混排）：量表格单元格有没有被撑开
+const DOC_NAMES = [
+  'E2E 壳层文档 1.pdf',
+  'E2E 壳层文档 2.docx',
+  'E2E 壳层文档 3.xlsx',
+  'E2E 壳层文档 4.md',
+  'E2E 壳层文档 5.pptx',
+  `E2E-long-unbroken-document-name-${'x'.repeat(64)}.pdf`,
+  'E2E 壳层知识库年度总结报告附件之三关于移动端适配的补充说明材料最终版修订稿.pdf',
+  'E2E 虚拟文档 8',
+];
+
+// 与前端 RunningStatus 枚举同名：UNSTART / CANCEL / DONE / FAIL / RUNNING
+const DOC_STATES = ['DONE', 'FAIL', 'UNSTART', 'CANCEL', 'DONE', 'DONE', 'DONE', 'DONE'];
+
+function documentsOf(datasetId) {
+  return DOC_NAMES.map((name, i) => {
+    const run =
+      datasetId === 'e2e-shell-kb-2' && i === 1 ? 'RUNNING' : DOC_STATES[i];
+    const virtual = i === 7;
+    return {
+      id: `e2e-shell-doc-${i + 1}`,
+      dataset_id: datasetId,
+      name,
+      location: name,
+      // 编号小的创建时间更晚
+      create_time: DOC_BASE_MS - i * 3_600_000,
+      update_time: DOC_BASE_MS - i * 1_800_000,
+      create_date: '2026-12-08 09:00:00',
+      update_date: '2026-12-08 10:00:00',
+      created_by: USER.id,
+      nickname: USER.nickname,
+      size: 1024 * (24 + i * 260),
+      token_num: 1200 + i * 860,
+      chunk_count: 12 + i * 7,
+      type: virtual ? 'virtual' : 'doc',
+      suffix: virtual ? '' : name.split('.').pop().toLowerCase(),
+      source_type: 'local',
+      thumbnail: '',
+      status: '1',
+      run,
+      progress: run === 'DONE' ? 1 : run === 'RUNNING' ? 0.6 : 0,
+      progress_msg: run === 'FAIL' ? 'e2e: simulated parse failure' : '',
+      process_begin_at: null,
+      process_duration: 1.2,
+      chunk_method: 'naive',
+      pipeline_id: '',
+      pipeline_name: '',
+      parser_config: {
+        chunk_token_num: 512,
+        delimiter: '\n',
+        layout_recognize: 'DeepDOC',
+      },
+      meta_fields: i === 0 ? { author: 'E2E', year: '2026' } : {},
+    };
+  });
+}
+
+const LOG_STATE_OF = ['DONE', 'DONE', 'FAIL', 'RUNNING', 'DONE', 'CANCEL'];
+
+// 解析日志：文件页签与知识库页签共用一条列表，靠 log_type 区分
+function logsOf(logType) {
+  const datasetScope = logType === 'dataset';
+  return Array.from({ length: 6 }, (_, i) => ({
+    id: `e2e-log-${logType}-${i + 1}`,
+    task_id: `e2e-task-${i + 1}`,
+    document_id: `e2e-shell-doc-${i + 1}`,
+    document_name: DOC_NAMES[i],
+    document_suffix: DOC_NAMES[i].split('.').pop(),
+    document_type: 'doc',
+    name: DOC_NAMES[i],
+    fileName: DOC_NAMES[i],
+    kb_id: 'e2e-shell-kb-1',
+    tenant_id: 'e2e',
+    parser_id: 'naive',
+    pipeline_id: datasetScope ? `e2e-pipeline-${i + 1}` : '',
+    pipeline_title: datasetScope ? `E2E 数据管道 ${i + 1}` : '',
+    avatar: '',
+    source_type: 'local',
+    task_type: i % 2 === 0 ? 'Parse' : 'Download',
+    operation_status: LOG_STATE_OF[i],
+    status: '1',
+    progress: LOG_STATE_OF[i] === 'DONE' ? 1 : 0,
+    progress_msg: '',
+    process_begin_at: new Date(DOC_BASE_MS - i * 7_200_000).toISOString(),
+    process_duration: 3.4 + i,
+    path: [],
+    dsl: {},
+    create_time: DOC_BASE_MS - i * 7_200_000,
+    update_time: DOC_BASE_MS - i * 7_100_000,
+    create_date: '2026-12-08 09:00:00',
+    update_date: '2026-12-08 09:10:00',
+  }));
+}
+
+const VERSIONS = [
+  {
+    id: 3,
+    datasetId: 'e2e-shell-kb-1',
+    version: 'v3',
+    note: 'E2E 说明',
+    itemCount: 48,
+    createdBy: 'e2e-shell',
+    createdAt: '2026-12-09T10:20:30Z',
+  },
+  {
+    id: 2,
+    datasetId: 'e2e-shell-kb-1',
+    version: 'v2',
+    note: `E2E ${'long-note-'.repeat(12)}end`,
+    itemCount: 36,
+    createdBy: 'e2e-shell',
+    createdAt: '2026-12-05T08:00:00Z',
+  },
+  {
+    id: 1,
+    datasetId: 'e2e-shell-kb-1',
+    version: 'v1',
+    note: '',
+    itemCount: 12,
+    createdBy: 'e2e-shell',
+    createdAt: '2026-12-01T08:00:00Z',
+  },
+];
+
+function bffStub(pathname, res, search = '') {
   const route = pathname.replace(/^.*?\/api\/bff/, '').split('?')[0];
+  const fail = (status) => {
+    res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
+    res.end(
+      JSON.stringify({ code: status, message: 'e2e: simulated server error' }),
+    );
+  };
   const send = (body, raw) => {
     const data = JSON.stringify(body);
     res.writeHead(200, {
@@ -290,12 +430,65 @@ function bffStub(pathname, res) {
   // 知识库详情：/proxy/v1/datasets/<id>（不含 graph 等子路径）
   const detail = route.match(/^\/proxy\/v1\/datasets\/([^/]+)$/);
   if (detail) {
-    const found = DATASETS.find((x) => x.id === detail[1]) ?? DATASETS[0];
+    // 标识以 -fail 结尾的是「接口报错」知识库：没有预置条目，借第 1 个的属性另起一条
+    const found =
+      DATASETS.find((x) => x.id === detail[1]) ??
+      (detail[1].endsWith('-fail')
+        ? { ...DATASETS[0], id: detail[1], name: 'E2E 报错知识库' }
+        : DATASETS[0]);
     return envelope(found);
   }
   if (/^\/proxy\/v1\/datasets\/[^/]+\/graph$/.test(route)) {
     // 返回空图谱：详情页侧栏不出现「知识图谱」项，页签固定 5 个
     return envelope({ graph: {} });
+  }
+
+  // ---- 知识库详情子页（阶段二）。-fail 知识库的列表类接口报错，页面据此弹出两种全局提示：
+  // 文件与日志返回 500（走 notification，右上角）；统计返回业务错误码 100（走 message，顶部居中） ----
+  const isFail = (id) => id.endsWith('-fail');
+  const documents = route.match(/^\/proxy\/v1\/datasets\/([^/]+)\/documents$/);
+  if (documents) {
+    if (isFail(documents[1])) return fail(500);
+    const docs = documentsOf(documents[1]);
+    return envelope({ docs, total: docs.length });
+  }
+  // 业务错误码 100:请求本身是成功的,由前端拦截器弹「顶部居中」的提示
+  const summary = route.match(
+    /^\/proxy\/v1\/datasets\/([^/]+)\/ingestions\/summary$/,
+  );
+  if (summary) {
+    if (isFail(summary[1])) {
+      return send({ code: 100, message: 'e2e: simulated business error' });
+    }
+    return envelope({
+      downloaded: 16,
+      finished: 12,
+      failed: 2,
+      cancelled: 1,
+      processing: 1,
+    });
+  }
+  const ingestions = route.match(/^\/proxy\/v1\/datasets\/([^/]+)\/ingestions$/);
+  if (ingestions) {
+    if (isFail(ingestions[1])) return fail(500);
+    const logs = logsOf(
+      new URLSearchParams(search).get('log_type') === 'dataset'
+        ? 'dataset'
+        : 'file',
+    );
+    return envelope({ logs, total: logs.length });
+  }
+  const versions = route.match(
+    /^\/tgc-aihub\/api\/v1\/datasets\/([^/]+)\/versions$/,
+  );
+  // 版本列表由页面自己发 fetch,不经过全局拦截器,报错也不会弹提示,所以不设报错分支
+  if (versions) {
+    return envelope({
+      items: VERSIONS,
+      nextCursor: '',
+      hasMore: false,
+      total: VERSIONS.length,
+    });
   }
   if (route === '/agents/chat/sessions') return send(SESSIONS, true);
   // 不存在的会话:与真实网关一致返回 404,页面据此显示「会话不存在或已被删除」
@@ -316,17 +509,18 @@ export function startStubServer({ dist, port = 0 }) {
   const root = path.resolve(dist);
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
+      let url;
       let pathname;
       try {
-        pathname = decodeURIComponent(
-          new URL(req.url, 'http://x').pathname,
-        );
+        url = new URL(req.url, 'http://x');
+        pathname = decodeURIComponent(url.pathname);
       } catch {
         // 畸形的请求行或百分号编码(如 /%):回 400,不让它把整个进程带崩
         res.writeHead(400);
         return res.end();
       }
-      if (pathname.includes('/api/')) return bffStub(pathname, res);
+      // 查询串一并交给桩接口:有的列表接口靠它区分取哪类数据(如日志的 log_type)
+      if (pathname.includes('/api/')) return bffStub(pathname, res, url.search);
       const rel = pathname === '/' ? 'index.html' : pathname;
       const file = path.join(root, rel);
       const sendIndex = () => {
@@ -713,7 +907,9 @@ export const PROBE_DATASET = `(() => { ${PROBE_PRELUDE}
   const mobileNav = document.querySelector('[data-testid="dataset-mobile-nav"]');
   const tabs = [...document.querySelectorAll('[data-testid$="-mobile-tabs"]')].find(shown) ?? null;
   const tabItems = tabs ? [...tabs.querySelectorAll('button, a')].map((b) => { const r = rect(b); return { text: ownText(b), ...r, inViewport: inViewport(r) }; }) : [];
-  const content = mobileNav ? mobileNav.nextElementSibling : aside?.nextElementSibling ?? null;
+  // 内容区是名称行 / 侧栏的下一个兄弟元素;桌面上那层是 display:contents 的包装,取里面真正的子页根节点
+  const shell = mobileNav ? mobileNav.nextElementSibling : aside?.nextElementSibling ?? null;
+  const content = shell && getComputedStyle(shell).display === 'contents' ? shell.firstElementChild : shell;
   return JSON.stringify({
     vw,
     aside: aside && shown(aside) ? { ...rect(aside), withText: [...aside.querySelectorAll('nav button, nav a')].filter((b) => ownText(b)).length } : null,
@@ -724,3 +920,272 @@ export const PROBE_DATASET = `(() => { ${PROBE_PRELUDE}
 
 export const json = (cdp, expression) =>
   cdp.eval(expression, { awaitPromise: false }).then(JSON.parse);
+
+/** 列出目录下（含子目录）指定扩展名的文件 */
+export const listFiles = (dir, ext) =>
+  fs
+    .readdirSync(dir, { withFileTypes: true, recursive: true })
+    .filter((d) => d.isFile() && d.name.endsWith(ext))
+    .map((d) => path.join(d.parentPath ?? d.path, d.name));
+
+// ---------------------------------------------------------------------------
+// 执行器共用件：参数与标签、判定、页面上下文（真实点击 + 截图）、桌面回归截图。
+// 从 mobile-shell 的 run.mjs 原样搬来，函数体未改，只把模块级变量换成了参数；
+// 各函数自带的说明注释随代码一起搬了过来。
+// ---------------------------------------------------------------------------
+
+// 参数支持 `--key=value` 与 `--key value` 两种写法;单独出现的开关(如 --with-gates)取 true
+export const parseArgs = (argv) => {
+  const parsed = {};
+  for (let index = 0; index < argv.length; index += 1) {
+    const raw = argv[index];
+    if (!raw.startsWith('--')) continue;
+    const equals = raw.indexOf('=');
+    if (equals > -1) {
+      parsed[raw.slice(2, equals)] = raw.slice(equals + 1);
+      continue;
+    }
+    const key = raw.slice(2);
+    const next = argv[index + 1];
+    if (next !== undefined && !next.startsWith('--')) {
+      parsed[key] = next;
+      index += 1;
+    } else {
+      parsed[key] = true;
+    }
+  }
+  return parsed;
+};
+
+/**
+ * 标签会拼进输出路径:限定为以字母数字开头的文件名片段,挡住 ../ 与路径分隔符;
+ * 不合法时打印原因并以 2 退出
+ */
+export function guardLabel(label) {
+  const value = String(label);
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(value)) {
+    console.error(
+      `--label 只接受字母、数字、点、下划线与连字符,且以字母或数字开头:${value}`,
+    );
+    process.exit(2);
+  }
+  return value;
+}
+
+/**
+ * 提交标识会拼进 git 命令:只接受 7～40 位十六进制,挡住命令注入;
+ * 不合法时打印原因并以 2 退出
+ */
+export function guardCommit(value) {
+  const v = String(value);
+  if (!/^[0-9a-f]{7,40}$/i.test(v)) {
+    console.error(`--baseline-commit 只接受 7～40 位十六进制的提交标识:${v}`);
+    process.exit(2);
+  }
+  return v;
+}
+
+/** 结果文件要进仓库:仓库内的路径记成相对路径,不把本机目录带进去 */
+export function relToRoot(value, root) {
+  if (!value) return null;
+  const v = String(value);
+  return v.startsWith(root + path.sep) ? path.relative(root, v) : v;
+}
+
+/**
+ * 探针是拼进页面执行的字符串,语法错了要到运行时才炸成一片假 FAIL:
+ * 启动时先逐个过一遍 Function 解析,坏了一条立刻指出名字并以 2 退出
+ */
+export function assertProbes(map) {
+  for (const [name, body] of Object.entries(map)) {
+    try {
+      // eslint-disable-next-line no-new-func
+      new Function(String(body));
+    } catch (error) {
+      console.error(`探针 ${name} 语法错误:${error.message}`);
+      process.exit(2);
+    }
+  }
+}
+
+/** 判定：cond 为真记 okMsg，否则记 failMsg */
+export const NAV_LABELS = ['首页', '任务', '开发', '知识', '系统', '资源', '门户'];
+export const expect = (cond, okMsg, failMsg) => ({
+  pass: Boolean(cond),
+  detail: cond ? okMsg : failMsg,
+});
+
+/** 页面上下文：当前视口、导航、真实点击、截图 */
+export function createPageContext(
+  cdp,
+  { origin, shotsDir },
+) {
+  const ctx = {
+    vp: { width: 390, height: 844, mobile: true },
+    async viewport(width, height, { mobile = width < 768, dpr } = {}) {
+      await setViewport(cdp, width, height, { mobile, dpr });
+      ctx.vp = { width, height, mobile };
+      await sleep(500);
+    },
+    async go(route, settle = 3200) {
+      await cdp.send('Page.navigate', { url: `${origin}${route}` });
+      await cdp.waitFor(`document.readyState === 'complete'`, {
+        timeout: 20000,
+      });
+      await cdp.waitFor(`document.querySelectorAll('#root *').length > 30`, {
+        timeout: 20000,
+      });
+      await sleep(settle);
+    },
+    probe: (probe) => json(cdp, probe),
+    dialogs: () => json(cdp, PROBE_DIALOGS),
+    path: () => cdp.eval('location.pathname + location.search', { awaitPromise: false }),
+    wait: (expression, timeout = 8000) => cdp.waitFor(expression, { timeout }),
+    sleep,
+    /** 点击 CSS 选择器命中的元素中心（先滚入可见区） */
+    async press(selector, options) {
+      return ctx.pressExpr(
+        `document.querySelector(${JSON.stringify(selector)})`,
+        options,
+      );
+    },
+    /**
+     * 点击「元素表达式」命中的元素中心（先滚入可见区）。
+     * 点之前先等元素真的露在最上层:中心点命中的是它自己(或它的后代)才算可点。
+     * 盖在上面的遮罩、提示气泡会让点击落到别处而不报错,这里改成明确报「被遮挡」。
+     */
+    async pressExpr(expression, { settle = 900, hittableFor = 6000 } = {}) {
+      const found = await cdp.eval(
+        `(() => { const el = ${expression}; if (!el) return false; el.scrollIntoView({ block: 'nearest', inline: 'center' }); return true; })()`,
+        { awaitPromise: false },
+      );
+      if (!found) throw new Error(`找不到元素：${expression.slice(0, 80)}`);
+      await sleep(150);
+      const hittable = await cdp.waitFor(
+        `(() => { const el = ${expression}; if (!el) return false; const b = el.getBoundingClientRect(); if (b.width === 0 || b.height === 0) return false; const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return top === el || el.contains(top); })()`,
+        { timeout: hittableFor },
+      );
+      if (!hittable) throw new Error(`元素被遮挡或不可见：${expression.slice(0, 80)}`);
+      const point = await centerOf(cdp, expression);
+      if (!point) throw new Error(`元素不可见：${expression.slice(0, 80)}`);
+      if (ctx.vp.mobile) await tap(cdp, point.x, point.y);
+      else await click(cdp, point.x, point.y);
+      await sleep(settle);
+    },
+    async shot(name) {
+      const file = path.join(shotsDir, `${name}.png`);
+      await screenshot(cdp, file);
+      return path.basename(file);
+    },
+  };
+  return ctx;
+}
+
+/** 按文字匹配并点击（selector 内第一个文字命中正则的可见元素） */
+export async function pressMatch(cdp, ctx, selector, pattern) {
+  const expr = `[...document.querySelectorAll(${JSON.stringify(selector)})].find((e) => {
+    const b = e.getBoundingClientRect();
+    return b.width > 0 && b.height > 0 && new RegExp(${JSON.stringify(pattern.source)}).test(e.textContent);
+  })`;
+  await ctx.pressExpr(expr);
+}
+
+/** 触摸点遮罩关闭抽屉（抽屉在左侧，点屏幕最右侧） */
+export async function tapBackdrop(cdp, ctx) {
+  await sleep(700);
+  await tap(cdp, ctx.vp.width - 10, ctx.vp.height / 2);
+  await sleep(900);
+}
+
+/**
+ * 截图前禁用动画、过渡与输入光标闪烁:内容里的动画帧(任务卡片上的小图标等)
+ * 否则会成为两次截图之间的噪声,阈值就没法收紧。
+ */
+export const FREEZE_STYLE =
+  '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}';
+
+/**
+ * 侧栏几何指纹:侧栏本身与其中的头部、底部、导航、链接、按钮的位置尺寸(取整到像素)。
+ * 像素占比放得过「很小但不该动」的变化,几何指纹不会:差 1px 都算变。
+ */
+export const PROBE_ASIDES = `JSON.stringify((() => {
+  const shown = (el) => { const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0; };
+  const box = (el) => { const b = el.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)].join(':'); };
+  return [...document.querySelectorAll('main aside')].filter(shown).map((aside) => ({
+    box: box(aside),
+    parts: [...aside.querySelectorAll('header, footer, nav, a, button')].filter(shown).map((el) => el.tagName.toLowerCase() + '@' + box(el)),
+  }));
+})())`;
+
+/** 顶栏以下允许的变化占比。禁用动画后未改动的页面应为 0;「登出」按钮挪位那次是 0.036% */
+export const PIXEL_THRESHOLD = 0.02;
+
+/**
+ * 比对两份侧栏指纹。位置尺寸有差异才算变化(moved);
+ * 只是元素类型不同(如导航项由按钮改成链接)单独计数(retagged),不判失败。
+ */
+export function compareAsides(before = [], after = []) {
+  const moved = [];
+  let retagged = 0;
+  const count = Math.max(before.length, after.length);
+  for (let i = 0; i < count; i += 1) {
+    const boxBefore = before[i]?.box ?? '无';
+    const boxAfter = after[i]?.box ?? '无';
+    const partsBefore = before[i]?.parts ?? [];
+    const partsAfter = after[i]?.parts ?? [];
+    if (boxBefore !== boxAfter) moved.push(`侧栏 ${boxBefore} → ${boxAfter}`);
+    if (partsBefore.length !== partsAfter.length) {
+      moved.push(`侧栏内元素数 ${partsBefore.length} → ${partsAfter.length}`);
+    }
+    for (let j = 0; j < Math.min(partsBefore.length, partsAfter.length); j += 1) {
+      const [tagBefore, boxPartBefore] = partsBefore[j].split('@');
+      const [tagAfter, boxPartAfter] = partsAfter[j].split('@');
+      if (boxPartBefore !== boxPartAfter) {
+        moved.push(`${tagAfter} ${boxPartBefore ?? ''} → ${boxPartAfter ?? ''}`);
+        if (moved.length >= 6) break;
+      } else if (tagBefore !== tagAfter) {
+        retagged += 1;
+      }
+    }
+  }
+  return { moved, retagged };
+}
+
+/**
+ * 桌面视口打开一个页面并截图（截图前禁用动画），同时取顶栏几何与侧栏指纹。
+ * 调用方自己开关 CDP 连接；base 是 DevTools 地址，origin 是站点源；
+ * width / height 是桌面视口尺寸（鼠标环境、像素比 1），默认 1440×900。
+ */
+export async function capturePage({
+  base,
+  origin,
+  route,
+  width = 1440,
+  height = 900,
+}) {
+  const cdp = await Cdp.connect(base);
+  try {
+    await setViewport(cdp, width, height, { mobile: false, dpr: 1 });
+    await openPage(cdp, `${origin}/?auth=e2e-shell`, { settle: 2500 });
+    await cdp.send('Page.navigate', { url: `${origin}${route}` });
+    await cdp.waitFor(`document.readyState === 'complete'`, { timeout: 20000 });
+    await cdp.waitFor(`document.querySelectorAll('#root *').length > 30`, { timeout: 20000 });
+    await sleep(4500);
+    await cdp.eval(`(() => { const style = document.createElement('style'); style.textContent = ${JSON.stringify(FREEZE_STYLE)}; document.head.appendChild(style); return true; })()`, { awaitPromise: false });
+    await sleep(400);
+    const buffer = await screenshot(cdp);
+    // 顶栏几何:整条顶栏是决策③(搜索框收成图标)的预期变化区域,像素不比对,改比几何
+    const chrome = await json(
+      cdp,
+      `JSON.stringify((() => {
+        const rectOf = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height, bottom: b.bottom }; };
+        const header = document.querySelector('[data-testid="auth-status"]')?.parentElement ?? null;
+        return { header: rectOf(header), nav: rectOf(header?.querySelector('nav') ?? null) };
+      })())`,
+    );
+    const asides = await json(cdp, PROBE_ASIDES);
+    return { png: decodePng(buffer), chrome, asides, buffer };
+  } finally {
+    await cdp.close();
+  }
+}

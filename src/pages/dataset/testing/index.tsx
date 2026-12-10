@@ -18,7 +18,7 @@ export default function RetrievalTesting() {
   const [count] = useState(1); // TODO: Different layouts are needed; if they are no longer required, consider deleting them.
 
   return (
-    <div className="pr-5 pb-5">
+    <div className="px-3 pb-3 md:px-0 md:pr-5 md:pb-5">
       <Card className="size-full bg-transparent shadow-none flex flex-col">
         <CardHeader className="p-5 border-b-0.5 border-border-button">
           <header>
@@ -33,7 +33,13 @@ export default function RetrievalTesting() {
         </CardHeader>
 
         {count === 1 ? (
-          <CardContent className="flex-1 overflow-hidden p-0 grid grid-rows-1 grid-cols-2 divide-x-0.5">
+          // 手机上「测试设置」「测试结果」上下排、随页面整体滚动;768px 起左右两栏
+          <CardContent
+            className="
+            flex-1 overflow-hidden p-0 grid
+            grid-cols-1 grid-rows-none divide-y-0.5 divide-x-0
+            md:grid-rows-1 md:grid-cols-2 md:divide-x-0.5 md:divide-y-0"
+          >
             <article className="size-full flex-1 flex flex-col">
               <header className="px-5 py-3">
                 <h2 className="font-semibold text-base leading-8">

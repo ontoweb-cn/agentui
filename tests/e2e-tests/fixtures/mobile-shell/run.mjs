@@ -19,61 +19,39 @@ import { fileURLToPath } from 'node:url';
 
 import {
   Cdp,
+  PIXEL_THRESHOLD,
   PROBE_CHAT,
   PROBE_DATASET,
-  PROBE_DIALOGS,
   PROBE_HEADER,
   PROBE_HUB,
-  centerOf,
+  capturePage,
   click,
-  decodePng,
+  compareAsides,
+  createPageContext,
+  expect,
+  guardCommit,
+  guardLabel,
   json,
+  listFiles,
+  NAV_LABELS,
   openPage,
+  parseArgs,
   pixelDiff,
   pressKey,
-  screenshot,
-  setViewport,
+  relToRoot,
   sleep,
   startStubServer,
-  tap,
+  pressMatch,
+  tapBackdrop,
+  assertProbes,
 } from './lib.mjs';
-
-// 参数支持 `--key=value` 与 `--key value` 两种写法;单独出现的开关(如 --with-gates)取 true
-const parseArgs = (argv) => {
-  const parsed = {};
-  for (let index = 0; index < argv.length; index += 1) {
-    const raw = argv[index];
-    if (!raw.startsWith('--')) continue;
-    const equals = raw.indexOf('=');
-    if (equals > -1) {
-      parsed[raw.slice(2, equals)] = raw.slice(equals + 1);
-      continue;
-    }
-    const key = raw.slice(2);
-    const next = argv[index + 1];
-    if (next !== undefined && !next.startsWith('--')) {
-      parsed[key] = next;
-      index += 1;
-    } else {
-      parsed[key] = true;
-    }
-  }
-  return parsed;
-};
 
 const args = parseArgs(process.argv.slice(2));
 const DIST = path.resolve(args.dist ?? 'dist');
 const BASE_DIST = args['baseline-dist']
   ? path.resolve(args['baseline-dist'])
   : null;
-// 标签会拼进输出路径:限定为以字母数字开头的文件名片段,挡住 ../ 与路径分隔符
-const LABEL = String(args.label ?? 'run');
-if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(LABEL)) {
-  console.error(
-    `--label 只接受字母、数字、点、下划线与连字符,且以字母或数字开头:${LABEL}`,
-  );
-  process.exit(2);
-}
+const LABEL = guardLabel(args.label ?? 'run');
 // 产物目录相对 cwd(调用方给的路径);截图与结果落在仓库固定位置,不随 cwd 漂
 const REPO_ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -91,18 +69,26 @@ const RESULTS_DIR = path.join(
   'tests/e2e-tests/results/mobile-shell',
   LABEL,
 );
-const BASELINE_COMMIT = 'cf3e901';
+// TC-MS-08-03 拿它做「锁定目录无改动」的比对基准;换基线时用 --baseline-commit 指定
+const BASELINE_COMMIT = guardCommit(args['baseline-commit'] ?? 'cf3e901');
+
+/** 页面上下文：当前视口、导航、真实点击、截图 */
+const makeCtx = (cdp) =>
+  createPageContext(cdp, { origin: ORIGIN, shotsDir: SHOTS });
 
 const server = await startStubServer({ dist: DIST });
 const ORIGIN = server.origin;
 console.log('stub server', ORIGIN, 'dist', DIST);
 
-const results = [];
-const NAV_LABELS = ['首页', '任务', '开发', '知识', '系统', '资源', '门户'];
-const expect = (cond, okMsg, failMsg) => ({
-  pass: Boolean(cond),
-  detail: cond ? okMsg : failMsg,
+// 探针是拼进页面执行的字符串:语法错误在启动时就拦下,别到运行时炸成一片假 FAIL
+assertProbes({
+  PROBE_HEADER,
+  PROBE_HUB,
+  PROBE_CHAT,
+  PROBE_DATASET,
 });
+
+const results = [];
 
 async function check(group, id, title, fn) {
   if (ONLY && !ONLY.includes(group)) return;
@@ -131,89 +117,11 @@ async function check(group, id, title, fn) {
   }
 }
 
-/** 页面上下文：当前视口、导航、真实点击、截图 */
-function makeCtx(cdp) {
-  const ctx = {
-    vp: { width: 390, height: 844, mobile: true },
-    async viewport(width, height, { mobile = width < 768, dpr } = {}) {
-      await setViewport(cdp, width, height, { mobile, dpr });
-      ctx.vp = { width, height, mobile };
-      await sleep(500);
-    },
-    async go(route, settle = 3200) {
-      await cdp.send('Page.navigate', { url: `${ORIGIN}${route}` });
-      await cdp.waitFor(`document.readyState === 'complete'`, {
-        timeout: 20000,
-      });
-      await cdp.waitFor(`document.querySelectorAll('#root *').length > 30`, {
-        timeout: 20000,
-      });
-      await sleep(settle);
-    },
-    probe: (probe) => json(cdp, probe),
-    dialogs: () => json(cdp, PROBE_DIALOGS),
-    path: () => cdp.eval('location.pathname + location.search', { awaitPromise: false }),
-    wait: (expression, timeout = 8000) => cdp.waitFor(expression, { timeout }),
-    sleep,
-    /** 点击 CSS 选择器命中的元素中心（先滚入可见区） */
-    async press(selector, options) {
-      return ctx.pressExpr(
-        `document.querySelector(${JSON.stringify(selector)})`,
-        options,
-      );
-    },
-    /**
-     * 点击「元素表达式」命中的元素中心（先滚入可见区）。
-     * 点之前先等元素真的露在最上层:中心点命中的是它自己(或它的后代)才算可点。
-     * 盖在上面的遮罩、提示气泡会让点击落到别处而不报错,这里改成明确报「被遮挡」。
-     */
-    async pressExpr(expression, { settle = 900, hittableFor = 6000 } = {}) {
-      const found = await cdp.eval(
-        `(() => { const el = ${expression}; if (!el) return false; el.scrollIntoView({ block: 'nearest', inline: 'center' }); return true; })()`,
-        { awaitPromise: false },
-      );
-      if (!found) throw new Error(`找不到元素：${expression.slice(0, 80)}`);
-      await sleep(150);
-      const hittable = await cdp.waitFor(
-        `(() => { const el = ${expression}; if (!el) return false; const b = el.getBoundingClientRect(); if (b.width === 0 || b.height === 0) return false; const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return top === el || el.contains(top); })()`,
-        { timeout: hittableFor },
-      );
-      if (!hittable) throw new Error(`元素被遮挡或不可见：${expression.slice(0, 80)}`);
-      const point = await centerOf(cdp, expression);
-      if (!point) throw new Error(`元素不可见：${expression.slice(0, 80)}`);
-      if (ctx.vp.mobile) await tap(cdp, point.x, point.y);
-      else await click(cdp, point.x, point.y);
-      await sleep(settle);
-    },
-    async shot(name) {
-      const file = path.join(SHOTS, `${name}.png`);
-      await screenshot(cdp, file);
-      return path.basename(file);
-    },
-  };
-  return ctx;
-}
-
-/** 按文字匹配并点击（selector 内第一个文字命中正则的可见元素） */
-async function pressMatch(cdp, ctx, selector, pattern) {
-  const expr = `[...document.querySelectorAll(${JSON.stringify(selector)})].find((e) => {
-    const b = e.getBoundingClientRect();
-    return b.width > 0 && b.height > 0 && new RegExp(${JSON.stringify(pattern.source)}).test(e.textContent);
-  })`;
-  await ctx.pressExpr(expr);
-}
-
-/** 触摸点遮罩关闭抽屉（抽屉在左侧，点屏幕最右侧） */
-async function tapBackdrop(cdp, ctx) {
-  await sleep(700);
-  await tap(cdp, ctx.vp.width - 10, ctx.vp.height / 2);
-  await sleep(900);
-}
-
 // ---------------------------------------------------------------------------
 // TC-MS-01 宽屏顶栏
 // ---------------------------------------------------------------------------
 async function group01() {
+  if (ONLY && !ONLY.includes('TC-MS-01')) return;
   const cdp = await Cdp.connect(BASE);
   const c = makeCtx(cdp);
   try {
@@ -358,6 +266,7 @@ async function group01() {
 // TC-MS-02 窄屏顶栏与菜单抽屉
 // ---------------------------------------------------------------------------
 async function group02() {
+  if (ONLY && !ONLY.includes('TC-MS-02')) return;
   const cdp = await Cdp.connect(BASE);
   const c = makeCtx(cdp);
   const MENU = `[data-testid="app-menu-button"]`;
@@ -496,6 +405,7 @@ async function group02() {
 // TC-MS-03 二级菜单·页签条
 // ---------------------------------------------------------------------------
 async function group03() {
+  if (ONLY && !ONLY.includes('TC-MS-03')) return;
   const cdp = await Cdp.connect(BASE);
   const c = makeCtx(cdp);
   const TABS = '[data-testid$="-mobile-tabs"]';
@@ -586,6 +496,7 @@ async function group03() {
 // TC-MS-04 二级菜单·菜单抽屉
 // ---------------------------------------------------------------------------
 async function group04() {
+  if (ONLY && !ONLY.includes('TC-MS-04')) return;
   const cdp = await Cdp.connect(BASE);
   const c = makeCtx(cdp);
   const MENU_BUTTON = '[data-testid$="-mobile-menu-button"]';
@@ -666,6 +577,7 @@ async function group04() {
 // TC-MS-05 聊天页
 // ---------------------------------------------------------------------------
 async function group05() {
+  if (ONLY && !ONLY.includes('TC-MS-05')) return;
   const cdp = await Cdp.connect(BASE);
   const c = makeCtx(cdp);
   const CHAT = '/chat/e2e-shell-s-1';
@@ -804,6 +716,7 @@ async function group05() {
 // TC-MS-06 知识库详情页
 // ---------------------------------------------------------------------------
 async function group06() {
+  if (ONLY && !ONLY.includes('TC-MS-06')) return;
   const cdp = await Cdp.connect(BASE);
   const c = makeCtx(cdp);
   const DETAIL = '/dataset/files/e2e-shell-kb-1';
@@ -816,11 +729,11 @@ async function group06() {
       const ds = await c.probe(PROBE_DATASET);
       const shot = await c.shot('TC-MS-06-01-dataset-tabs');
       // 壳的结论只看位置:内容区不再被 256px 侧栏挤到右边。
-      // 内容自身的固定宽度(880px 等)属阶段二,这里如实报出但不判失败。
+      // 内容自身的宽度由阶段二第 1 项负责(TC-MP-01),这里如实报出但不判失败。
       const underTabs = Boolean(ds.tabs && ds.content && ds.content.y >= ds.tabs.y + ds.tabs.h - 1);
       const flushLeft = Boolean(ds.content && ds.content.x <= 12);
       const overflow = Boolean(ds.content && ds.content.w > ds.vw);
-      const width = `内容区 x=${ds.content?.x}、宽 ${ds.content?.w}px${overflow ? `（超出视口 ${ds.vw}px：页面内固定宽度，属阶段二）` : ''}`;
+      const width = `内容区 x=${ds.content?.x}、宽 ${ds.content?.w}px${overflow ? `（超出视口 ${ds.vw}px：内容超出屏幕，见阶段二 TC-MP-01）` : ''}`;
       return expect(ds.tabs?.items.length === 5 && ds.tabs.allHaveText && !ds.aside && underTabs && flushLeft, `5 个页签：${ds.tabs?.items.map((i) => i.text).join('、')}；${width}（${shot}）`, `页签 ${ds.tabs?.items.length ?? 0} 个；侧栏${ds.aside ? ` ${ds.aside.w}px` : '无'}；内容区${underTabs ? '在页签条下方' : '没有排到页签条下方'}、${flushLeft ? '贴左' : '没有贴左'}；${width}（${shot}）`);
     });
     await check('TC-MS-06', '02', '点「检索测试」页签：跳转并高亮', async () => {
@@ -845,6 +758,9 @@ async function group06() {
 // ---------------------------------------------------------------------------
 // TC-MS-07 桌面像素回归（需要改动前构建）
 // ---------------------------------------------------------------------------
+const capture = (origin, route) =>
+  capturePage({ base: BASE, origin, route });
+
 const REGRESSION_PAGES = [
   ['home', '/'],
   ['tasks', '/tasks'],
@@ -856,89 +772,8 @@ const REGRESSION_PAGES = [
   ['dataset', '/dataset/files/e2e-shell-kb-1'],
 ];
 
-/**
- * 截图前禁用动画、过渡与输入光标闪烁:内容里的动画帧(任务卡片上的小图标等)
- * 否则会成为两次截图之间的噪声,阈值就没法收紧。
- */
-const FREEZE_STYLE =
-  '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}';
-
-/**
- * 侧栏几何指纹:侧栏本身与其中的头部、底部、导航、链接、按钮的位置尺寸(取整到像素)。
- * 像素占比放得过「很小但不该动」的变化,几何指纹不会:差 1px 都算变。
- */
-const PROBE_ASIDES = `JSON.stringify((() => {
-  const shown = (el) => { const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0; };
-  const box = (el) => { const b = el.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)].join(':'); };
-  return [...document.querySelectorAll('main aside')].filter(shown).map((aside) => ({
-    box: box(aside),
-    parts: [...aside.querySelectorAll('header, footer, nav, a, button')].filter(shown).map((el) => el.tagName.toLowerCase() + '@' + box(el)),
-  }));
-})())`;
-
-/** 顶栏以下允许的变化占比。禁用动画后未改动的页面应为 0;「登出」按钮挪位那次是 0.036% */
-const PIXEL_THRESHOLD = 0.02;
-
-/**
- * 比对两份侧栏指纹。位置尺寸有差异才算变化(moved);
- * 只是元素类型不同(如导航项由按钮改成链接)单独计数(retagged),不判失败。
- */
-function compareAsides(before = [], after = []) {
-  const moved = [];
-  let retagged = 0;
-  const count = Math.max(before.length, after.length);
-  for (let i = 0; i < count; i += 1) {
-    const boxBefore = before[i]?.box ?? '无';
-    const boxAfter = after[i]?.box ?? '无';
-    const partsBefore = before[i]?.parts ?? [];
-    const partsAfter = after[i]?.parts ?? [];
-    if (boxBefore !== boxAfter) moved.push(`侧栏 ${boxBefore} → ${boxAfter}`);
-    if (partsBefore.length !== partsAfter.length) {
-      moved.push(`侧栏内元素数 ${partsBefore.length} → ${partsAfter.length}`);
-    }
-    for (let j = 0; j < Math.min(partsBefore.length, partsAfter.length); j += 1) {
-      const [tagBefore, boxPartBefore] = partsBefore[j].split('@');
-      const [tagAfter, boxPartAfter] = partsAfter[j].split('@');
-      if (boxPartBefore !== boxPartAfter) {
-        moved.push(`${tagAfter} ${boxPartBefore ?? ''} → ${boxPartAfter ?? ''}`);
-        if (moved.length >= 6) break;
-      } else if (tagBefore !== tagAfter) {
-        retagged += 1;
-      }
-    }
-  }
-  return { moved, retagged };
-}
-
-async function capture(origin, route) {
-  const cdp = await Cdp.connect(BASE);
-  try {
-    await setViewport(cdp, 1440, 900, { mobile: false, dpr: 1 });
-    await openPage(cdp, `${origin}/?auth=e2e-shell`, { settle: 2500 });
-    await cdp.send('Page.navigate', { url: `${origin}${route}` });
-    await cdp.waitFor(`document.readyState === 'complete'`, { timeout: 20000 });
-    await cdp.waitFor(`document.querySelectorAll('#root *').length > 30`, { timeout: 20000 });
-    await sleep(4500);
-    await cdp.eval(`(() => { const style = document.createElement('style'); style.textContent = ${JSON.stringify(FREEZE_STYLE)}; document.head.appendChild(style); return true; })()`, { awaitPromise: false });
-    await sleep(400);
-    const buffer = await screenshot(cdp);
-    // 顶栏几何:整条顶栏是决策③(搜索框收成图标)的预期变化区域,像素不比对,改比几何
-    const chrome = await json(
-      cdp,
-      `JSON.stringify((() => {
-        const rectOf = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height, bottom: b.bottom }; };
-        const header = document.querySelector('[data-testid="auth-status"]')?.parentElement ?? null;
-        return { header: rectOf(header), nav: rectOf(header?.querySelector('nav') ?? null) };
-      })())`,
-    );
-    const asides = await json(cdp, PROBE_ASIDES);
-    return { png: decodePng(buffer), chrome, asides, buffer };
-  } finally {
-    await cdp.close();
-  }
-}
-
 async function group07() {
+  if (ONLY && !ONLY.includes('TC-MS-07')) return;
   if (!BASE_DIST) return;
   const baselineServer = await startStubServer({ dist: BASE_DIST });
   try {
@@ -991,13 +826,9 @@ async function group07() {
 // ---------------------------------------------------------------------------
 // TC-MS-08 静态门禁与产物反查
 // ---------------------------------------------------------------------------
-const listFiles = (dir, ext) =>
-  fs
-    .readdirSync(dir, { withFileTypes: true, recursive: true })
-    .filter((d) => d.isFile() && d.name.endsWith(ext))
-    .map((d) => path.join(d.parentPath ?? d.path, d.name));
 
 async function group08() {
+  if (ONLY && !ONLY.includes('TC-MS-08')) return;
   await check('TC-MS-08', '01', '构建产物 index.html 含 viewport-fit=cover', async () => {
     const html = server.read('index.html');
     return expect(/viewport-fit=cover/.test(html), 'viewport 含 viewport-fit=cover', 'viewport 缺 viewport-fit=cover');
@@ -1037,6 +868,7 @@ async function group08() {
 // TC-MS-09 键盘操作（窄窗口、无触摸模拟）
 // ---------------------------------------------------------------------------
 async function group09() {
+  if (ONLY && !ONLY.includes('TC-MS-09')) return;
   const cdp = await Cdp.connect(BASE);
   const c = makeCtx(cdp);
   const focusIs = (testId) =>
@@ -1100,8 +932,8 @@ try {
   fs.mkdirSync(RESULTS_DIR, { recursive: true });
   const summary = {
     label: LABEL,
-    dist: DIST,
-    baselineDist: BASE_DIST,
+    dist: relToRoot(DIST, REPO_ROOT),
+    baselineDist: relToRoot(BASE_DIST, REPO_ROOT),
     at: new Date().toISOString(),
     pass: results.filter((r) => r.pass).length,
     fail: results.filter((r) => !r.pass).length,
@@ -1119,7 +951,7 @@ try {
   const md = [
     `# mobile-shell 执行结果 · ${LABEL}`,
     '',
-    `> 构建：\`${DIST}\`${BASE_DIST ? ` · 改动前：\`${BASE_DIST}\`` : ''} · ${summary.at}`,
+    `> 构建：\`${relToRoot(DIST, REPO_ROOT)}\`${BASE_DIST ? ` · 改动前：\`${relToRoot(BASE_DIST, REPO_ROOT)}\`` : ''} · ${summary.at}`,
     `> 合计 **PASS ${summary.pass} / FAIL ${summary.fail}**`,
     '',
     '| 用例 | 验证点 | 结果 | 说明 |',
@@ -1135,6 +967,8 @@ try {
   }
   fs.writeFileSync(path.join(RESULTS_DIR, 'results.md'), md.join('\n') + '\n');
   console.log(`\nPASS ${summary.pass} / FAIL ${summary.fail} -> ${RESULTS_DIR}`);
+  // 有失败就以非 0 退出:CI 与脚本按退出码判定,不能假绿
+  if (summary.fail > 0) process.exitCode = 1;
 } finally {
   // 落盘环节抛错也要放掉端口
   await server.close();

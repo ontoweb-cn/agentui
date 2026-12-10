@@ -21,7 +21,17 @@ export default function DatasetWrapper() {
       >
         <SideBar dataset={data} />
 
-        <Outlet />
+        {/* 手机上内容区拿剩余高度、自己滚动，名称行与页签条留在上方（与 HubLayout 同口径）；
+            桌面用 contents，不产生盒子，子页仍是网格项 */}
+        <div
+          className={
+            isMobile
+              ? 'flex-1 min-h-0 overflow-y-auto overflow-x-hidden'
+              : 'contents'
+          }
+        >
+          <Outlet />
+        </div>
       </article>
     </KnowledgeBaseProvider>
   );

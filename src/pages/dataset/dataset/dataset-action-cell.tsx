@@ -61,10 +61,12 @@ export function DatasetActionCell({
   }, [record, showRenameModal]);
 
   return (
+    // 触屏没有悬停:指针不精细的设备上常显,否则这四个按钮在手机上永远看不见
     <div
       className="
       flex gap-2 items-center opacity-0
-      transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+      transition-opacity group-hover:opacity-100 group-focus-within:opacity-100
+      pointer-coarse:opacity-100"
     >
       <Button
         size="icon-xs"

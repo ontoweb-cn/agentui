@@ -254,13 +254,15 @@ const FileLogsPage: FC = () => {
   const isDark = useIsDarkTheme();
 
   return (
+    // 880px 最小宽度与桌面外边距只在 768px 及以上生效;手机上三张统计卡片竖排
     <Card
       className="
-      p-5 min-w-[880px] mr-5 mb-5 bg-transparent shadow-none
-      flex flex-col overflow-y-auto scrollbar-auto"
+      p-5 min-w-0 ml-3 mr-3 mb-3 bg-transparent shadow-none
+      flex flex-col overflow-y-auto scrollbar-auto
+      md:min-w-[880px] md:ml-0 md:mr-5 md:mb-5"
     >
       {/* Stats Cards */}
-      <div className="grid grid-cols-3 md:grid-cols-3 gap-7 mb-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-7 mb-6">
         <StatCard
           title={t('datasetOverview.totalFiles')}
           value={topAllData.totalFiles.value}

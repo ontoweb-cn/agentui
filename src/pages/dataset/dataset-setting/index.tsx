@@ -274,7 +274,7 @@ export default function DatasetSettings() {
   };
 
   return (
-    <div className="pr-5 pb-5">
+    <div className="px-3 pb-3 md:px-0 md:pr-5 md:pb-5">
       <Card className="p-0 h-full flex flex-col bg-transparent shadow-none">
         <CardHeader className="p-5 border-b-0.5 border-border-button">
           <header>
@@ -296,11 +296,14 @@ export default function DatasetSettings() {
             }}
           >
             <Form {...form}>
+              {/* 手机上表单占满宽度、随页面整体滚动；768px 起恢复 768px 定宽加右侧说明栏 */}
               <form
                 onSubmit={form.handleSubmit(onSubmit)}
-                className="flex flex-col"
+                className="flex flex-col flex-1 min-w-0 md:flex-none md:w-[768px]"
+                // 手机上「标签 | 控件」横排的字段改成上下排,规则见 global.less
+                data-field-stack-below-md=""
               >
-                <div className="flex-1 h-0 w-[768px] px-5 pt-5 overflow-y-auto scrollbar-auto">
+                <div className="flex-1 h-0 w-full px-5 pt-5 overflow-y-auto scrollbar-auto md:w-[768px]">
                   <MainContainer className="text-text-secondary">
                     <div className="text-base font-medium text-text-primary">
                       {t('knowledgeConfiguration.baseInfo')}
@@ -362,7 +365,7 @@ export default function DatasetSettings() {
                   </MainContainer>
                 </div>
 
-                <div className="p-5 text-right items-center flex justify-end gap-3 w-[768px]">
+                <div className="p-5 text-right items-center flex justify-end gap-3 md:w-[768px]">
                   <Button
                     type="reset"
                     variant="transparent"
@@ -379,7 +382,8 @@ export default function DatasetSettings() {
             </Form>
           </DataSetContext.Provider>
 
-          <div className="flex-1 p-5 overflow-auto">
+          {/* 手机上不显示说明栏：它是解析方法的补充说明，不是填写配置的必经内容 */}
+          <div className="flex-1 p-5 overflow-auto hidden md:block">
             {parseType === ParseType.BuiltIn && (
               <ChunkMethodLearnMore parserId={selectedTag} />
             )}
