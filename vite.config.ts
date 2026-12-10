@@ -9,8 +9,7 @@ import { viteStaticCopy } from 'vite-plugin-static-copy';
 import { appName } from './src/conf.json';
 
 // Inject code location data attributes for react-dev-inspector
-const inspectorBabelPlugin = (): import('vite').Plugin => ({
-  name: 'inspector-babel',
+const inspectorBabelPlugin = (): import('vite').Plugin => ({  name: 'inspector-babel',
   enforce: 'pre' as const,
   async transform(code: string, id: string) {
     if (id.includes('node_modules')) return;
@@ -29,6 +28,11 @@ const inspectorBabelPlugin = (): import('vite').Plugin => ({
 });
 
 type MinifyValue = boolean | 'esbuild' | 'terser';
+
+/** AgentUI 版本号(单一事实源 package.json):构建期注入前端,主侧栏底部展示。 */
+const appVersion: string = JSON.parse(
+  fs.readFileSync('./package.json', 'utf-8'),
+).version;
 
 function resolveMinify(value: string | undefined): MinifyValue {
   if (value === undefined) return 'terser';
@@ -246,6 +250,8 @@ export default defineConfig(({ mode }) => {
     define: {
       // Expose to client code via import.meta.env
       'import.meta.env.API_PROXY_SCHEME': JSON.stringify('python'),
+      // AgentUI 版本号(主侧栏底部展示)
+      'import.meta.env.APP_VERSION': JSON.stringify(appVersion),
       // cognitive-wargame SSE 直连地址(开发环境绕过 Vite proxy 直连后端)
       // 开发模式:import-analysis 会注入 import.meta.env 对象,define 键必须以 import.meta.env. 开头
       'import.meta.env.WARGAME_SSE_HOST': JSON.stringify(wargameHost),

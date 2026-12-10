@@ -109,10 +109,12 @@ export function UidScope({ children }: { children: (me: Me) => ReactNode }) {
       );
     }
     if (isApiError(err) && err.status === 403) {
+      // 门户工作台重构 R1：403 = uid 中无本账号的人员绑定（非管理权限问题）——
+      // 门户对全部正式用户开放，403 只会是「未开通门户身份」。
       return (
         <ForbiddenState
-          message="无权限访问门户"
-          detail="当前账号已登录，但没有访问管理门户的权限。"
+          message="账号尚未开通门户身份"
+          detail="当前账号在统一身份（uid）中没有人员档案，请联系管理员在门户「人员」中建档绑定后重试；如你认为应已有权限，请一并请管理员核查账号状态。"
         />
       );
     }
