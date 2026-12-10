@@ -37,6 +37,27 @@ export default {
         description: '查看当前账号、数据范围与权限点。',
         logout: '退出登录',
       },
+      tab: {
+        overview: '概览',
+        projects: '我的项目',
+        members: '我的成员',
+        invitations: '我的邀请',
+        profile: '个人资料',
+      },
+      myWorkspace: {
+        description: '你的个人自助中心：项目、部门、邀请与个人资料都在这里。',
+        refresh: '刷新',
+        cardProjects: '我的项目',
+        cardProjectsNote: '我加入与我管理的项目',
+        cardUnits: '我的部门',
+        cardUnitsNote: '我所属的部门与团队',
+        cardInvitations: '待处理邀请',
+        cardInvitationsNote: '等待我确认的项目邀请',
+      },
+      notProvisioned: {
+        title: '账号尚未开通门户身份',
+        detail: '当前账号在统一身份（uid）中没有人员档案，请联系管理员在门户「人员」中建档绑定后重试。',
+      },
     },
     plugins: {
       updatedToast: '应用列表已更新，刷新页面后生效',

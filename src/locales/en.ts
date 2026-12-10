@@ -37,6 +37,27 @@ export default {
         description: 'Your account, data scopes and permissions.',
         logout: 'Log out',
       },
+      tab: {
+        overview: 'Overview',
+        projects: 'My Projects',
+        members: 'My Memberships',
+        invitations: 'My Invitations',
+        profile: 'Profile',
+      },
+      myWorkspace: {
+        description: 'Your self-service hub: projects, departments, invitations and profile in one place.',
+        refresh: 'Refresh',
+        cardProjects: 'My Projects',
+        cardProjectsNote: 'Projects I joined or manage',
+        cardUnits: 'My Departments',
+        cardUnitsNote: 'Departments and teams I belong to',
+        cardInvitations: 'Pending Invitations',
+        cardInvitationsNote: 'Project invitations awaiting my confirmation',
+      },
+      notProvisioned: {
+        title: 'Portal identity not provisioned',
+        detail: 'No person record found for this account in uid. Ask an administrator to create and bind it under Portal > People, then retry.',
+      },
     },
     plugins: {
       updatedToast: 'Application list updated — refresh the page to apply',

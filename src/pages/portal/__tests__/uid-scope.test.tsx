@@ -138,11 +138,11 @@ describe('UidScope', () => {
     expect(screen.queryByText('child:张三')).not.toBeInTheDocument();
   });
 
-  it('/api/me 返回 403 时显示无权限', async () => {
+  it('/api/me 返回 403 时显示「未开通门户身份」友好态（门户工作台重构 R1）', async () => {
     mockMe({ error: 'forbidden' }, 403);
     renderNode(<Scope />);
 
-    expect(await screen.findByText('无权限访问门户')).toBeInTheDocument();
+    expect(await screen.findByText('账号尚未开通门户身份')).toBeInTheDocument();
   });
 
   it('/api/me 其他失败显示错误并可重试', async () => {
@@ -247,19 +247,26 @@ describe('PortalLayout', () => {
     expect(await screen.findByText('page:李四')).toBeInTheDocument();
   });
 
-  it('普通用户（仅基线权限）只出现「我的」入口、工作台与个人资料', async () => {
+  it('普通用户（仅基线权限）只出现 工作台+我的工作台（门户工作台重构 R2/R3）', async () => {
     mockMe(MEMBER);
     renderPortal();
     await screen.findByText('page:李四');
 
-    for (const id of [
-      'dashboard',
-      'my',
-      'memberships',
-      'invitations',
-      'profile',
-    ]) {
-      expect(screen.getByTestId(`portal-submenu-${id}`)).toBeInTheDocument();
+    // 我的工作台：第 2 位、零权限点门槛；按 DOM 顺序断言前两项
+    const menuList = screen
+      .getByTestId('portal-submenu-dashboard')
+      .closest('ul');
+    const menuIds = menuList
+      ? [...menuList.querySelectorAll('[data-testid^="portal-submenu-"]')].map(
+          (el) => el.getAttribute('data-testid')?.replace('portal-submenu-', ''),
+        )
+      : [];
+    expect(menuIds.slice(0, 2)).toEqual(['dashboard', 'my']);
+    // 我的成员/我的邀请/个人资料已并入 TAB，不再出现在左侧菜单
+    for (const id of ['memberships', 'invitations', 'profile']) {
+      expect(
+        screen.queryByTestId(`portal-submenu-${id}`),
+      ).not.toBeInTheDocument();
     }
     // 需管理权限点的入口按 permissions 过滤
     for (const id of ['units', 'roles', 'apps', 'persons', 'jobs']) {

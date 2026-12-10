@@ -17,7 +17,6 @@ import {
   LucideRefreshCw,
   LucideShieldCheck,
   LucideUpload,
-  LucideUser,
   LucideUsers,
   type LucideIcon,
 } from 'lucide-react';
@@ -47,6 +46,12 @@ const NAV_ITEMS: NavItem[] = [
     labelKey: 'portal.nav.dashboard',
     icon: LucideLayoutDashboard,
   },
+  // 我的工作台：第 2 位，零权限点门槛（纯个人自助视图，门户工作台重构 R2）。
+  {
+    to: Routes.PortalMyWorkspace,
+    labelKey: 'portal.nav.my',
+    icon: LucideLayoutDashboard,
+  },
   {
     to: Routes.PortalUnits,
     labelKey: 'portal.nav.units',
@@ -73,26 +78,8 @@ const NAV_ITEMS: NavItem[] = [
     icon: LucideUsers,
     permission: 'person:read',
   },
-  // 「项目与邀请」已迁到开发专区（/dev/projects），门户不再提供该入口。
-  // 普通用户自助：仅在持基线权限（project:read:member）时出现。
-  {
-    to: Routes.PortalMyWorkspace,
-    labelKey: 'portal.nav.my',
-    icon: LucideLayoutDashboard,
-    permission: 'project:read:member',
-  },
-  {
-    to: Routes.PortalMyMemberships,
-    labelKey: 'portal.nav.myMemberships',
-    icon: LucideUsers,
-    permission: 'project:read:member',
-  },
-  {
-    to: Routes.PortalMyInvitations,
-    labelKey: 'portal.nav.myInvitations',
-    icon: LucideInbox,
-    permission: 'project:read:member',
-  },
+  // 我的成员/我的邀请/个人资料已并入「我的工作台」TAB（门户工作台重构 R3），
+  // 旧路径由路由层薄重定向到 /uid/my?tab=x，书签无损。
   {
     to: Routes.PortalClasses,
     labelKey: 'portal.nav.classes',
@@ -135,11 +122,6 @@ const NAV_ITEMS: NavItem[] = [
     icon: LucideInbox,
     permission: 'role:admin',
     orgScope: true,
-  },
-  {
-    to: Routes.PortalProfile,
-    labelKey: 'portal.nav.profile',
-    icon: LucideUser,
   },
 ];
 
