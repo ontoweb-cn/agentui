@@ -1,8 +1,12 @@
+# node deps 基底（2026-12-10）：npm 依赖预装入 hub，构建期零下载；
+# 缺省回退 node:20-alpine 走原 npm ci 路径（Jenkinsfile.release 按 lock sha 传入）。
+ARG NODE_DEPS_IMAGE=hub.wust.edu.cn/intellect/node:20-alpine
+
 # ===== Stage 1: Frontend build =====
-FROM hub.wust.edu.cn/intellect/node:20-alpine AS frontend-builder
+FROM ${NODE_DEPS_IMAGE} AS frontend-builder
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
-RUN npm ci --no-audit --no-fund --engine-strict=false
+RUN if [ ! -d node_modules ]; then npm ci --no-audit --no-fund --engine-strict=false; fi
 COPY . .
 # 品牌(构建期)。缺省空=Intellect;tgc=三峡职大 AI 中台。
 ARG VITE_BRAND=
@@ -19,10 +23,10 @@ RUN NODE_OPTIONS="--max-old-space-size=${NODE_HEAP_MB}" \
 RUN npm run build:canvas-plugin
 
 # ===== Stage 2: BFF build(独立 lock 钉版:bff/package-lock.json,评审 Q1)=====
-FROM hub.wust.edu.cn/intellect/node:20-alpine AS bff-builder
+FROM ${NODE_DEPS_IMAGE} AS bff-builder
 WORKDIR /app/bff
 COPY bff/package.json bff/package-lock.json ./
-RUN npm ci --no-audit --no-fund --engine-strict=false
+RUN if [ ! -d node_modules ]; then npm ci --no-audit --no-fund --engine-strict=false; fi
 COPY bff/ ./
 RUN npx esbuild src/index.ts --bundle --platform=node --format=esm --banner:js="import { createRequire } from 'module'; const require = createRequire(import.meta.url);" --outfile=dist/index.mjs
 

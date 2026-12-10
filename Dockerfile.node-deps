@@ -1,0 +1,18 @@
+# ============================================================================
+# AgentUI npm 依赖基底镜像（构建提速，2026-12-10）
+# ============================================================================
+# 把 root workspace + bff 的 node_modules 依赖安装（npm ci ×2，含 devDependencies：
+# vite/tsx 源码运行必需）一次性装进本镜像并推送 hub；Dockerfile / Dockerfile.source
+# 的构建 stage `FROM ${NODE_DEPS_IMAGE}` 直接继承（node_modules 就位则跳过 npm ci，
+# 构建期零下载）。由 Jenkinsfile.release 按 lock 文件 sha 变化时重建。
+# tag = sha256(package-lock.json + bff/package-lock.json + .npmrc 拼接) 前 12 位。
+FROM hub.wust.edu.cn/intellect/node:20-alpine
+
+WORKDIR /app
+
+COPY package.json package-lock.json .npmrc ./
+RUN npm ci --no-audit --no-fund --engine-strict=false --include=dev
+
+COPY bff/package.json bff/package-lock.json ./bff/
+# bff 是根 workspace 成员；独立 lock 钉版（评审 Q1），此处显式按 bff lock 安装。
+RUN cd bff && npm ci --ignore-scripts --no-audit --no-fund --engine-strict=false --include=dev

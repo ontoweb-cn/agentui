@@ -80,6 +80,31 @@ esac
       }
     }
 
+    stage('node deps 基底') {
+      steps {
+        withCredentials([usernamePassword(
+            credentialsId: 'harbor-agentui-release',
+            usernameVariable: 'HARBOR_USER',
+            passwordVariable: 'HARBOR_SECRET')]) {
+          sh '''
+            set -e
+            # lock 三件套 sha 前 12 位作为基底镜像 tag（lock 变 → 新 tag → 重建）
+            DEPS_TAG=$(cat package-lock.json bff/package-lock.json .npmrc 2>/dev/null \
+              | sha256sum | cut -c1-12)
+            export NODE_DEPS_IMAGE="hub.wust.edu.cn/intellect/agentui-node-deps:${DEPS_TAG}"
+            echo "node deps 基底: ${NODE_DEPS_IMAGE}"
+            if docker manifest inspect "${NODE_DEPS_IMAGE}" >/dev/null 2>&1; then
+              echo "deps 基底缓存命中，跳过构建"
+            else
+              docker build -f Dockerfile.node-deps -t "${NODE_DEPS_IMAGE}" .
+              docker push "${NODE_DEPS_IMAGE}"
+            fi
+            echo "${NODE_DEPS_IMAGE}" > .node-deps-image
+          '''
+        }
+      }
+    }
+
     stage('构建源码镜像') {
       steps {
         withCredentials([usernamePassword(
@@ -89,7 +114,9 @@ esac
           sh 'echo "$HARBOR_SECRET" | docker login hub.wust.edu.cn -u "$HARBOR_USER" --password-stdin'
           sh '''
             set -e
+            NODE_DEPS_IMAGE=$(cat .node-deps-image)
             docker build -f Dockerfile.source \
+              --build-arg "NODE_DEPS_IMAGE=${NODE_DEPS_IMAGE}" \
               --build-arg VITE_BRAND="${VITE_BRAND:-}" \
               --label "ai.intellect.build-profile=source" \
               --label "ai.intellect.release-tag=${RELEASE_TAG}" \
