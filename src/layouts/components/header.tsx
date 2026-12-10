@@ -1,19 +1,17 @@
 /**
  * 应用顶栏(three-column 布局已移除,此为唯一布局铬)。
+ *
+ * 1024px 及以上:logo + 内联一级导航 + 操作区(搜索、服务状态、语言、外观、头像)。
+ * 更窄时顶栏只留「菜单」按钮、logo 与头像,一级菜单和其余操作收进左侧菜单抽屉——
+ * 内联导航(约 624px)、操作区与 logo 要到 1024px 才放得下。
  */
 
 // Temporarily hidden: Discord & GitHub logos
 // import { IconFontFill } from '@/components/icon-font';
+import { useMediaQuery } from '@/components/hooks/use-media-query';
 import { IntellectAvatar } from '@/components/intellect-avatar';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Routes } from '@/constants/routes';
-import { useChangeLanguage } from '@/hooks/logic-hooks';
 import {
   useFetchUserInfo,
   useListTenant,
@@ -21,35 +19,34 @@ import {
 import type { IUserInfo } from '@/interfaces/database/user-setting';
 import { cn } from '@/lib/utils';
 import { TenantRole } from '@/pages/user-setting/constants';
-import { LucideChevronDown } from 'lucide-react';
-import React, { useMemo } from 'react';
+import { LucideMenu } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
+import { AppMenuDrawer } from './app-menu-drawer';
 import { BellButton } from './bell-button';
 import GlobalNavbar from './global-navbar';
 import { GlobalSearch } from './global-search';
+import { LanguageMenu } from './language-menu';
 import { ServiceStatusButton } from './service-status-button';
 import SkinMenu from './skin-menu';
 
-import { supportedLanguages } from '@/locales/config';
 import { brandLogo, brandWordmark } from '@/utils/brand';
 
 export function Header({
   className,
   ...props
 }: React.HTMLAttributes<HTMLElement>) {
+  const { t } = useTranslation();
   const { pathname } = useLocation();
+  const isCompact = useMediaQuery('(max-width: 1023px)');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
 
-  const changeLanguage = useChangeLanguage();
-
-  // 语言按钮以 i18n 当前语言为准,而非后端用户资料(userInfo.language)——
-  // 后者仅在 profile 同步时更新,切换语言后不会立即变化,曾导致按钮显示错语言。
-  const { i18n } = useTranslation();
-  const currentLanguage =
-    supportedLanguages.find((x) => x.code === i18n.language) ??
-    supportedLanguages.find(
-      (x) => x.code.split('-')[0] === i18n.language.split('-')[0],
-    );
+  // 视口变宽(横屏、改窗口)后顶栏不再有抽屉,状态一并复位,免得再变窄时自己弹出来
+  useEffect(() => {
+    if (!isCompact) setMenuOpen(false);
+  }, [isCompact]);
 
   // 防御性解构:useFetchUserInfo 虽然 initialData:{} 保证 data 非空,
   // 但在极端时序(如 query 被 gcTime:0 回收后重置)下可能为 undefined,
@@ -72,94 +69,77 @@ export function Header({
     <header
       key="app-navbar"
       className={cn(
-        'w-full grid grid-cols-[auto_minmax(0,1fr)_auto] grid-rows-1 items-center gap-2',
-        'md:grid-cols-[1fr_auto_1fr] md:gap-8',
+        'w-full items-center gap-2',
+        isCompact
+          ? 'flex justify-between'
+          : 'grid grid-cols-[1fr_minmax(0,auto)_1fr] gap-8',
         className,
+        // 安全区:刘海屏的顶部与横屏两侧。桌面浏览器里 env() 为 0,等于 px-5 py-3。
+        // 四边在这里写全,不与调用方传入的内边距类叠着靠样式表顺序决胜
+        'pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 pr-[max(1.25rem,env(safe-area-inset-right))] pl-[max(1.25rem,env(safe-area-inset-left))]',
       )}
       {...props}
     >
-      <div className="inline-flex items-center">
+      <div className="flex min-w-0 items-center gap-1">
+        {isCompact && (
+          <Button
+            ref={menuButtonRef}
+            variant="ghost"
+            className="-ms-2 size-11"
+            aria-label={t('header.menu')}
+            aria-expanded={menuOpen}
+            data-testid="app-menu-button"
+            onClick={() => setMenuOpen(true)}
+          >
+            <LucideMenu />
+          </Button>
+        )}
+
         <Link
           to={Routes.Root}
           aria-current={pathname === Routes.Root ? 'page' : undefined}
-          className="inline-flex items-center gap-2"
+          className="flex shrink-0 items-center gap-2"
         >
           <img src={brandLogo()} alt="Intellect logo" className="size-10" />
-          {/* 字标与 logo 垂直居中；小屏隐藏，避免挤压中间导航与右侧操作区 */}
-          <span className="hidden whitespace-nowrap text-xl font-semibold leading-none text-text-primary sm:inline">
+          {/* 字标与 logo 垂直居中；1280px 以下隐藏，把宽度让给导航 */}
+          <span className="hidden whitespace-nowrap text-xl font-semibold leading-none text-text-primary xl:inline">
             {brandWordmark()}
           </span>
         </Link>
       </div>
 
-      <GlobalNavbar />
+      {!isCompact && <GlobalNavbar />}
 
       <div
         className="flex items-center justify-end gap-2 text-text-badge"
         data-testid="auth-status"
       >
         {/* 评审 P2:全局搜索入口从已删的 TopBar 迁移到 Header,置于菜单右侧 */}
-        <div className="hidden w-[220px] max-w-full md:block">
-          <GlobalSearch />
-        </div>
-        <ServiceStatusButton />
-        {/* Temporarily hidden: Discord & GitHub logos */}
-        {/* <a
-          className="p-2 text-text-secondary hover:text-text-primary focus-visible:text-text-primary"
-          target="_blank"
-          href="https://discord.com/invite/NjYzJD3GM3"
-          rel="noreferrer noopener"
-        >
-          <IconFontFill name="a-DiscordIconSVGVectorIcon" />
-        </a>
-
-        <a
-          className="p-2 text-text-secondary hover:text-text-primary focus-visible:text-text-primary"
-          target="_blank"
-          href="https://gitee.com/wustbd/intellect-rag"
-          rel="noreferrer noopener"
-        >
-          <IconFontFill name="GitHub" />
-        </a> */}
-
-        {/* 语言切换:按钮与菜单均用简称压缩占位;title 保留全名供悬停提示 */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              className="flex items-center gap-1 min-w-[3.25rem]"
-              variant="ghost"
-              aria-label={`Language: ${currentLanguage?.displayName ?? ''}`}
-            >
-              {currentLanguage?.shortName ?? currentLanguage?.displayName}
-              <LucideChevronDown className="size-[1em]" />
-            </Button>
-          </DropdownMenuTrigger>
-
-          <DropdownMenuContent>
-            {supportedLanguages.map((x) => (
-              <DropdownMenuItem
-                key={x.code}
-                onClick={() => changeLanguage(x.code)}
-              >
-                {/* 简称徽标 + 全称:徽标样式与横幅 System 标签同源(backgroundCoreWeak) */}
-                <span className="inline-flex h-5 min-w-8 items-center justify-center rounded-sm bg-background-core-weak px-1 text-xs font-semibold">
-                  {x.shortName}
-                </span>
-                <span>{x.displayName}</span>
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {!isCompact && (
+          <>
+            <GlobalSearch />
+            <ServiceStatusButton />
+            <LanguageMenu />
+            <SkinMenu />
+            {hasNotification && <BellButton />}
+          </>
+        )}
 
         {/* 帮助"?"入口已迁至用户设置页左侧菜单栏 */}
 
-        <SkinMenu />
-
-        {hasNotification && <BellButton />}
+        {/* 邀请通知:有待处理的团队邀请才出现。窄屏顶栏同样保留入口 */}
+        {isCompact && hasNotification && (
+          <div className="grid size-11 place-items-center">
+            <BellButton />
+          </div>
+        )}
 
         <Link
           to={Routes.UserSetting}
-          className="relative"
+          className={cn(
+            'relative',
+            isCompact && 'grid size-11 place-items-center',
+          )}
           data-testid="settings-entrypoint"
         >
           <IntellectAvatar
@@ -174,6 +154,15 @@ export function Header({
           </Badge> */}
         </Link>
       </div>
+
+      {/* 抽屉内容渲染在 portal 里,挂在 header 下不占布局 */}
+      {isCompact && (
+        <AppMenuDrawer
+          open={menuOpen}
+          onOpenChange={setMenuOpen}
+          finalFocusRef={menuButtonRef}
+        />
+      )}
     </header>
   );
 }

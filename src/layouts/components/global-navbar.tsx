@@ -1,145 +1,118 @@
-import { useId, useMemo } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation } from 'react-router';
+import { Link } from 'react-router';
 
-import { LucideHouse } from 'lucide-react';
-
-import { Routes } from '@/constants/routes';
-// 顶栏菜单统一来自各 feature manifest 的 collectNav()。
-// tgc-aihub 门户壳已于 v0.9 下线：两个实例共用同一套导航，五中心与
-// aihub.html 双入口均已删除，/aihub/* 只剩 src/features/legacy-aihub 的 302。
-import { collectNav } from '@/features/_registry';
-import { useFeatureFlags, type FeatureName } from '@/hooks/use-feature-flags';
-import {
-  CapabilityName,
-  useIsCapabilityEnabled,
-} from '@/hooks/use-harness-capabilities';
-import { useServiceHealth } from '@/hooks/use-service-health';
 import { cn } from '@/lib/utils';
-import { isServiceEntryUsable } from '@/services/service-health-service';
 import { supportsCssAnchor } from '@/utils/css-support';
 
-// Match on path-segment boundaries, not a loose substring, so e.g.
-// "/user-setting/chat-channel" does not match the "/chat" tab.
-const matchesPath = (pathname: string, candidate: string) =>
-  pathname === candidate || pathname.startsWith(`${candidate}/`);
+import { Routes } from '@/constants/routes';
 
-const staticMenuItems = [
-  { path: Routes.Root, name: 'header.home', icon: LucideHouse },
-];
+import { revealActive } from './reveal-active';
+import { useNavMenu } from './use-nav-menu';
 
-// 菜单项 → 能力映射:能力为 false 时隐藏对应入口。
-// 知识库/文件管理已并入"知识"hub,入口隐藏在 hub 页内按能力处理,无需在此映射。
-const navCapabilityMap: Record<string, CapabilityName> = {
-  [Routes.Memories]: 'memory',
-};
+// anchor-name 只能用在标识符里出现的字符,路径里的斜杠换成连字符
+const anchorNameOf = (prefix: string, path: string) =>
+  `--${prefix}${path === Routes.Root ? '-root' : path.replace(/\//g, '-')}`;
 
 /**
- * 组装导航菜单：始终使用各 feature manifest 声明的 `nav`，
- * 并按 feature / 能力过滤（缺省 false，fail-closed）。
- *
- * 必须在组件内调用（依赖能力 hook 与 features 查询结果），
- * 不能在模块加载时求值一次，否则会固化空能力/未加载态下的空菜单。
+ * 宽屏内联一级导航。放不下时横向滚动:两端渐隐提示还有菜单,当前栏目自动滚入可见范围。
+ * 窄屏的菜单入口在 AppMenuDrawer,两者共用 useNavMenu。
  */
-function useNavMenu() {
-  const { features } = useFeatureFlags();
-  const { snapshot: serviceHealth } = useServiceHealth();
-  const knowledgeBase = useIsCapabilityEnabled('knowledgeBase');
-  const memory = useIsCapabilityEnabled('memory');
+function GlobalNavbar() {
+  const { t } = useTranslation();
+  const { menuItems, activePath } = useNavMenu();
+  const navRef = useRef<HTMLElement>(null);
+  const [edges, setEdges] = useState({ left: false, right: false });
 
-  const menuItems = useMemo(() => {
-    const featureItems = collectNav();
-    const capabilityValues: Partial<Record<CapabilityName, boolean>> = {
-      knowledgeBase,
-      memory,
-    };
-    const featureNavItems = featureItems.map((item) => ({
-      path: item.path,
-      name: item.labelKey,
-      ...(item.icon ? { icon: item.icon } : {}),
-      ...(item.testId ? { 'data-testid': item.testId } : {}),
-      ...(item.feature ? { feature: item.feature } : {}),
-      ...(item.service ? { service: item.service } : {}),
-    }));
-    return [...staticMenuItems, ...featureNavItems].filter((item) => {
-      // 系统级 feature 门控（如 aihub「资源」）；缺省 false。
-      if (
-        'feature' in item &&
-        item.feature &&
-        features?.[item.feature as FeatureName] !== true
-      ) {
-        return false;
-      }
-      if ('service' in item && item.service) {
-        return isServiceEntryUsable(serviceHealth?.services[item.service]);
-      }
-      const cap = navCapabilityMap[item.path];
-      return !cap || capabilityValues[cap] === true;
-    });
-  }, [knowledgeBase, memory, features, serviceHealth]);
+  const navbarAnchorNamePrefix = useId().replace(/:/g, '');
+  const activePathAnchorName = anchorNameOf(navbarAnchorNamePrefix, activePath);
+  const hasAnyActive = menuItems.some(({ path }) => path === activePath);
 
-  const pathMap = useMemo(() => {
-    const map: Record<string, string[]> = {
-      [Routes.Root]: [Routes.Root],
-    };
-    const featureItems = collectNav();
-    for (const item of menuItems) {
-      const featureItem = featureItems.find((f) => f.path === item.path);
-      map[item.path] = featureItem?.pathMap ?? [item.path];
-    }
-    return map;
-  }, [menuItems]);
-
-  return { menuItems, pathMap };
-}
-
-const GlobalNavbar = supportsCssAnchor
-  ? () => {
-      const { t } = useTranslation();
-      const { pathname } = useLocation();
-      const navbarAnchorNamePrefix = useId().replace(/:/g, '');
-      const { menuItems, pathMap } = useNavMenu();
-
-      const activePath = useMemo(() => {
-        // 最长前缀优先：同一路径可能被多个中心声明（/hub 属应用中心、
-        // /hub/models 属模型中心）。按中心顺序 find 会让先声明的短前缀抢走
-        // 更具体的长前缀，导致「从模型中心进 /hub/models 却高亮应用中心」。
-        let best: { center: string; length: number } | undefined;
-        for (const center of Object.keys(pathMap)) {
-          for (const candidate of pathMap[center]) {
-            if (!matchesPath(pathname, candidate)) continue;
-            if (!best || candidate.length > best.length) {
-              best = { center, length: candidate.length };
-            }
-          }
-        }
-        return best?.center || pathname;
-      }, [pathname, pathMap]);
-
-      const activePathAnchorName = `--${navbarAnchorNamePrefix}${activePath === Routes.Root ? '-root' : activePath.replace(/\//g, '-')}`;
-
-      const hasAnyActive = useMemo(
-        () => menuItems.some(({ path }) => path === activePath),
-        [activePath, menuItems],
+  // 两端渐隐:对应一侧还有被裁掉的菜单时才出现。
+  // 用户手动滚动时不拉回当前栏目,只在尺寸变化(窗口缩放、字体加载)时才拉回。
+  // 两个 effect 都不依赖 menuItems:服务健康每 10~30 秒轮询一次,菜单数组每次
+  // 都是新引用,写进依赖的话监听被反复重挂、导航被反复拉回当前栏目。
+  // 菜单项增减、文案变长由这里对 <ul> 的尺寸监听兜底。
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const update = () => {
+      const maxScroll = nav.scrollWidth - nav.clientWidth;
+      const scrollable = maxScroll > 1;
+      const next = {
+        left: scrollable && nav.scrollLeft > 1,
+        right: scrollable && nav.scrollLeft < maxScroll - 1,
+      };
+      // 值没变就返回原对象:滚动期间事件很密,否则每一帧都要重渲染整条导航
+      setEdges((previous) =>
+        previous.left === next.left && previous.right === next.right
+          ? previous
+          : next,
       );
+    };
+    const relayout = () => {
+      update();
+      revealActive(nav);
+    };
+    update();
+    nav.addEventListener('scroll', update, { passive: true });
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(relayout);
+    observer?.observe(nav);
+    if (nav.firstElementChild) observer?.observe(nav.firstElementChild);
+    return () => {
+      nav.removeEventListener('scroll', update);
+      observer?.disconnect();
+    };
+  }, []);
 
-      return (
-        <nav className="w-full min-w-0 overflow-x-auto">
-          <ul className="relative flex w-max items-center rounded-full p-1">
-            {menuItems.map(({ path, name, icon: Icon, ...props }) => {
+  // 进入页面或切换栏目时,当前栏目滚入可见范围
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (nav) revealActive(nav);
+  }, [activePath]);
+
+  return (
+    <div className="relative min-w-0">
+      <nav
+        ref={navRef}
+        className="w-full min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        <ul className="relative flex w-max items-center rounded-full p-1">
+          {/* 只取 test id:菜单项上的 feature / service 是门控用的内部字段,不该落到 DOM 属性上 */}
+          {menuItems.map(
+            ({ path, name, icon: Icon, 'data-testid': testId }) => {
               const isActive = path === activePath;
-              const anchorName = `--${navbarAnchorNamePrefix}${path === Routes.Root ? '-root' : path.replace(/\//g, '-')}`;
 
               return (
-                <li key={path} className="relative" style={{ anchorName }}>
+                <li
+                  key={path}
+                  className={supportsCssAnchor ? 'relative' : undefined}
+                  style={
+                    supportsCssAnchor
+                      ? {
+                          anchorName: anchorNameOf(
+                            navbarAnchorNamePrefix,
+                            path,
+                          ),
+                        }
+                      : undefined
+                  }
+                >
                   <Link
-                    {...props}
                     to={path}
+                    data-testid={testId}
                     className={cn(
                       'h-10 whitespace-nowrap px-4 text-base inline-flex items-center justify-center gap-2',
                       'hover:text-current focus-visible:text-current rounded-full transition-all',
                       isActive && '!text-bg-base',
+                      !supportsCssAnchor &&
+                        isActive &&
+                        'bg-text-primary border-b-2 border-b-accent-primary',
                     )}
+                    aria-label={supportsCssAnchor ? undefined : t(name)}
                     aria-current={isActive ? 'page' : undefined}
                   >
                     {Icon && <Icon className="size-4 shrink-0 stroke-[1.5]" />}
@@ -147,8 +120,10 @@ const GlobalNavbar = supportsCssAnchor
                   </Link>
                 </li>
               );
-            })}
+            },
+          )}
 
+          {supportsCssAnchor && (
             <li
               className={cn(
                 'absolute -z-[1] bg-text-primary border-b-2 border-b-accent-primary rounded-full opacity-0',
@@ -164,60 +139,24 @@ const GlobalNavbar = supportsCssAnchor
                 positionAnchor: activePathAnchorName,
               }}
             />
-          </ul>
-        </nav>
-      );
-    }
-  : () => {
-      const { t } = useTranslation();
-      const { pathname } = useLocation();
-      const { menuItems, pathMap } = useNavMenu();
+          )}
+        </ul>
+      </nav>
 
-      const activePath = useMemo(() => {
-        // 最长前缀优先：同一路径可能被多个中心声明（/hub 属应用中心、
-        // /hub/models 属模型中心）。按中心顺序 find 会让先声明的短前缀抢走
-        // 更具体的长前缀，导致「从模型中心进 /hub/models 却高亮应用中心」。
-        let best: { center: string; length: number } | undefined;
-        for (const center of Object.keys(pathMap)) {
-          for (const candidate of pathMap[center]) {
-            if (!matchesPath(pathname, candidate)) continue;
-            if (!best || candidate.length > best.length) {
-              best = { center, length: candidate.length };
-            }
-          }
-        }
-        return best?.center || pathname;
-      }, [pathname, pathMap]);
-
-      return (
-        <nav className="w-full min-w-0 overflow-x-auto">
-          <ul className="flex w-max items-center rounded-full p-1">
-            {menuItems.map(({ path, name, icon: Icon, ...props }) => {
-              const isActive = path === activePath;
-
-              return (
-                <li key={path}>
-                  <Link
-                    {...props}
-                    to={path}
-                    className={cn(
-                      'h-10 whitespace-nowrap px-4 text-base inline-flex items-center justify-center gap-2',
-                      'hover:text-current focus-visible:text-current rounded-full transition-all',
-                      isActive &&
-                        '!text-bg-base bg-text-primary border-b-2 border-b-accent-primary',
-                    )}
-                    aria-label={t(name)}
-                    aria-current={isActive ? 'page' : undefined}
-                  >
-                    {Icon && <Icon className="size-4 shrink-0 stroke-[1.5]" />}
-                    <span>{t(name)}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-      );
-    };
+      {edges.left && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-linear-to-r from-bg-base to-transparent"
+        />
+      )}
+      {edges.right && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-bg-base to-transparent"
+        />
+      )}
+    </div>
+  );
+}
 
 export default GlobalNavbar;

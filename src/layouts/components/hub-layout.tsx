@@ -1,31 +1,20 @@
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
+import { useIsMobile } from '@/components/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import { LucidePanelLeftClose, LucidePanelLeftOpen } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocation, useNavigate } from 'react-router';
+import { useLocation } from 'react-router';
+import {
+  MobileNavBar,
+  MobileNavButton,
+  NavDrawer,
+  NavTabStrip,
+  mobileNavMode,
+} from './mobile-nav';
+import { NavEntryButton, type NavEntry } from './nav-entry';
 
-export interface HubMenuItem {
-  /** 路由路径或页内标识,同时用于选中态匹配(最长前缀) */
-  key: string;
-  label: string;
-  icon: ReactNode;
-  /** 额外参与选中态匹配的路径前缀(如详情页);缺省仅用 key */
-  activeKeys?: string[];
-  /** 右侧附加信息(如资源计数);收起态不显示 */
-  suffix?: ReactNode;
-  testId?: string;
-  /**
-   * 外部链接：设置后该菜单项以新窗口打开（不在站内导航），
-   * 用于嵌入体验不佳、暂时直连外部系统的入口。
-   */
-  href?: string;
-  /** 连续同组菜单显示分组标题；缺省保持原有扁平菜单。 */
-  group?: {
-    key: string;
-    label: string;
-  };
-}
+export type HubMenuItem = NavEntry;
 
 /**
  * hub 页共享两栏壳(首页/任务/知识):可折叠侧栏 + 内容区,间距对齐 chat 页。
@@ -35,6 +24,8 @@ export interface HubMenuItem {
  *   (如能力隐藏的子菜单对应页面)。
  * - 菜单点击:默认 navigate(item.key);传入 onSelect 时导航由调用方处理。
  * - 头部:icon/title 均省略时仅保留折叠按钮(右对齐),如首页。
+ * - 窄屏(768px 以下)没有侧栏:菜单不超过 6 项且无分组时是页签条,
+ *   否则是标题栏 + 菜单抽屉(规则见 mobileNavMode)。
  */
 export function HubLayout({
   title,
@@ -58,8 +49,10 @@ export function HubLayout({
 }) {
   const { t } = useTranslation();
   const [collapsed, setCollapsed] = useState(false);
-  const navigate = useNavigate();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const { pathname } = useLocation();
+  const isMobile = useIsMobile();
 
   const hasBrand = Boolean(title || icon);
   const activeKey =
@@ -75,16 +68,21 @@ export function HubLayout({
       .sort((a, b) => (b.matched?.length ?? 0) - (a.matched?.length ?? 0))[0]
       ?.item.key;
 
+  const mobileNav =
+    isMobile && items.length > 0 ? mobileNavMode(items) : undefined;
+
   return (
     <section
       className={cn(
-        'pt-0.5 size-full grid grid-cols-[4rem_minmax(0,1fr)] grid-rows-1 min-w-0',
+        'pt-0.5 size-full min-w-0 flex flex-col',
+        'md:grid md:grid-cols-[4rem_minmax(0,1fr)] md:grid-rows-1',
         !collapsed && 'md:grid-cols-[303px_minmax(0,1fr)]',
       )}
     >
+      {/* 侧栏只在 768px 及以上出现 */}
       <aside
         className={cn(
-          'shrink-0 w-16 bg-bg-base flex flex-col overflow-hidden',
+          'hidden md:flex shrink-0 w-16 bg-bg-base flex-col overflow-hidden',
           !collapsed && 'md:w-[303px]',
         )}
       >
@@ -95,15 +93,15 @@ export function HubLayout({
               collapsed
                 ? 'flex-col'
                 : hasBrand
-                  ? 'md:justify-start md:px-6'
-                  : 'md:justify-end md:px-6',
+                  ? 'justify-start px-6'
+                  : 'justify-end px-6',
             )}
           >
             {collapsed && (
               <Button
                 variant="transparent"
                 size="icon-sm"
-                className="border-0 hidden md:inline-flex"
+                className="border-0"
                 aria-label={t('header.expandSidebar')}
                 onClick={() => setCollapsed(false)}
                 data-testid={testIdPrefix && `${testIdPrefix}-sidebar-open`}
@@ -117,14 +115,14 @@ export function HubLayout({
             {!collapsed && (
               <>
                 {title && (
-                  <span className="hidden md:inline text-base font-medium flex-1 truncate">
+                  <span className="min-w-0 flex-1 truncate text-base font-medium">
                     {title}
                   </span>
                 )}
                 <Button
                   variant="transparent"
                   size="icon-sm"
-                  className="border-0 hidden md:inline-flex"
+                  className="border-0"
                   aria-label={t('header.collapseSidebar')}
                   onClick={() => setCollapsed(true)}
                   data-testid={testIdPrefix && `${testIdPrefix}-sidebar-close`}
@@ -140,7 +138,7 @@ export function HubLayout({
           <ul
             className={cn(
               'px-2 flex flex-col gap-2 items-center',
-              !collapsed && 'md:px-6 md:gap-3 md:items-stretch',
+              !collapsed && 'px-6 gap-3 items-stretch',
             )}
           >
             {items.map((item, index) => {
@@ -153,87 +151,32 @@ export function HubLayout({
                 <li key={item.key} className="w-full md:w-auto">
                   {showGroup ? (
                     <>
+                      {/* 展开时显示分组标题,折叠时只留一条分隔线 */}
                       <div
                         className={cn(
-                          'mx-3 my-1 border-t border-border-button md:hidden',
-                          collapsed && 'md:block',
+                          'mx-3 my-1 border-t border-border-button',
+                          !collapsed && 'hidden',
                         )}
                         aria-hidden="true"
                       />
                       <div
                         className={cn(
-                          'hidden px-3 pb-1 pt-3 text-xs font-medium text-text-secondary md:block',
-                          collapsed && 'md:hidden',
+                          'px-3 pb-1 pt-3 text-xs font-medium text-text-secondary',
+                          collapsed && 'hidden',
                         )}
                       >
                         {item.group?.label}
                       </div>
                     </>
                   ) : null}
-                  {item.href ? (
-                    <a
-                      href={item.href}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      aria-label={item.label}
-                      data-testid={item.testId}
-                      className={cn(
-                        buttonVariants({ variant: 'ghost' }),
-                        'relative h-10 w-full text-base max-md:size-10 max-md:p-0 max-md:justify-center justify-start gap-2.5 px-2 md:px-3',
-                        collapsed && 'md:size-10 md:p-0 md:justify-center',
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          'flex items-center gap-2.5 max-md:gap-0',
-                          collapsed && 'md:gap-0',
-                        )}
-                      >
-                        {item.icon}
-                        <span className={cn('hidden', !collapsed && 'md:inline')}>
-                          {item.label}
-                        </span>
-                      </span>
-                    </a>
-                  ) : (
-                    <Button
-                      block
-                      variant="ghost"
-                      aria-label={item.label}
-                      aria-current={active ? 'page' : undefined}
-                      data-testid={item.testId}
-                      className={cn(
-                        'relative h-10 text-base max-md:size-10 max-md:p-0 max-md:justify-center justify-start gap-2.5 px-2 md:px-3',
-                        collapsed && 'md:size-10 md:p-0 md:justify-center',
-                        active && 'bg-bg-card text-text-primary',
-                      )}
-                      onClick={() =>
-                        onSelect ? onSelect(item.key) : navigate(item.key)
-                      }
-                    >
-                      <span
-                        className={cn(
-                          'flex items-center gap-2.5 max-md:gap-0',
-                          collapsed && 'md:gap-0',
-                        )}
-                      >
-                        {item.icon}
-                        <span className={cn('hidden', !collapsed && 'md:inline')}>
-                          {item.label}
-                        </span>
-                      </span>
-                      {item.suffix && (
-                        <span
-                          className={cn(
-                            'ml-auto hidden text-[11px] text-text-secondary',
-                            !collapsed && 'md:inline',
-                          )}
-                        >
-                          {item.suffix}
-                        </span>
-                      )}
-                    </Button>
-                  )}
+                  <NavEntryButton
+                    entry={item}
+                    active={active}
+                    onSelect={onSelect}
+                    iconOnly={collapsed}
+                    testId={item.testId}
+                    className={collapsed ? 'size-10' : 'w-full px-3'}
+                  />
                 </li>
               );
             })}
@@ -241,10 +184,48 @@ export function HubLayout({
         </nav>
       </aside>
 
+      {mobileNav === 'tabs' && (
+        <NavTabStrip
+          entries={items}
+          activeKey={activeKey}
+          onSelect={onSelect}
+          title={hasBrand ? title : undefined}
+          icon={icon}
+          testIdPrefix={testIdPrefix}
+        />
+      )}
+      {mobileNav === 'drawer' && (
+        <>
+          <MobileNavBar
+            title={title}
+            icon={icon}
+            action={
+              <MobileNavButton
+                testIdPrefix={testIdPrefix}
+                open={drawerOpen}
+                menuButtonRef={menuButtonRef}
+                onOpen={() => setDrawerOpen(true)}
+              />
+            }
+          />
+          <NavDrawer
+            open={drawerOpen}
+            onOpenChange={setDrawerOpen}
+            entries={items}
+            activeKey={activeKey}
+            onSelect={onSelect}
+            title={title}
+            icon={icon}
+            testIdPrefix={testIdPrefix}
+            closeRef={menuButtonRef}
+          />
+        </>
+      )}
+
       {/* 内容区间距对齐 chat 页:上 2px/左右 10px/下 10px */}
       <div
         className={cn(
-          'px-2.5 pt-0.5 pb-2.5 flex flex-col min-w-0 rounded-lg overflow-auto',
+          'px-2.5 pt-0.5 pb-2.5 flex flex-col min-w-0 min-h-0 flex-1 rounded-lg overflow-auto',
           contentClassName,
         )}
       >

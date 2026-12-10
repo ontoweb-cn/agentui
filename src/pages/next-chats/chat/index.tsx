@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useIsMobile } from '@/components/hooks/use-mobile';
 import {
   useFetchChat,
   useFetchSessionManually,
@@ -14,9 +15,10 @@ import {
   LucideArrowBigLeft,
   LucideArrowUpRight,
   LucideFolderOpen,
+  LucidePanelLeftOpen,
   LucideSettings,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import {
@@ -65,6 +67,16 @@ export default function Chat() {
   );
   const settingsOpen = rightPanel === 'settings';
   const workspaceOpen = rightPanel === 'workspace';
+
+  // 会话栏:桌面默认展开、可收起;窄屏(768px 以下)默认收起,由卡片标题栏的「会话」按钮打开
+  const isMobile = useIsMobile();
+  const [sessionsVisible, setSessionsVisible] = useState(!isMobile);
+  // 窄屏抽屉关闭后焦点回到这里
+  const sessionsToggleRef = useRef<HTMLButtonElement>(null);
+  // 从宽屏调到窄屏时收起,否则抽屉会在切到窄屏的那一刻盖住聊天区
+  useEffect(() => {
+    if (isMobile) setSessionsVisible(false);
+  }, [isMobile]);
   const toggleRightPanel = useCallback(
     (panel: 'settings' | 'workspace') => {
       setRightPanel((previous) => (previous === panel ? 'none' : panel));
@@ -174,9 +186,17 @@ export default function Chat() {
           使 Sessions 与卡片顶部边缘 Y=76px(导航栏 74 + 2) */
       }
       <article className="flex flex-1 min-h-0 pt-0.5 pr-2.5 pb-2.5">
-        <Sessions handleConversationCardClick={handleSessionClick}></Sessions>
+        <Sessions
+          handleConversationCardClick={handleSessionClick}
+          visible={sessionsVisible}
+          onVisibleChange={setSessionsVisible}
+          returnFocusRef={sessionsToggleRef}
+        ></Sessions>
 
-        <Card className="flex-1 min-w-0 bg-transparent border-none shadow-none h-full">
+        <Card
+          className="flex-1 min-w-0 bg-transparent border-none shadow-none h-full"
+          data-testid="chat-detail-card"
+        >
           <CardContent className="flex p-0 h-full">
             {/* 聊天区着色:--bg-list 实色微抬升表面,light #f6f6f7 / dark #38383a,
                 与页面底色(--bg-base)形成分区;气泡/输入框的 --bg-card 叠加在其上形成二层对比 */}
@@ -189,24 +209,43 @@ export default function Chat() {
                 })}
               >
               <CardTitle className="flex justify-between items-center text-base gap-2">
-                <div className="truncate">
-                  {loadError
-                    ? loadError === 'notFound'
-                      ? t('chat.sessionNotFound')
-                      : t('chat.loadFailed')
-                    : currentConversationName}
+                <div className="flex min-w-0 flex-1 items-center gap-1">
+                  {/* 窄屏:会话列表是抽屉,入口放在标题栏左侧 */}
+                  {isMobile && (
+                    <Button
+                      ref={sessionsToggleRef}
+                      variant="ghost"
+                      size="icon"
+                      className="-ms-2 size-9 shrink-0"
+                      aria-label={t('chat.conversations')}
+                      aria-expanded={sessionsVisible}
+                      data-testid="chat-detail-sessions-toggle"
+                      onClick={() => setSessionsVisible((previous) => !previous)}
+                    >
+                      <LucidePanelLeftOpen />
+                    </Button>
+                  )}
+                  <div className="truncate">
+                    {loadError
+                      ? loadError === 'notFound'
+                        ? t('chat.sessionNotFound')
+                        : t('chat.loadFailed')
+                      : currentConversationName}
+                  </div>
                 </div>
 
                 {/* 按钮组:justify-between 下若直接追加第三个子元素,
                     "多模型"会被挤到行中间而非最右 */}
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-2">
                   <Button
                     variant="ghost"
                     onClick={switchDebugMode}
+                    aria-label={t('chat.multipleModels')}
                     data-testid="chat-detail-multimodel-toggle"
                   >
                     <LucideArrowUpRight />
-                    {t('chat.multipleModels')}
+                    {/* 窄屏只留图标,把宽度让给标题 */}
+                    <span className="max-md:hidden">{t('chat.multipleModels')}</span>
                   </Button>
 
                   <Tooltip>

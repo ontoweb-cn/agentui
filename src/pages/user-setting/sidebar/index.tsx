@@ -28,9 +28,11 @@ import type { ReactNode } from 'react';
 import { useHandleMenuClick } from './hooks';
 
 // 用户文档入口(原顶栏"?"按钮迁入侧边栏)
-const DOC_URL = 'https://intellect.ontoweb.cn/docs/dev/category/user-guides';
+export const SETTING_DOC_URL =
+  'https://intellect.ontoweb.cn/docs/dev/category/user-guides';
 
-const menuItems = (t: TFunction, isAdmin: boolean) => {
+/** 用户设置的二级菜单;桌面侧栏与窄屏抽屉共用 */
+export const settingMenuItems = (t: TFunction, isAdmin: boolean) => {
   const items: {
     icon: ReactNode;
     label: string;
@@ -120,9 +122,11 @@ export function SideBar({
   const isAdmin = permissions.role === 'admin';
 
   return (
+    // 侧栏只在 768px 及以上出现;更窄时由 MobileSettingNav 提供标题栏与抽屉。
+    // 宽屏必须保持 flex 列布局:底部的「登出」靠 mt-auto 钉在侧栏底部
     <aside
       className={cn(
-        'shrink-0 w-16 bg-bg-base flex flex-col overflow-hidden',
+        'hidden md:flex shrink-0 w-16 bg-bg-base flex-col overflow-hidden',
         !collapsed && 'md:w-[303px]',
       )}
     >
@@ -178,7 +182,7 @@ export function SideBar({
             !collapsed && 'md:px-6 md:gap-3 md:items-stretch',
           )}
         >
-          {menuItems(t, isAdmin).map((item) => {
+          {settingMenuItems(t, isAdmin).map((item) => {
             const { key, icon, label, ...rest } = item;
 
             return (
@@ -217,7 +221,7 @@ export function SideBar({
               asLink
               variant="ghost"
               aria-label={t('setting.help')}
-              to={DOC_URL}
+              to={SETTING_DOC_URL}
               target="_blank"
               rel="noreferrer noopener"
               className={cn(

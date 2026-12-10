@@ -1,0 +1,377 @@
+{
+  "summary": {
+    "label": "r1",
+    "dist": "/home/simon/projects/agentui-wt-mobile/.tmp/dist-mobile-shell",
+    "baselineDist": "/home/simon/projects/agentui/.tmp/mobile-audit-dist",
+    "at": "2026-12-10T07:45:27.785Z",
+    "pass": 31,
+    "fail": 21,
+    "total": 52
+  },
+  "results": [
+    {
+      "group": "TC-MS-01",
+      "id": "TC-MS-01-01",
+      "title": "1024px：一级菜单全部完整可见",
+      "pass": false,
+      "detail": "导航 undefined/undefinedpx，仅 0/0 完整可见："
+    },
+    {
+      "group": "TC-MS-01",
+      "id": "TC-MS-01-02",
+      "title": "1280px：一级菜单全部可见且显示字标",
+      "pass": true,
+      "detail": "0/0 可见，字标可见"
+    },
+    {
+      "group": "TC-MS-01",
+      "id": "TC-MS-01-03",
+      "title": "1440px：三段布局与当前栏目高亮",
+      "pass": false,
+      "detail": "布局顺序错乱；首页高亮「null」，知识库页高亮「null」"
+    },
+    {
+      "group": "TC-MS-01",
+      "id": "TC-MS-01-04",
+      "title": "搜索入口是图标：点击展开并聚焦，再点收起",
+      "pass": true,
+      "detail": "图标可见；展开后聚焦；再点收起（TC-MS-01-04-search-open.png）"
+    },
+    {
+      "group": "TC-MS-01",
+      "id": "TC-MS-01-05",
+      "title": "Ctrl+K 聚焦搜索框",
+      "pass": true,
+      "detail": "输入框展开并获得焦点"
+    },
+    {
+      "group": "TC-MS-01",
+      "id": "TC-MS-01-06",
+      "title": "1024px 英文长文案：不换行、当前项可见",
+      "pass": false,
+      "detail": "换行无；完整可见 0/0；当前项「null」被裁（TC-MS-01-06-english-1024.png）"
+    },
+    {
+      "group": "TC-MS-02",
+      "id": "TC-MS-02-01",
+      "title": "390px：顶栏只有菜单按钮、logo、头像",
+      "pass": true,
+      "detail": "菜单按钮可见，无内联导航，顶栏不溢出（宽 390px）"
+    },
+    {
+      "group": "TC-MS-02",
+      "id": "TC-MS-02-02",
+      "title": "打开菜单抽屉：7 个一级菜单带文字、当前项高亮",
+      "pass": true,
+      "detail": "抽屉宽 300px；7 项齐全：首页、任务、开发、知识、系统、资源、门户、EEE2E Shell；当前项「首页」（TC-MS-02-02-drawer.png）"
+    },
+    {
+      "group": "TC-MS-02",
+      "id": "TC-MS-02-03",
+      "title": "抽屉含语言、外观、服务状态、用户设置入口",
+      "pass": true,
+      "detail": "齐全：INTELLECT AI中台 首页 任务 开发 知识 系统 资源 门户 语言 简体中文 外观 Default 服务状态 E E2E Shell Close"
+    },
+    {
+      "group": "TC-MS-02",
+      "id": "TC-MS-02-04",
+      "title": "点「知识」：跳转并关闭抽屉",
+      "pass": true,
+      "detail": "跳到 /knowledge/dataset，抽屉已关闭"
+    },
+    {
+      "group": "TC-MS-02",
+      "id": "TC-MS-02-05",
+      "title": "抽屉打开时路由变化：自动关闭",
+      "pass": true,
+      "detail": "路由变为 /，抽屉自动关闭"
+    },
+    {
+      "group": "TC-MS-02",
+      "id": "TC-MS-02-06",
+      "title": "点遮罩关闭；Esc 关闭后焦点回到菜单按钮",
+      "pass": true,
+      "detail": "遮罩与 Esc 均关闭，焦点回到菜单按钮"
+    },
+    {
+      "group": "TC-MS-02",
+      "id": "TC-MS-02-07",
+      "title": "360px：顶栏不溢出，菜单按钮在屏内",
+      "pass": true,
+      "detail": "顶栏 360px 不溢出"
+    },
+    {
+      "group": "TC-MS-02",
+      "id": "TC-MS-02-08",
+      "title": "顶栏按钮点击区不小于 44×44",
+      "pass": true,
+      "detail": "菜单按钮 44×44，头像 44×44"
+    },
+    {
+      "group": "TC-MS-02",
+      "id": "TC-MS-02-09",
+      "title": "767/1023px 用抽屉，1024px 起内联",
+      "pass": false,
+      "detail": "767：菜单按钮有/导航无；1023：有/无；1024：菜单按钮无/导航无"
+    },
+    {
+      "group": "TC-MS-02",
+      "id": "TC-MS-02-10",
+      "title": "窄屏调宽：抽屉关闭、内联导航恢复",
+      "pass": false,
+      "detail": "抽屉已关闭；内联可见 0/0"
+    },
+    {
+      "group": "TC-MS-03",
+      "id": "TC-MS-03-01",
+      "title": "首页：页签条带文字，无图标栏，内容区占满",
+      "pass": true,
+      "detail": "2 个页签：知识库知识库、聊天聊天；内容区 390px（TC-MS-03-01-home-tabs.png）"
+    },
+    {
+      "group": "TC-MS-03",
+      "id": "TC-MS-03-02",
+      "title": "任务：3 个页签，点击后高亮更新",
+      "pass": true,
+      "detail": "3 个页签；点「聊天」后跳到 /tasks/chat，高亮「聊天」（TC-MS-03-02-tasks-chat-tab.png）"
+    },
+    {
+      "group": "TC-MS-03",
+      "id": "TC-MS-03-03",
+      "title": "知识：5 个页签带文字，内容区占满",
+      "pass": true,
+      "detail": "5 个页签：知识库知识库、知识图谱知识图谱、记忆记忆、文件管理文件管理、搜索搜索；内容区 390px（TC-MS-03-03-knowledge-tabs.png）"
+    },
+    {
+      "group": "TC-MS-03",
+      "id": "TC-MS-03-04",
+      "title": "系统：页签条带文字",
+      "pass": false,
+      "detail": "页签条不存在；侧栏 无"
+    },
+    {
+      "group": "TC-MS-03",
+      "id": "TC-MS-03-05",
+      "title": "767px 仍是页签条，768px 恢复左侧栏",
+      "pass": false,
+      "detail": "767：页签无；768：页签无，侧栏 303px（3/3 项带文字）"
+    },
+    {
+      "group": "TC-MS-04",
+      "id": "TC-MS-04-01",
+      "title": "开发：标题栏菜单按钮，抽屉列出专区",
+      "pass": true,
+      "detail": "抽屉 5 项：智能体智能体、深度学习深度学习、知识图谱知识图谱、数据数据、开发管理开发管理（TC-MS-04-01-dev-drawer.png）"
+    },
+    {
+      "group": "TC-MS-04",
+      "id": "TC-MS-04-02",
+      "title": "门户：抽屉列出全部菜单，点击后跳转并关闭",
+      "pass": true,
+      "detail": "16 项，点「人员管理」跳到 /uid/persons 并关闭（TC-MS-04-02-portal-drawer.png）"
+    },
+    {
+      "group": "TC-MS-04",
+      "id": "TC-MS-04-03",
+      "title": "资源：抽屉列出资源类型",
+      "pass": true,
+      "detail": "9 项：模型模型、数据数据、智能体智能体、技能技能、工具工具、MCPMCP、解决方案解决方案、APPAPP、我的资源我的资源"
+    },
+    {
+      "group": "TC-MS-04",
+      "id": "TC-MS-04-04",
+      "title": "用户设置：抽屉列出设置入口、帮助与退出登录",
+      "pass": false,
+      "detail": "1 项：帮助帮助；帮助有，退出登录有（TC-MS-04-04-setting-drawer.png）"
+    },
+    {
+      "group": "TC-MS-04",
+      "id": "TC-MS-04-05",
+      "title": "Esc 关闭二级抽屉",
+      "pass": true,
+      "detail": "抽屉已关闭"
+    },
+    {
+      "group": "TC-MS-04",
+      "id": "TC-MS-04-06",
+      "title": "768px：恢复左侧栏",
+      "pass": true,
+      "detail": "侧栏 303px"
+    },
+    {
+      "group": "TC-MS-05",
+      "id": "TC-MS-05-01",
+      "title": "390px：聊天卡片占满宽度，会话列表默认不显示",
+      "pass": true,
+      "detail": "卡片 380px，会话列表未显示（TC-MS-05-01-chat-mobile.png）"
+    },
+    {
+      "group": "TC-MS-05",
+      "id": "TC-MS-05-02",
+      "title": "点「会话」按钮：左侧滑出会话抽屉并列出会话",
+      "pass": false,
+      "detail": "会话栏宽 320px，position fixed；会话 1 个（TC-MS-05-02-sessions-drawer.png）"
+    },
+    {
+      "group": "TC-MS-05",
+      "id": "TC-MS-05-03",
+      "title": "点某个会话：切换并关闭抽屉",
+      "pass": false,
+      "detail": "ERROR 找不到元素：document.querySelector(\"[data-testid=\\\"chat-detail-session-item\\\"][data-session-"
+    },
+    {
+      "group": "TC-MS-05",
+      "id": "TC-MS-05-04",
+      "title": "点遮罩 / Esc 关闭会话抽屉",
+      "pass": false,
+      "detail": "点遮罩后已关闭；Esc 后仍打开"
+    },
+    {
+      "group": "TC-MS-05",
+      "id": "TC-MS-05-05",
+      "title": "聊天设置：全屏覆盖，点取消关闭",
+      "pass": false,
+      "detail": "ERROR 找不到元素：document.querySelector(\"[data-testid=\\\"chat-detail-settings-cancel\\\"]\")"
+    },
+    {
+      "group": "TC-MS-05",
+      "id": "TC-MS-05-06",
+      "title": "工作区全屏覆盖，点关闭回到聊天",
+      "pass": false,
+      "detail": "ERROR 找不到元素：document.querySelector(\"[data-testid=\\\"chat-workspace-close\\\"]\")"
+    },
+    {
+      "group": "TC-MS-05",
+      "id": "TC-MS-05-07",
+      "title": "768px：会话列表内联常驻，无「会话」按钮",
+      "pass": true,
+      "detail": "会话栏 296px（static）"
+    },
+    {
+      "group": "TC-MS-05",
+      "id": "TC-MS-05-08",
+      "title": "1280px：设置与工作区仍是右侧栏，且只能打开一个",
+      "pass": true,
+      "detail": "工作区 440px；打开设置后工作区关闭、设置 440px；取消后关闭"
+    },
+    {
+      "group": "TC-MS-06",
+      "id": "TC-MS-06-01",
+      "title": "390px：名称加页签条，5 个页签带文字，内容区占满",
+      "pass": true,
+      "detail": "5 个页签：文件列表文件列表、检索测试检索测试、日志日志、配置配置、历史版本历史版本；内容区 880px（TC-MS-06-01-dataset-tabs.png）"
+    },
+    {
+      "group": "TC-MS-06",
+      "id": "TC-MS-06-02",
+      "title": "点「检索测试」页签：跳转并高亮",
+      "pass": true,
+      "detail": "跳到 /dataset/retrieval/e2e-shell-kb-1，高亮「检索测试」（TC-MS-06-02-testing-tab.png）"
+    },
+    {
+      "group": "TC-MS-06",
+      "id": "TC-MS-06-03",
+      "title": "768px：左侧栏 256px 带文字",
+      "pass": true,
+      "detail": "侧栏 256px（5 项带文字）"
+    },
+    {
+      "group": "TC-MS-07",
+      "id": "TC-MS-07-home",
+      "title": "1440px 桌面回归：home（/）",
+      "pass": false,
+      "detail": "搜索框区域外变化 1.373%，超过 0.5%（全图 1.904%）"
+    },
+    {
+      "group": "TC-MS-07",
+      "id": "TC-MS-07-tasks",
+      "title": "1440px 桌面回归：tasks（/tasks）",
+      "pass": false,
+      "detail": "搜索框区域外变化 2.184%，超过 0.5%（全图 2.708%）"
+    },
+    {
+      "group": "TC-MS-07",
+      "id": "TC-MS-07-knowledge",
+      "title": "1440px 桌面回归：knowledge（/knowledge/dataset）",
+      "pass": false,
+      "detail": "搜索框区域外变化 3.716%，超过 0.5%（全图 4.229%）"
+    },
+    {
+      "group": "TC-MS-07",
+      "id": "TC-MS-07-dev",
+      "title": "1440px 桌面回归：dev（/dev）",
+      "pass": false,
+      "detail": "搜索框区域外变化 4.494%，超过 0.5%（全图 5.001%）"
+    },
+    {
+      "group": "TC-MS-07",
+      "id": "TC-MS-07-portal",
+      "title": "1440px 桌面回归：portal（/uid/dashboard）",
+      "pass": false,
+      "detail": "搜索框区域外变化 11.398%，超过 0.5%（全图 11.87%）"
+    },
+    {
+      "group": "TC-MS-07",
+      "id": "TC-MS-07-user-setting",
+      "title": "1440px 桌面回归：user-setting（/user-setting/profile）",
+      "pass": true,
+      "detail": "搜索框区域外变化 0.354%（全图 0.893%）"
+    },
+    {
+      "group": "TC-MS-07",
+      "id": "TC-MS-07-chat",
+      "title": "1440px 桌面回归：chat（/chat/e2e-shell-s-1）",
+      "pass": false,
+      "detail": "搜索框区域外变化 0.571%，超过 0.5%（全图 1.108%）"
+    },
+    {
+      "group": "TC-MS-07",
+      "id": "TC-MS-07-dataset",
+      "title": "1440px 桌面回归：dataset（/dataset/files/e2e-shell-kb-1）",
+      "pass": false,
+      "detail": "搜索框区域外变化 0.571%，超过 0.5%（全图 1.108%）"
+    },
+    {
+      "group": "TC-MS-08",
+      "id": "TC-MS-08-01",
+      "title": "构建产物 index.html 含 viewport-fit=cover",
+      "pass": true,
+      "detail": "viewport 含 viewport-fit=cover"
+    },
+    {
+      "group": "TC-MS-08",
+      "id": "TC-MS-08-02",
+      "title": "产物反查：含菜单抽屉与页签条的新串",
+      "pass": false,
+      "detail": "产物缺少：app-menu-button、-mobile-tabs"
+    },
+    {
+      "group": "TC-MS-08",
+      "id": "TC-MS-08-03",
+      "title": "锁定目录 src/components/ui 无改动",
+      "pass": true,
+      "detail": "无改动"
+    },
+    {
+      "group": "TC-MS-09",
+      "id": "TC-MS-09-01",
+      "title": "Tab 到菜单按钮后回车打开抽屉",
+      "pass": true,
+      "detail": "回车后抽屉打开"
+    },
+    {
+      "group": "TC-MS-09",
+      "id": "TC-MS-09-02",
+      "title": "Esc 关闭后焦点回到菜单按钮",
+      "pass": true,
+      "detail": "抽屉关闭，焦点回到菜单按钮"
+    },
+    {
+      "group": "TC-MS-09",
+      "id": "TC-MS-09-03",
+      "title": "二级菜单按钮：回车打开、Esc 关闭并回焦",
+      "pass": true,
+      "detail": "打开、关闭、回焦均正常"
+    }
+  ]
+}
