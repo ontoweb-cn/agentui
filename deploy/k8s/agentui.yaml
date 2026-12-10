@@ -76,12 +76,15 @@ spec:
             # /intellect-kb 基础路径下；缺省会回落 http://localhost:9380 导致 502。
             - name: INTELLECT_RAG_URL
               value: http://intellect-rag.intellect-rag.svc.cluster.local/intellect-kb
-            # D10 轻前缀灰度（P0 #3，2026-12-05）：先只切两个无副作用探针
-            # （version/ping）到 Go rag-go（9382）；/system/status 暂不切——
-            # rag-go 的 storage 探针因单桶模型未定会显示 red，避免用户可见回归。
-            # 回滚 = 删除本变量并重启 Pod（空值等价于全量 Python）。
+            # D10 灰度切流（G5 RAG_GO_RULES 形态，前缀=上游，最长前缀胜出）：
+            # 2026-12-05 P0#3 首批探针（version/ping）→ 2026-12-09/10 T5 跟切
+            # config/models/datasets → 2026-12-10 E5 批次 B③ 扩 chats/connectors
+            # （rag-go 生产装配探测 200 + 台账 chat_api 19/connector_api 15 全
+            # exact 后切割；前缀边界不误吃 chats_openai，未装配面 agents/bots/
+            # users/files 刻意不切）。回滚 = 从本值删除对应前缀并滚动 Pod
+            # （空值等价于全量 Python）。
             - name: RAG_GO_RULES
-              value: /api/v1/system/version=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382,/api/v1/system/ping=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382,/api/v1/system/config=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382,/api/v1/models=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382,/api/v1/datasets=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382
+              value: /api/v1/system/version=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382,/api/v1/system/ping=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382,/api/v1/system/config=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382,/api/v1/models=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382,/api/v1/datasets=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382,/api/v1/chats=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382,/api/v1/connectors=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382
             # cognitive-wargame:wargamesrv 网关化到 /wargame(网关剥前缀前提,
             # 见 cluster-rollout.md §0.2);REST 通道(nginx)与 BFF 插件代理共用
             - name: WARGAME_UPSTREAM
