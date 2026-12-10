@@ -3,16 +3,21 @@ import EmbedDialog from '@/components/embed-dialog';
 import { useShowEmbedModal } from '@/components/embed-dialog/use-show-embed-dialog';
 import { MoreButton } from '@/components/more-button';
 import { IntellectAvatar } from '@/components/intellect-avatar';
+import { useIsMobile } from '@/components/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { SearchInput } from '@/components/ui/input';
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+} from '@/components/ui/sheet';
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { SharedFrom } from '@/constants/chat';
-import { useSetModalState } from '@/hooks/common-hooks';
 import {
   useFetchChat,
   useGetChatSearchParams,
@@ -39,7 +44,116 @@ type SessionProps = Pick<
   ReturnType<typeof useHandleClickConversationCard>,
   'handleConversationCardClick'
 >;
-export function Sessions({ handleConversationCardClick }: SessionProps) {
+
+type SessionPanelProps = SessionProps & {
+  onVisibleChange: (visible: boolean) => void;
+  /** 窄屏抽屉:选中或新建会话后自动关闭 */
+  closeOnSelect?: boolean;
+};
+
+type SessionsProps = SessionPanelProps & {
+  visible: boolean;
+  /** 窄屏抽屉关闭后焦点落到的元素(卡片标题栏的「会话」按钮) */
+  returnFocusRef?: React.RefObject<HTMLElement | null>;
+};
+
+/**
+ * 会话栏。桌面端是左侧栏(可收起,收起后留一个头像按钮恢复);
+ * 窄屏(768px 以下)是覆盖式抽屉,默认关闭,入口在聊天卡片标题栏的「会话」按钮。
+ */
+export function Sessions({
+  visible,
+  onVisibleChange,
+  returnFocusRef,
+  ...rest
+}: SessionsProps) {
+  const { t } = useTranslation();
+  const { data } = useFetchChat();
+  const isMobile = useIsMobile();
+
+  // 窄屏:覆盖式抽屉。关闭时保持挂载,让 Radix 走完退场并把焦点还给入口按钮
+  // (直接卸载的话焦点会掉到 body)
+  if (isMobile) {
+    return (
+      <Sheet open={visible} onOpenChange={onVisibleChange}>
+        <SheetContent
+          side="left"
+          closeIcon={false}
+          aria-describedby={undefined}
+          data-testid="chat-detail-sessions"
+          className="flex w-[min(320px,85vw)] max-w-none flex-col gap-0 rounded-none p-0"
+          style={{
+            paddingTop: 'env(safe-area-inset-top)',
+            paddingLeft: 'env(safe-area-inset-left)',
+          }}
+          onOpenAutoFocus={(event) => {
+            // 缺省聚焦第一个可聚焦元素(带提示的「嵌入」按钮):提示会立刻弹出,
+            // 并成为最上层,按 Esc 先被它吃掉。改为聚焦面板自己的关闭按钮。
+            event.preventDefault();
+            (event.target as HTMLElement | null)
+              ?.querySelector<HTMLElement>(
+                '[data-testid="chat-detail-sessions-close"]',
+              )
+              ?.focus();
+          }}
+          onCloseAutoFocus={(event) => {
+            // 抽屉由卡片标题栏的按钮打开(不是 SheetTrigger),关闭时手动回焦
+            event.preventDefault();
+            returnFocusRef?.current?.focus();
+          }}
+        >
+          <SheetTitle className="sr-only">
+            {t('chat.conversations')}
+          </SheetTitle>
+          <SessionPanel
+            {...rest}
+            onVisibleChange={onVisibleChange}
+            closeOnSelect
+          />
+        </SheetContent>
+      </Sheet>
+    );
+  }
+
+  // 桌面收起后只留一个头像按钮,点它恢复侧栏
+  if (!visible) {
+    return (
+      <div className="p-5">
+        <Button
+          variant="transparent"
+          size="icon-sm"
+          className="border-0"
+          onClick={() => onVisibleChange(true)}
+          data-testid="chat-detail-sessions-open"
+        >
+          <IntellectAvatar
+            avatar={data.icon}
+            name={data.name}
+            className="size-8 cursor-pointer"
+          />
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <aside
+      /* 顶部内边距 2px(pt-0.5):与 CardHeader 对齐,使头像行文字与卡片标题文字同高
+          (两侧文字行盒均距各自容器顶 6px:2px padding + 4px flex 居中) */
+      className="pt-0.5 pb-5 pl-5 pr-2.5 w-[296px] flex flex-col"
+      role="complementary"
+      data-testid="chat-detail-sessions"
+    >
+      <SessionPanel {...rest} onVisibleChange={onVisibleChange} />
+    </aside>
+  );
+}
+
+function SessionPanel({
+  handleConversationCardClick,
+  onVisibleChange,
+  closeOnSelect = false,
+}: SessionPanelProps) {
   const { t } = useTranslation();
   const {
     list: conversationList,
@@ -49,7 +163,6 @@ export function Sessions({ handleConversationCardClick }: SessionProps) {
     searchString,
   } = useSelectDerivedConversationList();
   const { data } = useFetchChat();
-  const { visible, switchVisible } = useSetModalState(true);
   const { removeSessions } = useRemoveSessions();
   const { setConversationBoth } = useChatUrlParams();
   const { conversationId } = useGetChatSearchParams();
@@ -146,34 +259,14 @@ export function Sessions({ handleConversationCardClick }: SessionProps) {
   const { showEmbedModal, hideEmbedModal, embedVisible, beta } =
     useShowEmbedModal();
 
-  if (!visible) {
-    return (
-      <div className="p-5">
-        <Button
-          variant="transparent"
-          size="icon-sm"
-          className="border-0"
-          onClick={switchVisible}
-          data-testid="chat-detail-sessions-open"
-        >
-          <IntellectAvatar
-            avatar={data.icon}
-            name={data.name}
-            className="size-8 cursor-pointer"
-          />
-        </Button>
-      </div>
-    );
-  }
+  // 窄屏抽屉里选中会话即关闭;桌面侧栏保持展开
+  const selectConversation = (conversationId: string, isNew: boolean) => {
+    handleConversationCardClick(conversationId, isNew);
+    if (closeOnSelect) onVisibleChange(false);
+  };
 
   return (
-    <aside
-      /* 顶部内边距 2px(pt-0.5):与 CardHeader 对齐,使头像行文字与卡片标题文字同高
-          (两侧文字行盒均距各自容器顶 6px:2px padding + 4px flex 居中) */
-      className="pt-0.5 pb-5 pl-5 pr-2.5 w-[296px] flex flex-col"
-      role="complementary"
-      data-testid="chat-detail-sessions"
-    >
+    <div className="flex min-h-0 flex-1 flex-col">
       <header className="flex items-center text-base justify-between gap-4">
         <div className="flex gap-3 items-center min-w-0">
           <IntellectAvatar
@@ -211,7 +304,7 @@ export function Sessions({ handleConversationCardClick }: SessionProps) {
           variant="transparent"
           size="icon-sm"
           className="border-0 ml-auto"
-          onClick={switchVisible}
+          onClick={() => onVisibleChange(false)}
           data-testid="chat-detail-sessions-close"
         >
           <LucidePanelLeftClose />
@@ -245,7 +338,10 @@ export function Sessions({ handleConversationCardClick }: SessionProps) {
             <Button
               variant="ghost"
               size="icon-xs"
-              onClick={addTemporaryConversation}
+              onClick={() => {
+                addTemporaryConversation();
+                if (closeOnSelect) onVisibleChange(false);
+              }}
               data-testid="chat-detail-session-new"
             >
               <LucidePlus className="h-4 w-4" />
@@ -338,7 +434,7 @@ export function Sessions({ handleConversationCardClick }: SessionProps) {
                   <button
                     type="button"
                     className="focus-visible:outline-hidden px-3 py-2 text-left flex-1 truncate"
-                    onClick={() => handleConversationCardClick(x.id, x.is_new)}
+                    onClick={() => selectConversation(x.id, x.is_new)}
                     data-testid="chat-detail-session-item"
                     data-session-id={x.id}
                   >
@@ -360,6 +456,6 @@ export function Sessions({ handleConversationCardClick }: SessionProps) {
           </nav>
         )}
       </div>
-    </aside>
+    </div>
   );
 }

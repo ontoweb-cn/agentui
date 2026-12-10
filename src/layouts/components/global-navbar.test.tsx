@@ -59,16 +59,68 @@ jest.mock('@/hooks/use-harness-capabilities', () => ({
 }));
 
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { useEffect } from 'react';
+import { MemoryRouter, useNavigate } from 'react-router';
 
 import GlobalNavbar from './global-navbar';
 
-const renderNavbar = () =>
-  render(
-    <MemoryRouter initialEntries={['/']}>
-      <GlobalNavbar />
-    </MemoryRouter>,
-  );
+/** MemoryRouter 只在挂载时读 initialEntries:路由切换靠导航 */
+function RouteTo({ path }: { path: string }) {
+  const navigate = useNavigate();
+  useEffect(() => {
+    navigate(path);
+  }, [path, navigate]);
+  return null;
+}
+
+const tree = () => (
+  <MemoryRouter initialEntries={['/']}>
+    <GlobalNavbar />
+  </MemoryRouter>
+);
+const renderNavbar = () => render(tree());
+
+const ITEM_WIDTH = 100;
+/** 导航条的可视宽度;测试里可改 */
+const geometry = { navWidth: 390 };
+const originalRect = HTMLElement.prototype.getBoundingClientRect;
+
+/** jsdom 没有布局:导航条宽 navWidth,菜单项依次排开,位置随 scrollLeft 移动 */
+function mockNavbarGeometry() {
+  Object.defineProperty(HTMLElement.prototype, 'scrollLeft', {
+    configurable: true,
+    get(this: HTMLElement & { scrolled?: number }) {
+      return this.scrolled ?? 0;
+    },
+    set(this: HTMLElement & { scrolled?: number }, value: number) {
+      this.scrolled = Math.max(0, value);
+    },
+  });
+  jest
+    .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+    .mockImplementation(function (this: HTMLElement) {
+      const isNav = this.tagName === 'NAV';
+      const nav = isNav ? this : this.closest('nav');
+      const links = nav ? [...nav.querySelectorAll('a')] : [];
+      const index = Math.max(
+        0,
+        links.findIndex((link) => link === this),
+      );
+      const left = isNav ? 0 : index * ITEM_WIDTH - (nav?.scrollLeft ?? 0);
+      const width = isNav ? geometry.navWidth : ITEM_WIDTH;
+      return {
+        left,
+        right: left + width,
+        width,
+        top: 0,
+        bottom: 40,
+        height: 40,
+        x: left,
+        y: 0,
+        toJSON: () => ({}),
+      } as DOMRect;
+    });
+}
 
 describe('GlobalNavbar 统一使用 collectNav', () => {
   beforeEach(() => {
@@ -135,5 +187,80 @@ describe('GlobalNavbar 统一使用 collectNav', () => {
     });
     renderNavbar();
     expect(screen.queryByTestId('nav-models')).not.toBeInTheDocument();
+  });
+
+  describe('横向滚动', () => {
+    beforeEach(() => {
+      geometry.navWidth = 390;
+    });
+
+    afterEach(() => {
+      HTMLElement.prototype.getBoundingClientRect = originalRect;
+      jest.restoreAllMocks();
+      delete (HTMLElement.prototype as { scrollLeft?: unknown }).scrollLeft;
+    });
+
+    it('当前栏目在视野外时自动滚入', () => {
+      mockFeatures.mockReturnValue({
+        features: { tgcAihub: false, aihub: true, aistack: true },
+        isLoading: false,
+      });
+      mockNavbarGeometry();
+      // 导航条比一个菜单项还窄:第一项(当前栏目)露不全,右缘滚到距容器右缘 12px
+      geometry.navWidth = 250;
+      renderNavbar();
+
+      expect(screen.getByRole('navigation').scrollLeft).toBe(0);
+    });
+
+    it('服务健康轮询带来新的快照对象时,不把手动滚过去的导航拉回当前栏目', () => {
+      mockFeatures.mockReturnValue({
+        features: { tgcAihub: false, aihub: true, aistack: true },
+        isLoading: false,
+      });
+      mockNavbarGeometry();
+      const view = renderNavbar();
+      const nav = screen.getByRole('navigation');
+      // 当前栏目是第一项;用户向右滚动去看被裁掉的菜单
+      nav.scrollLeft = 208;
+
+      // 轮询返回新快照:菜单内容没变,只是引用变了
+      mockServiceHealth.mockReturnValue({
+        snapshot: {
+          generatedAt: '2026-12-10T00:00:30.000Z',
+          services: { aistack: { name: 'aistack', status: 'healthy' } },
+        },
+      });
+      view.rerender(tree());
+
+      expect(nav.scrollLeft).toBe(208);
+    });
+
+    it('切换栏目时滚到新的当前栏目', () => {
+      mockFeatures.mockReturnValue({
+        features: { tgcAihub: false, aihub: true, aistack: true },
+        isLoading: false,
+      });
+      mockNavbarGeometry();
+      // 「知识」是第 3 项(200~300px),在 250px 宽的导航条外
+      geometry.navWidth = 250;
+      const view = render(
+        <MemoryRouter initialEntries={['/']}>
+          <RouteTo path="/" />
+          <GlobalNavbar />
+        </MemoryRouter>,
+      );
+      const nav = screen.getByRole('navigation');
+      expect(nav.scrollLeft).toBe(0);
+
+      view.rerender(
+        <MemoryRouter initialEntries={['/']}>
+          <RouteTo path="/knowledge" />
+          <GlobalNavbar />
+        </MemoryRouter>,
+      );
+
+      expect(nav.scrollLeft).toBe(62);
+    });
   });
 });

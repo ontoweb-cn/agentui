@@ -114,7 +114,10 @@ export function WorkspacePanel({
       data-testid="chat-workspace"
       className={cn(
         'transition-[width] ease-out duration-300 shrink-0 flex flex-col overflow-hidden',
-        visible ? 'w-[440px]' : 'w-0',
+        // 窄屏(768px 以下):440px 放不下,改为全屏覆盖层,不再挤占聊天区
+        visible
+          ? 'w-[440px] max-md:fixed max-md:inset-0 max-md:z-40 max-md:w-full max-md:bg-bg-base max-md:pt-[env(safe-area-inset-top)]'
+          : 'w-0',
       )}
     >
       {visible && (

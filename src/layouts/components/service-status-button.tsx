@@ -58,7 +58,12 @@ function formatTimestamp(value: string | null | undefined): string {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
 }
 
-export function ServiceStatusButton() {
+export function ServiceStatusButton({
+  variant = 'icon',
+}: {
+  /** icon:顶栏图标按钮;row:窄屏菜单抽屉里的整行按钮 */
+  variant?: 'icon' | 'row';
+} = {}) {
   const { t } = useTranslation();
   const { features, isLoading: featuresLoading } = useFeatureFlags();
   const health = useServiceHealth();
@@ -96,7 +101,10 @@ export function ServiceStatusButton() {
     <>
       <Button
         variant="ghost"
-        size="icon"
+        size={variant === 'icon' ? 'icon' : 'default'}
+        className={cn(
+          variant === 'row' && 'h-11 w-full justify-start gap-3 px-3 text-base',
+        )}
         aria-label={t('header.serviceStatus.open')}
         title={t('header.serviceStatus.open')}
         data-testid="service-status-button"
@@ -114,6 +122,7 @@ export function ServiceStatusButton() {
             aria-hidden="true"
           />
         </span>
+        {variant === 'row' && <span>{t('header.serviceStatus.title')}</span>}
       </Button>
 
       <Sheet open={open} onOpenChange={setOpen}>

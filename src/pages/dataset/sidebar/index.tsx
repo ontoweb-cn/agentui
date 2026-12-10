@@ -11,11 +11,14 @@ import {
   LucideTextSearch,
 } from 'lucide-react';
 
+import { useIsMobile } from '@/components/hooks/use-mobile';
 import { IconFontFill } from '@/components/icon-font';
 import { IntellectAvatar } from '@/components/intellect-avatar';
 import { Button } from '@/components/ui/button';
 import { useSecondPathName } from '@/hooks/route-hook';
 import { useFetchKnowledgeGraph } from '@/hooks/use-knowledge-request';
+import { NavTabStrip } from '@/layouts/components/mobile-nav';
+import type { NavEntry } from '@/layouts/components/nav-entry';
 import { cn, formatBytes } from '@/lib/utils';
 import { Routes } from '@/routes';
 import { formatPureDate } from '@/utils/date';
@@ -33,6 +36,9 @@ export function SideBar({ dataset: data }: PropType) {
   const { id } = useParams();
   const { data: routerData } = useFetchKnowledgeGraph();
   const { t } = useTranslation();
+  // 侧栏只在 768px 及以上出现;更窄时是「头像 + 名称」行与页签条
+  const isMobile = useIsMobile();
+  const linkOf = (key: string) => `${Routes.DatasetBase}${key}/${id}`;
 
   const items = useMemo(() => {
     const list = [
@@ -74,6 +80,35 @@ export function SideBar({ dataset: data }: PropType) {
 
     return list;
   }, [t, routerData]);
+
+  if (isMobile) {
+    const entries: NavEntry[] = items.map(({ key, label, icon }) => ({
+      key,
+      label,
+      icon,
+      to: linkOf(key),
+    }));
+
+    return (
+      <div data-testid="dataset-mobile-nav" className="shrink-0">
+        <div className="flex items-center gap-2 px-3 pb-2">
+          <IntellectAvatar
+            avatar={data.avatar}
+            name={data.name}
+            className="size-8"
+          />
+          <h3 className="min-w-0 truncate text-base font-semibold text-text-primary">
+            {data.name}
+          </h3>
+        </div>
+        <NavTabStrip
+          testIdPrefix="dataset"
+          entries={entries}
+          activeKey={'/' + pathName}
+        />
+      </div>
+    );
+  }
 
   return (
     <aside className="flex flex-col w-64 relative">
@@ -129,7 +164,7 @@ export function SideBar({ dataset: data }: PropType) {
                     'justify-start gap-2.5 px-3 relative h-10 text-base',
                     active && 'bg-bg-card text-text-primary',
                   )}
-                  to={`${Routes.DatasetBase}${item.key}/${id}`}
+                  to={linkOf(item.key)}
                 >
                   {item.icon}
                   <span>{item.label}</span>

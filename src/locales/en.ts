@@ -186,6 +186,8 @@ export default {
       knowledge: 'Knowledge',
       collapseSidebar: 'Collapse sidebar',
       expandSidebar: 'Expand sidebar',
+      menu: 'Menu',
+      language: 'Language',
       register: 'Register',
       signin: 'Sign in',
       home: 'Home',
