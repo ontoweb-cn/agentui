@@ -76,6 +76,13 @@ spec:
             # /intellect-kb 基础路径下；缺省会回落 http://localhost:9380 导致 502。
             - name: INTELLECT_RAG_URL
               value: http://intellect-rag.intellect-rag.svc.cluster.local/intellect-kb
+            # W3（E5 spec ③，2026-12-10）：platform 态单用户级联删除的专用上游——
+            # kb-platform 恒 501（级联依赖对象存储+doc engine），BFF 把
+            # DELETE /api/v1/admin/users/{email} 直发本址的 rag-go admin 面
+            # （internal/adminusers 级联已完整实现）。FQDN 与 RAG_GO_RULES 同源。
+            # 5s 同步窗口 + 202 受理语义见 bff/src/routes/admin-users.ts。
+            - name: KB_PLATFORM_RAG_URL
+              value: http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382
             # D10 灰度切流（G5 RAG_GO_RULES 形态，前缀=上游，最长前缀胜出）：
             # 2026-12-05 P0#3 首批探针（version/ping）→ 2026-12-09/10 T5 跟切
             # config/models/datasets → 2026-12-10 E5 批次 B③ 扩 chats/connectors

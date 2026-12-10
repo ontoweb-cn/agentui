@@ -1,15 +1,16 @@
 import openapiTS, { ast } from 'openapi-typescript';
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 
-// The spec is generated at RUNTIME by the Python API server (apispec +
-// marshmallow), on port 9380. The Go rag-server does not serve /openapi.json:
-// re-deriving the 315-route document statically in Go would drift from the
-// Python one, so this generator always reads the Python artefact — over HTTP
-// from a running backend, or from a file written by `python -m
-// api.openapi.dump` (e.g. `OPENAPI_SPEC_URL=./build/openapi.json npm run
-// gen:api-types`, which needs no running server).
+// The spec comes from the Python face (apispec + marshmallow). E5 retires that
+// face (kb-app docs/python-face-retirement-plan-2026-12-10.md, W7/spec ④ —
+// 2026-12-10 approved), so the DEFAULT source is now the dumped artefact:
+// capture it once from a live Python backend with `python -m api.openapi.dump`
+// (kb-app commit 4fa552e) into ./build/openapi.json, then run
+// `npm run gen:api-types` with no server up. A live URL still works via
+// OPENAPI_SPEC_URL=http://…:9380/api/v1/openapi.json while the Python face
+// exists (pre-cutover).
 const SPEC_URL =
-  process.env.OPENAPI_SPEC_URL || 'http://localhost:9380/api/v1/openapi.json';
+  process.env.OPENAPI_SPEC_URL || './build/openapi.json';
 const OUTPUT_PATH = './src/interfaces/generated/api-types.ts';
 
 async function main() {
@@ -36,10 +37,11 @@ async function main() {
     const error = err as Error;
     console.error(`[gen-api-types] ✗ Failed: ${error.message}`);
     console.error('');
-    console.error('Make sure the PYTHON backend is running and exposes');
-    console.error('  GET /api/v1/openapi.json   (port 9380, apispec-generated)');
-    console.error('Or set OPENAPI_SPEC_URL to a reachable spec URL, or to a');
-    console.error('local .json file exported from the Python backend.');
+    console.error('Default source ./build/openapi.json not found — capture the');
+    console.error('spec first: python -m api.openapi.dump (kb-app repo, against a');
+    console.error('live Python face) and place it at ./build/openapi.json.');
+    console.error('Or set OPENAPI_SPEC_URL to a reachable spec URL (pre-cutover:');
+    console.error('http://localhost:9380/api/v1/openapi.json).');
     process.exit(1);
   }
 }
