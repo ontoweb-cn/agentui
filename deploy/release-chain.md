@@ -161,19 +161,19 @@ VITE_BRAND=tgc
 IMAGE_TAG=<与后端同批次的版本>
 ```
 
-**品牌**（`VITE_BRAND=tgc`）：
+**品牌**（`VITE_BRAND=tgc`）：标识资产与文案（logo/favicon/产品名/中英文标题/校训/校名）
+**不在本仓**，由部署方品牌包构建期注入（见 tgc-aihub-web 仓 `brand/tgc/` 与
+`docs/brand-pack-design.md`）；CI 需传 `BRAND_PACK_DIR`（缺包第四道防呆直接 error）。
 
 | 项 | 缺省（agentui） | tgc |
 |---|---|---|
-| logo | `logo-96.png` | `brand/tgc/logo.png`（三峡职大校徽） |
+| logo | `logo-96.png` | `brand/tgc/logo.png`（品牌包 assets） |
 | favicon | `favicon-*.png` | `brand/tgc/favicon-*.png` |
-| 登录页大标题（中文） | INTELLECT AGENT HARNESS | 三峡职大AI中台 |
-| 登录页大标题（其余语言） | INTELLECT AGENT HARNESS | Sanxia Vocational AI Platform |
-| logo 旁文字 | Intellect | AI中台 |
-| 浏览器标题 | INTELLECT | AI中台 |
+| 登录页大标题 | INTELLECT AGENT HARNESS | 品牌包 `VITE_BRAND_TITLE_ZH/EN` |
+| logo 旁文字 | Intellect | 品牌包 `VITE_BRAND_APP_NAME` |
+| 浏览器标题 | INTELLECT | 品牌包 `VITE_BRAND_APP_NAME` |
 
 不填 `VITE_BRAND` 时产物与改动前逐字节一致（`brand.test.ts` 与生产构建均已验证）。
-品牌资源位于 `public/brand/tgc/`，可被 `public/` 覆盖层替换而不改代码。
 
 子路径形态下 Jenkinsfile 自动：
 - 用 `deploy/subpath/Dockerfile`
