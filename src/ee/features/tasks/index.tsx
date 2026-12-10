@@ -146,6 +146,8 @@ export default function TgcTaskCenterPage() {
   // 请求取消与序号：只接受最新一次请求的结果，防止乱序响应覆盖新结果。
   const abortRef = useRef<AbortController | null>(null);
   const seqRef = useRef(0);
+  // 详情面板的独立序号（openDetail 无 abort，靠 seq 防「慢响应覆盖新详情」）
+  const detailSeqRef = useRef(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [detail, setDetail] = useState<TgcTaskDetail | null>(null);
@@ -214,15 +216,22 @@ export default function TgcTaskCenterPage() {
   }, [load]);
 
   const openDetail = useCallback(async (uid: string): Promise<TgcTaskDetail | null> => {
+    // 评审 P3 整改：详情请求加序号守卫——快速连点不同任务时只渲染最新一次结果，
+    // 防止慢响应覆盖新详情（与 load 的 seq 模式一致）；操作后回填仍取本次返回值。
+    const seq = ++detailSeqRef.current;
     setDetail(null);
     setEvents([]);
     try {
       const [d, ev] = await Promise.all([getTgcTask(uid), getTgcTaskEvents(uid)]);
-      setDetail(d);
-      setEvents(ev.items ?? []);
+      if (seq === detailSeqRef.current) {
+        setDetail(d);
+        setEvents(ev.items ?? []);
+      }
       return d;
     } catch (e) {
-      setError((e as TgcTaskApiError).message || String(e));
+      if (seq === detailSeqRef.current) {
+        setError((e as TgcTaskApiError).message || String(e));
+      }
       return null;
     }
   }, []);
@@ -230,14 +239,7 @@ export default function TgcTaskCenterPage() {
   const runOp = useCallback(
     async (uid: string, op: TaskCapabilityKey) => {
       // 破坏性操作先确认（评审 P2-F3，镜像 d896888 移植）。
-      if (
-        op === 'cancel'
-        && !window.confirm(
-          t('tgcAihub.tasks.confirm.cancel', {
-            defaultValue: '确定停止该任务？停止后不可恢复。',
-          }),
-        )
-      ) {
+      if (op === 'cancel' && !window.confirm(t('models.tasks.confirm.cancel'))) {
         return;
       }
       setOpBusy(`${uid}:${op}`);
