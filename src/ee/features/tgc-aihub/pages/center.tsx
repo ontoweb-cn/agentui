@@ -73,6 +73,8 @@ const CenterPage = () => {
       title={t(center.labelKey)}
       icon={<Icon className="size-5 shrink-0 stroke-[1.5]" />}
       items={items}
+      // sanzhi 家族皮肤(theme.css .hub-san):侧栏选中=深绿底奶油字、标题宋体
+      variant="san"
     >
       <Outlet />
     </HubLayout>

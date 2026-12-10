@@ -37,6 +37,7 @@ export function HubLayout({
   onSelect,
   testIdPrefix,
   contentClassName,
+  variant,
   children,
 }: {
   title?: ReactNode;
@@ -47,6 +48,11 @@ export function HubLayout({
   testIdPrefix?: string;
   /** 内容区附加类名；默认保持 overflow-auto，需要列内独立滚动时传 overflow-hidden */
   contentClassName?: string;
+  /**
+   * 'san':tgc-aihub 门户的 sanzhi 家族皮肤(src/aihub/theme.css 挂 .hub-san
+   * 钩子:侧栏选中=深绿底奶油字、标题宋体)。缺省不挂类,主 SPA 各 hub 不受影响。
+   */
+  variant?: 'san';
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -73,6 +79,7 @@ export function HubLayout({
       className={cn(
         'pt-0.5 size-full grid grid-cols-[4rem_minmax(0,1fr)] grid-rows-1 min-w-0',
         !collapsed && 'md:grid-cols-[303px_minmax(0,1fr)]',
+        variant === 'san' && 'hub-san',
       )}
     >
       <aside

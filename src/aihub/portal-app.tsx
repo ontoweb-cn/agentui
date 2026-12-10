@@ -17,11 +17,13 @@ import weekOfYear from 'dayjs/plugin/weekOfYear';
 import weekYear from 'dayjs/plugin/weekYear';
 import weekday from 'dayjs/plugin/weekday';
 import React, { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { RouterProvider } from 'react-router';
 import { ThemeProvider } from '@/components/theme-provider';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { ThemeEnum } from '@/constants/common';
 import storage from '@/utils/authorization-util';
+import { BRAND, brandAppName, isBranded } from '@/utils/brand';
 
 import { portalRouters } from './router';
 
@@ -52,19 +54,33 @@ const queryClient = new QueryClient({
 });
 
 const RootProvider = ({ children }: React.PropsWithChildren) => {
+  const { t } = useTranslation();
+
   useEffect(() => {
     const lng = storage.getLanguage();
     if (lng) {
       void changeLanguageAsync(lng);
     }
-  }, []);
+    // sanzhi 家族风格(决策 D1=方案 A+B,详见 tgc-aihub-web 仓
+    // docs/ui-sanzhi-style-alignment.md):仅在 tgc 品牌构建(VITE_BRAND=tgc)
+    // 挂品牌令牌作用域——theme.css 全部样式收在 html[data-brand='tgc'] 下,
+    // 缺省品牌构建不挂属性,渲染与改动前完全一致(呼应 2eaae00 的品牌/部署
+    // 形态强绑定纪律)。变量挂 html 而非根 div:Radix/Sonner portal 挂在
+    // document.body 下,挂根 div 会漏掉弹层/toast。
+    if (isBranded) {
+      document.documentElement.setAttribute('data-brand', BRAND);
+      document.title = `${brandAppName()} · ${t('tgcAihub.brand.university')}`;
+    }
+  }, [t]);
 
   return (
     <TooltipProvider>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider
-          defaultTheme={ThemeEnum.Dark}
-          storageKey="intellect-ui-theme"
+          // sanzhi 家族为纯 light:tgc 品牌固定 light 并用独立 storageKey,
+          // 避免同域下主 SPA 的暗色选择串扰进门户;缺省品牌保持原行为。
+          defaultTheme={isBranded ? ThemeEnum.Light : ThemeEnum.Dark}
+          storageKey={isBranded ? 'aihub-ui-theme' : 'intellect-ui-theme'}
         >
           <>
             <Sonner position="top-right" expand richColors closeButton />

@@ -16,7 +16,7 @@ import {
 
 import FallbackComponent from '@/components/fallback-component';
 import { Routes } from '@/constants/routes';
-import RootLayout from '@/layouts/root-layout';
+import AihubRootLayout from './aihub-root-layout';
 import AuthWrapper from '@/wrappers/auth';
 import WizardGuard from '@/wrappers/wizard-guard';
 
@@ -61,9 +61,14 @@ export const portalRouters = createBrowserRouter(
   [
     {
       path: '/',
-      Component: RootLayout,
+      Component: AihubRootLayout,
       errorElement: <FallbackComponent />,
       children: [
+        {
+          // 布局路径自身无页面,裸 '/' 与 '/aihub' 一并落开发中心
+          index: true,
+          loader: () => redirect(Routes.AihubDevCenter),
+        },
         {
           path: Routes.AihubPortal,
           loader: () => redirect(Routes.AihubDevCenter),

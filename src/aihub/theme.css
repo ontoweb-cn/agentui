@@ -1,0 +1,275 @@
+/* ==========================================================================
+ * tgc-aihub 门户主题：sanzhi-ai-scenario 家族风格对齐（决策 D1=方案 A+B）。
+ * --------------------------------------------------------------------------
+ * 作用域纪律：本文件仅由 src/aihub/main.tsx（aihub.html 独立入口）导入，
+ * 主 SPA（index.html → src/main.tsx）不加载；令牌全部挂在
+ * html[data-brand='tgc'] 下（portal-app 挂载时设置），双保险隔离。
+ * 注意：变量必须挂 html 而非根 div——Radix/Sonner portal 挂在
+ * document.body 下，挂根 div 会漏掉弹层/toast。
+ *
+ * 令牌来源：sanzhi-ai-scenario prod 分支 frontend/index.html 与
+ * sx-assets/console.css（两处定义一致），映射表见
+ * tgc-aihub-web 仓 docs/ui-sanzhi-style-alignment.md §5。
+ * ========================================================================== */
+
+/* D4：标题宋体轨 = 思源宋体（Noto Serif SC = Source Han Serif SC 同源字形），
+   采用 fontsource 的 unicode-range 官方切片（按需子集），构建产物离线可用。 */
+@import '@fontsource/noto-serif-sc/600.css';
+
+/* ---------------- 设计令牌覆盖（强制 light：portal-app 用独立 storageKey + 默认 Light） ---------------- */
+html[data-brand='tgc'] {
+  /* shadcn 基座（HSL 三元组格式） */
+  --background: 72 4% 95%; /* #F5F6F1 san 纸感底 */
+  --foreground: 160 32% 13%; /* #162B24 san 墨绿黑 */
+  --card: 0 0% 100%;
+  --card-foreground: 160 32% 13%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 160 32% 13%;
+  --primary: 163 76% 17%; /* #0A4B38 san 深绿（主按钮/选中态同款） */
+  --primary-foreground: 43 50% 93%; /* #F6F1E4 san 奶油字 */
+  --secondary: 152 33% 93%; /* #E8F2EC san 软绿 */
+  --secondary-foreground: 163 76% 17%;
+  --muted: 152 33% 93%;
+  --muted-foreground: 147 8% 53%; /* #7C9085 san ink-3 */
+  --accent: 152 33% 93%;
+  --accent-foreground: 163 76% 17%;
+  --destructive: 3 65% 48%; /* #C9342B san 红 */
+  --destructive-foreground: 0 0% 100%;
+  --border: 111 13% 89%; /* #E1E7E0 san line */
+  --input: 111 13% 89%;
+  --ring: 162 77% 24%; /* #0E6B4F san 主绿 */
+  --radius: 0.75rem;
+
+  /* RAGFlow 语义别名（tgc 作用域覆盖亮翡翠/灰紫为 san 绿系） */
+  --bg-base: #fafbf7;
+  --bg-card: rgba(22, 43, 36, 0.045);
+  --bg-component: #ffffff;
+  --bg-canvas: 245 246 241;
+  --bg-list: 245 246 241;
+  --text-primary: 22 43 36; /* #162B24 */
+  --text-secondary: 79 100 91; /* #4F645B san ink-2 */
+  --text-disabled: #7c9085;
+  --text-input-tip: #7c9085;
+  --border-default: rgba(22, 43, 36, 0.18);
+  --border-button: rgba(22, 43, 36, 0.1);
+  --input-border: rgba(22, 43, 36, 0.2);
+  --accent-primary: 14 107 79; /* #0E6B4F */
+  --accent-primary-text: 31 110 122; /* #1F6E7A san teal（浅底文字 AA 用深青） */
+  --colors-outline-sentiment-primary: rgba(14, 107, 79, 1);
+  --colors-text-core-standard: rgba(14, 107, 79, 1);
+  --colors-text-neutral-strong: rgba(22, 43, 36, 1);
+  --colors-text-neutral-standard: rgba(79, 100, 91, 1);
+
+  /* tgc 扩展轨（san 专有令牌，组件类直接引用） */
+  --tgc-green: #0e6b4f;
+  --tgc-green-deep: #0a4b38;
+  --tgc-green-soft: #e8f2ec;
+  --tgc-teal: #1f6e7a;
+  --tgc-teal-soft: #e7f0f1;
+  --tgc-gold: #b08a4f;
+  --tgc-gold-soft: #f3eadb;
+  --tgc-meta: #96743c; /* san mono 金棕（kicker/eyebrow 专用色） */
+  --tgc-ink: #162b24;
+  --tgc-ink-2: #4f645b;
+  --tgc-ink-3: #7c9085;
+  --tgc-cream: #f6f1e4; /* san 选中态文字奶油色 */
+  --tgc-line: #e1e7e0;
+  --tgc-hairline: rgba(60, 40, 34, 0.13);
+  --tgc-serif: 'Noto Serif SC', 'Songti SC', 'STSong', 'Source Han Serif SC', Georgia, serif;
+  --tgc-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* ---------------- 字体/元数据工具轨 ---------------- */
+
+/* 宋体标题轨（页头 h1、卡片名、侧栏题、顶栏题） */
+html[data-brand='tgc'] .tgc-serif {
+  font-family: var(--tgc-serif);
+  font-weight: 600;
+  letter-spacing: 0.7px;
+}
+
+/* mono 元数据轨：大写 + 大字距 + 金棕（san 的识别性小标签） */
+html[data-brand='tgc'] .tgc-kicker {
+  font-family: var(--tgc-mono);
+  font-size: 9px;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--tgc-meta);
+}
+
+/* ---------------- 质感层：暖纸径向渐变 + 48px 网格纹理（san body::before 同款） ----------------
+   以固定层置于 AihubRootLayout 根部（-z-10），不占用 body::before/::after
+   （主 SPA 与弹层共用 body，避免 PaintOrder 纠缠）。 */
+html[data-brand='tgc'] .tgc-texture {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  pointer-events: none;
+  background:
+    radial-gradient(1020px 640px at 50% 24%, rgba(255, 255, 255, 0.97) 0%, rgba(255, 255, 255, 0) 72%),
+    radial-gradient(560px 440px at 2% 2%, rgba(31, 110, 122, 0.075), transparent 72%),
+    radial-gradient(640px 500px at 98% 96%, rgba(176, 138, 79, 0.11), transparent 72%),
+    linear-gradient(158deg, #fafbf7 0%, #f1f4ee 48%, #f7f6f0 100%);
+}
+html[data-brand='tgc'] .tgc-texture::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.5;
+  background-image: linear-gradient(rgba(14, 60, 46, 0.032) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(14, 60, 46, 0.032) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at 50% 34%, #000 8%, transparent 80%);
+}
+
+/* ---------------- 顶栏（san 式：金绿渐变 hairline + 校徽卡 + 金分隔线） ---------------- */
+html[data-brand='tgc'] .tgc-topbar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(232, 242, 236, 0.88) 100%);
+  box-shadow: 0 2px 14px rgba(16, 45, 35, 0.05);
+}
+html[data-brand='tgc'] .tgc-topbar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(176, 138, 79, 0.55) 10%,
+    rgba(14, 107, 79, 0.18) 48%,
+    rgba(176, 138, 79, 0.35) 90%,
+    transparent 100%
+  );
+}
+html[data-brand='tgc'] .tgc-logo-card {
+  padding: 3px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.74);
+  box-shadow:
+    0 0 0 1px rgba(176, 138, 79, 0.22),
+    0 6px 16px rgba(16, 45, 35, 0.06);
+}
+html[data-brand='tgc'] .tgc-brand-sep {
+  width: 1px;
+  align-self: stretch;
+  margin: 4px 0;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(176, 138, 79, 0.55) 22%,
+    rgba(176, 138, 79, 0.55) 78%,
+    transparent
+  );
+}
+
+/* 顶栏五中心 tab:active=深绿底奶油字(san nav-btn 同款),hover=软绿底深绿字 */
+html[data-brand='tgc'] .tgc-tab {
+  color: var(--tgc-ink-2);
+  transition: all 0.2s;
+}
+html[data-brand='tgc'] .tgc-tab:hover:not(.tgc-tab-active) {
+  background: rgba(14, 107, 79, 0.07);
+  color: var(--tgc-green-deep);
+}
+html[data-brand='tgc'] .tgc-tab-active,
+html[data-brand='tgc'] .tgc-tab-active:hover {
+  background: var(--tgc-green-deep);
+  color: var(--tgc-cream);
+  box-shadow: 0 4px 12px rgba(10, 75, 56, 0.18);
+}
+
+/* ---------------- 页头（kicker + 宋体 h1 + 金→绿渐变下划线，san page-head 同款） ---------------- */
+html[data-brand='tgc'] .tgc-page-head {
+  position: relative;
+  margin-bottom: 2px;
+  padding-bottom: 14px;
+}
+html[data-brand='tgc'] .tgc-page-head::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(176, 138, 79, 0.6), rgba(14, 60, 46, 0.12) 34%, transparent 100%);
+}
+
+/* ---------------- 入口卡片（san app-card DNA：左 3px 色条 + hover 上浮） ----------------
+   色条语义：route 型（门户内嵌）= teal，path 型（跳转存量页）= 主绿。 */
+html[data-brand='tgc'] .tgc-app-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  padding: 13px 16px 12px 18px;
+  border-radius: 11px;
+  border: 1px solid var(--tgc-hairline);
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgba(16, 45, 35, 0.04),
+    0 10px 28px rgba(16, 45, 35, 0.06);
+  transition: all 0.2s;
+}
+html[data-brand='tgc'] .tgc-app-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--tgc-green);
+}
+html[data-brand='tgc'] .tgc-app-card[data-kind='route']::before {
+  background: var(--tgc-teal);
+}
+html[data-brand='tgc'] .tgc-app-card:hover {
+  border-color: rgba(14, 60, 46, 0.28);
+  transform: translateY(-2px);
+  box-shadow:
+    0 2px 4px rgba(16, 45, 35, 0.05),
+    0 18px 44px rgba(16, 45, 35, 0.12);
+}
+html[data-brand='tgc'] .tgc-app-card:focus-visible {
+  outline: 2px solid var(--tgc-green);
+  outline-offset: 2px;
+}
+
+/* 状态 chip：route=内嵌（teal），path=跳转（绿） */
+html[data-brand='tgc'] .tgc-chip {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+html[data-brand='tgc'] .tgc-chip.route {
+  background: var(--tgc-teal-soft);
+  color: var(--tgc-teal);
+}
+html[data-brand='tgc'] .tgc-chip.jump {
+  background: var(--tgc-green-soft);
+  color: var(--tgc-green);
+}
+
+/* ---------------- HubLayout san 变体（侧栏：选中=深绿底奶油字，题=宋体） ----------------
+   hub-layout.tsx 传 variant='san' 时在根 section 挂 .hub-san；
+   仅 aihub 中心页使用该变体，主 SPA 首页/任务/知识 hub 不受影响。 */
+html[data-brand='tgc'] .hub-san nav button[aria-current='page'] {
+  background: var(--tgc-green-deep);
+  color: var(--tgc-cream);
+}
+html[data-brand='tgc'] .hub-san nav button:not([aria-current='page']):hover {
+  background: rgba(14, 107, 79, 0.07);
+  color: var(--tgc-green-deep);
+}
+html[data-brand='tgc'] .hub-san header h1 span {
+  font-family: var(--tgc-serif);
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}

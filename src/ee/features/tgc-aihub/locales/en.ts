@@ -2,6 +2,12 @@
 
 export default {
   tgcAihub: {
+    // Brand strings for the sanzhi-family portal chrome (decision D2: campus-authorized).
+    // App name / logo live in src/utils/brand.ts (single source of truth).
+    brand: {
+      eyebrow: 'AI PLATFORM',
+      university: 'Hubei Three Gorges Vocational & Technical University',
+    },
     centers: {
       dev: {
         subtitle: 'Unified workspace for apps, datasets and teams (Dev Center)',
@@ -310,6 +316,7 @@ export default {
     },
     portal: {
       embedded: 'Portal',
+      jump: 'Jump',
       empty: 'No entries in this center yet.',
     },
   },

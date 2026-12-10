@@ -60,6 +60,8 @@ export interface AihubCenter {
   path: string;
   labelKey: string;
   subtitleKey: string;
+  /** 页头 kicker 装饰轨的英文标识(san mono 小标签),不参与 i18n */
+  enName: string;
   icon: LucideIcon;
   /** 顶栏高亮匹配的路径前缀;须按「长前缀在前」防误配 */
   pathMap: string[];
@@ -73,6 +75,7 @@ export const AIHUB_CENTERS: AihubCenter[] = [
     path: Routes.AihubDevCenter,
     labelKey: 'header.devCenter',
     subtitleKey: 'tgcAihub.centers.dev.subtitle',
+    enName: 'DEV CENTER',
     icon: LucideHammer,
     pathMap: [
       Routes.AihubDevCenter,
@@ -142,6 +145,7 @@ export const AIHUB_CENTERS: AihubCenter[] = [
     path: Routes.AihubAppsCenter,
     labelKey: 'header.appCenter',
     subtitleKey: 'tgcAihub.centers.apps.subtitle',
+    enName: 'APP CENTER',
     icon: LucideLayoutGrid,
     pathMap: [
       Routes.AihubAppsCenter,
@@ -186,6 +190,7 @@ export const AIHUB_CENTERS: AihubCenter[] = [
     path: Routes.AihubComponentsCenter,
     labelKey: 'header.componentCenter',
     subtitleKey: 'tgcAihub.centers.components.subtitle',
+    enName: 'COMPONENT CENTER',
     icon: LucidePuzzle,
     // 注意顺序:'/files/skills' 必须先于知识中心的 '/files' 参与匹配
     pathMap: [Routes.AihubComponentsCenter, Routes.Skills],
@@ -220,6 +225,7 @@ export const AIHUB_CENTERS: AihubCenter[] = [
     path: Routes.Knowledge,
     labelKey: 'header.knowledge',
     subtitleKey: 'tgcAihub.centers.knowledge.subtitle',
+    enName: 'KNOWLEDGE CENTER',
     icon: LucideBookOpen,
     pathMap: [
       Routes.Knowledge,
@@ -241,6 +247,7 @@ export const AIHUB_CENTERS: AihubCenter[] = [
     path: Routes.AihubModelsCenter,
     labelKey: 'header.modelCenter',
     subtitleKey: 'tgcAihub.centers.models.subtitle',
+    enName: 'MODEL CENTER',
     icon: LucideCpu,
     pathMap: [
       Routes.AihubModelsCenter,
