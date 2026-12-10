@@ -119,6 +119,8 @@ html[data-brand='tgc'] .tgc-texture::after {
   background-image: linear-gradient(rgba(14, 60, 46, 0.032) 1px, transparent 1px),
     linear-gradient(90deg, rgba(14, 60, 46, 0.032) 1px, transparent 1px);
   background-size: 48px 48px;
+  /* 评审 P3:旧版 Safari 需 -webkit- 前缀,否则纹理层整体丢失 */
+  -webkit-mask-image: radial-gradient(ellipse at 50% 34%, #000 8%, transparent 80%);
   mask-image: radial-gradient(ellipse at 50% 34%, #000 8%, transparent 80%);
 }
 

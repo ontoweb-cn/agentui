@@ -43,3 +43,11 @@
 | 1 | `bash -n` 语法检查 | 通过 | — |
 | 2 | 三参形态（`<img> tgc '<自定义title>'`）判定分支读取第 3 参 | 代码审查：`expect_title="${3:-AI中台}"` 且失败分支使用之 | `TC-BP-04-script-param.txt` |
 | 3 | 真镜像判定 | R6-2：需 docker，本机不可用则受限（判据与 TC-BP-02 产物检查同源） | R6 注记 |
+
+## TC-BP-03+ 评审硬化负例（2026-12-10 评审整改后新增）
+
+| # | 操作 | 预期结果 | 证据 |
+|---|---|---|---|
+| 3 | BRAND_PACK_DIR 含单引号（`x';rm -rf /;echo '`）→ 参数校验段 | 正则白名单 `^[A-Za-z0-9._/-]+$` 不匹配 → error('BRAND_PACK_DIR 非法…') | `TC-BP-03-hardening-sim.txt` |
+| 4 | BRAND_PACK_DIR 含 `..`（`../etc`）→ 参数校验段 | 路径穿越拒绝 → error('BRAND_PACK_DIR 禁止路径穿越片段…') | 同上 |
+| 5 | brand.env 值含单引号（`VITE_BRAND_APP_NAME='AI'中台'`）→ 注入段 | fail-fast → error('…值含单引号(解析歧义,拒绝注入)') | 同上 |

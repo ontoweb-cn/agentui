@@ -76,6 +76,8 @@ const RootProvider = ({ children }: React.PropsWithChildren) => {
         .join(' · ');
       if (title) document.title = title;
     }
+    // deps=[] 为刻意为之:brandAppName/brandUniversity 均为构建期 env 常量,
+    // 标签标题与语言无关(与登录页大标题同源),无需随 i18n 重算。
   }, []);
 
   return (

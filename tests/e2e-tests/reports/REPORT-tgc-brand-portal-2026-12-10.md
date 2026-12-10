@@ -57,3 +57,10 @@
 ## 6. 九步闭环声明
 
 ①调研（outline research）✅ ②手册（docs/tgc-brand-portal-manual.md）✅ ③双向检视（差异 4 条，手册修订）✅ ④大纲/用例/夹具 ✅ ⑤执行（§2）✅ — Spec 批准门：0 必修缺陷，免修复轮直接回归 — ⑥修复（无）— ⑦构建/部署形态验证（双构建+静态服务生产形态）✅ ⑧回归至全通（998/998）✅ ⑨终检+报告+归档+记忆（本文件+memory 更新）✅。
+
+## 7. 评审整改补充（2026-12-10，报告发布后追加）
+
+质量/安全评审提出 P1×1（Jenkinsfile BRAND_PACK_DIR 白名单+穿越拒绝）、P2×1（brand.env 值单引号
+fail-fast）、P3×3（mask 前缀/依赖注释/ENV 元数据留痕记录）。除 ENV 留痕记为已知风险（brand-pack
+设计文档 §7）外全部整改并提交；负例模拟证据 `results/tgc-brand-portal/TC-BP-03-hardening-sim.txt`
+（白名单放行 `brand-pack`/拦截引号逃逸与 `..` 穿越/单引号值 fail-fast，全符合预期）。

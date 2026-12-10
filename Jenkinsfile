@@ -102,6 +102,15 @@ pipeline {
             error('VITE_BRAND=tgc 必须提供 BRAND_PACK_DIR(品牌包目录,含 brand/tgc/{assets,brand.env});'
                 + '标识资产与文案不在本仓,由部署方品牌包构建期注入')
           }
+          // 评审 P1 硬化:BRAND_PACK_DIR 会进入 sh 单引号插值与 readFile 路径,
+          // 必须白名单校验(单引号逃逸 = shell 注入;'..' = readFile 路径穿越),
+          // 与 SUBPATH/VITE_BFF_BASE 的校验纪律对齐。
+          if (brandPack && !(brandPack ==~ /^[A-Za-z0-9._\/-]+$/)) {
+            error("BRAND_PACK_DIR 非法(仅允许字母数字与 . _ / -): '${brandPack}'")
+          }
+          if (brandPack?.contains('..')) {
+            error("BRAND_PACK_DIR 禁止路径穿越片段 '..': '${brandPack}'")
+          }
           // D2 载体切换(2026-10-21):tarball artifact 模式
           if (params.PLUGIN_BUNDLE_ARTIFACT_URL?.trim()) {
             if (!(params.PLUGIN_BUNDLE_ARTIFACT_URL.trim() ==~ /^https:\/\/[^\s'"]+$/)) {
@@ -285,6 +294,11 @@ pipeline {
                 envFile.eachLine { line ->
                   def kv = (line =~ /^\s*(VITE_BRAND_[A-Z_]+)='(.*)'\s*$/)
                   if (kv.matches()) {
+                    // 评审 P2 加固:值含单引号会使正则捕获越界并破坏下方 shell
+                    // 单引号配对(供应链纵深,品牌包为受信仓库仍 fail-fast)
+                    if (kv[0][2].contains("'")) {
+                      error("品牌包 ${brandPack}/brand.env 的 ${kv[0][1]} 值含单引号(解析歧义,拒绝注入)")
+                    }
                     brandArgs += " --build-arg ${kv[0][1]}='${kv[0][2]}'"
                   }
                 }

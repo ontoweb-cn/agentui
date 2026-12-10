@@ -1,0 +1,9 @@
+评审硬化负例模拟（与 Jenkinsfile Groovy 同式）— 2026-12-10
+
+  'brand-pack'                       -> 通过: brand-pack
+  "x';rm -rf /;echo '"               -> error(BRAND_PACK_DIR 非法): x';rm -rf /;echo '
+  '../etc'                           -> error(路径穿越 ..): ../etc
+  'pack.dir_2/sub'                   -> 通过: pack.dir_2/sub
+
+  "VITE_BRAND_APP_NAME='AI中台'"                 -> 注入 --build-arg VITE_BRAND_APP_NAME
+  "VITE_BRAND_APP_NAME='AI'中台'"                -> error(值含单引号,拒绝注入): key=VITE_BRAND_APP_NAME
