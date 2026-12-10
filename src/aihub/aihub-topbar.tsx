@@ -26,7 +26,12 @@ import { supportedLanguages } from '@/locales/config';
 import { LucideChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
-import { brandAppName, brandLogo } from '@/utils/brand';
+import {
+  brandAppName,
+  brandEyebrow,
+  brandLogo,
+  brandUniversity,
+} from '@/utils/brand';
 
 // 与 global-navbar 一致:按路径段边界匹配,避免松散子串误配
 const matchesPath = (pathname: string, candidate: string) =>
@@ -34,6 +39,10 @@ const matchesPath = (pathname: string, candidate: string) =>
 
 export default function AihubTopbar() {
   const { t, i18n } = useTranslation();
+  // 校训/校名:品牌包 env 提供(brandEyebrow/brandUniversity),缺省空串→不渲染。
+  // 标识不入本仓(开源边界),词条键已删。
+  const eyebrow = brandEyebrow();
+  const university = brandUniversity();
   const { pathname } = useLocation();
   const changeLanguage = useChangeLanguage();
   const { data: userInfo = {} as IUserInfo } = useFetchUserInfo();
@@ -61,14 +70,16 @@ export default function AihubTopbar() {
         >
           <img
             src={brandLogo()}
-            alt={t('tgcAihub.brand.university')}
+            alt={university || brandAppName()}
             className="tgc-logo-card hidden h-9 w-auto sm:block"
           />
           <span className="tgc-brand-sep hidden sm:block" aria-hidden />
           <span className="min-w-0">
-            <span className="tgc-kicker hidden overflow-hidden text-ellipsis whitespace-nowrap md:block">
-              {t('tgcAihub.brand.eyebrow')}
-            </span>
+            {eyebrow && (
+              <span className="tgc-kicker hidden overflow-hidden text-ellipsis whitespace-nowrap md:block">
+                {eyebrow}
+              </span>
+            )}
             <span className="tgc-serif block text-[17px] leading-tight text-text-primary">
               {brandAppName()}
             </span>
@@ -76,7 +87,7 @@ export default function AihubTopbar() {
         </Link>
 
         {/* 五中心 tab:nav.ts 单一真源;active=深绿底奶油字(san nav-btn 同款) */}
-        <nav aria-label={t('tgcAihub.brand.title')} className="ml-2 min-w-0 flex-1">
+        <nav aria-label={brandAppName()} className="ml-2 min-w-0 flex-1">
           <ul className="flex items-center gap-1 overflow-x-auto p-1">
             {AIHUB_CENTERS.map((center) => {
               const isActive = center.path === activePath;

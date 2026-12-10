@@ -17,13 +17,17 @@ import weekOfYear from 'dayjs/plugin/weekOfYear';
 import weekYear from 'dayjs/plugin/weekYear';
 import weekday from 'dayjs/plugin/weekday';
 import React, { useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
 import { RouterProvider } from 'react-router';
 import { ThemeProvider } from '@/components/theme-provider';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { ThemeEnum } from '@/constants/common';
 import storage from '@/utils/authorization-util';
-import { BRAND, brandAppName, isBranded } from '@/utils/brand';
+import {
+  BRAND,
+  brandAppName,
+  brandUniversity,
+  isBranded,
+} from '@/utils/brand';
 
 import { portalRouters } from './router';
 
@@ -54,8 +58,6 @@ const queryClient = new QueryClient({
 });
 
 const RootProvider = ({ children }: React.PropsWithChildren) => {
-  const { t } = useTranslation();
-
   useEffect(() => {
     const lng = storage.getLanguage();
     if (lng) {
@@ -69,9 +71,12 @@ const RootProvider = ({ children }: React.PropsWithChildren) => {
     // document.body 下,挂根 div 会漏掉弹层/toast。
     if (isBranded) {
       document.documentElement.setAttribute('data-brand', BRAND);
-      document.title = `${brandAppName()} · ${t('tgcAihub.brand.university')}`;
+      const title = [brandAppName(), brandUniversity()]
+        .filter(Boolean)
+        .join(' · ');
+      if (title) document.title = title;
     }
-  }, [t]);
+  }, []);
 
   return (
     <TooltipProvider>

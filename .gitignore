@@ -66,3 +66,6 @@ bff/.env.bak-*
 # /bff/data/ 已在第 13 行忽略；这里补根目录——BFF 的 DATA_DIR 解析到
 # resolve(__dirname, '../../data')，dev 模式下落在仓库根的 data/
 /data/
+
+# 品牌资产:构建期由品牌包注入,标识不入开源仓
+public/brand/*/

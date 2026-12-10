@@ -2,12 +2,8 @@
 
 export default {
   tgcAihub: {
-    // 品牌(sanzhi 家族风格,决策 D2=校方授权):顶栏 mono eyebrow(校训)与
-    // 校名;产品名/校徽不在此处——走 src/utils/brand.ts 单一事实源。
-    brand: {
-      eyebrow: '正则 · 修能 · 追远 / AI PLATFORM',
-      university: '湖北三峡职业技术大学',
-    },
+    // 校训/校名等标识已迁品牌包(tgc-aihub-web 仓 brand/tgc/brand.env,经
+    // src/utils/brand.ts 注入)——开源仓不入学校标识。
     centers: {
       dev: {
         subtitle: '应用、数据集与团队的统一工作台（开发中心）',

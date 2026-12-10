@@ -11,16 +11,19 @@
 # 用法：
 #   scripts/verify-image-brand.sh <image-ref> default   # 根路径门户
 #   scripts/verify-image-brand.sh <image-ref> tgc       # /tgc 子路径实例
+#   scripts/verify-image-brand.sh <image-ref> tgc '<title>'  # 品牌包自定义产品名
 #
 # 判定依据：容器内 /usr/share/nginx/html/index.html
 #   default: <title>INTELLECT</title>、favicon 为 /favicon-*.png、不含 brand/tgc/
-#   tgc:     含 brand/tgc/、title 为「AI中台」
+#   tgc:     含 brand/tgc/、title 为期望产品名(缺省「AI中台」;
+#            品牌包 brand.env 的 VITE_BRAND_APP_NAME 若非缺省值必须显式传入)
 set -euo pipefail
 
 img="${1:-}"
 expect="${2:-}"
+expect_title="${3:-AI中台}"
 if [[ -z "$img" || -z "$expect" ]]; then
-  echo "usage: $0 <image-ref> <default|tgc>" >&2
+  echo "usage: $0 <image-ref> <default|tgc> [expect-title]" >&2
   exit 2
 fi
 case "$expect" in default|tgc) ;; *) echo "expect 只能是 default 或 tgc" >&2; exit 2 ;; esac
@@ -50,8 +53,8 @@ else
     echo "FAIL: 子路径镜像缺少 TGC 品牌资源（brand/tgc/），构建时应传 VITE_BRAND=tgc" >&2
     fail=1
   fi
-  if [[ "$title" != "<title>AI中台</title>" ]]; then
-    echo "FAIL: 子路径镜像 title 应为 <title>AI中台</title>，实际: ${title:-<缺失>}" >&2
+  if [[ "$title" != "<title>${expect_title}</title>" ]]; then
+    echo "FAIL: 子路径镜像 title 应为 <title>${expect_title}</title>，实际: ${title:-<缺失>}" >&2
     fail=1
   fi
 fi

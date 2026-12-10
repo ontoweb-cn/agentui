@@ -1,0 +1,8 @@
+tgc 品牌构建（品牌包注入模拟 CI：cp assets + source brand.env）— 2026-12-10
+构建: ✓ built in 1m 21s
+dist/aihub.html: <title>AI中台</title>   （= brand.env VITE_BRAND_APP_NAME）
+brand/tgc 引用数: 1（favicon 链接）
+校徽资产: dist/brand/tgc/logo.png 存在
+校训进 JS: 5 个 chunk（dist/chunk/js/brand-*.js 等）
+校名进 JS: 2 个 chunk
+思源宋体切片: 196 个 woff/woff2

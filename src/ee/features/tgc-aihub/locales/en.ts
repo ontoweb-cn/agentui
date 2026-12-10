@@ -2,12 +2,8 @@
 
 export default {
   tgcAihub: {
-    // Brand strings for the sanzhi-family portal chrome (decision D2: campus-authorized).
-    // App name / logo live in src/utils/brand.ts (single source of truth).
-    brand: {
-      eyebrow: 'AI PLATFORM',
-      university: 'Hubei Three Gorges Vocational & Technical University',
-    },
+    // Identity strings (motto / university name) moved to the brand pack
+    // (tgc-aihub-web repo, brand/tgc/brand.env) — never in this open-source repo.
     centers: {
       dev: {
         subtitle: 'Unified workspace for apps, datasets and teams (Dev Center)',

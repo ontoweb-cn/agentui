@@ -35,10 +35,22 @@ ENV VITE_BASE_URL=/${SUBPATH}/
 ARG VITE_BFF_BASE=/api/bff
 ENV VITE_BFF_BASE=${VITE_BFF_BASE}
 
-# 品牌(构建期)。缺省空=Intellect;tgc=三峡职大 AI 中台。
-# 见 src/utils/brand.ts:缺省完全不改变现有构建产物。
+# 品牌(构建期)。缺省空=Intellect;tgc=品牌化实例。
+# 标识资产由 CI 拷入 public/brand/<品牌>/(构建上下文随 COPY . . 带入);
+# 标识字符串经下方 ARG 透传(品牌包 brand.env,Jenkins --build-arg)。
+# 见 src/utils/brand.ts:缺省完全不改变现有构建产物;兜底为中性占位。
 ARG VITE_BRAND=
 ENV VITE_BRAND=${VITE_BRAND}
+ARG VITE_BRAND_APP_NAME=
+ENV VITE_BRAND_APP_NAME=${VITE_BRAND_APP_NAME}
+ARG VITE_BRAND_TITLE_ZH=
+ENV VITE_BRAND_TITLE_ZH=${VITE_BRAND_TITLE_ZH}
+ARG VITE_BRAND_TITLE_EN=
+ENV VITE_BRAND_TITLE_EN=${VITE_BRAND_TITLE_EN}
+ARG VITE_BRAND_EYEBROW=
+ENV VITE_BRAND_EYEBROW=${VITE_BRAND_EYEBROW}
+ARG VITE_BRAND_UNIVERSITY=
+ENV VITE_BRAND_UNIVERSITY=${VITE_BRAND_UNIVERSITY}
 
 # 堆上限必须是**构建机可用内存的子集**，否则 Node 会一路吃满导致被 OOM kill。
 # 原先写死 8192，而本院 Jenkins/Docker VM 通常只有 8GB 总量 —— 打包到

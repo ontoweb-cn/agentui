@@ -158,7 +158,8 @@ export default defineConfig(({ mode }) => {
         : asset(`favicon-${size}.png`);
     return {
       // 浏览器标签标题：品牌时用产品名（中文品牌名由页面内 brandTitle 承担）
-      title: branded ? env.VITE_BRAND_APP_NAME || 'AI中台' : appName,
+      // 兜底中性占位;正式产品名由品牌包 env 提供(见 src/utils/brand.ts 头注)
+      title: branded ? env.VITE_BRAND_APP_NAME || 'AI Platform' : appName,
       favicon32: favicon(32),
       favicon180: favicon(180),
       favicon512: favicon(512),

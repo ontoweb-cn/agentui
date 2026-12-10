@@ -48,7 +48,9 @@ pipeline {
     string(name: 'VITE_BFF_BASE', defaultValue: '',
       description: 'BFF 基址(子路径形态必填,如 /tgc/api/bff)。留空=构建缺省 /api/bff;同域已有根路径门户时必须改')
     string(name: 'VITE_BRAND', defaultValue: '',
-      description: '品牌:留空=Intellect(缺省,现有部署不变);tgc=三峡职大 AI 中台(校徽 + 中英文标题)')
+      description: '品牌:留空=Intellect(缺省,现有部署不变);tgc=品牌化实例(标识由 BRAND_PACK_DIR 品牌包注入,标识资产不在本仓)')
+    string(name: 'BRAND_PACK_DIR', defaultValue: '',
+      description: '品牌包目录(workspace 相对路径,含 brand/<品牌>/{assets,brand.env});VITE_BRAND=tgc 时必填,标识资产与文案由构建期注入')
   }
 
   environment {
@@ -91,6 +93,14 @@ pipeline {
           }
           if (sub && brand != 'tgc') {
             error("子路径形态必须传 VITE_BRAND=tgc:否则 /${sub} 会渲染成根门户的缺省品牌,两实例 UI 无法区分")
+          }
+          // 第四道防呆(品牌包,见 tgc-aihub-web 仓 docs/brand-pack-design.md):
+          // 标识资产/文案不在本仓(开源边界),tgc 构建缺品牌包会产出无校徽的
+          // 半品牌镜像——参数校验阶段直接拦截。
+          def brandPack = params.BRAND_PACK_DIR?.trim() ?: ''
+          if (brand == 'tgc' && !brandPack) {
+            error('VITE_BRAND=tgc 必须提供 BRAND_PACK_DIR(品牌包目录,含 brand/tgc/{assets,brand.env});'
+                + '标识资产与文案不在本仓,由部署方品牌包构建期注入')
           }
           // D2 载体切换(2026-10-21):tarball artifact 模式
           if (params.PLUGIN_BUNDLE_ARTIFACT_URL?.trim()) {
@@ -264,10 +274,30 @@ pipeline {
               def bffBase = params.VITE_BFF_BASE.trim()
               echo "子路径构建：SUBPATH=${sub} VITE_BFF_BASE=${bffBase}"
               def brand = params.VITE_BRAND?.trim() ?: ''
+              // 品牌包注入(标识资产/文案不在本仓):assets 拷进构建上下文
+              // (Dockerfile COPY . . 带入),brand.env 解析为 --build-arg。
+              def brandArgs = ''
+              def brandPack = params.BRAND_PACK_DIR?.trim() ?: ''
+              if (brand == 'tgc') {
+                sh "test -f '${brandPack}/brand.env' && test -f '${brandPack}/assets/logo.png'"
+                sh "mkdir -p public/brand/tgc && cp '${brandPack}/assets/'* public/brand/tgc/"
+                def envFile = readFile("${brandPack}/brand.env")
+                envFile.eachLine { line ->
+                  def kv = (line =~ /^\s*(VITE_BRAND_[A-Z_]+)='(.*)'\s*$/)
+                  if (kv.matches()) {
+                    brandArgs += " --build-arg ${kv[0][1]}='${kv[0][2]}'"
+                  }
+                }
+                if (!(brandArgs =~ /VITE_BRAND_APP_NAME/)) {
+                  error("品牌包 ${brandPack}/brand.env 未解析到 VITE_BRAND_APP_NAME(检查 KEY='VALUE' 格式)")
+                }
+                echo "品牌包已注入:${brandPack}(标识字符串经 --build-arg 进构建)"
+              }
               sh """docker build -f deploy/subpath/Dockerfile \\
                 --build-arg SUBPATH=${sub} \\
                 --build-arg VITE_BFF_BASE=${bffBase} \\
                 --build-arg VITE_BRAND=${brand} \\
+                ${brandArgs} \\
                 -t "${env.IMAGE_REPO}-${sub}:${env.EFFECTIVE_TAG}" ."""
             } else {
               sh 'docker build -t "$IMAGE_REPO:$EFFECTIVE_TAG" .'

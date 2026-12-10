@@ -15,6 +15,8 @@ const KEYS = [
   'VITE_BRAND_APP_NAME',
   'VITE_BRAND_TITLE_ZH',
   'VITE_BRAND_TITLE_EN',
+  'VITE_BRAND_EYEBROW',
+  'VITE_BRAND_UNIVERSITY',
   'BASE_URL',
 ];
 
@@ -86,23 +88,50 @@ describe('brand（tgc 品牌）', () => {
     });
   });
 
-  it('中文标题为三峡职大AI中台，英文为 Sanxia Vocational AI Platform', () => {
+  // 标识文案不在本仓(开源边界):无品牌包 env 时兜底为中性占位,正式值经
+  // 品牌包 brand.env → --build-arg 注入(见 src/utils/brand.ts 头注)
+  it('无品牌包 env 时标题兜底为中性占位,可被 env 覆盖', () => {
     withEnv({ VITE_BRAND: 'tgc', BASE_URL: '/' }, (m) => {
-      expect(m.brandTitle('zh')).toBe('三峡职大AI中台');
-      expect(m.brandTitle('zh-CN')).toBe('三峡职大AI中台');
-      expect(m.brandTitle('en')).toBe('Sanxia Vocational AI Platform');
-      expect(m.brandTitle(undefined)).toBe('Sanxia Vocational AI Platform');
+      expect(m.brandTitle('zh')).toBe('AI Platform');
+      expect(m.brandTitle('zh-CN')).toBe('AI Platform');
+      expect(m.brandTitle('en')).toBe('AI Platform');
+      expect(m.brandTitle(undefined)).toBe('AI Platform');
     });
+    withEnv(
+      { VITE_BRAND: 'tgc', VITE_BRAND_TITLE_ZH: '中文覆盖', BASE_URL: '/' },
+      (m) => {
+        expect(m.brandTitle('zh')).toBe('中文覆盖');
+      },
+    );
   });
 
-  it('产品名为 AI中台，可被 VITE_BRAND_APP_NAME 覆盖', () => {
+  it('产品名无品牌包 env 时兜底 AI Platform,可被 VITE_BRAND_APP_NAME 覆盖', () => {
     withEnv({ VITE_BRAND: 'tgc', BASE_URL: '/' }, (m) => {
-      expect(m.brandAppName()).toBe('AI中台');
+      expect(m.brandAppName()).toBe('AI Platform');
     });
     withEnv(
       { VITE_BRAND: 'tgc', VITE_BRAND_APP_NAME: '自定义名', BASE_URL: '/' },
       (m) => {
         expect(m.brandAppName()).toBe('自定义名');
+      },
+    );
+  });
+
+  it('校训 eyebrow / 校名:env 注入生效,缺省空串', () => {
+    withEnv({ VITE_BRAND: 'tgc', BASE_URL: '/' }, (m) => {
+      expect(m.brandEyebrow()).toBe('');
+      expect(m.brandUniversity()).toBe('');
+    });
+    withEnv(
+      {
+        VITE_BRAND: 'tgc',
+        VITE_BRAND_EYEBROW: '自定义校训',
+        VITE_BRAND_UNIVERSITY: '自定义校名',
+        BASE_URL: '/',
+      },
+      (m) => {
+        expect(m.brandEyebrow()).toBe('自定义校训');
+        expect(m.brandUniversity()).toBe('自定义校名');
       },
     );
   });
