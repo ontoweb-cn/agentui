@@ -1,5 +1,4 @@
 import { OfflineBanner } from '@/components/offline-banner';
-import { Toaster } from '@/components/ui/toaster';
 import { GlobalToaster } from '@/layouts/components/global-toaster';
 import { changeLanguageAsync } from '@/locales/config';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -66,10 +65,8 @@ function Root({ children }: React.PropsWithChildren) {
 
       {children}
 
-      {/* 全局提示：顶栏为紧凑形态时排到顶栏下方，不盖住菜单按钮与头像 */}
+      {/* 全局提示（唯一 sonner 挂载，U1 统一 top-center）：顶栏为紧凑形态时排到顶栏下方，不盖住菜单按钮与头像 */}
       <GlobalToaster />
-
-      <Toaster />
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { ExternalToast, toast } from 'sonner';
 
-const defaultConfig: ExternalToast = { duration: 4000, position: 'top-right' };
+const defaultConfig: ExternalToast = { duration: 4000, position: 'top-center' };
 
 type NotificationOptions = {
   message: string;
