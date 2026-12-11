@@ -1,5 +1,6 @@
 import { Routes } from '@/constants/routes';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 
 import { Badge } from '@/components/ui/badge';
@@ -30,6 +31,7 @@ export default function DatasetDetailPage({
   readOnly?: boolean;
 }) {
   const { datasetId = '' } = useParams();
+  const { t } = useTranslation();
   const dataset = useQuery({
     queryKey: ['dataset', 'aidevops', datasetId],
     queryFn: () => getDataset(datasetId),
@@ -40,7 +42,11 @@ export default function DatasetDetailPage({
     queryFn: getDatasetCapabilities,
   });
   if (dataset.isLoading) {
-    return <p className="p-6 text-sm text-text-secondary">正在加载数据集…</p>;
+    return (
+      <p className="p-6 text-sm text-text-secondary">
+        {t('data.datasets.loading')}
+      </p>
+    );
   }
   if (dataset.error || !dataset.data) {
     return (
@@ -49,7 +55,7 @@ export default function DatasetDetailPage({
         role="alert"
         data-testid="aidevops-dataset-detail-error"
       >
-        {(dataset.error as Error | null)?.message ?? '数据集不存在'}
+        {(dataset.error as Error | null)?.message ?? t('data.datasets.notFound')}
       </div>
     );
   }
@@ -64,10 +70,12 @@ export default function DatasetDetailPage({
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex items-center gap-2">
-            <h2 className="truncate text-lg font-medium">数据集详情</h2>
+            <h2 className="truncate text-lg font-medium">
+              {t('data.datasets.detailTitle')}
+            </h2>
             <Badge variant="outline">
               {readOnly
-                ? '只读'
+                ? t('data.datasets.readonlyBadge')
                 : publicationStatusLabel(row.publicationStatus)}
             </Badge>
           </div>
@@ -77,17 +85,17 @@ export default function DatasetDetailPage({
         </div>
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline" size="sm">
-            <Link to="versions">历史版本</Link>
+            <Link to="versions">{t('data.datasets.historyVersions')}</Link>
           </Button>
           <Button asChild variant="outline" size="sm">
-            <Link to="members">成员权限</Link>
+            <Link to="members">{t('data.datasets.memberPermissions')}</Link>
           </Button>
           {!readOnly && canEdit && (
             <>
               <Button asChild variant="outline" size="sm">
                 <Link to="edit">
                   <Pencil className="size-4" />
-                  编辑
+                  {t('common.edit')}
                 </Link>
               </Button>
             </>
@@ -96,43 +104,50 @@ export default function DatasetDetailPage({
       </header>
 
       <dl className="grid gap-4 rounded-lg border border-border-button p-4 sm:grid-cols-2 lg:grid-cols-4">
-        {field('标签', row.label)}
-        {field('版本', row.version)}
-        {field('类型', datasetKindLabel(row.kind))}
-        {field('数据量', row.itemCount ?? '—')}
-        {field('责任人', row.owner)}
-        {field('创建时间', formatTime(row.createdAt))}
-        {field('存储地址', row.storageUri || row.path || row.downloadUrl)}
-        {field('后端状态', row.status)}
+        {field(t('data.datasets.label'), row.label)}
+        {field(t('data.datasets.version'), row.version)}
+        {field(t('data.datasets.type'), datasetKindLabel(row.kind))}
+        {field(t('data.datasets.items'), row.itemCount ?? '—')}
+        {field(t('data.datasets.owner'), row.owner)}
+        {field(t('data.annotations.col.createdAt'), formatTime(row.createdAt))}
+        {field(
+          t('data.datasets.storageUri'),
+          row.storageUri || row.path || row.downloadUrl,
+        )}
+        {field(t('data.datasets.backendStatus'), row.status)}
       </dl>
 
       <section className="flex flex-col gap-2">
-        <h3 className="text-sm font-medium">数据集描述</h3>
+        <h3 className="text-sm font-medium">
+          {t('data.datasets.descriptionTitle')}
+        </h3>
         <p className="whitespace-pre-wrap text-sm text-text-secondary">
-          {row.description || '暂无描述'}
+          {row.description || t('data.datasets.noDescription')}
         </p>
       </section>
 
       {!readOnly && (
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline" size="sm">
-            <Link to={`${Routes.DevDataAnnotations}/${row.id}`}>数据详情</Link>
+            <Link to={`${Routes.DevDataAnnotations}/${row.id}`}>
+              {t('data.datasets.dataDetail')}
+            </Link>
           </Button>
           <Button
             variant="outline"
             size="sm"
             disabled
-            title="Aidevops 尚未提供数据集上传接口"
+            title={t('data.datasets.uploadUnavailable')}
           >
-            上传
+            {t('common.upload')}
           </Button>
           <Button
             variant="outline"
             size="sm"
             disabled
-            title="Aidevops 尚未提供正式发布接口"
+            title={t('data.datasets.publishUnavailable')}
           >
-            发布
+            {t('data.datasets.publish')}
           </Button>
         </div>
       )}

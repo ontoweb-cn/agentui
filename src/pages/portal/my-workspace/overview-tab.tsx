@@ -49,7 +49,9 @@ export function OverviewTab({
 
   return (
     <div className="flex flex-col gap-4">
-      {query.isLoading ? <LoadingState label="正在加载个人数据…" /> : null}
+      {query.isLoading ? (
+        <LoadingState label={t('portal.myWorkspace.loadingSummary')} />
+      ) : null}
       {!query.isLoading && query.error ? (
         <ErrorState
           message={errorMessage(query.error)}

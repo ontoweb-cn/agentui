@@ -143,20 +143,20 @@ describe('validatePermForm', () => {
   it('有契约候选：选回占位项或契约外的编码被拒绝', () => {
     expect(
       validatePermForm(form(), { candidates, contractFailed: false }),
-    ).toBe('请选择权限编码');
+    ).toBe('portal.appDetail.perms.selectCode');
     expect(
       validatePermForm(form({ perm_code: 'not-in-contract' }), {
         candidates,
         contractFailed: false,
       }),
-    ).toBe('请选择权限编码');
+    ).toBe('portal.appDetail.perms.selectCode');
     // 编码对得上、档位对不上同样不算选中
     expect(
       validatePermForm(form({ perm_code: 'project-dev', kind: 'team' }), {
         candidates,
         contractFailed: false,
       }),
-    ).toBe('请选择权限编码');
+    ).toBe('portal.appDetail.perms.selectCode');
   });
 
   it('契约加载失败：不退回手填，提示刷新重试', () => {
@@ -165,7 +165,7 @@ describe('validatePermForm', () => {
         candidates: [],
         contractFailed: true,
       }),
-    ).toBe('权限契约加载失败，请刷新后重试');
+    ).toBe('portal.appDetail.perms.contractLoadRetry');
   });
 
   it('未登记契约：按格式校验手填编码', () => {
@@ -174,10 +174,10 @@ describe('validatePermForm', () => {
       '',
     );
     expect(validatePermForm(form({ perm_code: ' Project-Dev ' }), manual)).toBe(
-      '权限编码须为小写字母/数字/连字符，2~31 位',
+      'portal.apps.appCodeInvalid',
     );
     expect(validatePermForm(form({ perm_code: 'x' }), manual)).toBe(
-      '权限编码须为小写字母/数字/连字符，2~31 位',
+      'portal.apps.appCodeInvalid',
     );
   });
 
@@ -187,6 +187,6 @@ describe('validatePermForm', () => {
         candidates,
         contractFailed: false,
       }),
-    ).toBe('请填写显示名称');
+    ).toBe('portal.apps.displayNameRequired');
   });
 });

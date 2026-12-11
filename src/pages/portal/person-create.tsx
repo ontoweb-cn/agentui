@@ -6,6 +6,7 @@
  */
 
 import { useEffect, useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
 import { Button } from '@/components/ui/button';
@@ -63,6 +64,7 @@ const PERSONS_BASE = Routes.PortalPersons;
 const PERSONS_LIST = `${Routes.PortalOrgPeople}?tab=persons`;
 
 export default function PersonCreatePage() {
+  const { t } = useTranslation();
   const me = useMe();
   const navigate = useNavigate();
   const canWrite = hasPermission(me.permissions, 'person:write');
@@ -147,17 +149,22 @@ export default function PersonCreatePage() {
     const personNo = form.person_no.trim();
     const name = form.name.trim();
     if (!personNo || !name) {
-      setFormError('人员编号与姓名为必填项');
+      setFormError(t('portal.personCreate.validation.required'));
       return;
     }
     if (!form.no_account && !accountNo) {
       setFormError(
-        form.person_type === 'STUDENT' ? '请填写学号' : '请填写工号',
+        form.person_type === 'STUDENT'
+          ? t('portal.personCreate.validation.studentNoRequired')
+          : t('portal.personCreate.validation.staffNoRequired'),
       );
       return;
     }
     if (preview && !preview.available) {
-      setFormError(preview.reason || '账号名不可用，请调整工号/学号');
+      setFormError(
+        preview.reason ||
+          t('portal.personCreate.validation.accountUnavailable'),
+      );
       return;
     }
     setBusy(true);
@@ -187,10 +194,10 @@ export default function PersonCreatePage() {
   if (!canWrite) {
     return (
       <div className="flex flex-col gap-4">
-        <PageHeader title="新建人员" />
+        <PageHeader title={t('portal.personCreate.title')} />
         <ForbiddenState
-          message="无权限新建人员"
-          detail="当前账号缺少 person:write 权限，无法建立人员档案。"
+          message={t('portal.personCreate.forbidden.message')}
+          detail={t('portal.personCreate.forbidden.detail')}
         />
       </div>
     );
@@ -199,16 +206,18 @@ export default function PersonCreatePage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="新建人员"
-        description="建立人员主档；有账号的人员会投递 IdP 建号任务，无账号仅建业务档案。"
+        title={t('portal.personCreate.title')}
+        description={t('portal.personCreate.description')}
         actions={
           <Button asLink variant="outline" to={PERSONS_LIST}>
-            ← 返回人员列表
+            {t('portal.personCreate.backToList')}
           </Button>
         }
       />
 
-      {unitsLoading ? <LoadingState label="正在加载部门列表…" /> : null}
+      {unitsLoading ? (
+        <LoadingState label={t('portal.personCreate.loadingUnits')} />
+      ) : null}
       {!unitsLoading && unitsError ? <ErrorState message={unitsError} /> : null}
 
       {!unitsLoading && !unitsError ? (
@@ -217,15 +226,15 @@ export default function PersonCreatePage() {
             className="grid gap-4 sm:grid-cols-2"
             onSubmit={(event) => void submit(event)}
           >
-            <Field label="人员编号 *">
+            <Field label={`${t('portal.personCreate.field.personNo')} *`}>
               <Input
                 value={form.person_no}
                 onChange={(event) => update('person_no', event.target.value)}
-                placeholder="如 20260001"
+                placeholder={t('portal.personCreate.placeholder.personNo')}
                 required
               />
             </Field>
-            <Field label="人员类型 *">
+            <Field label={`${t('portal.personCreate.field.personType')} *`}>
               <Select
                 value={form.person_type}
                 onValueChange={(value) => update('person_type', value)}
@@ -234,28 +243,34 @@ export default function PersonCreatePage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="STAFF">教职工</SelectItem>
-                  <SelectItem value="STUDENT">学生</SelectItem>
+                  <SelectItem value="STAFF">
+                    {t('portal.personCreate.personType.staff')}
+                  </SelectItem>
+                  <SelectItem value="STUDENT">
+                    {t('portal.personCreate.personType.student')}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </Field>
-            <Field label="姓名 *">
+            <Field label={`${t('portal.personCreate.field.name')} *`}>
               <Input
                 value={form.name}
                 onChange={(event) => update('name', event.target.value)}
                 required
               />
             </Field>
-            <Field label="职称代码">
+            <Field label={t('portal.personCreate.field.titleCode')}>
               <Input
                 value={form.title_code}
                 onChange={(event) => update('title_code', event.target.value)}
-                placeholder="如 PROFESSOR"
+                placeholder={t('portal.personCreate.placeholder.titleCode')}
               />
             </Field>
 
             {form.person_type === 'STUDENT' ? (
-              <Field label={`学号 ${form.no_account ? '' : '*'}`}>
+              <Field
+                label={`${t('portal.personCreate.field.studentNo')} ${form.no_account ? '' : '*'}`}
+              >
                 <Input
                   value={form.student_no}
                   onChange={(event) => update('student_no', event.target.value)}
@@ -263,7 +278,9 @@ export default function PersonCreatePage() {
                 />
               </Field>
             ) : (
-              <Field label={`工号 ${form.no_account ? '' : '*'}`}>
+              <Field
+                label={`${t('portal.personCreate.field.staffNo')} ${form.no_account ? '' : '*'}`}
+              >
                 <Input
                   value={form.staff_no}
                   onChange={(event) => update('staff_no', event.target.value)}
@@ -284,11 +301,13 @@ export default function PersonCreatePage() {
                 htmlFor="person-no-account"
                 className="cursor-pointer text-sm text-text-primary"
               >
-                无统一身份（仅建业务档案）
+                {t('portal.personCreate.noAccount')}
               </label>
             </div>
 
-            <Field label={`所属部门 ${isOrgScope ? '' : '*'}`}>
+            <Field
+              label={`${t('portal.personCreate.field.department')} ${isOrgScope ? '' : '*'}`}
+            >
               <Select
                 value={form.department_id || NONE_VALUE}
                 onValueChange={(value) =>
@@ -296,39 +315,44 @@ export default function PersonCreatePage() {
                 }
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="请选择" />
+                  <SelectValue placeholder={t('common.pleaseSelect')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NONE_VALUE}>请选择</SelectItem>
+                  <SelectItem value={NONE_VALUE}>
+                    {t('common.pleaseSelect')}
+                  </SelectItem>
                   {units.map((unit) => (
                     <SelectItem key={unit.id} value={String(unit.id)}>
-                      {unit.name}（{unit.unit_code}）
+                      {t('portal.personCreate.unitOption', {
+                        name: unit.name,
+                        code: unit.unit_code,
+                      })}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </Field>
-            <Field label="职务代码">
+            <Field label={t('portal.personCreate.field.positionCode')}>
               <Input
                 value={form.position_code}
                 onChange={(event) =>
                   update('position_code', event.target.value)
                 }
-                placeholder="如 LECTURER"
+                placeholder={t('portal.personCreate.placeholder.positionCode')}
               />
             </Field>
 
             {canWritePII ? (
               <Field
-                label="邮箱"
+                label={t('portal.personCreate.field.email')}
                 className="sm:col-span-2"
-                hint="仅具备 person:pii:write 时可填写"
+                hint={t('portal.personCreate.emailHint')}
               >
                 <Input
                   type="email"
                   value={form.email}
                   onChange={(event) => update('email', event.target.value)}
-                  placeholder="仅具备 person:pii:write 时可填写"
+                  placeholder={t('portal.personCreate.emailHint')}
                 />
               </Field>
             ) : null}
@@ -337,7 +361,9 @@ export default function PersonCreatePage() {
               <div className="sm:col-span-2">
                 {previewLoading ? (
                   <p className="text-xs text-text-secondary">
-                    正在校验账号名 {accountNo}…
+                    {t('portal.personCreate.preview.checking', {
+                      account: accountNo,
+                    })}
                   </p>
                 ) : null}
                 {!previewLoading && preview ? (
@@ -348,8 +374,13 @@ export default function PersonCreatePage() {
                         : 'text-xs text-state-error'
                     }
                   >
-                    账号名 {preview.account}：
-                    {preview.available ? '可用' : preview.reason || '不可用'}
+                    {t('portal.personCreate.preview.result', {
+                      account: preview.account,
+                    })}
+                    {preview.available
+                      ? t('portal.personCreate.preview.available')
+                      : preview.reason ||
+                        t('portal.personCreate.preview.unavailable')}
                   </p>
                 ) : null}
                 {!previewLoading && previewError ? (
@@ -371,10 +402,12 @@ export default function PersonCreatePage() {
 
             <div className="flex items-center justify-end gap-2 sm:col-span-2">
               <Button asLink variant="outline" to={PERSONS_LIST}>
-                取消
+                {t('common.cancel')}
               </Button>
               <Button type="submit" disabled={busy}>
-                {busy ? '创建中…' : '创建人员'}
+                {busy
+                  ? t('portal.personCreate.state.creating')
+                  : t('portal.personCreate.submit')}
               </Button>
             </div>
           </form>

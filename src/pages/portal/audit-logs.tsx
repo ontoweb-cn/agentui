@@ -5,6 +5,7 @@ import {
   useState,
   type FormEvent,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -56,6 +57,7 @@ const EMPTY_FILTER: FilterState = {
 };
 
 export default function AuditLogsPage() {
+  const { t } = useTranslation();
   const me = useMe();
   const canRead = hasPermission(me.permissions, 'audit:read');
 
@@ -111,12 +113,12 @@ export default function AuditLogsPage() {
     return (
       <div className="flex flex-col gap-4">
         <PageHeader
-          title="审计日志"
-          description="记录写操作的主体、对象、请求与来源信息。"
+          title={t('portal.nav.auditLogs')}
+          description={t('portal.auditLogs.descriptionForbidden')}
         />
         <ForbiddenState
-          message="无权限访问审计日志"
-          detail="当前账号缺少 audit:read 权限。"
+          message={t('portal.auditLogs.forbiddenMessage')}
+          detail={t('portal.auditLogs.forbiddenDetail')}
         />
       </div>
     );
@@ -140,23 +142,26 @@ export default function AuditLogsPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="审计日志"
-        description="仅校级范围可查询；记录写操作的主体、对象、请求与来源信息。"
+        title={t('portal.nav.auditLogs')}
+        description={t('portal.auditLogs.description')}
       />
 
       <Panel>
         <form className="flex flex-col gap-4" onSubmit={submit}>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Field label="关键词" className="sm:col-span-2">
+            <Field
+              label={t('portal.auditLogs.keyword')}
+              className="sm:col-span-2"
+            >
               <Input
                 value={form.q}
                 onChange={(event) =>
                   setForm({ ...form, q: event.target.value })
                 }
-                placeholder="摘要、对象 ID 或请求 ID"
+                placeholder={t('portal.auditLogs.keywordPlaceholder')}
               />
             </Field>
-            <Field label="操作人">
+            <Field label={t('portal.auditLogs.actor')}>
               <Input
                 value={form.actor}
                 onChange={(event) =>
@@ -164,16 +169,16 @@ export default function AuditLogsPage() {
                 }
               />
             </Field>
-            <Field label="动作">
+            <Field label={t('portal.auditLogs.action')}>
               <Input
                 value={form.action}
                 onChange={(event) =>
                   setForm({ ...form, action: event.target.value })
                 }
-                placeholder="如 person.update"
+                placeholder={t('portal.auditLogs.actionPlaceholder')}
               />
             </Field>
-            <Field label="对象类型">
+            <Field label={t('portal.auditLogs.objectType')}>
               <Input
                 value={form.object_type}
                 onChange={(event) =>
@@ -181,7 +186,7 @@ export default function AuditLogsPage() {
                 }
               />
             </Field>
-            <Field label="对象 ID">
+            <Field label={t('portal.auditLogs.objectId')}>
               <Input
                 value={form.object_id}
                 onChange={(event) =>
@@ -189,7 +194,7 @@ export default function AuditLogsPage() {
                 }
               />
             </Field>
-            <Field label="起始日期">
+            <Field label={t('portal.auditLogs.fromDate')}>
               <Input
                 type="date"
                 value={form.from}
@@ -198,7 +203,7 @@ export default function AuditLogsPage() {
                 }
               />
             </Field>
-            <Field label="结束日期">
+            <Field label={t('portal.auditLogs.toDate')}>
               <Input
                 type="date"
                 value={form.to}
@@ -209,20 +214,22 @@ export default function AuditLogsPage() {
             </Field>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="submit">查询</Button>
+            <Button type="submit">{t('portal.auditLogs.query')}</Button>
             <Button type="button" variant="outline" onClick={reset}>
-              重置
+              {t('common.reset')}
             </Button>
           </div>
         </form>
       </Panel>
 
-      {loading ? <LoadingState label="正在加载审计日志…" /> : null}
+      {loading ? (
+        <LoadingState label={t('portal.auditLogs.loading')} />
+      ) : null}
       {!loading && error ? (
         errorStatus === 403 ? (
           <ForbiddenState
-            message="无权限查看审计日志"
-            detail="审计日志仅对具备 audit:read 的校级范围账号开放。"
+            message={t('portal.auditLogs.viewForbiddenMessage')}
+            detail={t('portal.auditLogs.viewForbiddenDetail')}
           />
         ) : (
           <ErrorState message={error} onRetry={() => void load()} />
@@ -233,21 +240,21 @@ export default function AuditLogsPage() {
         <Panel>
           {logs.length === 0 ? (
             <EmptyState
-              title="未找到审计日志"
-              description="请调整筛选条件或时间范围。"
+              title={t('portal.auditLogs.emptyTitle')}
+              description={t('portal.auditLogs.emptyDescription')}
             />
           ) : (
             <>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>时间</TableHead>
-                    <TableHead>操作人</TableHead>
-                    <TableHead>动作</TableHead>
-                    <TableHead>对象</TableHead>
-                    <TableHead>摘要</TableHead>
-                    <TableHead>来源</TableHead>
-                    <TableHead>操作</TableHead>
+                    <TableHead>{t('portal.auditLogs.colTime')}</TableHead>
+                    <TableHead>{t('portal.auditLogs.actor')}</TableHead>
+                    <TableHead>{t('portal.auditLogs.action')}</TableHead>
+                    <TableHead>{t('portal.auditLogs.colObject')}</TableHead>
+                    <TableHead>{t('portal.auditLogs.colSummary')}</TableHead>
+                    <TableHead>{t('portal.auditLogs.colSource')}</TableHead>
+                    <TableHead>{t('common.action')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -268,7 +275,7 @@ export default function AuditLogsPage() {
                       <TableCell className="text-text-secondary">
                         {log.ip || '—'}
                         <div className="text-xs text-text-tertiary">
-                          {log.request_id || '无请求 ID'}
+                          {log.request_id || t('portal.auditLogs.noRequestId')}
                         </div>
                       </TableCell>
                       <TableCell>
@@ -277,7 +284,7 @@ export default function AuditLogsPage() {
                           size="xs"
                           onClick={() => setSelected(log)}
                         >
-                          详情
+                          {t('portal.auditLogs.detail')}
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -286,7 +293,10 @@ export default function AuditLogsPage() {
               </Table>
               <footer className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-text-secondary">
                 <span>
-                  第 {page} 页 · 共 {total === null ? '—' : total} 条
+                  {t('portal.auditLogs.pagination', {
+                    page,
+                    total: total === null ? '—' : total,
+                  })}
                 </span>
                 <div className="flex items-center gap-2">
                   <Button
@@ -297,7 +307,7 @@ export default function AuditLogsPage() {
                     }
                     disabled={page <= 1 || loading}
                   >
-                    上一页
+                    {t('common.previousPage')}
                   </Button>
                   <Button
                     variant="outline"
@@ -305,7 +315,7 @@ export default function AuditLogsPage() {
                     onClick={() => setPage((current) => current + 1)}
                     disabled={!hasMore || loading}
                   >
-                    下一页
+                    {t('common.nextPage')}
                   </Button>
                 </div>
               </footer>
@@ -316,54 +326,70 @@ export default function AuditLogsPage() {
 
       {selected ? (
         <AppModal
-          title="审计详情"
+          title={t('portal.auditLogs.detailTitle')}
           className="max-w-2xl"
           onClose={() => setSelected(null)}
         >
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <div>
-              <dt className="text-xs text-text-secondary">时间</dt>
+              <dt className="text-xs text-text-secondary">
+                {t('portal.auditLogs.colTime')}
+              </dt>
               <dd className="mt-0.5 text-text-primary">
                 {formatDateTime(selected.created_at)}
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-text-secondary">操作人</dt>
+              <dt className="text-xs text-text-secondary">
+                {t('portal.auditLogs.actor')}
+              </dt>
               <dd className="mt-0.5 text-text-primary">
                 {selected.actor || '—'}
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-text-secondary">动作</dt>
+              <dt className="text-xs text-text-secondary">
+                {t('portal.auditLogs.action')}
+              </dt>
               <dd className="mt-0.5 text-text-primary">
                 <code className="text-xs">{selected.action}</code>
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-text-secondary">对象</dt>
+              <dt className="text-xs text-text-secondary">
+                {t('portal.auditLogs.colObject')}
+              </dt>
               <dd className="mt-0.5 text-text-primary">
                 {selected.object_type || '—'}{' '}
                 {selected.object_id ? `#${selected.object_id}` : ''}
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-text-secondary">请求 ID</dt>
+              <dt className="text-xs text-text-secondary">
+                {t('portal.auditLogs.requestId')}
+              </dt>
               <dd className="mt-0.5 text-text-primary">
                 <code className="text-xs">{selected.request_id || '—'}</code>
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-text-secondary">来源 IP</dt>
+              <dt className="text-xs text-text-secondary">
+                {t('portal.auditLogs.sourceIp')}
+              </dt>
               <dd className="mt-0.5 text-text-primary">{selected.ip || '—'}</dd>
             </div>
             <div className="sm:col-span-2">
-              <dt className="text-xs text-text-secondary">摘要</dt>
+              <dt className="text-xs text-text-secondary">
+                {t('portal.auditLogs.colSummary')}
+              </dt>
               <dd className="mt-0.5 whitespace-pre-wrap text-text-primary">
                 {selected.summary || '—'}
               </dd>
             </div>
             <div className="sm:col-span-2">
-              <dt className="text-xs text-text-secondary">详情</dt>
+              <dt className="text-xs text-text-secondary">
+                {t('portal.auditLogs.detail')}
+              </dt>
               <dd className="mt-0.5 whitespace-pre-wrap break-words text-text-primary">
                 {selected.detail || '—'}
               </dd>

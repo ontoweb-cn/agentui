@@ -1,9 +1,15 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
+import i18n from 'i18next';
 import { MemoryRouter, Route, Routes } from 'react-router';
 
 import DataAnnotationWorkspace from '../../annotations/data/workspace';
+import dataEn from '../../locales/en';
 import DatasetListPage from '../pages/list';
+
+// jest-setup 只装载共享 en 词条；data 模块词条由 feature manifest 懒加载，
+// 测试里手动合并，使 t('data.*') 渲染真实英文文案而非裸 key。
+i18n.addResourceBundle('en', 'translation', dataEn, true, true);
 
 jest.mock('../aidevops-api', () => ({
   AidevopsApiError: class AidevopsApiError extends Error {
@@ -70,7 +76,7 @@ describe('dataset pages', () => {
 
     expect(
       await screen.findByTestId('aidevops-dataset-error'),
-    ).toHaveTextContent('Aidevops 插件未安装');
+    ).toHaveTextContent('Aidevops plugin is not installed');
     expect(screen.queryByTestId('aidevops-dataset-empty')).toBeNull();
   });
 
@@ -101,10 +107,10 @@ describe('dataset pages', () => {
     expect(screen.getByText('已发布')).toBeTruthy();
     expect(screen.getByText('Prompt + Response')).toBeTruthy();
     expect(screen.getByText('12')).toBeTruthy();
-    expect(screen.getByRole('button', { name: '版本' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: '成员' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: '数据详情' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: '删除' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Versions' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Members' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Data details' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled();
   });
 
   it('hides write actions in read-only data menu mode', async () => {
@@ -130,8 +136,8 @@ describe('dataset pages', () => {
     renderWithQuery(<DatasetListPage readOnly />);
 
     await screen.findByText('qa-data');
-    expect(screen.queryByText('新建数据集')).toBeNull();
-    expect(screen.queryByRole('button', { name: '删除数据集' })).toBeNull();
+    expect(screen.queryByText('New dataset')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete dataset' })).toBeNull();
   });
 
   it('blocks item editing when the item API is not available', async () => {

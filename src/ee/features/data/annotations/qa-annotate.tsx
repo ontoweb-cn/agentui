@@ -95,7 +95,9 @@ export default function AnnotationAnnotate() {
         setPrompt(content.prompt);
         setResponse(content.response);
         if (!content.supported) {
-          setInfo(content.reason || '当前条目内容读取受限');
+          setInfo(
+            content.reason || t('data.annotations.annotate.contentRestricted'),
+          );
         }
         if (!record) {
           setRecordStatus('');

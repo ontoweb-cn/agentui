@@ -40,10 +40,9 @@ import { PERMISSION_TYPES } from './utils';
 /**
  * 1b-residual A2：角色/权限不迁移。Flask `RoleMgr` 的 10 个方法全部是
  * `not implement`，RAG 也没有 role/permission 表，因此本版本不提供写操作，
- * 页面只做只读展示，并在这里说明原因（同时作为按钮 title 与提示条文案）。
+ * 页面只做只读展示，说明原因见 admin.rolesReadonlyHint 词条（按钮 title 与提示条共用）。
  */
-const ROLES_READONLY_HINT =
-  '当前版本未提供角色管理能力：角色与权限尚未实现（Flask 侧为空桩），本页仅供查看。请通过租户成员管理调整成员角色。';
+const ROLES_READONLY_HINT_KEY = 'admin.rolesReadonlyHint';
 
 function AdminRoles() {
   const { t } = useTranslation();
@@ -161,7 +160,7 @@ function AdminRoles() {
             <Button
               className="h-10 px-4"
               disabled
-              title={ROLES_READONLY_HINT}
+              title={t(ROLES_READONLY_HINT_KEY)}
               onClick={() => setAddRoleModalOpen(true)}
             >
               <LucideUserPlus />
@@ -176,7 +175,7 @@ function AdminRoles() {
               role="note"
               className="rounded-md border border-border-button bg-bg-card px-3 py-2 text-sm text-text-secondary"
             >
-              {ROLES_READONLY_HINT}
+              {t(ROLES_READONLY_HINT_KEY)}
             </p>
 
             {roleList?.length ? (
@@ -205,7 +204,7 @@ function AdminRoles() {
                             group-hover/role:opacity-100 group-focus-within/role:opacity-100
                           "
                           disabled
-                          title={ROLES_READONLY_HINT}
+                          title={t(ROLES_READONLY_HINT_KEY)}
                           onClick={() => {
                             setEditRoleDescriptionModalOpen(true);
                             setRoleToMakeAction(role);
@@ -222,7 +221,7 @@ function AdminRoles() {
                       size="icon"
                       className="ml-auto opacity-0 group-hover/role:opacity-100 group-focus-within/role:opacity-100"
                       disabled
-                      title={ROLES_READONLY_HINT}
+                      title={t(ROLES_READONLY_HINT_KEY)}
                       onClick={() => {
                         setDeleteModalOpen(true);
                         setRoleToMakeAction(role);
@@ -268,7 +267,7 @@ function AdminRoles() {
 
                                     <Switch
                                       disabled
-                                      title={ROLES_READONLY_HINT}
+                                      title={t(ROLES_READONLY_HINT_KEY)}
                                       checked={!!permission?.[permissionType]}
                                       onCheckedChange={(value) =>
                                         updateRolePermissionsMutation.mutate({

@@ -11,6 +11,7 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
+
 const mockFeatures = jest.fn();
 jest.mock('@/hooks/use-feature-flags', () => ({
   useFeatureFlags: () => mockFeatures(),
@@ -134,7 +135,7 @@ describe('开发专区「项目管理」uid 门控', () => {
     renderAt('/dev/projects');
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: '项目管理' }),
+      await screen.findByRole('heading', { level: 1, name: 'portal.projects.title' }),
     ).toBeInTheDocument();
     // 侧栏仍高亮「项目管理」
     expect(screen.getByTestId('data-submenu-projects')).toHaveAttribute(
@@ -142,7 +143,7 @@ describe('开发专区「项目管理」uid 门控', () => {
       'page',
     );
     await waitFor(() => expect(uidCalls()).toContain('/api/bff/uid/api/me'));
-    expect(await screen.findByText('未找到项目')).toBeInTheDocument();
+    expect(await screen.findByText('portal.projects.emptyTitle')).toBeInTheDocument();
   });
 
   it('/dev/projects/:id 渲染项目详情而不抛错', async () => {
@@ -161,7 +162,7 @@ describe('开发专区「项目管理」uid 门控', () => {
     });
     renderAt('/dev/projects');
 
-    expect(screen.getByText('门户能力未启用')).toBeInTheDocument();
+    expect(screen.getByText('portal.scope.featureDisabledTitle')).toBeInTheDocument();
     expect(screen.getByTestId('data-submenu-projects')).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -177,9 +178,9 @@ describe('开发专区「项目管理」uid 门控', () => {
     );
     renderAt('/dev/projects');
 
-    expect(await screen.findByText('未登录或会话已失效')).toBeInTheDocument();
+    expect(await screen.findByText('portal.scope.unauthorizedTitle')).toBeInTheDocument();
     expect(
-      screen.queryByRole('heading', { level: 1, name: '项目管理' }),
+      screen.queryByRole('heading', { level: 1, name: 'portal.projects.title' }),
     ).not.toBeInTheDocument();
   });
 });

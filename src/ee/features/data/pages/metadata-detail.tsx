@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 
 import { Button } from '@/components/ui/button';
@@ -6,10 +7,10 @@ import { Routes } from '@/constants/routes';
 
 import { getMetadata, type MetadataDomain } from '../api';
 
-const DOMAIN_LABEL: Record<MetadataDomain, string> = {
-  tables: '库表',
-  metrics: '指标',
-  dimensions: '维表',
+const DOMAIN_LABEL_KEY: Record<MetadataDomain, string> = {
+  tables: 'data.metadata.domain.tables',
+  metrics: 'data.metadata.domain.metrics',
+  dimensions: 'data.metadata.domain.dimensions',
 };
 
 const DOMAIN_ROUTE: Record<MetadataDomain, string> = {
@@ -37,8 +38,9 @@ function displayValue(value: unknown) {
 
 export default function MetadataDetailPage() {
   const { domain = '', id = '' } = useParams();
+  const { t } = useTranslation();
   const validDomain =
-    domain in DOMAIN_LABEL ? (domain as MetadataDomain) : null;
+    domain in DOMAIN_LABEL_KEY ? (domain as MetadataDomain) : null;
   const query = useQuery({
     queryKey: ['data', 'metadata', domain, id],
     queryFn: () => getMetadata(validDomain!, id),
@@ -47,16 +49,22 @@ export default function MetadataDetailPage() {
 
   if (!validDomain) {
     return (
-      <div className="p-6 text-sm text-state-error">不支持的元数据类型</div>
+      <div className="p-6 text-sm text-state-error">
+        {t('data.metadata.unsupportedDomain')}
+      </div>
     );
   }
   if (query.isLoading) {
-    return <p className="p-6 text-sm text-text-secondary">正在加载详情…</p>;
+    return (
+      <p className="p-6 text-sm text-text-secondary">
+        {t('data.ml.eval.detail.loading')}
+      </p>
+    );
   }
   if (query.error || !query.data) {
     return (
       <div className="p-6 text-sm text-state-error">
-        {(query.error as Error | null)?.message ?? '元数据不存在'}
+        {(query.error as Error | null)?.message ?? t('data.metadata.notFound')}
       </div>
     );
   }
@@ -70,12 +78,19 @@ export default function MetadataDetailPage() {
       <header className="flex items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-medium">
-            {DOMAIN_LABEL[validDomain]}详情 #{id}
+            {t('data.metadata.detailTitle', {
+              domain: t(DOMAIN_LABEL_KEY[validDomain]),
+              id,
+            })}
           </h2>
-          <p className="text-sm text-text-secondary">只读元数据</p>
+          <p className="text-sm text-text-secondary">
+            {t('data.metadata.readonly')}
+          </p>
         </div>
         <Button asChild variant="outline" size="sm">
-          <Link to={DOMAIN_ROUTE[validDomain]}>返回列表</Link>
+          <Link to={DOMAIN_ROUTE[validDomain]}>
+            {t('data.metadata.backToList')}
+          </Link>
         </Button>
       </header>
 

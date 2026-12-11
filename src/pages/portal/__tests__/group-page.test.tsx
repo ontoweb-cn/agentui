@@ -230,7 +230,7 @@ describe('系统设置分组页（门户 D5 后续）', () => {
     renderAt('/uid/settings', <SettingsPage />, '/uid/settings');
 
     expect(
-      screen.getByText('当前账号没有该分组的任何功能权限。'),
+      screen.getByText('portal.groupPage.noGroupPermission'),
     ).toBeInTheDocument();
     expect(
       screen.queryByTestId('portal-group-tabs-settings'),

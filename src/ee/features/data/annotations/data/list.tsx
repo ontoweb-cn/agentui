@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useDeferredValue, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { Badge } from '@/components/ui/badge';
@@ -22,6 +23,7 @@ import {
 } from '../../datasets/labels';
 
 export default function DataAnnotationList() {
+  const { t } = useTranslation();
   const [keyword, setKeyword] = useState('');
   const deferredKeyword = useDeferredValue(keyword);
   const datasets = useQuery({
@@ -43,13 +45,17 @@ export default function DataAnnotationList() {
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-medium">数据标注</h2>
+          <h2 className="text-lg font-medium">
+            {t('data.annotations.track.data')}
+          </h2>
           <p className="text-sm text-text-secondary">
-            选择训练数据集，维护单条 Prompt/Response
+            {t('data.annotations.dataList.subtitle')}
           </p>
         </div>
         <Button asChild variant="outline" size="sm">
-          <Link to={Routes.DevDataMediaDatasets}>数据集管理</Link>
+          <Link to={Routes.DevDataMediaDatasets}>
+            {t('data.annotations.dataList.manageDatasets')}
+          </Link>
         </Button>
       </header>
 
@@ -57,7 +63,7 @@ export default function DataAnnotationList() {
         className="w-64"
         value={keyword}
         onChange={(event) => setKeyword(event.target.value)}
-        placeholder="搜索数据集名称"
+        placeholder={t('data.datasets.searchNamePlaceholder')}
         data-testid="data-annotation-search"
       />
 
@@ -72,13 +78,15 @@ export default function DataAnnotationList() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>数据集</TableHead>
-                <TableHead>标签</TableHead>
-                <TableHead>版本</TableHead>
-                <TableHead>类型</TableHead>
-                <TableHead>数据量</TableHead>
-                <TableHead>发布状态</TableHead>
-                <TableHead className="w-24">操作</TableHead>
+                <TableHead>{t('data.annotations.col.dataset')}</TableHead>
+                <TableHead>{t('data.datasets.label')}</TableHead>
+                <TableHead>{t('data.datasets.version')}</TableHead>
+                <TableHead>{t('data.datasets.type')}</TableHead>
+                <TableHead>{t('data.datasets.items')}</TableHead>
+                <TableHead>{t('data.datasets.publicationStatus')}</TableHead>
+                <TableHead className="w-24">
+                  {t('data.annotations.col.actions')}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -98,7 +106,9 @@ export default function DataAnnotationList() {
                   </TableCell>
                   <TableCell>
                     <Button asChild variant="ghost" size="sm">
-                      <Link to={dataset.id}>进入数据详情</Link>
+                      <Link to={dataset.id}>
+                        {t('data.annotations.dataList.openWorkspace')}
+                      </Link>
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -109,10 +119,14 @@ export default function DataAnnotationList() {
       )}
 
       {datasets.isLoading && (
-        <p className="text-sm text-text-secondary">正在加载数据集…</p>
+        <p className="text-sm text-text-secondary">
+          {t('data.datasets.loading')}
+        </p>
       )}
       {!datasets.isLoading && !error && items.length === 0 && (
-        <p className="text-sm text-text-secondary">暂无可标注数据集</p>
+        <p className="text-sm text-text-secondary">
+          {t('data.annotations.dataList.empty')}
+        </p>
       )}
     </div>
   );

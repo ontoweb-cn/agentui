@@ -12,6 +12,7 @@ import {
   useState,
   type FormEvent,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { Button } from '@/components/ui/button';
@@ -50,21 +51,25 @@ import { useMe } from './hooks';
 
 const PAGE_SIZE = 20;
 
+// 筛选选项文案走 i18n：labelKey 为 portal.persons.* 词条 key，渲染时翻译。
 const STATUS_OPTIONS = [
-  { value: 'all', label: '全部状态' },
-  { value: 'active', label: '启用' },
-  { value: 'pending_account', label: '待开通' },
-  { value: 'draft', label: '草稿' },
-  { value: 'suspended', label: '暂停' },
-  { value: 'left', label: '离职' },
-  { value: 'graduated', label: '毕业' },
-  { value: 'no_account', label: '无账号' },
+  { value: 'all', labelKey: 'portal.persons.statusOption.all' },
+  { value: 'active', labelKey: 'portal.persons.statusOption.active' },
+  {
+    value: 'pending_account',
+    labelKey: 'portal.persons.statusOption.pendingAccount',
+  },
+  { value: 'draft', labelKey: 'portal.persons.statusOption.draft' },
+  { value: 'suspended', labelKey: 'portal.persons.statusOption.suspended' },
+  { value: 'left', labelKey: 'portal.persons.statusOption.left' },
+  { value: 'graduated', labelKey: 'portal.persons.statusOption.graduated' },
+  { value: 'no_account', labelKey: 'portal.persons.statusOption.noAccount' },
 ];
 
 const TYPE_OPTIONS = [
-  { value: 'all', label: '全部类型' },
-  { value: 'STAFF', label: '教职工' },
-  { value: 'STUDENT', label: '学生' },
+  { value: 'all', labelKey: 'portal.persons.typeOption.all' },
+  { value: 'STAFF', labelKey: 'portal.persons.typeOption.staff' },
+  { value: 'STUDENT', labelKey: 'portal.persons.typeOption.student' },
 ];
 
 const DETAIL_BASE = Routes.PortalPersons;
@@ -75,6 +80,7 @@ interface ListError {
 }
 
 export default function PersonsPage() {
+  const { t } = useTranslation();
   const me = useMe();
   const canRead = hasPermission(me.permissions, 'person:read');
   const canWrite = hasPermission(me.permissions, 'person:write');
@@ -143,10 +149,10 @@ export default function PersonsPage() {
   if (!canRead) {
     return (
       <div className="flex flex-col gap-4">
-        <PageHeader title="人员管理" />
+        <PageHeader title={t('portal.nav.persons')} />
         <ForbiddenState
-          message="无权限查看人员"
-          detail="当前账号缺少 person:read 权限，无法访问人员档案。"
+          message={t('portal.persons.forbidden.message')}
+          detail={t('portal.persons.forbidden.detail')}
         />
       </div>
     );
@@ -158,12 +164,12 @@ export default function PersonsPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="人员管理"
-        description="按姓名、编号、状态与类型检索范围内的人员档案。"
+        title={t('portal.nav.persons')}
+        description={t('portal.persons.description')}
         actions={
           canWrite ? (
             <Button asLink to={Routes.PortalPersonCreate}>
-              新建人员
+              {t('portal.persons.create')}
             </Button>
           ) : null
         }
@@ -176,18 +182,18 @@ export default function PersonsPage() {
         >
           <label className="flex min-w-0 flex-[1_1_16rem] flex-col gap-1.5">
             <span className="text-xs font-medium text-text-secondary">
-              搜索
+              {t('common.search')}
             </span>
             <Input
               type="search"
               value={qInput}
               onChange={(event) => setQInput(event.target.value)}
-              placeholder="姓名、人员编号或工号/学号"
+              placeholder={t('portal.persons.searchPlaceholder')}
             />
           </label>
           <label className="flex w-36 flex-col gap-1.5">
             <span className="text-xs font-medium text-text-secondary">
-              状态
+              {t('portal.persons.status')}
             </span>
             <Select
               value={status}
@@ -202,7 +208,7 @@ export default function PersonsPage() {
               <SelectContent>
                 {STATUS_OPTIONS.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.labelKey)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -210,7 +216,7 @@ export default function PersonsPage() {
           </label>
           <label className="flex w-32 flex-col gap-1.5">
             <span className="text-xs font-medium text-text-secondary">
-              类型
+              {t('portal.persons.type')}
             </span>
             <Select
               value={type}
@@ -225,21 +231,24 @@ export default function PersonsPage() {
               <SelectContent>
                 {TYPE_OPTIONS.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.labelKey)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </label>
-          <Button type="submit">查询</Button>
+          <Button type="submit">{t('portal.persons.searchSubmit')}</Button>
         </form>
       </Panel>
 
-      {loading ? <LoadingState label="正在加载人员列表…" /> : null}
+      {loading ? <LoadingState label={t('portal.persons.loading')} /> : null}
 
       {!loading && error ? (
         error.forbidden ? (
-          <ForbiddenState message="无权限查看人员" detail={error.message} />
+          <ForbiddenState
+            message={t('portal.persons.forbidden.message')}
+            detail={error.message}
+          />
         ) : (
           <ErrorState message={error.message} onRetry={() => void load()} />
         )
@@ -252,13 +261,15 @@ export default function PersonsPage() {
               <Table rootClassName="rounded-none bg-transparent">
                 <TableHeader>
                   <TableRow>
-                    <TableHead>姓名</TableHead>
-                    <TableHead>人员编号</TableHead>
-                    <TableHead>类型</TableHead>
-                    <TableHead>工号 / 学号</TableHead>
-                    <TableHead>状态</TableHead>
-                    <TableHead>邮箱</TableHead>
-                    <TableHead>操作</TableHead>
+                    <TableHead>{t('portal.persons.header.name')}</TableHead>
+                    <TableHead>{t('portal.persons.header.personNo')}</TableHead>
+                    <TableHead>{t('portal.persons.type')}</TableHead>
+                    <TableHead>
+                      {t('portal.persons.header.staffOrStudentNo')}
+                    </TableHead>
+                    <TableHead>{t('portal.persons.status')}</TableHead>
+                    <TableHead>{t('portal.persons.header.email')}</TableHead>
+                    <TableHead>{t('common.action')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -289,7 +300,7 @@ export default function PersonsPage() {
                           className="text-sm font-medium text-accent-primary hover:underline"
                           to={`${DETAIL_BASE}/${person.id}`}
                         >
-                          详情
+                          {t('portal.persons.detail')}
                         </Link>
                       </TableCell>
                     </TableRow>
@@ -298,7 +309,10 @@ export default function PersonsPage() {
               </Table>
               <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border-button px-6 py-3">
                 <span className="text-xs text-text-secondary">
-                  第 {page} 页 · 共 {total === null ? '—' : total} 条
+                  {t('portal.persons.pageInfo', {
+                    page,
+                    total: total === null ? '—' : total,
+                  })}
                 </span>
                 <div className="flex items-center gap-2">
                   <Button
@@ -309,7 +323,7 @@ export default function PersonsPage() {
                     }
                     disabled={page <= 1 || loading}
                   >
-                    上一页
+                    {t('common.previousPage')}
                   </Button>
                   <Button
                     variant="outline"
@@ -317,7 +331,7 @@ export default function PersonsPage() {
                     onClick={() => setPage((current) => current + 1)}
                     disabled={!hasMore || loading}
                   >
-                    下一页
+                    {t('common.nextPage')}
                   </Button>
                 </div>
               </footer>
@@ -325,8 +339,8 @@ export default function PersonsPage() {
           ) : (
             <div className="p-4">
               <EmptyState
-                title="未找到人员"
-                description="请调整搜索条件或确认当前数据范围内有人员档案。"
+                title={t('portal.persons.emptyTitle')}
+                description={t('portal.persons.emptyHint')}
               />
             </div>
           )}

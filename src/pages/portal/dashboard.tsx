@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Navigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { Routes } from '@/constants/routes';
@@ -23,6 +24,7 @@ import {
 } from './components/state';
 import { useMe } from './hooks';
 
+// labelKey/noteKey 在渲染期经 t() 解析（词条见 src/pages/portal/locales）。
 const CARDS: Array<{
   key:
     | 'units'
@@ -31,18 +33,43 @@ const CARDS: Array<{
     | 'classes'
     | 'pending_jobs'
     | 'manual_jobs';
-  label: string;
-  note: string;
+  labelKey: string;
+  noteKey: string;
 }> = [
-  { key: 'units', label: '组织单元', note: '范围内的部门与团队' },
-  { key: 'persons', label: '人员档案', note: '范围内的人员总数' },
-  { key: 'projects', label: '项目', note: '教学与科研项目' },
-  { key: 'classes', label: '班级', note: '扁平班级登记' },
-  { key: 'pending_jobs', label: '待投影任务', note: '等待同步到 IdP' },
-  { key: 'manual_jobs', label: '人工队列', note: '需人工处理的任务' },
+  {
+    key: 'units',
+    labelKey: 'portal.dashboard.cardUnits',
+    noteKey: 'portal.dashboard.cardUnitsNote',
+  },
+  {
+    key: 'persons',
+    labelKey: 'portal.dashboard.cardPersons',
+    noteKey: 'portal.dashboard.cardPersonsNote',
+  },
+  {
+    key: 'projects',
+    labelKey: 'portal.dashboard.cardProjects',
+    noteKey: 'portal.dashboard.cardProjectsNote',
+  },
+  {
+    key: 'classes',
+    labelKey: 'portal.dashboard.cardClasses',
+    noteKey: 'portal.dashboard.cardClassesNote',
+  },
+  {
+    key: 'pending_jobs',
+    labelKey: 'portal.dashboard.cardPendingJobs',
+    noteKey: 'portal.dashboard.cardPendingJobsNote',
+  },
+  {
+    key: 'manual_jobs',
+    labelKey: 'portal.dashboard.cardManualJobs',
+    noteKey: 'portal.dashboard.cardManualJobsNote',
+  },
 ];
 
 export default function DashboardPage() {
+  const { t } = useTranslation();
   const me = useMe();
   // 管理面工作台只对持有任一管理读权限的主体有意义；仅基线权限的普通用户
   // 改落到「我的工作台」（个人项目/部门/邀请计数）。
@@ -67,8 +94,8 @@ export default function DashboardPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="工作台"
-        description="按当前数据范围汇总的组织与人员概况。"
+        title={t('portal.nav.dashboard')}
+        description={t('portal.dashboard.description')}
         actions={
           <Button
             variant="outline"
@@ -76,12 +103,14 @@ export default function DashboardPage() {
             onClick={() => void query.refetch()}
             disabled={query.isFetching}
           >
-            刷新
+            {t('portal.dashboard.refresh')}
           </Button>
         }
       />
 
-      {query.isLoading ? <LoadingState label="正在加载工作台数据…" /> : null}
+      {query.isLoading ? (
+        <LoadingState label={t('portal.dashboard.loading')} />
+      ) : null}
       {!query.isLoading && query.error ? (
         <ErrorState
           message={errorMessage(query.error)}
@@ -98,20 +127,20 @@ export default function DashboardPage() {
                 className="rounded-lg border border-border-button bg-bg-card p-4"
               >
                 <span className="text-xs text-text-secondary">
-                  {card.label}
+                  {t(card.labelKey)}
                 </span>
                 <strong className="mt-1 block text-2xl font-semibold text-text-primary">
                   {formatCount(summary[card.key])}
                 </strong>
                 <span className="mt-1 block text-xs text-text-tertiary">
-                  {card.note}
+                  {t(card.noteKey)}
                 </span>
               </article>
             ))}
           </section>
 
           <Panel
-            title="对账状态"
+            title={t('portal.dashboard.reconcileStatus')}
             extra={
               reconcile?.status ? (
                 <StatusBadge status={reconcile.status} />
@@ -122,7 +151,7 @@ export default function DashboardPage() {
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
                   <span className="block text-xs text-text-secondary">
-                    状态
+                    {t('portal.dashboard.status')}
                   </span>
                   <strong className="mt-1 block text-sm text-text-primary">
                     {statusLabel(reconcile.status)}
@@ -130,7 +159,7 @@ export default function DashboardPage() {
                 </div>
                 <div>
                   <span className="block text-xs text-text-secondary">
-                    差异数
+                    {t('portal.dashboard.diffCount')}
                   </span>
                   <strong className="mt-1 block text-sm text-text-primary">
                     {formatCount(reconcile.diffs)}
@@ -138,7 +167,7 @@ export default function DashboardPage() {
                 </div>
                 <div>
                   <span className="block text-xs text-text-secondary">
-                    最近运行
+                    {t('portal.dashboard.lastRun')}
                   </span>
                   <strong className="mt-1 block text-sm text-text-primary">
                     {formatDateTime(
@@ -149,13 +178,13 @@ export default function DashboardPage() {
               </div>
             ) : (
               <EmptyState
-                title="暂无对账数据"
-                description="后端尚未返回对账状态。"
+                title={t('portal.dashboard.noReconcileTitle')}
+                description={t('portal.dashboard.noReconcileDescription')}
               />
             )}
           </Panel>
 
-          <Panel title="当前数据范围">
+          <Panel title={t('portal.dashboard.scopeTitle')}>
             {scopes.length > 0 ? (
               <ul className="flex flex-col gap-2">
                 {scopes.map((scope, index) => (
@@ -164,7 +193,7 @@ export default function DashboardPage() {
                     className="flex flex-wrap items-center gap-2 rounded-md bg-bg-secondary px-3 py-2 text-sm"
                   >
                     <span className="font-medium text-text-primary">
-                      {scope.all ? '全校' : scope.name}
+                      {scope.all ? t('portal.dashboard.allSchool') : scope.name}
                     </span>
                     {scope.path ? (
                       <code className="text-xs text-text-secondary">
@@ -173,7 +202,9 @@ export default function DashboardPage() {
                     ) : null}
                     {scope.all ? null : (
                       <span className="text-xs text-text-tertiary">
-                        {scope.include_descendants ? '含下级部门' : '仅本部门'}
+                        {scope.include_descendants
+                          ? t('portal.dashboard.includeDescendants')
+                          : t('portal.dashboard.thisUnitOnly')}
                       </span>
                     )}
                   </li>
@@ -181,8 +212,8 @@ export default function DashboardPage() {
               </ul>
             ) : (
               <EmptyState
-                title="无数据范围"
-                description="当前账号未分配任何部门范围。"
+                title={t('portal.dashboard.noScopeTitle')}
+                description={t('portal.dashboard.noScopeDescription')}
               />
             )}
           </Panel>

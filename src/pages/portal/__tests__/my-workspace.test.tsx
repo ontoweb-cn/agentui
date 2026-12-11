@@ -142,15 +142,18 @@ describe('我的工作台 TAB 容器（门户工作台重构 R2）', () => {
       expect(screen.getByTestId('my-projects-list')).toBeInTheDocument();
     });
     const badges = screen.getAllByTestId('my-project-role-badge');
-    expect(badges.map((b) => b.textContent?.includes('我管理'))).toEqual([
-      true,
-      false,
-    ]);
+    expect(
+      badges.map((b) =>
+        b.textContent?.includes('portal.myWorkspace.roleManaged'),
+      ),
+    ).toEqual([true, false]);
   });
 
   it('?tab= 深链直达对应 TAB；非法值回落概览', async () => {
     renderAt('/uid/my?tab=profile');
-    expect(await screen.findByText('账号信息')).toBeInTheDocument();
+    expect(
+      await screen.findByText('portal.myWorkspace.accountInfo'),
+    ).toBeInTheDocument();
 
     const { unmount } = renderAt('/uid/my');
     unmount();
@@ -170,7 +173,7 @@ describe('我的工作台 TAB 容器（门户工作台重构 R2）', () => {
   it('未知成员关系 kind 兜底显示「其他」并经 title 保留原始码（评审 CR-14）', async () => {
     renderAt('/uid/my?tab=members');
     const cell = await screen.findByTitle('group');
-    expect(cell).toHaveTextContent('其他');
+    expect(cell).toHaveTextContent('portal.myWorkspace.kindOther');
   });
 
   it('无项目读权限的用户隐藏「查看详情」链接（基线核实：详情接口 requireAny 三权限点）', async () => {
@@ -179,7 +182,9 @@ describe('我的工作台 TAB 容器（门户工作台重构 R2）', () => {
     try {
       renderAt('/uid/my?tab=projects');
       await screen.findByText('e2e 项目 A');
-      expect(screen.queryByText('查看详情')).not.toBeInTheDocument();
+      expect(
+        screen.queryByText('portal.myWorkspace.viewDetail'),
+      ).not.toBeInTheDocument();
     } finally {
       mockMe.permissions = saved;
     }

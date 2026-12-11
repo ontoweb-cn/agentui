@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 
 import { Button } from '@/components/ui/button';
@@ -35,6 +36,7 @@ import {
 
 export default function DatasetMembersPage() {
   const { datasetId = '' } = useParams();
+  const { t } = useTranslation();
   const resourceId = `aidevops:${datasetId}`;
   const queryClient = useQueryClient();
   const [teamId, setTeamId] = useState('');
@@ -93,16 +95,20 @@ export default function DatasetMembersPage() {
       data-testid="aidevops-dataset-members"
     >
       <header className="flex flex-col gap-1">
-        <h2 className="text-lg font-medium">成员权限</h2>
+        <h2 className="text-lg font-medium">
+          {t('data.datasets.memberPermissions')}
+        </h2>
         <p className="text-sm text-text-secondary">
           {dataset.data?.label || dataset.data?.name || resourceId}
-          {dataset.data ? ` · 责任人：${dataset.data.owner || '—'}` : ''}
+          {dataset.data
+            ? t('data.datasets.ownerLine', { owner: dataset.data.owner || '—' })
+            : ''}
         </p>
       </header>
 
       <div className="flex flex-wrap items-end gap-2 rounded-lg border border-border-button p-3">
         <label className="flex flex-col gap-1 text-sm">
-          <span>标注团队</span>
+          <span>{t('data.annotations.assign.team')}</span>
           <Select
             value={teamId || 'none'}
             onValueChange={(value) => {
@@ -111,10 +117,10 @@ export default function DatasetMembersPage() {
             }}
           >
             <SelectTrigger className="w-48">
-              <SelectValue placeholder="选择团队" />
+              <SelectValue placeholder={t('data.datasets.selectTeam')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="none">选择团队</SelectItem>
+              <SelectItem value="none">{t('data.datasets.selectTeam')}</SelectItem>
               {(teams.data ?? []).map((team) => (
                 <SelectItem key={team.id} value={String(team.id)}>
                   {team.name}
@@ -124,7 +130,7 @@ export default function DatasetMembersPage() {
           </Select>
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span>团队成员</span>
+          <span>{t('data.datasets.teamMembers')}</span>
           <Select
             value={memberId || 'none'}
             onValueChange={(value) =>
@@ -133,10 +139,12 @@ export default function DatasetMembersPage() {
             disabled={!teamId || teamMembers.isLoading}
           >
             <SelectTrigger className="w-48">
-              <SelectValue placeholder="选择成员" />
+              <SelectValue placeholder={t('data.datasets.selectMember')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="none">选择成员</SelectItem>
+              <SelectItem value="none">
+                {t('data.datasets.selectMember')}
+              </SelectItem>
               {(teamMembers.data ?? []).map((member) => (
                 <SelectItem key={member.userId} value={member.userId}>
                   {member.username || member.userId}
@@ -146,7 +154,7 @@ export default function DatasetMembersPage() {
           </Select>
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span>角色</span>
+          <span>{t('data.datasets.role')}</span>
           <Select
             value={role}
             onValueChange={(value) => setRole(value as ResourceMemberRole)}
@@ -166,7 +174,7 @@ export default function DatasetMembersPage() {
           disabled={!memberId.trim() || add.isPending}
           onClick={() => add.mutate()}
         >
-          添加成员
+          {t('data.datasets.addMember')}
         </Button>
       </div>
 
@@ -189,7 +197,7 @@ export default function DatasetMembersPage() {
       )}
       {!teams.isLoading && (teams.data ?? []).length === 0 && (
         <p className="text-sm text-text-secondary">
-          暂无可选团队，请先在 Aidevops 团队管理中准备成员。
+          {t('data.datasets.noTeams')}
         </p>
       )}
 
@@ -197,11 +205,13 @@ export default function DatasetMembersPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>成员</TableHead>
-              <TableHead>角色</TableHead>
-              <TableHead>授权人</TableHead>
-              <TableHead>创建时间</TableHead>
-              <TableHead className="w-24">操作</TableHead>
+              <TableHead>{t('data.datasets.members')}</TableHead>
+              <TableHead>{t('data.datasets.role')}</TableHead>
+              <TableHead>{t('data.datasets.grantedBy')}</TableHead>
+              <TableHead>{t('data.annotations.col.createdAt')}</TableHead>
+              <TableHead className="w-24">
+                {t('data.annotations.col.actions')}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -218,7 +228,7 @@ export default function DatasetMembersPage() {
                     disabled={remove.isPending}
                     onClick={() => remove.mutate(member.memberId)}
                   >
-                    移除
+                    {t('common.remove')}
                   </Button>
                 </TableCell>
               </TableRow>
@@ -227,10 +237,14 @@ export default function DatasetMembersPage() {
         </Table>
       </div>
       {members.isLoading && (
-        <p className="text-sm text-text-secondary">正在加载成员…</p>
+        <p className="text-sm text-text-secondary">
+          {t('data.datasets.loadingMembers')}
+        </p>
       )}
       {!members.isLoading && (members.data ?? []).length === 0 && (
-        <p className="text-sm text-text-secondary">暂无成员权限记录</p>
+        <p className="text-sm text-text-secondary">
+          {t('data.datasets.emptyMembers')}
+        </p>
       )}
     </div>
   );

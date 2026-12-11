@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { toast } from 'sonner';
 
@@ -23,6 +24,7 @@ import { datasetKindLabel, publicationStatusLabel } from '../labels';
 
 export default function DatasetVersionsPage() {
   const { datasetId = '' } = useParams();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [version, setVersion] = useState('');
 
@@ -53,7 +55,7 @@ export default function DatasetVersionsPage() {
           queryKey: ['dataset', 'aidevops', datasetId],
         }),
       ]);
-      toast.success('新版本已创建');
+      toast.success(t('data.datasets.versionCreatedToast'));
     },
   });
 
@@ -63,7 +65,9 @@ export default function DatasetVersionsPage() {
       data-testid="aidevops-dataset-versions"
     >
       <header className="flex flex-col gap-1">
-        <h2 className="text-lg font-medium">历史版本</h2>
+        <h2 className="text-lg font-medium">
+          {t('data.datasets.historyVersions')}
+        </h2>
         <p className="text-sm text-text-secondary">
           {dataset.data?.label || dataset.data?.name || datasetId}
         </p>
@@ -71,7 +75,7 @@ export default function DatasetVersionsPage() {
 
       <div className="flex flex-wrap items-end gap-2 rounded-lg border border-border-button p-3">
         <label className="flex flex-col gap-1 text-sm">
-          <span>新版本号</span>
+          <span>{t('data.datasets.newVersionLabel')}</span>
           <Input
             value={version}
             onChange={(event) => setVersion(event.target.value)}
@@ -82,7 +86,7 @@ export default function DatasetVersionsPage() {
           disabled={!version.trim() || create.isPending || !dataset.data}
           onClick={() => create.mutate()}
         >
-          新增版本
+          {t('data.datasets.addVersion')}
         </Button>
       </div>
 
@@ -96,15 +100,19 @@ export default function DatasetVersionsPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>版本</TableHead>
-              <TableHead>标签</TableHead>
-              <TableHead>类型</TableHead>
-              <TableHead>发布状态</TableHead>
-              <TableHead>数据量</TableHead>
-              <TableHead>责任人</TableHead>
-              <TableHead className="min-w-48">描述</TableHead>
-              <TableHead>创建时间</TableHead>
-              <TableHead className="w-24">操作</TableHead>
+              <TableHead>{t('data.datasets.version')}</TableHead>
+              <TableHead>{t('data.datasets.label')}</TableHead>
+              <TableHead>{t('data.datasets.type')}</TableHead>
+              <TableHead>{t('data.datasets.publicationStatus')}</TableHead>
+              <TableHead>{t('data.datasets.items')}</TableHead>
+              <TableHead>{t('data.datasets.owner')}</TableHead>
+              <TableHead className="min-w-48">
+                {t('data.ml.eval.detail.description')}
+              </TableHead>
+              <TableHead>{t('data.annotations.col.createdAt')}</TableHead>
+              <TableHead className="w-24">
+                {t('data.annotations.col.actions')}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -127,7 +135,9 @@ export default function DatasetVersionsPage() {
                 <TableCell>{row.createdAt || '—'}</TableCell>
                 <TableCell>
                   <Button asChild variant="ghost" size="sm">
-                    <Link to={`../${row.id}`}>查看</Link>
+                    <Link to={`../${row.id}`}>
+                      {t('data.annotations.action.view')}
+                    </Link>
                   </Button>
                 </TableCell>
               </TableRow>
@@ -136,10 +146,14 @@ export default function DatasetVersionsPage() {
         </Table>
       </div>
       {versions.isLoading && (
-        <p className="text-sm text-text-secondary">正在加载版本…</p>
+        <p className="text-sm text-text-secondary">
+          {t('data.datasets.loadingVersions')}
+        </p>
       )}
       {!versions.isLoading && (versions.data ?? []).length === 0 && (
-        <p className="text-sm text-text-secondary">暂无版本记录</p>
+        <p className="text-sm text-text-secondary">
+          {t('data.datasets.emptyVersions')}
+        </p>
       )}
     </div>
   );

@@ -5,6 +5,7 @@ import {
   useState,
   type FormEvent,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -43,16 +44,16 @@ const SELECT_CLASS =
   'h-8 w-full rounded-md border-0.5 border-border-button bg-bg-input px-2 text-sm text-text-primary outline-hidden transition-colors focus-visible:ring-1 focus-visible:ring-accent-primary disabled:cursor-not-allowed disabled:opacity-50';
 
 const PROJECT_STATUSES = [
-  { value: 'all', label: '全部状态' },
-  { value: 'draft', label: '草稿' },
-  { value: 'active', label: '进行中' },
-  { value: 'closed', label: '已关闭' },
-  { value: 'cancelled', label: '已取消' },
+  { value: 'all', labelKey: 'portal.projects.allStatuses' },
+  { value: 'draft', labelKey: 'portal.projects.statusDraft' },
+  { value: 'active', labelKey: 'portal.projects.statusActive' },
+  { value: 'closed', labelKey: 'portal.projects.statusClosed' },
+  { value: 'cancelled', labelKey: 'portal.projects.statusCancelled' },
 ];
 
 const CATEGORY_OPTIONS = [
-  { value: 'TEACHING', label: '教学' },
-  { value: 'RESEARCH', label: '科研' },
+  { value: 'TEACHING', labelKey: 'portal.projects.categoryTeaching' },
+  { value: 'RESEARCH', labelKey: 'portal.projects.categoryResearch' },
 ];
 
 interface CreateForm {
@@ -93,11 +94,17 @@ const EMPTY_INVITE: InviteForm = {
   max_uses: '',
 };
 
-function personLabel(person: Person): string {
-  return `${person.name}（${person.person_no}）`;
+type Translate = (key: string, options?: Record<string, unknown>) => string;
+
+function personLabel(person: Person, t: Translate): string {
+  return t('portal.projects.nameWithCode', {
+    name: person.name,
+    code: person.person_no,
+  });
 }
 
 export default function ProjectsPage() {
+  const { t } = useTranslation();
   const me = useMe();
   const canRead =
     hasPermission(me.permissions, 'project:read') ||
@@ -245,18 +252,18 @@ export default function ProjectsPage() {
     const code = createForm.project_code.trim();
     const name = createForm.name.trim();
     if (!code || !name) {
-      setFormError('项目编码与名称为必填项');
+      setFormError(t('portal.projects.errorProjectCodeNameRequired'));
       return;
     }
     if (!createForm.owner_person_id || !createForm.unit_id) {
-      setFormError('请选择负责人与所属部门');
+      setFormError(t('portal.projects.errorOwnerUnitRequired'));
       return;
     }
     if (
       createForm.category_code === 'TEACHING' &&
       !createForm.course_code.trim()
     ) {
-      setFormError('教学项目必须填写课程代码');
+      setFormError(t('portal.projects.errorCourseCodeRequired'));
       return;
     }
     setBusy(true);
@@ -300,7 +307,7 @@ export default function ProjectsPage() {
     event.preventDefault();
     setFormError(null);
     if (!inviteForm.project_id) {
-      setFormError('请选择项目');
+      setFormError(t('portal.projects.errorSelectProject'));
       return;
     }
     setBusy(true);
@@ -339,8 +346,8 @@ export default function ProjectsPage() {
   if (!canRead) {
     return (
       <ForbiddenState
-        message="无权限查看项目"
-        detail="需要 project:read 或 project:read:own 权限。"
+        message={t('portal.projects.forbiddenMessage')}
+        detail={t('portal.projects.forbiddenDetail')}
       />
     );
   }
@@ -357,16 +364,16 @@ export default function ProjectsPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="项目管理"
-        description="管理教学/科研项目，发布后由 IdP 投影生成项目组，并维护加入邀请。"
+        title={t('portal.projects.title')}
+        description={t('portal.projects.description')}
         actions={
           canWrite ? (
             <>
               <Button variant="outline" size="sm" onClick={openInvite}>
-                新建邀请
+                {t('portal.projects.newInvitation')}
               </Button>
               <Button size="sm" onClick={openCreate}>
-                新建项目
+                {t('portal.projects.newProject')}
               </Button>
             </>
           ) : null
@@ -377,15 +384,15 @@ export default function ProjectsPage() {
         className="flex flex-wrap items-end gap-3 rounded-lg border border-border-button bg-bg-card p-3"
         onSubmit={handleSearch}
       >
-        <Field label="搜索" className="min-w-48 flex-1">
+        <Field label={t('common.search')} className="min-w-48 flex-1">
           <Input
             type="search"
             value={qInput}
             onChange={(event) => setQInput(event.target.value)}
-            placeholder="项目名称或编码"
+            placeholder={t('portal.projects.searchPlaceholder')}
           />
         </Field>
-        <Field label="状态" className="w-36">
+        <Field label={t('portal.projects.status')} className="w-36">
           <select
             className={SELECT_CLASS}
             value={status}
@@ -396,12 +403,12 @@ export default function ProjectsPage() {
           >
             {PROJECT_STATUSES.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {t(option.labelKey)}
               </option>
             ))}
           </select>
         </Field>
-        <Field label="类别" className="w-36">
+        <Field label={t('portal.projects.category')} className="w-36">
           <select
             className={SELECT_CLASS}
             value={category}
@@ -410,20 +417,22 @@ export default function ProjectsPage() {
               setPage(1);
             }}
           >
-            <option value="all">全部类别</option>
+            <option value="all">{t('portal.projects.allCategories')}</option>
             {CATEGORY_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {t(option.labelKey)}
               </option>
             ))}
           </select>
         </Field>
         <Button type="submit" size="sm">
-          查询
+          {t('portal.projects.submitQuery')}
         </Button>
       </form>
 
-      {loading ? <LoadingState label="正在加载项目列表…" /> : null}
+      {loading ? (
+        <LoadingState label={t('portal.projects.loadingProjects')} />
+      ) : null}
       {!loading && error ? (
         <ErrorState message={error} onRetry={() => void load()} />
       ) : null}
@@ -435,13 +444,13 @@ export default function ProjectsPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>项目</TableHead>
-                    <TableHead>编码</TableHead>
-                    <TableHead>类别</TableHead>
-                    <TableHead>课程</TableHead>
-                    <TableHead>周期</TableHead>
-                    <TableHead>状态</TableHead>
-                    <TableHead>操作</TableHead>
+                    <TableHead>{t('portal.projects.colProject')}</TableHead>
+                    <TableHead>{t('portal.projects.colCode')}</TableHead>
+                    <TableHead>{t('portal.projects.category')}</TableHead>
+                    <TableHead>{t('portal.projects.colCourse')}</TableHead>
+                    <TableHead>{t('portal.projects.colPeriod')}</TableHead>
+                    <TableHead>{t('portal.projects.status')}</TableHead>
+                    <TableHead>{t('common.action')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -456,7 +465,9 @@ export default function ProjectsPage() {
                         </code>
                       </TableCell>
                       <TableCell>
-                        {project.category_code === 'TEACHING' ? '教学' : '科研'}
+                        {project.category_code === 'TEACHING'
+                          ? t('portal.projects.categoryTeaching')
+                          : t('portal.projects.categoryResearch')}
                       </TableCell>
                       <TableCell>{project.course_code || '—'}</TableCell>
                       <TableCell className="text-text-secondary">
@@ -473,7 +484,7 @@ export default function ProjectsPage() {
                             disabled={busy}
                             onClick={() => void publish(project)}
                           >
-                            发布
+                            {t('portal.projects.publish')}
                           </Button>
                         ) : (
                           <span className="text-text-secondary">—</span>
@@ -485,7 +496,10 @@ export default function ProjectsPage() {
               </Table>
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-button px-4 py-3">
                 <span className="text-xs text-text-secondary">
-                  第 {page} 页 · 共 {total === null ? '—' : total} 条
+                  {t('portal.projects.pagination', {
+                    page,
+                    total: total === null ? '—' : total,
+                  })}
                 </span>
                 <div className="flex items-center gap-2">
                   <Button
@@ -496,7 +510,7 @@ export default function ProjectsPage() {
                     }
                     disabled={page <= 1 || loading}
                   >
-                    上一页
+                    {t('common.previousPage')}
                   </Button>
                   <Button
                     variant="outline"
@@ -504,7 +518,7 @@ export default function ProjectsPage() {
                     onClick={() => setPage((current) => current + 1)}
                     disabled={!hasMore || loading}
                   >
-                    下一页
+                    {t('common.nextPage')}
                   </Button>
                 </div>
               </div>
@@ -512,8 +526,8 @@ export default function ProjectsPage() {
           ) : (
             <div className="p-4">
               <EmptyState
-                title="未找到项目"
-                description="请调整筛选条件或新建项目。"
+                title={t('portal.projects.emptyTitle')}
+                description={t('portal.projects.emptyDescription')}
               />
             </div>
           )}
@@ -521,17 +535,19 @@ export default function ProjectsPage() {
       ) : null}
 
       <Panel
-        title="加入邀请"
+        title={t('portal.projects.invitationsTitle')}
         className="overflow-hidden"
         bodyClassName={invitations.length > 0 ? 'p-0' : undefined}
         extra={
-          <Field label="按项目筛选" className="w-52">
+          <Field label={t('portal.projects.filterByProject')} className="w-52">
             <select
               className={SELECT_CLASS}
               value={invProjectFilter}
               onChange={(event) => setInvProjectFilter(event.target.value)}
             >
-              <option value="">全部可见项目</option>
+              <option value="">
+                {t('portal.projects.allVisibleProjects')}
+              </option>
               {projects.map((project) => (
                 <option key={project.id} value={project.id}>
                   {project.name}
@@ -541,7 +557,9 @@ export default function ProjectsPage() {
           </Field>
         }
       >
-        {invLoading ? <LoadingState label="正在加载邀请…" /> : null}
+        {invLoading ? (
+          <LoadingState label={t('portal.projects.loadingInvitations')} />
+        ) : null}
         {!invLoading && invError ? (
           <ErrorState
             message={invError}
@@ -553,13 +571,13 @@ export default function ProjectsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>项目</TableHead>
-                  <TableHead>邀请人</TableHead>
-                  <TableHead>被邀请人</TableHead>
-                  <TableHead>使用</TableHead>
-                  <TableHead>状态</TableHead>
-                  <TableHead>到期时间</TableHead>
-                  <TableHead>操作</TableHead>
+                  <TableHead>{t('portal.projects.colProject')}</TableHead>
+                  <TableHead>{t('portal.projects.inviter')}</TableHead>
+                  <TableHead>{t('portal.projects.invitee')}</TableHead>
+                  <TableHead>{t('portal.projects.colUsage')}</TableHead>
+                  <TableHead>{t('portal.projects.status')}</TableHead>
+                  <TableHead>{t('portal.projects.colExpiresAt')}</TableHead>
+                  <TableHead>{t('common.action')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -573,7 +591,8 @@ export default function ProjectsPage() {
                     </TableCell>
                     <TableCell>{invitation.inviter_person_id || '—'}</TableCell>
                     <TableCell>
-                      {invitation.invitee_person_id || '公开'}
+                      {invitation.invitee_person_id ||
+                        t('portal.projects.inviteePublic')}
                     </TableCell>
                     <TableCell>
                       {invitation.used_count} / {invitation.max_uses}
@@ -592,7 +611,7 @@ export default function ProjectsPage() {
                           disabled={busy}
                           onClick={() => void revoke(invitation)}
                         >
-                          撤销
+                          {t('portal.projects.revoke')}
                         </Button>
                       ) : (
                         <span className="text-text-secondary">—</span>
@@ -604,8 +623,8 @@ export default function ProjectsPage() {
             </Table>
           ) : (
             <EmptyState
-              title="暂无邀请"
-              description="仅进行中的项目可创建邀请。"
+              title={t('portal.projects.invitationsEmptyTitle')}
+              description={t('portal.projects.invitationsEmptyDescription')}
             />
           )
         ) : null}
@@ -613,7 +632,7 @@ export default function ProjectsPage() {
 
       {dialog === 'create' ? (
         <AppModal
-          title="新建项目"
+          title={t('portal.projects.newProject')}
           className="sm:max-w-2xl"
           onClose={closeDialog}
           footer={
@@ -625,7 +644,7 @@ export default function ProjectsPage() {
                 onClick={closeDialog}
                 disabled={busy}
               >
-                取消
+                {t('common.cancel')}
               </Button>
               <Button
                 type="submit"
@@ -633,7 +652,7 @@ export default function ProjectsPage() {
                 size="sm"
                 loading={busy}
               >
-                {busy ? '创建中…' : '创建'}
+                {busy ? t('portal.projects.creating') : t('common.create')}
               </Button>
             </>
           }
@@ -643,7 +662,7 @@ export default function ProjectsPage() {
             className="grid grid-cols-1 gap-3 sm:grid-cols-2"
             onSubmit={(event) => void submitCreate(event)}
           >
-            <Field label="项目编码 *">
+            <Field label={t('portal.projects.fieldProjectCode')}>
               <Input
                 value={createForm.project_code}
                 onChange={(event) =>
@@ -652,11 +671,11 @@ export default function ProjectsPage() {
                     project_code: event.target.value,
                   })
                 }
-                placeholder="如 CS2026"
+                placeholder={t('portal.projects.projectCodePlaceholder')}
                 required
               />
             </Field>
-            <Field label="项目名称 *">
+            <Field label={t('portal.projects.fieldProjectName')}>
               <Input
                 value={createForm.name}
                 onChange={(event) =>
@@ -665,7 +684,7 @@ export default function ProjectsPage() {
                 required
               />
             </Field>
-            <Field label="类别 *">
+            <Field label={t('portal.projects.fieldCategory')}>
               <select
                 className={SELECT_CLASS}
                 value={createForm.category_code}
@@ -678,13 +697,15 @@ export default function ProjectsPage() {
               >
                 {CATEGORY_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.labelKey)}
                   </option>
                 ))}
               </select>
             </Field>
             <Field
-              label={`课程代码 ${createForm.category_code === 'TEACHING' ? '*' : ''}`}
+              label={t('portal.projects.fieldCourseCode', {
+                required: createForm.category_code === 'TEACHING' ? '*' : '',
+              })}
             >
               <Input
                 value={createForm.course_code}
@@ -696,7 +717,7 @@ export default function ProjectsPage() {
                 }
               />
             </Field>
-            <Field label="负责人 *">
+            <Field label={t('portal.projects.fieldOwner')}>
               <select
                 className={SELECT_CLASS}
                 value={createForm.owner_person_id}
@@ -707,15 +728,17 @@ export default function ProjectsPage() {
                   })
                 }
               >
-                <option value="">请选择在职教职工</option>
+                <option value="">
+                  {t('portal.projects.selectStaffPlaceholder')}
+                </option>
                 {staffOptions.map((person) => (
                   <option key={person.id} value={person.id}>
-                    {personLabel(person)}
+                    {personLabel(person, t)}
                   </option>
                 ))}
               </select>
             </Field>
-            <Field label="所属部门 *">
+            <Field label={t('portal.projects.fieldUnit')}>
               <select
                 className={SELECT_CLASS}
                 value={createForm.unit_id}
@@ -723,15 +746,18 @@ export default function ProjectsPage() {
                   setCreateForm({ ...createForm, unit_id: event.target.value })
                 }
               >
-                <option value="">请选择</option>
+                <option value="">{t('common.pleaseSelect')}</option>
                 {units.map((unit) => (
                   <option key={unit.id} value={unit.id}>
-                    {unit.name}（{unit.unit_code}）
+                    {t('portal.projects.nameWithCode', {
+                      name: unit.name,
+                      code: unit.unit_code,
+                    })}
                   </option>
                 ))}
               </select>
             </Field>
-            <Field label="开始日期">
+            <Field label={t('portal.projects.fieldStartDate')}>
               <Input
                 type="date"
                 value={createForm.start_date}
@@ -743,7 +769,7 @@ export default function ProjectsPage() {
                 }
               />
             </Field>
-            <Field label="结束日期">
+            <Field label={t('portal.projects.fieldEndDate')}>
               <Input
                 type="date"
                 value={createForm.end_date}
@@ -752,7 +778,7 @@ export default function ProjectsPage() {
                 }
               />
             </Field>
-            <Field label="成员上限">
+            <Field label={t('portal.projects.fieldMaxMembers')}>
               <Input
                 type="number"
                 min={1}
@@ -764,11 +790,11 @@ export default function ProjectsPage() {
                     max_members: event.target.value,
                   })
                 }
-                placeholder="默认 200"
+                placeholder={t('portal.projects.maxMembersPlaceholder')}
               />
             </Field>
             <p className="text-xs text-text-secondary sm:col-span-2">
-              创建后为草稿状态，发布后才会建立 IdP 项目组。
+              {t('portal.projects.createDraftNote')}
             </p>
             {formError ? (
               <p className="text-sm text-state-error sm:col-span-2">
@@ -781,7 +807,7 @@ export default function ProjectsPage() {
 
       {dialog === 'invite' ? (
         <AppModal
-          title="新建邀请"
+          title={t('portal.projects.newInvitation')}
           className="sm:max-w-xl"
           onClose={closeDialog}
           footer={
@@ -793,7 +819,7 @@ export default function ProjectsPage() {
                 onClick={closeDialog}
                 disabled={busy}
               >
-                {issuedToken ? '关闭' : '取消'}
+                {issuedToken ? t('common.close') : t('common.cancel')}
               </Button>
               {issuedToken ? null : (
                 <Button
@@ -802,7 +828,9 @@ export default function ProjectsPage() {
                   size="sm"
                   loading={busy}
                 >
-                  {busy ? '创建中…' : '创建邀请'}
+                  {busy
+                    ? t('portal.projects.creating')
+                    : t('portal.projects.createInvitation')}
                 </Button>
               )}
             </>
@@ -811,9 +839,9 @@ export default function ProjectsPage() {
           {issuedToken ? (
             <div className="flex flex-col gap-3">
               <p className="rounded-md bg-state-warning/5 px-3 py-2 text-sm text-state-warning">
-                邀请 token 仅显示一次，请立即复制并通过安全渠道分发。
+                {t('portal.projects.tokenOnceWarning')}
               </p>
-              <Field label="邀请 token">
+              <Field label={t('portal.projects.fieldToken')}>
                 <Input
                   value={issuedToken}
                   readOnly
@@ -827,7 +855,10 @@ export default function ProjectsPage() {
               className="grid grid-cols-1 gap-3 sm:grid-cols-2"
               onSubmit={(event) => void submitInvite(event)}
             >
-              <Field label="项目 *" className="sm:col-span-2">
+              <Field
+                label={t('portal.projects.fieldProject')}
+                className="sm:col-span-2"
+              >
                 <select
                   className={SELECT_CLASS}
                   value={inviteForm.project_id}
@@ -838,15 +869,20 @@ export default function ProjectsPage() {
                     })
                   }
                 >
-                  <option value="">请选择进行中的项目</option>
+                  <option value="">
+                    {t('portal.projects.selectActiveProjectPlaceholder')}
+                  </option>
                   {activeProjects.map((project) => (
                     <option key={project.id} value={project.id}>
-                      {project.name}（{project.project_code}）
+                      {t('portal.projects.nameWithCode', {
+                        name: project.name,
+                        code: project.project_code,
+                      })}
                     </option>
                   ))}
                 </select>
               </Field>
-              <Field label="邀请人">
+              <Field label={t('portal.projects.inviter')}>
                 <select
                   className={SELECT_CLASS}
                   value={inviteForm.inviter_person_id}
@@ -857,15 +893,17 @@ export default function ProjectsPage() {
                     })
                   }
                 >
-                  <option value="">不指定</option>
+                  <option value="">
+                    {t('portal.projects.optionNoInviter')}
+                  </option>
                   {staffOptions.map((person) => (
                     <option key={person.id} value={person.id}>
-                      {personLabel(person)}
+                      {personLabel(person, t)}
                     </option>
                   ))}
                 </select>
               </Field>
-              <Field label="被邀请人">
+              <Field label={t('portal.projects.invitee')}>
                 <select
                   className={SELECT_CLASS}
                   value={inviteForm.invitee_person_id}
@@ -876,15 +914,17 @@ export default function ProjectsPage() {
                     })
                   }
                 >
-                  <option value="">公开邀请</option>
+                  <option value="">
+                    {t('portal.projects.optionPublicInvitation')}
+                  </option>
                   {persons.map((person) => (
                     <option key={person.id} value={person.id}>
-                      {personLabel(person)}
+                      {personLabel(person, t)}
                     </option>
                   ))}
                 </select>
               </Field>
-              <Field label="最大使用次数">
+              <Field label={t('portal.projects.fieldMaxUses')}>
                 <Input
                   type="number"
                   min={1}
@@ -896,12 +936,12 @@ export default function ProjectsPage() {
                       max_uses: event.target.value,
                     })
                   }
-                  placeholder="公开邀请默认 20"
+                  placeholder={t('portal.projects.maxUsesPlaceholder')}
                 />
               </Field>
               {activeProjects.length === 0 ? (
                 <p className="text-xs text-text-secondary sm:col-span-2">
-                  当前页没有进行中的项目：请先发布项目后再创建邀请。
+                  {t('portal.projects.noActiveProjectsNote')}
                 </p>
               ) : null}
               {formError ? (

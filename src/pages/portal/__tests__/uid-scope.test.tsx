@@ -11,7 +11,12 @@ jest.mock('@/hooks/use-feature-flags', () => ({
   useFeatureFlags: () => mockFeatures(),
 }));
 
+import i18n from 'i18next';
+import portalEn from '@/pages/portal/locales/en';
 import PortalLayout from '@/pages/portal';
+
+// I1：门户页面词条在 feature manifest 懒加载，jest 环境手动并入（lng=en）
+i18n.addResourceBundle('en', 'translation', portalEn, true, true);
 import { UidScope } from '@/pages/portal/components/uid-scope';
 import { useMe } from '@/pages/portal/hooks';
 import { UNAUTHORIZED_EVENT } from '@/services/uid/api';
@@ -101,7 +106,7 @@ describe('UidScope', () => {
     mockFeatures.mockReturnValue({ features: undefined, isLoading: true });
     renderNode(<Scope />);
 
-    expect(screen.getByText('正在查询门户能力…')).toBeInTheDocument();
+    expect(screen.getByText('Querying portal capability…')).toBeInTheDocument();
     expect(screen.queryByText('child:张三')).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -113,7 +118,7 @@ describe('UidScope', () => {
     });
     renderNode(<Scope />);
 
-    expect(screen.getByText('门户能力未启用')).toBeInTheDocument();
+    expect(screen.getByText('Portal capability is not enabled')).toBeInTheDocument();
     expect(screen.queryByText('child:张三')).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -133,8 +138,8 @@ describe('UidScope', () => {
     mockMe({ error: 'unauthorized' }, 401);
     renderNode(<Scope />);
 
-    expect(await screen.findByText('未登录或会话已失效')).toBeInTheDocument();
-    expect(screen.getByText('前往登录')).toBeInTheDocument();
+    expect(await screen.findByText('Not signed in or session expired')).toBeInTheDocument();
+    expect(screen.getByText('Go to sign-in')).toBeInTheDocument();
     expect(screen.queryByText('child:张三')).not.toBeInTheDocument();
   });
 
@@ -142,7 +147,7 @@ describe('UidScope', () => {
     mockMe({ error: 'forbidden' }, 403);
     renderNode(<Scope />);
 
-    expect(await screen.findByText('账号尚未开通门户身份')).toBeInTheDocument();
+    expect(await screen.findByText('Portal identity not provisioned')).toBeInTheDocument();
   });
 
   it('/api/me 其他失败显示错误并可重试', async () => {
@@ -163,7 +168,7 @@ describe('UidScope', () => {
     mockMeExpiring();
     renderNode(<Scope />);
 
-    expect(await screen.findByText('未登录或会话已失效')).toBeInTheDocument();
+    expect(await screen.findByText('Not signed in or session expired')).toBeInTheDocument();
     await settle();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
@@ -186,7 +191,7 @@ describe('UidScope', () => {
       window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
     });
 
-    expect(await screen.findByText('未登录或会话已失效')).toBeInTheDocument();
+    expect(await screen.findByText('Not signed in or session expired')).toBeInTheDocument();
     expect(screen.queryByText('child:张三')).not.toBeInTheDocument();
     await settle();
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -204,7 +209,7 @@ describe('UidScope', () => {
       window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
     });
 
-    expect(await screen.findByText('未登录或会话已失效')).toBeInTheDocument();
+    expect(await screen.findByText('Not signed in or session expired')).toBeInTheDocument();
     await settle();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
@@ -336,7 +341,7 @@ describe('PortalLayout', () => {
     });
     renderPortal();
 
-    expect(screen.getByText('门户能力未启用')).toBeInTheDocument();
+    expect(screen.getByText('Portal capability is not enabled')).toBeInTheDocument();
     expect(screen.queryByText('page:李四')).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });

@@ -8,6 +8,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 
 import { Button } from '@/components/ui/button';
@@ -58,6 +59,7 @@ interface LinkedApp {
 }
 
 export default function ProjectDetailPage() {
+  const { t } = useTranslation();
   const me = useMe();
   const params = useParams<{ id: string }>();
   const projectId = Number(params.id ?? '');
@@ -90,7 +92,7 @@ export default function ProjectDetailPage() {
   const loadSeqRef = useRef(0);
   const load = useCallback(async () => {
     if (!projectId) {
-      setError('无效的项目 ID');
+      setError(t('portal.projectDetail.invalidProjectId'));
       setLoading(false);
       return;
     }
@@ -112,7 +114,9 @@ export default function ProjectDetailPage() {
           if (seq !== loadSeqRef.current) return;
           setMembers(null);
           setDegradeNotice((prev) =>
-            `${prev}成员列表加载失败：${errorMessage(err)}；`.trim(),
+            `${prev}${t('portal.projectDetail.loadMembersFailed', {
+              detail: errorMessage(err),
+            })}`.trim(),
           );
         }
       } else {
@@ -134,7 +138,9 @@ export default function ProjectDetailPage() {
           if (seq !== loadSeqRef.current) return;
           setPersons([]);
           setPersonsWarning(
-            `人员列表不可读，无法按姓名选择（${errorMessage(err)}）`,
+            t('portal.projectDetail.personsWarning', {
+              detail: errorMessage(err),
+            }),
           );
         }
 
@@ -181,13 +187,19 @@ export default function ProjectDetailPage() {
             }
           }
         } catch (err) {
-          failures.push(`应用列表（${errorMessage(err)}）`);
+          failures.push(
+            t('portal.projectDetail.appListFailed', {
+              detail: errorMessage(err),
+            }),
+          );
         }
         if (seq !== loadSeqRef.current) return;
         setLinkedApps(linked);
         setDegradeNotice(
           failures.length > 0
-            ? `以下应用数据加载失败（已降级隐藏）：${failures.join('、')}`
+            ? t('portal.projectDetail.degradeNotice', {
+                list: failures.join(t('portal.projectDetail.listSeparator')),
+              })
             : '',
         );
       } else {
@@ -199,7 +211,7 @@ export default function ProjectDetailPage() {
     } finally {
       if (seq === loadSeqRef.current) setLoading(false);
     }
-  }, [canReadMembers, canWrite, projectId]);
+  }, [canReadMembers, canWrite, projectId, t]);
 
   useEffect(() => {
     // 未授权不发业务请求(避免噪音 403)。
@@ -216,7 +228,7 @@ export default function ProjectDetailPage() {
   async function addMember() {
     setAddError('');
     if (!addPerson) {
-      setAddError('请选择人员');
+      setAddError(t('portal.projectDetail.errorSelectPerson'));
       return;
     }
     setBusy(true);
@@ -277,7 +289,7 @@ export default function ProjectDetailPage() {
       const detail = errorMessage(err);
       setActionError(
         revoked
-          ? `原直授已撤销但新档位授予失败（${detail}）；可重新选择档位重试，或选“默认”保持无直授。`
+          ? t('portal.projectDetail.grantRevokedError', { detail })
           : detail,
       );
       await load();
@@ -289,8 +301,8 @@ export default function ProjectDetailPage() {
   if (!canReadAny) {
     return (
       <ForbiddenState
-        message="无权限访问项目详情"
-        detail="需要 project:read 或 project:read:own 权限。"
+        message={t('portal.projectDetail.forbiddenMessage')}
+        detail={t('portal.projectDetail.forbiddenDetail')}
       />
     );
   }
@@ -298,7 +310,7 @@ export default function ProjectDetailPage() {
   if (loading) {
     return (
       <div className="flex flex-col gap-4">
-        <LoadingState label="正在加载项目…" />
+        <LoadingState label={t('portal.projectDetail.loadingProject')} />
       </div>
     );
   }
@@ -306,7 +318,7 @@ export default function ProjectDetailPage() {
     return (
       <div className="flex flex-col gap-4">
         <ErrorState
-          message={error ?? '项目不存在'}
+          message={error ?? t('portal.projectDetail.notFound')}
           onRetry={() => void load()}
         />
       </div>
@@ -324,7 +336,7 @@ export default function ProjectDetailPage() {
           className="text-accent-primary hover:underline"
           to={PROJECTS_BASE}
         >
-          项目管理
+          {t('portal.projects.title')}
         </Link>
         <span>/</span>
         <code className="rounded-md bg-bg-secondary px-1 text-xs">
@@ -334,7 +346,9 @@ export default function ProjectDetailPage() {
       <PageHeader
         title={project.name}
         description={`${
-          project.category_code === 'TEACHING' ? '教学' : '科研'
+          project.category_code === 'TEACHING'
+            ? t('portal.projects.categoryTeaching')
+            : t('portal.projects.categoryResearch')
         }${project.course_code ? ` · ${project.course_code}` : ''}${
           project.start_date
             ? ` · ${project.start_date} ~ ${project.end_date || '—'}`
@@ -351,7 +365,7 @@ export default function ProjectDetailPage() {
                   setAddOpen(true);
                 }}
               >
-                添加成员
+                {t('portal.projectDetail.addMember')}
               </Button>
             ) : null}
           </>
@@ -370,14 +384,16 @@ export default function ProjectDetailPage() {
             size="sm"
             onClick={() => setDegradeNotice('')}
           >
-            知道了
+            {t('portal.projectDetail.dismiss')}
           </Button>
         </div>
       ) : null}
 
       {members !== null ? (
         <Panel
-          title={`项目成员（${activeMembers.length}）`}
+          title={t('portal.projectDetail.membersTitle', {
+            count: activeMembers.length,
+          })}
           className="overflow-hidden"
           bodyClassName="p-0"
         >
@@ -385,11 +401,11 @@ export default function ProjectDetailPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>成员</TableHead>
-                  <TableHead>编号</TableHead>
-                  <TableHead>角色</TableHead>
-                  <TableHead>状态</TableHead>
-                  <TableHead>操作</TableHead>
+                  <TableHead>{t('portal.projectDetail.colMember')}</TableHead>
+                  <TableHead>{t('portal.projectDetail.colNo')}</TableHead>
+                  <TableHead>{t('portal.projectDetail.colRole')}</TableHead>
+                  <TableHead>{t('portal.projectDetail.colStatus')}</TableHead>
+                  <TableHead>{t('common.action')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -420,7 +436,7 @@ export default function ProjectDetailPage() {
                             disabled={busy}
                             onClick={() => void removeMember(member.PersonID)}
                           >
-                            移除
+                            {t('common.remove')}
                           </Button>
                         ) : (
                           <span className="text-text-secondary">—</span>
@@ -434,8 +450,8 @@ export default function ProjectDetailPage() {
           ) : (
             <div className="p-4">
               <EmptyState
-                title="暂无成员"
-                description="通过「添加成员」或邀请链接加入。"
+                title={t('portal.projectDetail.emptyMembersTitle')}
+                description={t('portal.projectDetail.emptyMembersDescription')}
               />
             </div>
           )}
@@ -443,11 +459,9 @@ export default function ProjectDetailPage() {
       ) : null}
 
       {linkedApps !== null ? (
-        <Panel title="应用角色（按已映射应用）">
+        <Panel title={t('portal.projectDetail.appsTitle')}>
           <p className="text-sm text-text-secondary">
-            {
-              '成员的应用角色优先级：直授 > 默认值 seed；选择「默认」即撤销直授。撤销/换档经同步任务收敛到应用侧。'
-            }
+            {t('portal.projectDetail.appsPriorityNote')}
           </p>
           {personsWarning ? (
             <p className="mt-2 rounded-md bg-bg-secondary px-3 py-2 text-sm text-text-secondary">
@@ -457,8 +471,8 @@ export default function ProjectDetailPage() {
           {linkedApps.length === 0 ? (
             <div className="mt-3">
               <EmptyState
-                title="项目尚未映射任何应用"
-                description="在「应用管理 → 应用详情 → 项目映射」建立映射后，可在此按成员分配应用角色。"
+                title={t('portal.projectDetail.noLinkedAppsTitle')}
+                description={t('portal.projectDetail.noLinkedAppsDescription')}
               />
             </div>
           ) : (
@@ -468,18 +482,27 @@ export default function ProjectDetailPage() {
                   {app.registry.display_name}{' '}
                   <span className="text-xs text-text-secondary">
                     （<code>{app.link.app_project_name}</code>
-                    {app.roles.length === 0 ? ' · 项目档目录为空' : ''}）
+                    {app.roles.length === 0
+                      ? ` · ${t('portal.projectDetail.emptyProjectCatalog')}`
+                      : ''}
+                    ）
                   </span>
                 </h3>
                 {activeMembers.length === 0 ? (
-                  <p className="mt-2 text-sm text-text-secondary">暂无成员。</p>
+                  <p className="mt-2 text-sm text-text-secondary">
+                    {t('portal.projectDetail.noMembersBrief')}
+                  </p>
                 ) : (
                   <div className="mt-2">
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>成员</TableHead>
-                          <TableHead>应用角色（直授）</TableHead>
+                          <TableHead>
+                            {t('portal.projectDetail.colMember')}
+                          </TableHead>
+                          <TableHead>
+                            {t('portal.projectDetail.colAppRole')}
+                          </TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -506,14 +529,23 @@ export default function ProjectDetailPage() {
                                     )
                                   }
                                 >
-                                  <option value="">默认（无直授）</option>
+                                  <option value="">
+                                    {t(
+                                      'portal.projectDetail.optionDefaultGrant',
+                                    )}
+                                  </option>
                                   {app.roles.map((role) => (
                                     <option
                                       key={role.perm_code}
                                       value={role.perm_code}
                                     >
-                                      {role.display_name}（{role.perm_code}）
-                                      {role.owner_only ? ' · 仅负责人' : ''}
+                                      {t('portal.projects.nameWithCode', {
+                                        name: role.display_name,
+                                        code: role.perm_code,
+                                      })}
+                                      {role.owner_only
+                                        ? ` · ${t('portal.projectDetail.ownerOnly')}`
+                                        : ''}
                                     </option>
                                   ))}
                                   {grant &&
@@ -541,7 +573,7 @@ export default function ProjectDetailPage() {
 
       {addOpen ? (
         <AppModal
-          title="添加成员"
+          title={t('portal.projectDetail.addMember')}
           className="sm:max-w-lg"
           onClose={() => {
             if (!busy) setAddOpen(false);
@@ -555,7 +587,7 @@ export default function ProjectDetailPage() {
                 onClick={() => setAddOpen(false)}
                 disabled={busy}
               >
-                取消
+                {t('common.cancel')}
               </Button>
               <Button
                 type="button"
@@ -563,7 +595,7 @@ export default function ProjectDetailPage() {
                 loading={busy}
                 onClick={() => void addMember()}
               >
-                {busy ? '添加中…' : '添加'}
+                {busy ? t('portal.projectDetail.adding') : t('common.add')}
               </Button>
             </>
           }
@@ -574,37 +606,43 @@ export default function ProjectDetailPage() {
                 {personsWarning}
               </p>
             ) : null}
-            <Field label="人员 *">
+            <Field label={t('portal.projectDetail.fieldPerson')}>
               <select
                 className={SELECT_CLASS}
                 value={addPerson}
                 onChange={(event) => setAddPerson(event.target.value)}
                 disabled={busy}
               >
-                <option value="">请选择在职/在校人员</option>
+                <option value="">
+                  {t('portal.projectDetail.selectPersonPlaceholder')}
+                </option>
                 {persons.map((person) => (
                   <option key={person.id} value={person.id}>
-                    {person.name}（{person.person_no}）
+                    {t('portal.projects.nameWithCode', {
+                      name: person.name,
+                      code: person.person_no,
+                    })}
                   </option>
                 ))}
               </select>
             </Field>
-            <Field label="项目角色">
+            <Field label={t('portal.projectDetail.fieldProjectRole')}>
               <select
                 className={SELECT_CLASS}
                 value={addRole}
                 onChange={(event) => setAddRole(event.target.value)}
                 disabled={busy}
               >
-                <option value="MEMBER">成员（MEMBER）</option>
+                <option value="MEMBER">
+                  {t('portal.projectDetail.optionMember')}
+                </option>
               </select>
             </Field>
             {addError ? (
               <p className="text-sm text-state-error">{addError}</p>
             ) : null}
             <p className="text-xs text-text-secondary">
-              添加后按已映射应用的默认值 seed
-              进入应用；如需指定档位，在「应用角色」表中直授。
+              {t('portal.projectDetail.addMemberNote')}
             </p>
           </div>
         </AppModal>

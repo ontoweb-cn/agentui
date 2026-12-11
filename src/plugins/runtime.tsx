@@ -241,7 +241,9 @@ function createPluginMountPage(
           }
           console.error(`[plugin:${meta.id}] 装载失败:`, err);
           setError(
-            err instanceof Error ? err.message : String(err ?? '未知错误'),
+            err instanceof Error
+              ? err.message
+              : String(err ?? t('plugins.unknownError')),
           );
         });
       return () => {
@@ -272,7 +274,7 @@ function createPluginMountPage(
       return (
         <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-3 rounded-lg border border-border-button bg-bg-card p-10 text-center">
           <p className="text-base font-medium">
-            应用「{meta.label ?? meta.id}」装载失败
+            {t('plugins.mountFailedTitle', { name: meta.label ?? meta.id })}
           </p>
           <p className="break-all text-sm text-text-secondary">{error}</p>
           <button
@@ -280,7 +282,7 @@ function createPluginMountPage(
             className="rounded-md border border-border-button px-3 py-1.5 text-sm transition-colors hover:bg-bg-secondary"
             onClick={() => setRetryCount((n) => n + 1)}
           >
-            重试
+            {t('plugins.retry')}
           </button>
         </div>
       );

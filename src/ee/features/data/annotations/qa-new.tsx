@@ -278,19 +278,23 @@ export default function AnnotationTaskNew({ loaders }: Props) {
           </Select>
           {datasetLoading && (
             <span className="text-xs text-text-secondary">
-              正在加载可用数据集…
+              {t('data.annotations.new.loadingDatasets')}
             </span>
           )}
           {datasetError && (
             <div className="flex items-center justify-between gap-2 text-xs text-state-error">
-              <span>数据集加载失败：{datasetError}</span>
+              <span>
+                {t('data.annotations.new.datasetLoadFailed', {
+                  message: datasetError,
+                })}
+              </span>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 onClick={() => setDatasetRetry((value) => value + 1)}
               >
-                重试
+                {t('data.annotations.retry')}
               </Button>
             </div>
           )}
@@ -325,19 +329,23 @@ export default function AnnotationTaskNew({ loaders }: Props) {
             </SelectContent>
           </Select>
           {documentLoading && (
-            <span className="text-xs text-text-secondary">正在加载文档…</span>
+            <span className="text-xs text-text-secondary">
+              {t('data.annotations.new.loadingDocuments')}
+            </span>
           )}
           {!documentLoading &&
             !documentError &&
             datasetId &&
             documents.length === 0 && (
               <span className="text-xs text-text-secondary">
-                该数据集暂无可标注文档
+                {t('data.annotations.new.noDocuments')}
               </span>
             )}
           {documentError && (
             <span className="text-xs text-state-error">
-              文档加载失败：{documentError}
+              {t('data.annotations.new.documentLoadFailed', {
+                message: documentError,
+              })}
             </span>
           )}
         </label>

@@ -188,7 +188,7 @@ function AdminWhitelist() {
               variant="transparent"
               size="icon"
               className="border-0"
-              aria-label="编辑"
+              aria-label={t('common.edit')}
               onClick={() => {
                 setItemToMakeAction(row.original);
                 setEditModalOpen(true);

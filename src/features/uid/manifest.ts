@@ -38,6 +38,16 @@ const definition: ModuleDefinition = {
   name: 'uid',
   order: 25,
   enabled: () => true,
+  // I1（ui-audit 2026-12-11）：门户页面词条，命名空间 portal.*，深合并核心
+  // locales 的 portal 段（nav/tab/myWorkspace 等），词条实体在
+  // src/pages/portal/locales/{zh,en}.ts。
+  i18n: {
+    namespaces: ['portal'],
+    lazy: {
+      zh: () => import('@/pages/portal/locales/zh'),
+      en: () => import('@/pages/portal/locales/en'),
+    },
+  },
   routes: [
     {
       path: '/',

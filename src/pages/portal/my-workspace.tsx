@@ -68,7 +68,12 @@ export default function MyWorkspacePage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title={`你好，${me.person.name || me.person.person_no || '用户'}`}
+        title={t('portal.myWorkspace.greeting', {
+          name:
+            me.person.name ||
+            me.person.person_no ||
+            t('portal.myWorkspace.fallbackName'),
+        })}
         description={t('portal.myWorkspace.description')}
         actions={
           <Button variant="outline" size="sm" onClick={refreshAll}>

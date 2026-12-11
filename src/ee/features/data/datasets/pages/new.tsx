@@ -1,5 +1,6 @@
 import { Routes } from '@/constants/routes';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 
@@ -8,6 +9,7 @@ import { DatasetForm } from '../components/dataset-form';
 
 export default function DatasetNewPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const capabilities = useQuery({
     queryKey: ['dataset-capabilities', 'aidevops'],
@@ -19,7 +21,7 @@ export default function DatasetNewPage() {
       await queryClient.invalidateQueries({
         queryKey: ['datasets', 'aidevops'],
       });
-      toast.success('数据集已创建');
+      toast.success(t('data.datasets.createdToast'));
       navigate(`${Routes.DevDataMediaDatasets}/${dataset.id}`);
     },
   });
@@ -27,7 +29,7 @@ export default function DatasetNewPage() {
   if (capabilities.data?.canAdd === false) {
     return (
       <div className="p-6 text-sm text-state-error" role="alert">
-        当前账号没有新建数据集的权限。
+        {t('data.datasets.createForbidden')}
       </div>
     );
   }
@@ -38,9 +40,9 @@ export default function DatasetNewPage() {
       data-testid="aidevops-dataset-new"
     >
       <header className="flex flex-col gap-1">
-        <h2 className="text-lg font-medium">新建数据集</h2>
+        <h2 className="text-lg font-medium">{t('data.datasets.create')}</h2>
         <p className="text-sm text-text-secondary">
-          数据集主数据写入 Aidevops；当前接口未开放写权限时会直接显示 403。
+          {t('data.datasets.createDescription')}
         </p>
       </header>
       {create.error && (

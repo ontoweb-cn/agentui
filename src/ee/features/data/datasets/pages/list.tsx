@@ -1,6 +1,7 @@
 import { Routes } from '@/constants/routes';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useDeferredValue, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 
@@ -44,6 +45,7 @@ export default function DatasetListPage({
   readOnly?: boolean;
 }) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [keyword, setKeyword] = useState('');
@@ -71,7 +73,7 @@ export default function DatasetListPage({
       await queryClient.invalidateQueries({
         queryKey: ['datasets', 'aidevops'],
       });
-      toast.success('数据集已删除');
+      toast.success(t('data.datasets.deletedToast'));
     },
   });
 
@@ -89,11 +91,11 @@ export default function DatasetListPage({
     >
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-medium">数据集</h2>
+          <h2 className="text-lg font-medium">{t('data.datasets.title')}</h2>
           <p className="text-sm text-text-secondary">
             {readOnly
-              ? 'Aidevops 数据集元数据只读视图'
-              : '训练数据集的元数据、版本、成员和发布状态'}
+              ? t('data.datasets.readonlyDescription')
+              : t('data.datasets.description')}
           </p>
         </div>
         {!readOnly && (
@@ -101,10 +103,10 @@ export default function DatasetListPage({
             size="sm"
             onClick={() => navigate('new')}
             disabled={Boolean(error) || !canAdd}
-            title={canAdd ? undefined : '后端未授予新建数据集权限'}
+            title={canAdd ? undefined : t('data.datasets.createNotAllowed')}
           >
             <Plus className="size-4" />
-            新建数据集
+            {t('data.datasets.create')}
           </Button>
         )}
       </header>
@@ -117,7 +119,7 @@ export default function DatasetListPage({
             setPage(1);
             setKeyword(event.target.value);
           }}
-          placeholder="搜索数据集名称"
+          placeholder={t('data.datasets.searchNamePlaceholder')}
           data-testid="aidevops-dataset-search"
         />
         <SearchInput
@@ -127,7 +129,7 @@ export default function DatasetListPage({
             setPage(1);
             setLabel(event.target.value);
           }}
-          placeholder="搜索标签"
+          placeholder={t('data.datasets.searchLabelPlaceholder')}
           data-testid="aidevops-dataset-label-search"
         />
         <Button
@@ -136,7 +138,7 @@ export default function DatasetListPage({
           onClick={() => void datasets.refetch()}
           disabled={datasets.isFetching}
         >
-          刷新
+          {t('data.annotations.refresh')}
         </Button>
       </div>
 
@@ -147,9 +149,9 @@ export default function DatasetListPage({
           data-testid="aidevops-dataset-error"
         >
           {error.status === 404
-            ? 'Aidevops 插件未安装或数据集接口不可用。'
+            ? t('data.datasets.errorUnavailable')
             : error.status === 403
-              ? '当前用户无权访问 Aidevops 数据集。'
+              ? t('data.datasets.errorForbidden')
               : error.message}
         </div>
       )}
@@ -167,15 +169,25 @@ export default function DatasetListPage({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>名称</TableHead>
-                <TableHead className="w-28">标签</TableHead>
-                <TableHead className="w-24">版本</TableHead>
-                <TableHead className="w-28">发布状态</TableHead>
-                <TableHead className="w-24">类型</TableHead>
-                <TableHead className="min-w-48">描述</TableHead>
-                <TableHead className="w-24">数据量</TableHead>
-                <TableHead className="w-40">创建时间</TableHead>
-                <TableHead className="min-w-72">操作</TableHead>
+                <TableHead>{t('common.name')}</TableHead>
+                <TableHead className="w-28">{t('data.datasets.label')}</TableHead>
+                <TableHead className="w-24">
+                  {t('data.datasets.version')}
+                </TableHead>
+                <TableHead className="w-28">
+                  {t('data.datasets.publicationStatus')}
+                </TableHead>
+                <TableHead className="w-24">{t('data.datasets.type')}</TableHead>
+                <TableHead className="min-w-48">
+                  {t('data.ml.eval.detail.description')}
+                </TableHead>
+                <TableHead className="w-24">{t('data.datasets.items')}</TableHead>
+                <TableHead className="w-40">
+                  {t('data.annotations.col.createdAt')}
+                </TableHead>
+                <TableHead className="min-w-72">
+                  {t('data.annotations.col.actions')}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -215,14 +227,14 @@ export default function DatasetListPage({
                         size="sm"
                         onClick={() => navigate(`${dataset.id}/versions`)}
                       >
-                        版本
+                        {t('data.datasets.versions')}
                       </Button>
                       <Button
                         variant="ghost"
                         size="sm"
                         onClick={() => navigate(`${dataset.id}/members`)}
                       >
-                        成员
+                        {t('data.datasets.members')}
                       </Button>
                       <Button
                         variant="ghost"
@@ -231,7 +243,7 @@ export default function DatasetListPage({
                           navigate(`${Routes.DevDataAnnotations}/${dataset.id}`)
                         }
                       >
-                        数据详情
+                        {t('data.datasets.dataDetail')}
                       </Button>
                       <Button
                         variant="ghost"
@@ -239,12 +251,12 @@ export default function DatasetListPage({
                         disabled={!canDelete || remove.isPending}
                         title={
                           canDelete
-                            ? '删除数据集'
-                            : 'Aidevops 后端尚未开放 can_delete 权限'
+                            ? t('data.datasets.deleteTitle')
+                            : t('data.datasets.deleteNotAllowed')
                         }
                         onClick={() => remove.mutate(dataset.id)}
                       >
-                        删除
+                        {t('common.delete')}
                       </Button>
                     </div>
                   </TableCell>
@@ -260,12 +272,12 @@ export default function DatasetListPage({
           className="py-10 text-center text-sm text-text-secondary"
           data-testid="aidevops-dataset-empty"
         >
-          暂无数据集
+          {t('data.datasets.empty')}
         </p>
       )}
       {datasets.isLoading && (
         <p className="py-10 text-center text-sm text-text-secondary">
-          正在加载数据集…
+          {t('data.datasets.loading')}
         </p>
       )}
 
@@ -277,7 +289,7 @@ export default function DatasetListPage({
             disabled={page <= 1 || datasets.isFetching}
             onClick={() => setPage((value) => Math.max(1, value - 1))}
           >
-            上一页
+            {t('common.previousPage')}
           </Button>
           <span>
             {page} / {totalPages}
@@ -288,7 +300,7 @@ export default function DatasetListPage({
             disabled={page >= totalPages || datasets.isFetching}
             onClick={() => setPage((value) => value + 1)}
           >
-            下一页
+            {t('common.nextPage')}
           </Button>
         </footer>
       )}

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -40,9 +41,10 @@ import { useMe } from './hooks';
 const MAX_CSV_BYTES = 8 * 1024 * 1024;
 const MAX_ERROR_ROWS = 50;
 
+// labelKey 在渲染期经 t() 解析（词条见 src/pages/portal/locales）。
 const IMPORT_KINDS = [
-  { value: 'persons', label: '人员（persons）' },
-  { value: 'units', label: '部门（units）' },
+  { value: 'persons', labelKey: 'portal.imports.kindPersons' },
+  { value: 'units', labelKey: 'portal.imports.kindUnits' },
 ];
 
 const EXPORT_KINDS = ['persons', 'projects', 'units', 'classes', 'audit'];
@@ -58,15 +60,16 @@ const UNIT_HEADER =
   'unit_code,name,short_name,category_code,parent_id,idp_projection';
 
 function ImportErrorsTable({ errors }: { errors: ImportRowError[] }) {
+  const { t } = useTranslation();
   const visible = errors.slice(0, MAX_ERROR_ROWS);
   return (
     <>
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>行号</TableHead>
-            <TableHead>字段</TableHead>
-            <TableHead>错误</TableHead>
+            <TableHead>{t('portal.imports.colRow')}</TableHead>
+            <TableHead>{t('portal.imports.colField')}</TableHead>
+            <TableHead>{t('portal.imports.colError')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -81,7 +84,10 @@ function ImportErrorsTable({ errors }: { errors: ImportRowError[] }) {
       </Table>
       {errors.length > MAX_ERROR_ROWS ? (
         <p className="mt-2 text-xs text-text-tertiary">
-          仅展示前 {MAX_ERROR_ROWS} 条，共 {errors.length} 条错误。
+          {t('portal.imports.errorsTruncated', {
+            limit: MAX_ERROR_ROWS,
+            total: errors.length,
+          })}
         </p>
       ) : null}
     </>
@@ -89,6 +95,7 @@ function ImportErrorsTable({ errors }: { errors: ImportRowError[] }) {
 }
 
 export default function ImportsPage() {
+  const { t } = useTranslation();
   const me = useMe();
   const canImport = hasPermission(me.permissions, 'system:import');
   const canExport = hasPermission(me.permissions, 'system:export');
@@ -114,12 +121,12 @@ export default function ImportsPage() {
     return (
       <div className="flex flex-col gap-4">
         <PageHeader
-          title="导入与导出"
-          description="导入先预检再提交；非 PII 导出即时生成 CSV，PII 导出需审批后下载。"
+          title={t('portal.nav.imports')}
+          description={t('portal.imports.descriptionForbidden')}
         />
         <ForbiddenState
-          message="无权限访问导入导出"
-          detail="当前账号缺少 system:import 权限。"
+          message={t('portal.imports.forbiddenMessage')}
+          detail={t('portal.imports.forbiddenDetail')}
         />
       </div>
     );
@@ -128,7 +135,7 @@ export default function ImportsPage() {
   async function readFile(file: File | undefined) {
     if (!file) return;
     if (file.size > MAX_CSV_BYTES) {
-      setError('文件超过 8MB 上限');
+      setError(t('portal.imports.errorFileTooLarge'));
       return;
     }
     try {
@@ -143,7 +150,7 @@ export default function ImportsPage() {
 
   async function doPreview() {
     if (!csv.trim()) {
-      setError('请粘贴 CSV 内容或选择文件');
+      setError(t('portal.imports.errorEmptyCsv'));
       return;
     }
     setBusy(true);
@@ -162,11 +169,11 @@ export default function ImportsPage() {
 
   async function doCommit() {
     if (!csv.trim()) {
-      setError('请粘贴 CSV 内容或选择文件');
+      setError(t('portal.imports.errorEmptyCsv'));
       return;
     }
     if (!preview) {
-      setError('请先预检 CSV，确认预览结果后再提交');
+      setError(t('portal.imports.errorNeedPreview'));
       return;
     }
     setBusy(true);
@@ -268,15 +275,15 @@ export default function ImportsPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="导入与导出"
-        description="导入先预检再提交（单文件 ≤8MB、≤5000 行）；非 PII 导出即时生成 CSV，PII 导出需审批后下载。"
+        title={t('portal.nav.imports')}
+        description={t('portal.imports.description')}
       />
 
       <Panel
-        title="CSV 导入"
+        title={t('portal.imports.csvImport')}
         extra={
           <Button variant="ghost" size="sm" onClick={insertSample}>
-            插入表头模板
+            {t('portal.imports.insertTemplate')}
           </Button>
         }
       >
@@ -288,7 +295,7 @@ export default function ImportsPage() {
           }}
         >
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="导入类型">
+            <Field label={t('portal.imports.importType')}>
               <IntellectSelect
                 value={kind}
                 onChange={(value) => {
@@ -296,10 +303,13 @@ export default function ImportsPage() {
                   setPreview(null);
                   setJob(null);
                 }}
-                options={IMPORT_KINDS}
+                options={IMPORT_KINDS.map((item) => ({
+                  value: item.value,
+                  label: t(item.labelKey),
+                }))}
               />
             </Field>
-            <Field label="CSV 文件">
+            <Field label={t('portal.imports.csvFile')}>
               <input
                 type="file"
                 accept=".csv,text/csv"
@@ -308,31 +318,39 @@ export default function ImportsPage() {
               />
             </Field>
           </div>
-          <Field label={`CSV 内容${fileName ? `（${fileName}）` : ''}`}>
+          <Field
+            label={
+              fileName
+                ? t('portal.imports.csvContentWithFile', { file: fileName })
+                : t('portal.imports.csvContent')
+            }
+          >
             <Textarea
               value={csv}
               onChange={(event) => {
                 setCsv(event.target.value);
                 setPreview(null);
               }}
-              placeholder="首行为表头，支持 UTF-8 BOM"
+              placeholder={t('portal.imports.csvPlaceholder')}
               spellCheck={false}
               rows={8}
             />
           </Field>
           <div className="flex flex-wrap items-center gap-2">
             <Button type="submit" variant="outline" disabled={busy}>
-              {busy ? '处理中…' : '预检'}
+              {busy
+                ? t('portal.imports.processing')
+                : t('portal.imports.precheck')}
             </Button>
             <Button
               type="button"
               disabled={busy || !preview}
               onClick={() => void doCommit()}
             >
-              提交导入
+              {t('portal.imports.commitImport')}
             </Button>
             {!preview ? (
-              <MutedText>请先预检，确认预览结果后再提交。</MutedText>
+              <MutedText>{t('portal.imports.previewHint')}</MutedText>
             ) : null}
           </div>
           {error ? (
@@ -345,11 +363,14 @@ export default function ImportsPage() {
 
       {preview ? (
         <Panel
-          title="预检结果"
+          title={t('portal.imports.precheckResult')}
           extra={
             <MutedText>
-              共 {preview.total} 行 · 通过 {preview.valid} · 失败{' '}
-              {preview.invalid}
+              {t('portal.imports.previewSummary', {
+                total: preview.total,
+                valid: preview.valid,
+                invalid: preview.invalid,
+              })}
             </MutedText>
           }
         >
@@ -357,8 +378,8 @@ export default function ImportsPage() {
             <ImportErrorsTable errors={preview.errors} />
           ) : (
             <EmptyState
-              title="预检通过"
-              description="所有行均通过校验，可提交导入。"
+              title={t('portal.imports.precheckPassed')}
+              description={t('portal.imports.precheckPassedDesc')}
             />
           )}
         </Panel>
@@ -366,37 +387,47 @@ export default function ImportsPage() {
 
       {job ? (
         <Panel
-          title={`导入任务 #${job.id}`}
+          title={t('portal.imports.jobTitle', { id: job.id })}
           extra={<StatusBadge status={job.status} />}
         >
           <div className="flex flex-col gap-4">
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
               <div>
-                <span className="text-xs text-text-secondary">类型</span>
+                <span className="text-xs text-text-secondary">
+                  {t('portal.imports.labelType')}
+                </span>
                 <strong className="mt-1 block text-sm text-text-primary">
                   {job.kind}
                 </strong>
               </div>
               <div>
-                <span className="text-xs text-text-secondary">总行数</span>
+                <span className="text-xs text-text-secondary">
+                  {t('portal.imports.labelTotalRows')}
+                </span>
                 <strong className="mt-1 block text-sm text-text-primary">
                   {formatCount(job.total)}
                 </strong>
               </div>
               <div>
-                <span className="text-xs text-text-secondary">成功</span>
+                <span className="text-xs text-text-secondary">
+                  {t('portal.imports.labelSuccess')}
+                </span>
                 <strong className="mt-1 block text-sm text-text-primary">
                   {formatCount(job.valid)}
                 </strong>
               </div>
               <div>
-                <span className="text-xs text-text-secondary">失败</span>
+                <span className="text-xs text-text-secondary">
+                  {t('portal.imports.labelFailed')}
+                </span>
                 <strong className="mt-1 block text-sm text-text-primary">
                   {formatCount(job.invalid)}
                 </strong>
               </div>
               <div>
-                <span className="text-xs text-text-secondary">创建时间</span>
+                <span className="text-xs text-text-secondary">
+                  {t('portal.imports.labelCreatedAt')}
+                </span>
                 <strong className="mt-1 block text-sm text-text-primary">
                   {formatDateTime(job.created_at)}
                 </strong>
@@ -409,29 +440,29 @@ export default function ImportsPage() {
         </Panel>
       ) : null}
 
-      <Panel title="查询导入任务">
+      <Panel title={t('portal.imports.lookupImport')}>
         <form
           className="flex flex-col gap-3 sm:flex-row sm:items-end"
           onSubmit={lookupJob}
         >
-          <Field label="任务 ID" className="sm:flex-1">
+          <Field label={t('portal.imports.jobId')} className="sm:flex-1">
             <Input
               value={jobId}
               onChange={(event) => setJobId(event.target.value)}
-              placeholder="导入返回的任务 ID"
+              placeholder={t('portal.imports.jobIdPlaceholder')}
             />
           </Field>
           <Button type="submit" variant="outline" disabled={busy}>
-            查询
+            {t('portal.imports.query')}
           </Button>
         </form>
       </Panel>
 
       {canExport ? (
-        <Panel title="导出任务">
+        <Panel title={t('portal.imports.exportJobs')}>
           <div className="flex flex-col gap-4">
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="导出类型">
+              <Field label={t('portal.imports.exportType')}>
                 <IntellectSelect
                   value={exportKind}
                   onChange={(value) => setExportKind(String(value ?? ''))}
@@ -451,14 +482,16 @@ export default function ImportsPage() {
                     htmlFor="export-pii"
                     className="text-sm text-text-secondary"
                   >
-                    包含 PII（需审批后生成）
+                    {t('portal.imports.includePii')}
                   </label>
                 </div>
               ) : null}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Button disabled={exportBusy} onClick={() => void doExport()}>
-                {exportBusy ? '处理中…' : '创建导出'}
+                {exportBusy
+                  ? t('portal.imports.processing')
+                  : t('portal.imports.createExport')}
               </Button>
             </div>
             {exportError ? (
@@ -470,18 +503,21 @@ export default function ImportsPage() {
               <div className="flex flex-col gap-3 rounded-md bg-bg-secondary p-3">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="text-text-secondary">
-                    任务 #{exportJob.id}
+                    {t('portal.imports.taskNo', { id: exportJob.id })}
                   </span>
                   <StatusBadge status={exportJob.status} />
                   <span className="text-text-primary">
-                    类型 {exportJob.kind}
-                    {exportJob.pii ? ' · 含 PII' : ''}
+                    {t('portal.imports.jobType', { kind: exportJob.kind })}
+                    {exportJob.pii ? t('portal.imports.withPii') : ''}
                   </span>
                 </div>
                 <p className="text-xs text-text-secondary">
-                  状态 {statusLabel(exportJob.status)}
+                  {t('portal.imports.statusPrefix')}{' '}
+                  {statusLabel(exportJob.status)}
                   {exportJob.approved_by
-                    ? ` · 审批人 ${exportJob.approved_by}`
+                    ? t('portal.imports.approvedBy', {
+                        name: exportJob.approved_by,
+                      })
                     : ''}
                   {exportJob.approved_at
                     ? ` · ${formatDateTime(exportJob.approved_at)}`
@@ -493,7 +529,7 @@ export default function ImportsPage() {
                       disabled={exportBusy}
                       onClick={() => void downloadExport(exportJob.id)}
                     >
-                      下载 CSV
+                      {t('portal.imports.downloadCsv')}
                     </Button>
                   ) : null}
                   {exportJob.status === 'pending_approval' &&
@@ -503,14 +539,14 @@ export default function ImportsPage() {
                         disabled={exportBusy}
                         onClick={() => void decideExport('approve')}
                       >
-                        审批通过并生成
+                        {t('portal.imports.approveAndGenerate')}
                       </Button>
                       <Button
                         variant="outline"
                         disabled={exportBusy}
                         onClick={() => void decideExport('reject')}
                       >
-                        驳回
+                        {t('portal.imports.reject')}
                       </Button>
                     </>
                   ) : null}
@@ -522,26 +558,29 @@ export default function ImportsPage() {
       ) : null}
 
       {canExport ? (
-        <Panel title="查询导出任务">
+        <Panel title={t('portal.imports.lookupExport')}>
           <form
             className="flex flex-col gap-3 sm:flex-row sm:items-end"
             onSubmit={lookupExport}
           >
-            <Field label="导出任务 ID" className="sm:flex-1">
+            <Field
+              label={t('portal.imports.exportJobId')}
+              className="sm:flex-1"
+            >
               <Input
                 value={exportLookupId}
                 onChange={(event) => setExportLookupId(event.target.value)}
-                placeholder="导出返回的任务 ID"
+                placeholder={t('portal.imports.exportJobIdPlaceholder')}
               />
             </Field>
             <Button type="submit" variant="outline" disabled={exportBusy}>
-              查询
+              {t('portal.imports.query')}
             </Button>
           </form>
         </Panel>
       ) : null}
 
-      {busy ? <LoadingState label="正在处理…" /> : null}
+      {busy ? <LoadingState label={t('portal.imports.loading')} /> : null}
       {error && !preview && !job ? <ErrorState message={error} /> : null}
     </div>
   );

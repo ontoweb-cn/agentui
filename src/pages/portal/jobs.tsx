@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { IntellectSelect } from '@/components/ui/select';
@@ -35,19 +36,20 @@ import { useMe } from './hooks';
 const PAGE_SIZE = 20;
 
 const STATUS_OPTIONS = [
-  { value: 'all', label: '全部任务' },
-  { value: 'pending', label: '待处理' },
-  { value: 'manual', label: '人工处理' },
-  { value: 'done', label: '已完成' },
+  { value: 'all', labelKey: 'portal.jobs.statusAll' },
+  { value: 'pending', labelKey: 'portal.jobs.statusPending' },
+  { value: 'manual', labelKey: 'portal.jobs.statusManual' },
+  { value: 'done', labelKey: 'portal.jobs.statusDone' },
 ];
 
 const STAT_CARDS = [
-  { key: 'pending', label: '待处理' },
-  { key: 'manual', label: '人工处理' },
-  { key: 'done', label: '已完成' },
+  { key: 'pending', labelKey: 'portal.jobs.statusPending' },
+  { key: 'manual', labelKey: 'portal.jobs.statusManual' },
+  { key: 'done', labelKey: 'portal.jobs.statusDone' },
 ] as const;
 
 export default function JobsPage() {
+  const { t } = useTranslation();
   const me = useMe();
   const canManage = hasPermission(me.permissions, 'sync:write');
 
@@ -117,12 +119,12 @@ export default function JobsPage() {
     return (
       <div className="flex flex-col gap-4">
         <PageHeader
-          title="同步任务"
-          description="查看 IdP 投影任务进度、人工队列与失败明细。"
+          title={t('portal.nav.jobs')}
+          description={t('portal.jobs.headerDescShort')}
         />
         <ForbiddenState
-          message="无权限访问同步任务"
-          detail="当前账号缺少 sync:write 权限。"
+          message={t('portal.jobs.forbiddenMessage')}
+          detail={t('portal.jobs.forbiddenDetail')}
         />
       </div>
     );
@@ -158,8 +160,8 @@ export default function JobsPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="同步任务"
-        description="查看 IdP 投影任务进度、人工队列与失败明细；重试与下载均要求校级范围。"
+        title={t('portal.nav.jobs')}
+        description={t('portal.jobs.headerDesc')}
       />
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-3">
@@ -168,7 +170,9 @@ export default function JobsPage() {
             key={card.key}
             className="rounded-lg border border-border-button bg-bg-card p-4"
           >
-            <span className="text-xs text-text-secondary">{card.label}</span>
+            <span className="text-xs text-text-secondary">
+              {t(card.labelKey)}
+            </span>
             <strong className="mt-1 block text-2xl font-semibold text-text-primary">
               {formatCount(counts[card.key])}
             </strong>
@@ -177,15 +181,18 @@ export default function JobsPage() {
       </section>
 
       <Panel bodyClassName="flex flex-wrap items-end gap-3">
-        <Field label="状态" className="w-40">
+        <Field label={t('portal.jobs.status')} className="w-40">
           <IntellectSelect
             value={status || 'all'}
             onChange={(value) => {
               setStatus(value === 'all' ? '' : String(value ?? ''));
               setPage(1);
             }}
-            options={STATUS_OPTIONS}
-            placeholder="全部任务"
+            options={STATUS_OPTIONS.map(({ value, labelKey }) => ({
+              value,
+              label: t(labelKey),
+            }))}
+            placeholder={t('portal.jobs.statusAll')}
           />
         </Field>
         <Button
@@ -199,17 +206,17 @@ export default function JobsPage() {
           }}
           disabled={loading}
         >
-          刷新
+          {t('portal.jobs.refresh')}
         </Button>
       </Panel>
 
       <Panel>
-        {loading ? <LoadingState label="正在加载任务列表…" /> : null}
+        {loading ? <LoadingState label={t('portal.jobs.loading')} /> : null}
         {!loading && error ? (
           errorStatus === 403 ? (
             <ForbiddenState
-              message="无权限查看同步任务"
-              detail="当前账号的数据范围不足以读取任务列表。"
+              message={t('portal.jobs.forbiddenListMessage')}
+              detail={t('portal.jobs.forbiddenListDetail')}
             />
           ) : (
             <ErrorState message={error} onRetry={() => void load()} />
@@ -217,8 +224,8 @@ export default function JobsPage() {
         ) : null}
         {!loading && !error && items.length === 0 ? (
           <EmptyState
-            title="暂无任务"
-            description="当前筛选条件下没有同步任务。"
+            title={t('portal.jobs.notFound')}
+            description={t('portal.jobs.notFoundDesc')}
           />
         ) : null}
         {!loading && !error && items.length > 0 ? (
@@ -227,13 +234,13 @@ export default function JobsPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>ID</TableHead>
-                  <TableHead>类型</TableHead>
-                  <TableHead>对象</TableHead>
-                  <TableHead>状态</TableHead>
-                  <TableHead>尝试</TableHead>
-                  <TableHead>下次执行</TableHead>
-                  <TableHead>最近错误</TableHead>
-                  <TableHead>失败明细</TableHead>
+                  <TableHead>{t('portal.jobs.type')}</TableHead>
+                  <TableHead>{t('portal.jobs.subject')}</TableHead>
+                  <TableHead>{t('portal.jobs.status')}</TableHead>
+                  <TableHead>{t('portal.jobs.attempts')}</TableHead>
+                  <TableHead>{t('portal.jobs.nextRun')}</TableHead>
+                  <TableHead>{t('portal.jobs.lastError')}</TableHead>
+                  <TableHead>{t('portal.jobs.failures')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -272,7 +279,7 @@ export default function JobsPage() {
                           size="xs"
                           onClick={() => void downloadFailures(item, 'text')}
                         >
-                          文本
+                          {t('portal.jobs.downloadText')}
                         </Button>
                       </span>
                     </TableCell>
@@ -281,9 +288,7 @@ export default function JobsPage() {
               </TableBody>
             </Table>
             <footer className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-text-secondary">
-              <span>
-                第 {page} 页 · 共 {total} 条
-              </span>
+              <span>{t('portal.jobs.pageInfo', { page, total })}</span>
               <div className="flex items-center gap-2">
                 <Button
                   variant="outline"
@@ -291,7 +296,7 @@ export default function JobsPage() {
                   onClick={() => setPage((current) => Math.max(1, current - 1))}
                   disabled={page <= 1 || loading}
                 >
-                  上一页
+                  {t('common.previousPage')}
                 </Button>
                 <Button
                   variant="outline"
@@ -299,7 +304,7 @@ export default function JobsPage() {
                   onClick={() => setPage((current) => current + 1)}
                   disabled={!hasMore || loading}
                 >
-                  下一页
+                  {t('common.nextPage')}
                 </Button>
               </div>
             </footer>
@@ -314,17 +319,23 @@ export default function JobsPage() {
       ) : null}
 
       <Panel
-        title="人工处理队列"
-        extra={<MutedText>{outbox.length} 条待人工干预</MutedText>}
+        title={t('portal.jobs.manualQueue')}
+        extra={
+          <MutedText>
+            {t('portal.jobs.manualQueueCount', { count: outbox.length })}
+          </MutedText>
+        }
       >
-        {outboxLoading ? <LoadingState label="正在加载人工队列…" /> : null}
+        {outboxLoading ? (
+          <LoadingState label={t('portal.jobs.loadingManualQueue')} />
+        ) : null}
         {!outboxLoading && outboxError ? (
           <ErrorState message={outboxError} onRetry={() => void loadOutbox()} />
         ) : null}
         {!outboxLoading && !outboxError && outbox.length === 0 ? (
           <EmptyState
-            title="人工队列为空"
-            description="所有任务都在自动流转中。"
+            title={t('portal.jobs.manualQueueEmpty')}
+            description={t('portal.jobs.manualQueueEmptyDesc')}
           />
         ) : null}
         {!outboxLoading && !outboxError && outbox.length > 0 ? (
@@ -332,11 +343,11 @@ export default function JobsPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>ID</TableHead>
-                <TableHead>类型</TableHead>
-                <TableHead>对象</TableHead>
-                <TableHead>尝试</TableHead>
-                <TableHead>最近错误</TableHead>
-                <TableHead>操作</TableHead>
+                <TableHead>{t('portal.jobs.type')}</TableHead>
+                <TableHead>{t('portal.jobs.subject')}</TableHead>
+                <TableHead>{t('portal.jobs.attempts')}</TableHead>
+                <TableHead>{t('portal.jobs.lastError')}</TableHead>
+                <TableHead>{t('common.action')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -362,7 +373,7 @@ export default function JobsPage() {
                       disabled={busy}
                       onClick={() => void retry(item)}
                     >
-                      重试
+                      {t('portal.jobs.retry')}
                     </Button>
                   </TableCell>
                 </TableRow>

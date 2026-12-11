@@ -7,7 +7,9 @@
  * - 只能授予自己已持有的本地权限点，应用权限点（app/*）由应用侧执行。
  */
 
+import { type TFunction } from 'i18next';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
 import { Button } from '@/components/ui/button';
@@ -107,6 +109,7 @@ interface PermissionGroupView {
 }
 
 export default function RolesPage() {
+  const { t } = useTranslation();
   const me = useMe();
   const navigate = useNavigate();
   const canRead = hasPermission(me.permissions, 'role:admin');
@@ -175,8 +178,8 @@ export default function RolesPage() {
   if (!canRead || !orgScope) {
     return (
       <ForbiddenState
-        message="无权限访问角色与授权"
-        detail="需要校级范围的 role:admin 权限。"
+        message={t('portal.roles.forbiddenMessage')}
+        detail={t('portal.roles.forbiddenDetail')}
       />
     );
   }
@@ -184,8 +187,8 @@ export default function RolesPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="角色与授权"
-        description="维护本地 RBAC 角色、权限点与数据范围；权限变更即时对已分配人员生效。"
+        title={t('portal.nav.roles')}
+        description={t('portal.roles.headerDesc')}
         actions={
           <Button
             size="sm"
@@ -194,7 +197,7 @@ export default function RolesPage() {
               setCreating(true);
             }}
           >
-            新建角色
+            {t('portal.roles.createRole')}
           </Button>
         }
       />
@@ -207,45 +210,57 @@ export default function RolesPage() {
         }}
       >
         <label className="min-w-48 flex-1">
-          <span className="mb-1 block text-xs text-text-secondary">搜索</span>
+          <span className="mb-1 block text-xs text-text-secondary">
+            {t('common.search')}
+          </span>
           <Input
             value={q}
             onChange={(event) => setQ(event.target.value)}
-            placeholder="角色编码或名称"
+            placeholder={t('portal.roles.searchPlaceholder')}
           />
         </label>
         <label className="w-36">
-          <span className="mb-1 block text-xs text-text-secondary">状态</span>
+          <span className="mb-1 block text-xs text-text-secondary">
+            {t('portal.roles.status')}
+          </span>
           <Select value={status} onValueChange={(value) => setStatus(value)}>
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">全部</SelectItem>
-              <SelectItem value="active">启用</SelectItem>
-              <SelectItem value="disabled">停用</SelectItem>
+              <SelectItem value="all">{t('portal.roles.all')}</SelectItem>
+              <SelectItem value="active">{t('portal.roles.enable')}</SelectItem>
+              <SelectItem value="disabled">
+                {t('portal.roles.disable')}
+              </SelectItem>
             </SelectContent>
           </Select>
         </label>
         <label className="w-36">
-          <span className="mb-1 block text-xs text-text-secondary">类型</span>
+          <span className="mb-1 block text-xs text-text-secondary">
+            {t('portal.roles.type')}
+          </span>
           <Select value={kind} onValueChange={(value) => setKind(value)}>
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">全部</SelectItem>
-              <SelectItem value="system">系统角色</SelectItem>
-              <SelectItem value="custom">业务角色</SelectItem>
+              <SelectItem value="all">{t('portal.roles.all')}</SelectItem>
+              <SelectItem value="system">
+                {t('portal.roles.systemRole')}
+              </SelectItem>
+              <SelectItem value="custom">
+                {t('portal.roles.customRole')}
+              </SelectItem>
             </SelectContent>
           </Select>
         </label>
         <Button type="submit" size="sm" disabled={loading}>
-          刷新
+          {t('portal.roles.refresh')}
         </Button>
       </form>
 
-      {loading ? <LoadingState label="正在加载角色…" /> : null}
+      {loading ? <LoadingState label={t('portal.roles.loading')} /> : null}
       {!loading && error ? (
         <ErrorState message={error} onRetry={() => void load()} />
       ) : null}
@@ -256,14 +271,14 @@ export default function RolesPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>编码</TableHead>
-                  <TableHead>名称</TableHead>
-                  <TableHead>权限点</TableHead>
-                  <TableHead>类型</TableHead>
-                  <TableHead>范围</TableHead>
-                  <TableHead>已分配人数</TableHead>
-                  <TableHead>状态</TableHead>
-                  <TableHead>操作</TableHead>
+                  <TableHead>{t('portal.roles.code')}</TableHead>
+                  <TableHead>{t('common.name')}</TableHead>
+                  <TableHead>{t('portal.roles.permissions')}</TableHead>
+                  <TableHead>{t('portal.roles.type')}</TableHead>
+                  <TableHead>{t('portal.roles.scope')}</TableHead>
+                  <TableHead>{t('portal.roles.assignedCount')}</TableHead>
+                  <TableHead>{t('portal.roles.status')}</TableHead>
+                  <TableHead>{t('common.action')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -280,11 +295,11 @@ export default function RolesPage() {
                       <div className="flex flex-wrap items-center gap-1">
                         {role.is_system ? (
                           <span className="text-xs text-text-secondary">
-                            系统角色
+                            {t('portal.roles.systemRole')}
                           </span>
                         ) : (
                           <span className="text-xs text-text-tertiary">
-                            业务角色
+                            {t('portal.roles.customRole')}
                           </span>
                         )}
                         {appPermBadges(role.permissions).map(
@@ -292,7 +307,10 @@ export default function RolesPage() {
                             <span
                               key={code}
                               className="rounded-md bg-state-warning/10 px-1 text-xs text-state-warning"
-                              title={`应用权限：app/${code}:* ×${count}（经 IdP 角色壳分发平台档）`}
+                              title={t('portal.roles.appPermBadgeTitle', {
+                                code,
+                                count,
+                              })}
                             >
                               {code} ×{count}
                             </span>
@@ -301,10 +319,14 @@ export default function RolesPage() {
                       </div>
                     </TableCell>
                     <TableCell className="text-text-secondary">
-                      {role.scope_all ? '全校' : '按分配'}
+                      {role.scope_all
+                        ? t('portal.roles.scopeAll')
+                        : t('portal.roles.scopeByAssignment')}
                     </TableCell>
                     <TableCell
-                      title={`分配记录 ${role.assignment_count} 条（含离职/毕业人员）`}
+                      title={t('portal.roles.assignmentCountTitle', {
+                        count: role.assignment_count,
+                      })}
                     >
                       {role.assigned_person_count}
                     </TableCell>
@@ -320,7 +342,7 @@ export default function RolesPage() {
                             navigate(`${Routes.PortalRoles}/${role.code}`)
                           }
                         >
-                          详情
+                          {t('portal.roles.detail')}
                         </Button>
                         <Button
                           variant="ghost"
@@ -330,20 +352,24 @@ export default function RolesPage() {
                             setEditing(role.code);
                           }}
                         >
-                          编辑
+                          {t('common.edit')}
                         </Button>
                         <Button
                           variant="ghost"
                           size="sm"
                           disabled={role.is_system}
                           title={
-                            role.is_system ? '系统角色不可停用' : undefined
+                            role.is_system
+                              ? t('portal.roles.systemRoleDisableHint')
+                              : undefined
                           }
                           onClick={() => {
-                            void toggleRole(role, () => void load());
+                            void toggleRole(role, t, () => void load());
                           }}
                         >
-                          {role.status === 'active' ? '停用' : '启用'}
+                          {role.status === 'active'
+                            ? t('portal.roles.disable')
+                            : t('portal.roles.enable')}
                         </Button>
                       </div>
                     </TableCell>
@@ -354,8 +380,8 @@ export default function RolesPage() {
           ) : (
             <div className="p-4">
               <EmptyState
-                title="未找到角色"
-                description="请调整筛选条件，或新建一个业务角色。"
+                title={t('portal.roles.notFound')}
+                description={t('portal.roles.notFoundDesc')}
               />
             </div>
           )}
@@ -381,12 +407,19 @@ export default function RolesPage() {
   );
 }
 
-async function toggleRole(role: RoleSummary, refresh: () => void) {
+async function toggleRole(
+  role: RoleSummary,
+  t: TFunction,
+  refresh: () => void,
+) {
   const enable = role.status !== 'active';
   const ok = window.confirm(
     enable
-      ? `启用后，已分配人员将重新获得「${role.name}」的权限点与数据范围。确认启用？`
-      : `停用后，${role.assigned_person_count} 名已分配人员将立即失去「${role.name}」的权限点与数据范围；分配记录保留，重新启用后恢复。确认停用？`,
+      ? t('portal.roles.confirmEnable', { name: role.name })
+      : t('portal.roles.confirmDisable', {
+          count: role.assigned_person_count,
+          name: role.name,
+        }),
   );
   if (!ok) return;
   try {
@@ -410,6 +443,7 @@ export function RoleEditor({
   onSaved,
   onCreated,
 }: RoleEditorProps) {
+  const { t } = useTranslation();
   const me: Me = useMe();
   const isCreate = !code;
 
@@ -452,7 +486,9 @@ export function RoleEditor({
           (app) => app.status === 'active',
         );
       } catch (err) {
-        warning = `应用目录加载失败：${errorMessage(err)}（本地权限点仍可编辑）`;
+        warning = t('portal.roles.appsWarning', {
+          error: errorMessage(err),
+        });
       }
       setAppsWarning(warning);
       const details = await Promise.all(
@@ -498,7 +534,7 @@ export function RoleEditor({
     } finally {
       setLoading(false);
     }
-  }, [code]);
+  }, [code, t]);
 
   useEffect(() => {
     void load();
@@ -517,14 +553,14 @@ export function RoleEditor({
     const localOption = (item: PermissionMeta): PermissionOption => {
       const disabled = !hasWildcard && !grantable.has(item.code);
       const badges: string[] = [];
-      if (item.risk) badges.push('高危');
-      if (item.orgScopeOnly) badges.push('需校级');
+      if (item.risk) badges.push(t('portal.roles.badgeRisk'));
+      if (item.orgScopeOnly) badges.push(t('portal.roles.badgeOrgScope'));
       return {
         code: item.code,
         label: item.label,
         checked: selected.includes(item.code),
         disabled,
-        note: disabled ? '超出你的授权范围' : undefined,
+        note: disabled ? t('portal.roles.outOfScope') : undefined,
         badges,
       };
     };
@@ -542,19 +578,22 @@ export function RoleEditor({
     }
     const extra = catalog.filter((item) => !known.has(item));
     if (extra.length > 0) {
+      const otherTitle = t('portal.roles.otherGroup');
       groups.push({
-        key: '其他',
-        title: '其他',
+        key: otherTitle,
+        title: otherTitle,
         items: extra.map((code) =>
-          localOption({ code, label: code, group: '其他' }),
+          localOption({ code, label: code, group: otherTitle }),
         ),
       });
     }
     for (const { app, perms } of appGroups) {
       groups.push({
         key: app.app_code,
-        title: `应用 · ${app.display_name || app.app_code}`,
-        emptyHint: '该应用暂无可用权限点。',
+        title: t('portal.roles.appGroupTitle', {
+          name: app.display_name || app.app_code,
+        }),
+        emptyHint: t('portal.roles.appGroupEmpty'),
         items: perms.map((item) => ({
           code: item.code,
           label: item.label,
@@ -564,7 +603,7 @@ export function RoleEditor({
       });
     }
     return groups;
-  }, [catalog, appGroups, selected, grantable, hasWildcard]);
+  }, [catalog, appGroups, selected, grantable, hasWildcard, t]);
 
   const added = selected.filter((item) => !initial.includes(item));
   const removed = initial.filter((item) => !selected.includes(item));
@@ -580,17 +619,21 @@ export function RoleEditor({
   async function save() {
     const trimmed = name.trim();
     if (!trimmed) {
-      setMessage('角色名称不能为空');
+      setMessage(t('portal.roles.nameRequired'));
       return;
     }
     // 编辑沿用既有编码；创建取输入值并归一为大写。
     const targetCode = code || codeInput.trim().toUpperCase();
     if (!targetCode) {
-      setMessage('角色编码不能为空');
+      setMessage(t('portal.roles.codeRequired'));
       return;
     }
     if (!code && isSystem && !SYSTEM_ROLE_CODES.includes(targetCode)) {
-      setMessage(`系统角色编码仅允许 ${SYSTEM_ROLE_CODES.join(' / ')}`);
+      setMessage(
+        t('portal.roles.systemCodeAllowed', {
+          codes: SYSTEM_ROLE_CODES.join(' / '),
+        }),
+      );
       return;
     }
     const riskyAdded = added.filter(
@@ -601,10 +644,14 @@ export function RoleEditor({
     );
     if (riskyAdded.length > 0 || riskyRemoved.length > 0) {
       const removalWarning = removed.includes('role:admin')
-        ? '\n注意：移除 role:admin 可能导致对应管理员失去入口。'
+        ? t('portal.roles.removeAdminWarning')
         : '';
       const ok = window.confirm(
-        `本次将新增 ${riskyAdded.length} 个、移除 ${riskyRemoved.length} 个高风险或应用权限点，保存后立即生效。${removalWarning}\n确认继续？`,
+        t('portal.roles.confirmRiskyChange', {
+          added: riskyAdded.length,
+          removed: riskyRemoved.length,
+          removalWarning,
+        }),
       );
       if (!ok) return;
     }
@@ -642,14 +689,14 @@ export function RoleEditor({
       );
       setInitial([...selected]);
       await refreshRole();
-      setMessage('已保存；权限变更将在相关人员下次请求时生效。');
+      setMessage(t('portal.roles.saved'));
       onSaved();
     } catch (err) {
       if (isApiError(err) && err.status === 409) {
         setMessage(
           code
-            ? '角色已被他人修改，请刷新页面后重新编辑。'
-            : '角色编码已存在，请更换编码。',
+            ? t('portal.roles.conflictModified')
+            : t('portal.roles.conflictDuplicate'),
         );
       } else {
         setMessage(errorMessage(err));
@@ -661,40 +708,53 @@ export function RoleEditor({
 
   if (loading) {
     return (
-      <LoadingState label={isCreate ? '正在加载权限目录…' : '正在加载角色…'} />
+      <LoadingState
+        label={
+          isCreate
+            ? t('portal.roles.loadingCatalog')
+            : t('portal.roles.loading')
+        }
+      />
     );
   }
 
   if (!isCreate && (error || !role)) {
     return (
-      <ErrorState message={error || '角色不存在'} onRetry={() => void load()} />
+      <ErrorState
+        message={error || t('portal.roles.notExist')}
+        onRetry={() => void load()}
+      />
     );
   }
 
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title={role ? `角色 · ${role.code}` : '新建角色'}
+        title={
+          role
+            ? t('portal.roles.editorTitle', { code: role.code })
+            : t('portal.roles.createRole')
+        }
         description={
           role
             ? role.is_system
-              ? '系统角色：名称与权限可改，范围与类型不可改。'
-              : '业务角色：可配置权限点并分配到部门。'
-            : '在同一编辑器中创建角色并配置权限点；编码创建后不可修改。'
+              ? t('portal.roles.systemRoleDesc')
+              : t('portal.roles.customRoleDesc')
+            : t('portal.roles.createRoleDesc')
         }
         actions={
           <>
             <Button variant="outline" size="sm" onClick={onClose}>
-              {isCreate ? '取消' : '关闭'}
+              {isCreate ? t('common.cancel') : t('common.close')}
             </Button>
             <Button size="sm" loading={busy} onClick={() => void save()}>
               {busy
                 ? isCreate
-                  ? '创建中…'
-                  : '保存中…'
+                  ? t('portal.roles.creating')
+                  : t('portal.roles.saving')
                 : isCreate
-                  ? '创建'
-                  : '保存'}
+                  ? t('common.create')
+                  : t('common.save')}
             </Button>
           </>
         }
@@ -706,11 +766,11 @@ export function RoleEditor({
         </p>
       ) : null}
 
-      <Panel title="基本信息">
+      <Panel title={t('portal.roles.basicInfo')}>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label>
             <span className="mb-1 block text-xs text-text-secondary">
-              角色编码
+              {t('portal.roles.roleCode')}
             </span>
             {role ? (
               <code className="inline-block rounded-md bg-bg-secondary px-2 py-1 text-sm text-text-primary">
@@ -718,19 +778,19 @@ export function RoleEditor({
               </code>
             ) : (
               <Input
-                aria-label="角色编码"
+                aria-label={t('portal.roles.roleCode')}
                 value={codeInput}
                 onChange={(event) => setCodeInput(event.target.value)}
-                placeholder="大写字母/数字/下划线，创建后不可修改"
+                placeholder={t('portal.roles.codePlaceholder')}
               />
             )}
           </label>
           <label>
             <span className="mb-1 block text-xs text-text-secondary">
-              角色名称 *
+              {t('portal.roles.roleNameRequired')}
             </span>
             <Input
-              aria-label="角色名称"
+              aria-label={t('portal.roles.roleName')}
               value={name}
               onChange={(event) => setName(event.target.value)}
             />
@@ -739,32 +799,38 @@ export function RoleEditor({
             <>
               <div>
                 <span className="mb-1 block text-xs text-text-secondary">
-                  类型
+                  {t('portal.roles.type')}
                 </span>
                 <p className="text-sm text-text-primary">
-                  {role.is_system ? '系统角色' : '业务角色'}
+                  {role.is_system
+                    ? t('portal.roles.systemRole')
+                    : t('portal.roles.customRole')}
                 </p>
               </div>
               <div>
                 <span className="mb-1 block text-xs text-text-secondary">
-                  数据范围
+                  {t('portal.roles.dataScope')}
                 </span>
                 <p className="text-sm text-text-primary">
-                  {role.scope_all ? '全校（分配时不可指定部门）' : '按分配部门'}
+                  {role.scope_all
+                    ? t('portal.roles.scopeAllDetail')
+                    : t('portal.roles.scopeByDept')}
                 </p>
               </div>
               <div>
                 <span className="mb-1 block text-xs text-text-secondary">
-                  已分配人数
+                  {t('portal.roles.assignedCount')}
                 </span>
                 <p className="text-sm text-text-primary">
-                  {role.assigned_person_count} 人 / {role.assignment_count}{' '}
-                  条记录
+                  {t('portal.roles.assignmentStats', {
+                    persons: role.assigned_person_count,
+                    records: role.assignment_count,
+                  })}
                 </p>
               </div>
               <div>
                 <span className="mb-1 block text-xs text-text-secondary">
-                  状态
+                  {t('portal.roles.status')}
                 </span>
                 <StatusBadge status={role.status} />
               </div>
@@ -780,7 +846,9 @@ export function RoleEditor({
                     if (checked !== true) setScopeAll(false);
                   }}
                 />
-                <Label htmlFor="role-is-system">系统角色</Label>
+                <Label htmlFor="role-is-system">
+                  {t('portal.roles.systemRole')}
+                </Label>
               </div>
               <div className="flex items-center gap-2">
                 <Checkbox
@@ -793,12 +861,13 @@ export function RoleEditor({
                   htmlFor="role-scope-all"
                   className={isSystem ? '' : 'text-text-disabled'}
                 >
-                  全校范围（仅系统角色）
+                  {t('portal.roles.scopeAllCheckbox')}
                 </Label>
               </div>
               <p className="text-xs text-text-secondary sm:col-span-2">
-                系统角色编码仅允许 {SYSTEM_ROLE_CODES.join(' / ')}
-                ；创建后不可停用，类型与数据范围不可修改。
+                {t('portal.roles.systemRoleHint', {
+                  codes: SYSTEM_ROLE_CODES.join(' / '),
+                })}
               </p>
             </>
           )}
@@ -806,18 +875,21 @@ export function RoleEditor({
       </Panel>
 
       <Panel
-        title="权限点"
+        title={t('portal.roles.permissions')}
         extra={
           <span className="text-xs text-text-secondary">
-            已选 {selected.length} 项
+            {t('portal.roles.selectedCount', { count: selected.length })}
             {added.length || removed.length
-              ? ` · 本次新增 ${added.length} / 移除 ${removed.length}`
+              ? t('portal.roles.changeCount', {
+                  added: added.length,
+                  removed: removed.length,
+                })
               : ''}
           </span>
         }
       >
         <p className="mb-3 text-xs text-text-secondary">
-          只能授予自己已持有的本地权限点；应用权限点（app/*）不受该限制，由应用侧执行。标记“需校级”的权限点在部门范围下不会生效。
+          {t('portal.roles.grantHint')}
         </p>
         {appsWarning ? (
           <p className="mb-3 rounded-md bg-bg-secondary px-3 py-2 text-xs text-text-secondary">
@@ -901,6 +973,7 @@ function RoleAssignmentsPanel({
   code: string;
   onChanged?: () => void;
 }) {
+  const { t } = useTranslation();
   const [rows, setRows] = useState<RoleAssignmentDetail[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -929,7 +1002,10 @@ function RoleAssignmentsPanel({
 
   async function revoke(row: RoleAssignmentDetail) {
     const ok = window.confirm(
-      `确认撤销 ${row.person_name || row.person_no} 的「${row.role_name}」分配？`,
+      t('portal.roles.confirmRevoke', {
+        person: row.person_name || row.person_no,
+        role: row.role_name,
+      }),
     );
     if (!ok) return;
     setBusyRow(row.id);
@@ -952,8 +1028,12 @@ function RoleAssignmentsPanel({
 
   return (
     <Panel
-      title="已分配人员"
-      extra={<span className="text-xs text-text-secondary">共 {total} 条</span>}
+      title={t('portal.roles.assignedPeople')}
+      extra={
+        <span className="text-xs text-text-secondary">
+          {t('portal.roles.totalRecords', { total })}
+        </span>
+      }
       bodyClassName="p-0"
     >
       <div className="p-4 pb-0">
@@ -966,12 +1046,12 @@ function RoleAssignmentsPanel({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>人员</TableHead>
-                <TableHead>部门</TableHead>
-                <TableHead>含下级</TableHead>
-                <TableHead>人员状态</TableHead>
-                <TableHead>分配时间</TableHead>
-                <TableHead>操作</TableHead>
+                <TableHead>{t('portal.roles.person')}</TableHead>
+                <TableHead>{t('portal.roles.department')}</TableHead>
+                <TableHead>{t('portal.roles.includeDescendants')}</TableHead>
+                <TableHead>{t('portal.roles.personStatus')}</TableHead>
+                <TableHead>{t('portal.roles.assignedAt')}</TableHead>
+                <TableHead>{t('common.action')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -988,15 +1068,15 @@ function RoleAssignmentsPanel({
                   </TableCell>
                   <TableCell>
                     {row.scope_all ? (
-                      '全校'
+                      t('portal.roles.scopeAll')
                     ) : (
                       <span>
                         {row.unit_name || '—'}
                         {row.unit_status && row.unit_status !== 'active' ? (
                           <span className="ml-1 text-xs text-state-error">
-                            部门
+                            {t('portal.roles.department')}
                             {row.unit_status === 'disabled'
-                              ? '已停用'
+                              ? t('portal.roles.disabledLabel')
                               : row.unit_status}
                           </span>
                         ) : null}
@@ -1007,8 +1087,8 @@ function RoleAssignmentsPanel({
                     {row.scope_all
                       ? '—'
                       : row.include_descendants
-                        ? '含下级'
-                        : '仅本部门'}
+                        ? t('portal.roles.includeDescendants')
+                        : t('portal.roles.thisDeptOnly')}
                   </TableCell>
                   <TableCell>
                     <StatusBadge status={row.person_status} />
@@ -1024,7 +1104,7 @@ function RoleAssignmentsPanel({
                       disabled={busyRow === row.id}
                       onClick={() => void revoke(row)}
                     >
-                      撤销
+                      {t('portal.roles.revoke')}
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -1033,7 +1113,7 @@ function RoleAssignmentsPanel({
           </Table>
           <footer className="flex items-center justify-between px-4 py-3">
             <span className="text-xs text-text-secondary">
-              第 {page} 页 · 共 {total} 条
+              {t('portal.roles.pageInfo', { page, total })}
             </span>
             <div className="flex items-center gap-2">
               <Button
@@ -1042,7 +1122,7 @@ function RoleAssignmentsPanel({
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
                 disabled={page <= 1}
               >
-                上一页
+                {t('common.previousPage')}
               </Button>
               <Button
                 variant="outline"
@@ -1050,7 +1130,7 @@ function RoleAssignmentsPanel({
                 onClick={() => setPage((current) => current + 1)}
                 disabled={!hasMore}
               >
-                下一页
+                {t('common.nextPage')}
               </Button>
             </div>
           </footer>
@@ -1058,8 +1138,8 @@ function RoleAssignmentsPanel({
       ) : (
         <div className="p-4">
           <EmptyState
-            title="尚未分配"
-            description="该角色还没有分配给任何人员。"
+            title={t('portal.roles.notAssigned')}
+            description={t('portal.roles.notAssignedDesc')}
           />
         </div>
       )}

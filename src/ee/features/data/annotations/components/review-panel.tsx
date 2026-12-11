@@ -175,12 +175,20 @@ export function AnnotationReviewPanel({ taskId }: { taskId: number }) {
                   }
                 />
               </TableHead>
-              <TableHead className="w-40">标注员</TableHead>
-              <TableHead>题目</TableHead>
-              <TableHead>标注内容</TableHead>
-              <TableHead className="w-20">轮次</TableHead>
-              <TableHead className="w-24">状态</TableHead>
-              <TableHead className="w-40">操作</TableHead>
+              <TableHead className="w-40">
+                {t('data.annotations.progress.user')}
+              </TableHead>
+              <TableHead>{t('data.annotations.review.prompt')}</TableHead>
+              <TableHead>{t('data.annotations.review.answer')}</TableHead>
+              <TableHead className="w-20">
+                {t('data.annotations.review.round')}
+              </TableHead>
+              <TableHead className="w-24">
+                {t('data.annotations.col.status')}
+              </TableHead>
+              <TableHead className="w-40">
+                {t('data.annotations.col.actions')}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -261,7 +269,11 @@ export function AnnotationReviewPanel({ taskId }: { taskId: number }) {
           </TableBody>
         </Table>
       </div>
-      {busy && <p className="text-sm text-text-secondary">正在加载审核记录…</p>}
+      {busy && (
+        <p className="text-sm text-text-secondary">
+          {t('data.annotations.review.loadingRecords')}
+        </p>
+      )}
       {!busy && records.length === 0 && (
         <p className="text-sm text-text-secondary">
           {t('data.annotations.review.empty')}
@@ -299,23 +311,39 @@ export function AnnotationReviewPanel({ taskId }: { taskId: number }) {
             {detail && (
               <>
                 <dl className="grid grid-cols-2 gap-2 text-sm">
-                  <dt className="text-text-secondary">记录 ID</dt>
+                  <dt className="text-text-secondary">
+                    {t('data.annotations.review.recordId')}
+                  </dt>
                   <dd>{detail.id}</dd>
-                  <dt className="text-text-secondary">标注员</dt>
+                  <dt className="text-text-secondary">
+                    {t('data.annotations.progress.user')}
+                  </dt>
                   <dd>{detail.annotatorId || '—'}</dd>
-                  <dt className="text-text-secondary">轮次</dt>
+                  <dt className="text-text-secondary">
+                    {t('data.annotations.review.round')}
+                  </dt>
                   <dd>{detail.round}</dd>
-                  <dt className="text-text-secondary">状态</dt>
+                  <dt className="text-text-secondary">
+                    {t('data.annotations.col.status')}
+                  </dt>
                   <dd>{detail.status}</dd>
-                  <dt className="text-text-secondary">提交时间</dt>
+                  <dt className="text-text-secondary">
+                    {t('data.annotations.review.submittedAt')}
+                  </dt>
                   <dd>{detail.submittedAt || '—'}</dd>
-                  <dt className="text-text-secondary">任务 ID</dt>
+                  <dt className="text-text-secondary">
+                    {t('data.annotations.review.taskId')}
+                  </dt>
                   <dd>{detail.taskId}</dd>
-                  <dt className="text-text-secondary">条目 ID</dt>
+                  <dt className="text-text-secondary">
+                    {t('data.annotations.review.itemId')}
+                  </dt>
                   <dd>{detail.itemId}</dd>
                 </dl>
                 <section>
-                  <h3 className="text-sm font-medium">标注内容</h3>
+                  <h3 className="text-sm font-medium">
+                    {t('data.annotations.review.answer')}
+                  </h3>
                   <pre className="mt-1 max-h-80 overflow-auto whitespace-pre-wrap rounded-md bg-bg-card p-2 text-xs">
                     {prettyPayload(detail.payload)}
                   </pre>

@@ -8,6 +8,8 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import i18next from 'i18next';
+import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -40,14 +42,17 @@ import {
 } from './components/state';
 import { useMe } from './hooks';
 
-const SYNC_MODE_LABEL: Record<string, string> = {
-  api_push: 'API 直连',
-  idp_role: 'IdP 角色',
-  manual: '仅登记',
+// 分发模式文案走 i18n；syncModeLabel 供应用详情页（非 React 上下文）同源复用，
+// 故用 i18next 单例而非 useTranslation。
+const SYNC_MODE_LABEL_KEYS: Record<string, string> = {
+  api_push: 'portal.apps.apiPush',
+  idp_role: 'portal.apps.idpRole',
+  manual: 'portal.apps.manual',
 };
 
 export function syncModeLabel(mode: string): string {
-  return SYNC_MODE_LABEL[mode] ?? mode;
+  const key = SYNC_MODE_LABEL_KEYS[mode];
+  return key ? i18next.t(key) : mode;
 }
 
 // 状态徽标色调：与 components/state.tsx 的 StatusBadge 同口径。
@@ -93,6 +98,7 @@ const EMPTY_FORM: AppRegisterInput = {
 };
 
 export default function AppsPage() {
+  const { t } = useTranslation();
   const me = useMe();
   // 页内权限门控(模块约定:路由常驻、页面内门控;对齐 roles.tsx 与源仓 PermissionGate)。
   const canAdmin = hasPermission(me.permissions, 'role:admin');
@@ -225,11 +231,11 @@ export default function AppsPage() {
   async function submitRegister() {
     setFormError('');
     if (!/^[a-z0-9][a-z0-9-]{1,30}$/.test(form.app_code)) {
-      setFormError('应用编码须为小写字母/数字/连字符，2~31 位');
+      setFormError(t('portal.apps.appCodeInvalid'));
       return;
     }
     if (!form.display_name.trim()) {
-      setFormError('请填写显示名称');
+      setFormError(t('portal.apps.displayNameRequired'));
       return;
     }
     setBusy(true);
@@ -250,8 +256,8 @@ export default function AppsPage() {
   if (!canAdmin || !orgScope) {
     return (
       <ForbiddenState
-        message="无权限访问应用管理"
-        detail="需要校级范围的 role:admin 权限。"
+        message={t('portal.apps.forbiddenMessage')}
+        detail={t('portal.apps.forbiddenDetail')}
       />
     );
   }
@@ -259,11 +265,11 @@ export default function AppsPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="应用管理"
-        description="纳管本组织可使用的应用及其权限目录；应用账号与 OAuth 配置仍在统一认证管理台维护。"
+        title={t('portal.nav.apps')}
+        description={t('portal.apps.description')}
         actions={
           <Button size="sm" onClick={() => openRegister()}>
-            注册应用
+            {t('portal.apps.registerApp')}
           </Button>
         }
       />
@@ -275,31 +281,33 @@ export default function AppsPage() {
           void load();
         }}
       >
-        <Field label="搜索" className="min-w-48 flex-1">
+        <Field label={t('common.search')} className="min-w-48 flex-1">
           <Input
             type="search"
             value={q}
             onChange={(event) => setQ(event.target.value)}
-            placeholder="应用编码或名称"
+            placeholder={t('portal.apps.searchPlaceholder')}
           />
         </Field>
-        <Field label="状态" className="w-36">
+        <Field label={t('portal.apps.status')} className="w-36">
           <select
             className={SELECT_CLASS}
             value={status}
             onChange={(event) => setStatus(event.target.value)}
           >
-            <option value="">全部</option>
-            <option value="active">在管</option>
-            <option value="deregistered">已注销</option>
+            <option value="">{t('portal.apps.all')}</option>
+            <option value="active">{t('portal.apps.managed')}</option>
+            <option value="deregistered">
+              {t('portal.apps.deregistered')}
+            </option>
           </select>
         </Field>
         <Button type="submit" size="sm" disabled={loading}>
-          刷新
+          {t('portal.apps.refresh')}
         </Button>
       </form>
 
-      {loading ? <LoadingState label="正在加载应用…" /> : null}
+      {loading ? <LoadingState label={t('portal.apps.loading')} /> : null}
       {!loading && error ? (
         <ErrorState message={error} onRetry={() => void load()} />
       ) : null}
@@ -310,15 +318,15 @@ export default function AppsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>应用编码</TableHead>
-                  <TableHead>名称</TableHead>
-                  <TableHead>状态</TableHead>
-                  <TableHead>分发模式</TableHead>
-                  <TableHead>权限点</TableHead>
-                  <TableHead>映射</TableHead>
-                  <TableHead>直授</TableHead>
-                  <TableHead>IdP 关联</TableHead>
-                  <TableHead>操作</TableHead>
+                  <TableHead>{t('portal.apps.colAppCode')}</TableHead>
+                  <TableHead>{t('common.name')}</TableHead>
+                  <TableHead>{t('portal.apps.status')}</TableHead>
+                  <TableHead>{t('portal.apps.colSyncMode')}</TableHead>
+                  <TableHead>{t('portal.apps.colPermissions')}</TableHead>
+                  <TableHead>{t('portal.apps.colMappings')}</TableHead>
+                  <TableHead>{t('portal.apps.colDirectGrants')}</TableHead>
+                  <TableHead>{t('portal.apps.colIdpRef')}</TableHead>
+                  <TableHead>{t('common.action')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -333,7 +341,10 @@ export default function AppsPage() {
                       {app.display_name}
                     </TableCell>
                     <TableCell>
-                      <AppStatusBadge status={app.status} activeLabel="在管" />
+                      <AppStatusBadge
+                        status={app.status}
+                        activeLabel={t('portal.apps.managed')}
+                      />
                     </TableCell>
                     <TableCell className="text-text-secondary">
                       {syncModeLabel(app.sync_mode)}
@@ -358,7 +369,7 @@ export default function AppsPage() {
                           size="sm"
                           to={`${APPS_BASE}/${encodeURIComponent(app.app_code)}`}
                         >
-                          详情
+                          {t('portal.apps.detail')}
                         </Button>
                         {app.status === 'active' ? (
                           <Button
@@ -369,7 +380,7 @@ export default function AppsPage() {
                               setDialog('deregister');
                             }}
                           >
-                            注销
+                            {t('portal.apps.deregister')}
                           </Button>
                         ) : (
                           <Button
@@ -380,7 +391,7 @@ export default function AppsPage() {
                               setDialog('purge');
                             }}
                           >
-                            清除
+                            {t('portal.apps.purge')}
                           </Button>
                         )}
                       </div>
@@ -392,8 +403,8 @@ export default function AppsPage() {
           ) : (
             <div className="p-4">
               <EmptyState
-                title="暂无纳管应用"
-                description="从下方 IdP 目录注册一个应用，或手工填写应用编码。"
+                title={t('portal.apps.emptyTitle')}
+                description={t('portal.apps.emptyDescription')}
               />
             </div>
           )}
@@ -401,7 +412,7 @@ export default function AppsPage() {
       ) : null}
 
       <Panel
-        title="IdP 未纳管应用"
+        title={t('portal.apps.idpTitle')}
         className="overflow-hidden"
         bodyClassName="p-0"
         extra={
@@ -411,22 +422,22 @@ export default function AppsPage() {
             onClick={() => void loadIdpApps()}
             disabled={idpLoading}
           >
-            刷新目录
+            {t('portal.apps.refreshCatalog')}
           </Button>
         }
       >
         <p className="px-4 pt-4 text-sm text-text-secondary">
-          统一认证（{me.org_code} 组织）中已注册、但尚未纳入本页管理的应用。
+          {t('portal.apps.idpDescription', { org: me.org_code })}
         </p>
         {idpLoading ? (
           <div className="p-4">
-            <LoadingState label="正在拉取 IdP 应用目录…" />
+            <LoadingState label={t('portal.apps.idpLoading')} />
           </div>
         ) : null}
         {!idpLoading && idpError ? (
           <div className="p-4">
             <ErrorState
-              message={`IdP 应用目录不可达：${idpError}`}
+              message={t('portal.apps.idpError', { error: idpError })}
               onRetry={() => void loadIdpApps()}
             />
           </div>
@@ -436,11 +447,11 @@ export default function AppsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>应用名</TableHead>
-                  <TableHead>显示名</TableHead>
-                  <TableHead>主页</TableHead>
-                  <TableHead>标签</TableHead>
-                  <TableHead>操作</TableHead>
+                  <TableHead>{t('portal.apps.colAppName')}</TableHead>
+                  <TableHead>{t('portal.apps.colDisplayName')}</TableHead>
+                  <TableHead>{t('portal.apps.colHomepage')}</TableHead>
+                  <TableHead>{t('portal.apps.colTags')}</TableHead>
+                  <TableHead>{t('common.action')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -472,7 +483,7 @@ export default function AppsPage() {
                           })
                         }
                       >
-                        纳管
+                        {t('portal.apps.manage')}
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -482,8 +493,8 @@ export default function AppsPage() {
           ) : (
             <div className="p-4">
               <EmptyState
-                title="没有未纳管应用"
-                description="IdP 组织内应用均已纳管。"
+                title={t('portal.apps.idpEmptyTitle')}
+                description={t('portal.apps.idpEmptyDescription')}
               />
             </div>
           )
@@ -492,7 +503,7 @@ export default function AppsPage() {
 
       {registerOpen ? (
         <AppModal
-          title="注册应用"
+          title={t('portal.apps.registerApp')}
           className="sm:max-w-xl"
           onClose={() => {
             if (!busy) setRegisterOpen(false);
@@ -506,7 +517,7 @@ export default function AppsPage() {
                 onClick={() => setRegisterOpen(false)}
                 disabled={busy}
               >
-                取消
+                {t('common.cancel')}
               </Button>
               <Button
                 type="button"
@@ -514,23 +525,25 @@ export default function AppsPage() {
                 loading={busy}
                 onClick={() => void submitRegister()}
               >
-                {busy ? '注册中…' : '注册'}
+                {busy
+                  ? t('portal.apps.registering')
+                  : t('portal.apps.register')}
               </Button>
             </>
           }
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label="应用编码 *">
+            <Field label={t('portal.apps.appCodeLabel')}>
               <Input
                 value={form.app_code}
                 onChange={(event) =>
                   setForm({ ...form, app_code: event.target.value })
                 }
-                placeholder="如 ai-devops"
+                placeholder={t('portal.apps.appCodePlaceholder')}
                 disabled={busy}
               />
             </Field>
-            <Field label="显示名称 *">
+            <Field label={t('portal.apps.displayNameLabel')}>
               <Input
                 value={form.display_name}
                 onChange={(event) =>
@@ -539,7 +552,7 @@ export default function AppsPage() {
                 disabled={busy}
               />
             </Field>
-            <Field label="分发模式">
+            <Field label={t('portal.apps.colSyncMode')}>
               <select
                 className={SELECT_CLASS}
                 value={form.sync_mode}
@@ -548,28 +561,28 @@ export default function AppsPage() {
                 }
                 disabled={busy}
               >
-                <option value="manual">仅登记</option>
-                <option value="api_push">API 直连</option>
-                <option value="idp_role">IdP 角色</option>
+                <option value="manual">{t('portal.apps.manual')}</option>
+                <option value="api_push">{t('portal.apps.apiPush')}</option>
+                <option value="idp_role">{t('portal.apps.idpRole')}</option>
               </select>
             </Field>
-            <Field label="IdP 应用名">
+            <Field label={t('portal.apps.idpRefLabel')}>
               <Input
                 value={form.idp_ref}
                 onChange={(event) =>
                   setForm({ ...form, idp_ref: event.target.value })
                 }
-                placeholder="统一认证中的应用名（可留空）"
+                placeholder={t('portal.apps.idpRefPlaceholder')}
                 disabled={busy}
               />
             </Field>
-            <Field label="API 地址">
+            <Field label={t('portal.apps.apiUrlLabel')}>
               <Input
                 value={form.api_base_url}
                 onChange={(event) =>
                   setForm({ ...form, api_base_url: event.target.value })
                 }
-                placeholder="仅 API 直连模式需要"
+                placeholder={t('portal.apps.apiUrlPlaceholder')}
                 disabled={busy}
               />
             </Field>
@@ -579,7 +592,7 @@ export default function AppsPage() {
                 onChange={(event) =>
                   setForm({ ...form, m2m_client_id: event.target.value })
                 }
-                placeholder="仅 API 直连模式需要；secret 走环境变量"
+                placeholder={t('portal.apps.m2mPlaceholder')}
                 disabled={busy}
               />
             </Field>
@@ -589,7 +602,7 @@ export default function AppsPage() {
               </p>
             ) : null}
             <p className="text-xs text-text-secondary sm:col-span-2">
-              注册后可在详情页维护该应用的权限目录（平台/项目/团队档）。
+              {t('portal.apps.registerHint')}
             </p>
           </div>
         </AppModal>
@@ -597,7 +610,7 @@ export default function AppsPage() {
 
       {dialog === 'deregister' && target ? (
         <AppModal
-          title="注销应用"
+          title={t('portal.apps.deregisterTitle')}
           className="sm:max-w-lg"
           onClose={closeDialog}
           footer={
@@ -609,7 +622,7 @@ export default function AppsPage() {
                 onClick={closeDialog}
                 disabled={busy}
               >
-                取消
+                {t('common.cancel')}
               </Button>
               <Button
                 type="button"
@@ -617,19 +630,19 @@ export default function AppsPage() {
                 loading={busy}
                 onClick={() => void confirmDeregister()}
               >
-                {busy ? '处理中…' : '确认注销'}
+                {busy
+                  ? t('portal.apps.processing')
+                  : t('portal.apps.deregisterConfirm')}
               </Button>
             </>
           }
         >
           <div className="flex flex-col gap-3">
             <p className="text-sm text-text-primary">
-              注销后：目录行软失效（停发角色引用）、该应用全部直授撤销、映射行下线，
-              并投递反向清理任务（Role 壳摘除 +
-              应用侧成员清除）。可用「重新注册」恢复。
+              {t('portal.apps.deregisterDescription')}
             </p>
             <p className="text-xs text-text-secondary">
-              应用{' '}
+              {t('portal.apps.targetPrefix')}{' '}
               <code className="rounded-md bg-bg-secondary px-1 text-text-secondary">
                 {target.app_code}
               </code>{' '}
@@ -641,7 +654,7 @@ export default function AppsPage() {
 
       {dialog === 'purge' && target ? (
         <AppModal
-          title="清除应用（不可恢复）"
+          title={t('portal.apps.purgeTitle')}
           className="sm:max-w-lg"
           onClose={closeDialog}
           footer={
@@ -653,7 +666,7 @@ export default function AppsPage() {
                 onClick={closeDialog}
                 disabled={busy}
               >
-                取消
+                {t('common.cancel')}
               </Button>
               <Button
                 type="button"
@@ -661,20 +674,22 @@ export default function AppsPage() {
                 disabled={busy || purgeConfirm !== target.app_code}
                 onClick={() => void confirmPurge()}
               >
-                {busy ? '处理中…' : '确认清除'}
+                {busy
+                  ? t('portal.apps.processing')
+                  : t('portal.apps.purgeConfirm')}
               </Button>
             </>
           }
         >
           <div className="flex flex-col gap-3">
             <p className="text-sm text-text-primary">
-              物理删除注册行、权限目录、映射与直授历史，并清洗角色中悬空的{' '}
+              {t('portal.apps.purgeNoticePrefix')}{' '}
               <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
                 app/{target.app_code}:*
               </code>{' '}
-              权限引用。仅用于防止同编码重注册复活，一般无需执行。
+              {t('portal.apps.purgeNoticeSuffix')}
             </p>
-            <Field label="输入应用编码以确认">
+            <Field label={t('portal.apps.purgeConfirmLabel')}>
               <Input
                 value={purgeConfirm}
                 onChange={(event) => setPurgeConfirm(event.target.value)}

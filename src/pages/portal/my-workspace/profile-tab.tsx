@@ -49,36 +49,58 @@ export function ProfileTab() {
       </div>
 
       <Panel
-        title="账号信息"
+        title={t('portal.myWorkspace.accountInfo')}
         extra={
           me.bound ? (
             <span className="rounded-md bg-state-success/10 px-2 py-0.5 text-xs text-state-success">
-              已绑定统一身份
+              {t('portal.myWorkspace.boundIdp')}
             </span>
           ) : (
             <span className="rounded-md bg-state-warning/10 px-2 py-0.5 text-xs text-state-warning">
-              未绑定统一身份
+              {t('portal.myWorkspace.unboundIdp')}
             </span>
           )
         }
       >
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <DetailItem label="姓名" value={me.person.name || '—'} />
           <DetailItem
-            label="人员类型"
+            label={t('portal.myWorkspace.labelName')}
+            value={me.person.name || '—'}
+          />
+          <DetailItem
+            label={t('portal.myWorkspace.labelPersonType')}
             value={personTypeLabel(me.person.person_type)}
           />
-          <DetailItem label="人员编号" value={personNo} />
-          <DetailItem label="组织编码" value={me.org_code || '—'} />
-          <DetailItem label="工号" value={me.person.staff_no || '—'} />
-          <DetailItem label="学号" value={me.person.student_no || '—'} />
           <DetailItem
-            label="PII 权限"
-            value={`${me.pii.read ? '可查看' : '不可查看'} / ${me.pii.write ? '可修改' : '不可修改'}`}
+            label={t('portal.myWorkspace.labelPersonNo')}
+            value={personNo}
+          />
+          <DetailItem
+            label={t('portal.myWorkspace.labelOrgCode')}
+            value={me.org_code || '—'}
+          />
+          <DetailItem
+            label={t('portal.myWorkspace.labelStaffNo')}
+            value={me.person.staff_no || '—'}
+          />
+          <DetailItem
+            label={t('portal.myWorkspace.labelStudentNo')}
+            value={me.person.student_no || '—'}
+          />
+          <DetailItem
+            label={t('portal.myWorkspace.labelPii')}
+            value={[
+              me.pii.read
+                ? t('portal.myWorkspace.piiReadable')
+                : t('portal.myWorkspace.piiNotReadable'),
+              me.pii.write
+                ? t('portal.myWorkspace.piiWritable')
+                : t('portal.myWorkspace.piiNotWritable'),
+            ].join(' / ')}
           />
           {idpConsoleUrl ? (
             <DetailItem
-              label="IdP 控制台"
+              label={t('portal.myWorkspace.labelIdpConsole')}
               value={
                 <a
                   href={idpConsoleUrl}
@@ -86,7 +108,7 @@ export function ProfileTab() {
                   rel="noreferrer"
                   className="text-accent-primary hover:underline"
                 >
-                  打开控制台
+                  {t('portal.myWorkspace.openConsole')}
                 </a>
               }
             />
@@ -94,7 +116,7 @@ export function ProfileTab() {
         </dl>
       </Panel>
 
-      <Panel title="数据范围">
+      <Panel title={t('portal.myWorkspace.scopesTitle')}>
         {me.scopes.length > 0 ? (
           <ul className="flex flex-col gap-2">
             {me.scopes.map((scope, index) => (
@@ -103,7 +125,7 @@ export function ProfileTab() {
                 className="flex flex-wrap items-center gap-2 rounded-md border border-border-button px-3 py-2"
               >
                 <span className="text-sm font-medium text-text-primary">
-                  {scope.all ? '全校' : scope.name}
+                  {scope.all ? t('portal.myWorkspace.scopeAll') : scope.name}
                 </span>
                 {scope.path ? (
                   <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
@@ -112,7 +134,9 @@ export function ProfileTab() {
                 ) : null}
                 {scope.all ? null : (
                   <span className="text-xs text-text-tertiary">
-                    {scope.include_descendants ? '含下级部门' : '仅本部门'}
+                    {scope.include_descendants
+                      ? t('portal.myWorkspace.scopeIncludeDescendants')
+                      : t('portal.myWorkspace.scopeOnlySelf')}
                   </span>
                 )}
               </li>
@@ -120,17 +144,19 @@ export function ProfileTab() {
           </ul>
         ) : (
           <EmptyState
-            title="无数据范围"
-            description="当前账号未分配任何部门范围。"
+            title={t('portal.myWorkspace.noScopesTitle')}
+            description={t('portal.myWorkspace.noScopesDescription')}
           />
         )}
       </Panel>
 
       <Panel
-        title="权限点"
+        title={t('portal.myWorkspace.permissionsTitle')}
         extra={
           <span className="text-xs text-text-tertiary">
-            {permissions.length} 项
+            {t('portal.myWorkspace.permissionCount', {
+              count: permissions.length,
+            })}
           </span>
         }
       >
@@ -147,8 +173,8 @@ export function ProfileTab() {
           </ul>
         ) : (
           <EmptyState
-            title="无权限点"
-            description="当前账号尚未分配任何业务权限。"
+            title={t('portal.myWorkspace.noPermissionsTitle')}
+            description={t('portal.myWorkspace.noPermissionsDescription')}
           />
         )}
       </Panel>

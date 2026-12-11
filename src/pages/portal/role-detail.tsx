@@ -5,6 +5,7 @@
  * 不重复移植 uid 独立前端的 RoleDetail，避免双实现漂移。
  */
 
+import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useParams } from 'react-router';
 
 import { Routes } from '@/constants/routes';
@@ -17,6 +18,7 @@ import { RoleEditor } from './roles';
 const ROLES_LIST = `${Routes.PortalOrgPeople}?tab=roles`;
 
 export default function RoleDetailPage() {
+  const { t } = useTranslation();
   const { code = '' } = useParams();
   const navigate = useNavigate();
   const me = useMe();
@@ -31,8 +33,8 @@ export default function RoleDetailPage() {
   if (!canRead || !orgScope) {
     return (
       <ForbiddenState
-        message="无权限访问角色详情"
-        detail="需要角色管理员权限且具备校级数据范围。"
+        message={t('portal.roleDetail.forbiddenMessage')}
+        detail={t('portal.roleDetail.forbiddenDetail')}
       />
     );
   }

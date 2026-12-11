@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -49,6 +50,7 @@ const EMPTY_FORM: FormState = {
 };
 
 export default function DictsPage() {
+  const { t } = useTranslation();
   const me = useMe();
   const canRead = hasPermission(me.permissions, 'dict:read');
   const canWrite = hasPermission(me.permissions, 'dict:write');
@@ -128,14 +130,14 @@ export default function DictsPage() {
     const code = form.code.trim();
     const name = form.name.trim();
     if (!type || !code || !name) {
-      setFormError('字典类型、编码与名称为必填项');
+      setFormError(t('portal.dicts.formRequired'));
       return;
     }
     if (form.attrs.trim()) {
       try {
         JSON.parse(form.attrs);
       } catch {
-        setFormError('附加属性必须是合法 JSON');
+        setFormError(t('portal.dicts.attrsInvalidJson'));
         return;
       }
     }
@@ -175,8 +177,8 @@ export default function DictsPage() {
   if (!canRead) {
     return (
       <ForbiddenState
-        message="无权限查看数据字典"
-        detail="需要 dict:read 权限。"
+        message={t('portal.dicts.forbiddenMessage')}
+        detail={t('portal.dicts.forbiddenDetail')}
       />
     );
   }
@@ -184,12 +186,12 @@ export default function DictsPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="数据字典"
-        description="统一维护 POSITION、TITLE 等代码；只停用不删除，停用项不参与新数据校验。"
+        title={t('portal.nav.dicts')}
+        description={t('portal.dicts.headerDesc')}
         actions={
           canWrite ? (
             <Button size="sm" onClick={openCreate}>
-              新增 / 更新字典项
+              {t('portal.dicts.createOrUpdate')}
             </Button>
           ) : null
         }
@@ -202,11 +204,11 @@ export default function DictsPage() {
           void load();
         }}
       >
-        <Field label="字典类型" className="min-w-48 flex-1">
+        <Field label={t('portal.dicts.dictType')} className="min-w-48 flex-1">
           <Input
             value={dictType}
             onChange={(event) => setDictType(event.target.value)}
-            placeholder="留空查看全部，如 POSITION"
+            placeholder={t('portal.dicts.typeFilterPlaceholder')}
             list="dict-type-options"
           />
           <datalist id="dict-type-options">
@@ -216,16 +218,16 @@ export default function DictsPage() {
           </datalist>
         </Field>
         <Button type="submit" size="sm">
-          查询
+          {t('portal.dicts.query')}
         </Button>
         {isOrgScope ? null : (
           <span className="pb-1.5 text-xs text-text-tertiary">
-            仅校级范围可启停字典项
+            {t('portal.dicts.orgScopeHint')}
           </span>
         )}
       </form>
 
-      {loading ? <LoadingState label="正在加载字典…" /> : null}
+      {loading ? <LoadingState label={t('portal.dicts.loading')} /> : null}
       {!loading && error ? (
         <ErrorState message={error} onRetry={() => void load()} />
       ) : null}
@@ -236,14 +238,14 @@ export default function DictsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>类型</TableHead>
-                  <TableHead>编码</TableHead>
-                  <TableHead>名称</TableHead>
-                  <TableHead>父级</TableHead>
-                  <TableHead>排序</TableHead>
-                  <TableHead>附加属性</TableHead>
-                  <TableHead>状态</TableHead>
-                  <TableHead>操作</TableHead>
+                  <TableHead>{t('portal.dicts.type')}</TableHead>
+                  <TableHead>{t('portal.dicts.code')}</TableHead>
+                  <TableHead>{t('common.name')}</TableHead>
+                  <TableHead>{t('portal.dicts.parent')}</TableHead>
+                  <TableHead>{t('portal.dicts.sort')}</TableHead>
+                  <TableHead>{t('portal.dicts.attrs')}</TableHead>
+                  <TableHead>{t('portal.dicts.status')}</TableHead>
+                  <TableHead>{t('common.action')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -277,7 +279,7 @@ export default function DictsPage() {
                             disabled={busy}
                             onClick={() => openEdit(item)}
                           >
-                            编辑
+                            {t('common.edit')}
                           </Button>
                         ) : null}
                         {canWrite && isOrgScope ? (
@@ -287,7 +289,9 @@ export default function DictsPage() {
                             disabled={busy}
                             onClick={() => void toggle(item)}
                           >
-                            {item.is_enabled ? '停用' : '启用'}
+                            {item.is_enabled
+                              ? t('portal.dicts.disable')
+                              : t('portal.dicts.enable')}
                           </Button>
                         ) : null}
                         {canWrite ? null : (
@@ -302,8 +306,8 @@ export default function DictsPage() {
           ) : (
             <div className="p-4">
               <EmptyState
-                title="暂无字典项"
-                description="请调整字典类型或新增字典项。"
+                title={t('portal.dicts.notFound')}
+                description={t('portal.dicts.notFoundDesc')}
               />
             </div>
           )}
@@ -314,8 +318,8 @@ export default function DictsPage() {
         <AppModal
           title={
             editingDict
-              ? `编辑字典项 · ${editingDict.code}`
-              : '新增 / 更新字典项'
+              ? t('portal.dicts.editTitle', { code: editingDict.code })
+              : t('portal.dicts.createOrUpdate')
           }
           className="sm:max-w-xl"
           onClose={closeDialog}
@@ -328,10 +332,10 @@ export default function DictsPage() {
                 onClick={closeDialog}
                 disabled={busy}
               >
-                取消
+                {t('common.cancel')}
               </Button>
               <Button type="submit" form="dict-form" size="sm" loading={busy}>
-                {busy ? '保存中…' : '保存'}
+                {busy ? t('portal.dicts.saving') : t('common.save')}
               </Button>
             </>
           }
@@ -341,30 +345,30 @@ export default function DictsPage() {
             className="grid grid-cols-1 gap-3 sm:grid-cols-2"
             onSubmit={(event) => void submit(event)}
           >
-            <Field label="字典类型 *">
+            <Field label={t('portal.dicts.dictTypeRequired')}>
               <Input
                 value={form.dict_type}
                 onChange={(event) =>
                   setForm({ ...form, dict_type: event.target.value })
                 }
-                placeholder="如 POSITION"
+                placeholder={t('portal.dicts.typePlaceholder')}
                 list="dict-type-options"
                 disabled={Boolean(editingDict)}
                 required
               />
             </Field>
-            <Field label="编码 *">
+            <Field label={t('portal.dicts.codeRequired')}>
               <Input
                 value={form.code}
                 onChange={(event) =>
                   setForm({ ...form, code: event.target.value })
                 }
-                placeholder="同一类型下唯一"
+                placeholder={t('portal.dicts.codePlaceholder')}
                 disabled={Boolean(editingDict)}
                 required
               />
             </Field>
-            <Field label="名称 *">
+            <Field label={t('portal.dicts.nameRequired')}>
               <Input
                 value={form.name}
                 onChange={(event) =>
@@ -373,7 +377,7 @@ export default function DictsPage() {
                 required
               />
             </Field>
-            <Field label="父级编码">
+            <Field label={t('portal.dicts.parentCode')}>
               <Input
                 value={form.parent_code}
                 onChange={(event) =>
@@ -381,7 +385,7 @@ export default function DictsPage() {
                 }
               />
             </Field>
-            <Field label="排序">
+            <Field label={t('portal.dicts.sort')}>
               <Input
                 type="number"
                 value={form.sort}
@@ -398,20 +402,23 @@ export default function DictsPage() {
                   setForm({ ...form, is_enabled: checked === true })
                 }
               />
-              <Label htmlFor="dict-enabled">启用</Label>
+              <Label htmlFor="dict-enabled">{t('portal.dicts.enable')}</Label>
             </div>
-            <Field label="附加属性（JSON）" className="sm:col-span-2">
+            <Field
+              label={t('portal.dicts.attrsJson')}
+              className="sm:col-span-2"
+            >
               <textarea
                 className={TEXTAREA_CLASS}
                 value={form.attrs}
                 onChange={(event) =>
                   setForm({ ...form, attrs: event.target.value })
                 }
-                placeholder='如 {"color":"blue"}'
+                placeholder={t('portal.dicts.attrsPlaceholder')}
               />
             </Field>
             <p className="text-xs text-text-secondary sm:col-span-2">
-              相同类型与编码再次保存即为更新；已有引用不会被删除。
+              {t('portal.dicts.upsertHint')}
             </p>
             {formError ? (
               <p className="text-sm text-state-error sm:col-span-2">

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 
 import { Badge } from '@/components/ui/badge';
@@ -52,6 +53,7 @@ const EMPTY_DRAFT: ItemDraft = { prompt: '', response: '' };
 const EMPTY_ITEMS: DatasetItem[] = [];
 
 export default function DataAnnotationWorkspace() {
+  const { t } = useTranslation();
   const { datasetId = '' } = useParams();
   const queryClient = useQueryClient();
   const [status, setStatus] = useState('all');
@@ -156,12 +158,16 @@ export default function DataAnnotationWorkspace() {
   );
 
   if (dataset.isLoading) {
-    return <p className="p-6 text-sm text-text-secondary">正在加载数据集…</p>;
+    return (
+      <p className="p-6 text-sm text-text-secondary">
+        {t('data.datasets.loading')}
+      </p>
+    );
   }
   if (dataset.error || !dataset.data) {
     return (
       <div className="p-6 text-sm text-state-error" role="alert">
-        {(dataset.error as Error | null)?.message ?? '数据集不存在'}
+        {(dataset.error as Error | null)?.message ?? t('data.datasets.notFound')}
       </div>
     );
   }
@@ -175,7 +181,8 @@ export default function DataAnnotationWorkspace() {
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-medium">
-              {dataset.data.label || dataset.data.name} · 数据详情
+              {dataset.data.label || dataset.data.name} ·{' '}
+              {t('data.datasets.dataDetail')}
             </h2>
             <Badge variant="outline">{dataset.data.version}</Badge>
             <Badge variant="outline">
@@ -186,37 +193,46 @@ export default function DataAnnotationWorkspace() {
             </Badge>
           </div>
           <p className="text-sm text-text-secondary">
-            共 {counts.total} 条，当前已加载 {rows.length} 条，其中有回答{' '}
-            {counts.annotated} 条
+            {t('data.annotations.workspace.summary', {
+              total: counts.total,
+              loaded: rows.length,
+              annotated: counts.annotated,
+            })}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button
             size="sm"
             disabled={!supported}
-            title={supported ? undefined : '后端条目接口未实现'}
+            title={
+              supported ? undefined : t('data.annotations.workspace.itemsApiMissing')
+            }
             onClick={() => setCreateOpen(true)}
           >
             <Plus className="size-4" />
-            新增数据
+            {t('data.annotations.workspace.addData')}
           </Button>
           <Button
             variant="outline"
             size="sm"
             disabled={!supported}
-            title={supported ? undefined : '后端条目导入接口未实现'}
+            title={
+              supported
+                ? undefined
+                : t('data.annotations.workspace.importApiMissing')
+            }
             onClick={() => setImportOpen(true)}
           >
             <Upload className="size-4" />
-            导入
+            {t('data.annotations.workspace.import')}
           </Button>
           <Button
             variant="outline"
             size="sm"
             disabled
-            title="Aidevops 尚未提供正式发布接口"
+            title={t('data.datasets.publishUnavailable')}
           >
-            发布
+            {t('data.datasets.publish')}
           </Button>
         </div>
       </header>
@@ -227,10 +243,18 @@ export default function DataAnnotationWorkspace() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">全部数据</SelectItem>
-            <SelectItem value="unannotated">未标注</SelectItem>
-            <SelectItem value="annotated">有标注</SelectItem>
-            <SelectItem value="reviewed">已审核</SelectItem>
+            <SelectItem value="all">
+              {t('data.annotations.workspace.allItems')}
+            </SelectItem>
+            <SelectItem value="unannotated">
+              {t('data.annotations.workspace.unannotated')}
+            </SelectItem>
+            <SelectItem value="annotated">
+              {t('data.annotations.workspace.annotated')}
+            </SelectItem>
+            <SelectItem value="reviewed">
+              {t('data.annotations.workspace.reviewed')}
+            </SelectItem>
           </SelectContent>
         </Select>
         <Button
@@ -238,7 +262,7 @@ export default function DataAnnotationWorkspace() {
           size="sm"
           onClick={() => void items.refetch()}
         >
-          刷新
+          {t('data.annotations.refresh')}
         </Button>
       </div>
 
@@ -247,7 +271,7 @@ export default function DataAnnotationWorkspace() {
           className="rounded-md border border-state-warning/40 bg-state-warning/5 px-3 py-2 text-sm text-state-warning"
           data-testid="data-annotation-blocked"
         >
-          {items.data?.reason || 'Aidevops 数据集条目接口未就绪'}
+          {items.data?.reason || t('data.annotations.workspace.itemsNotReady')}
         </div>
       )}
       {(items.error || actionError) && (
@@ -260,12 +284,20 @@ export default function DataAnnotationWorkspace() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-16">序号</TableHead>
+              <TableHead className="w-16">
+                {t('data.annotations.workspace.colIndex')}
+              </TableHead>
               <TableHead>Prompt</TableHead>
               <TableHead>Response</TableHead>
-              <TableHead className="w-24">状态</TableHead>
-              <TableHead className="w-28">更新时间</TableHead>
-              <TableHead className="w-24">操作</TableHead>
+              <TableHead className="w-24">
+                {t('data.annotations.col.status')}
+              </TableHead>
+              <TableHead className="w-28">
+                {t('data.ml.eval.detail.updatedAt')}
+              </TableHead>
+              <TableHead className="w-24">
+                {t('data.annotations.col.actions')}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -287,13 +319,17 @@ export default function DataAnnotationWorkspace() {
                     variant="ghost"
                     size="sm"
                     disabled={!supported}
-                    title={supported ? undefined : '后端条目接口未实现'}
+                    title={
+                      supported
+                        ? undefined
+                        : t('data.annotations.workspace.itemsApiMissing')
+                    }
                     onClick={() => {
                       setEditing(row);
                       setDraft({ prompt: row.prompt, response: row.response });
                     }}
                   >
-                    标注
+                    {t('data.annotations.workspace.annotate')}
                   </Button>
                 </TableCell>
               </TableRow>
@@ -303,10 +339,14 @@ export default function DataAnnotationWorkspace() {
       </div>
 
       {items.isLoading && (
-        <p className="text-sm text-text-secondary">正在加载数据条目…</p>
+        <p className="text-sm text-text-secondary">
+          {t('data.annotations.workspace.loadingItems')}
+        </p>
       )}
       {!items.isLoading && supported && rows.length === 0 && (
-        <p className="text-sm text-text-secondary">暂无数据条目</p>
+        <p className="text-sm text-text-secondary">
+          {t('data.annotations.workspace.emptyItems')}
+        </p>
       )}
 
       <Dialog
@@ -315,12 +355,16 @@ export default function DataAnnotationWorkspace() {
       >
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>标注数据 #{editing?.rowIndex}</DialogTitle>
+            <DialogTitle>
+              {t('data.annotations.workspace.annotateTitle', {
+                index: editing?.rowIndex,
+              })}
+            </DialogTitle>
           </DialogHeader>
           <ItemEditor value={draft} onChange={setDraft} />
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditing(null)}>
-              取消
+              {t('data.annotations.cancel')}
             </Button>
             <Button
               disabled={
@@ -331,7 +375,7 @@ export default function DataAnnotationWorkspace() {
                 editing && save.mutate({ itemId: editing.itemId, draft })
               }
             >
-              保存
+              {t('common.save')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -340,12 +384,12 @@ export default function DataAnnotationWorkspace() {
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>新增数据</DialogTitle>
+            <DialogTitle>{t('data.annotations.workspace.addData')}</DialogTitle>
           </DialogHeader>
           <ItemEditor value={draft} onChange={setDraft} />
           <DialogFooter>
             <Button variant="outline" onClick={() => setCreateOpen(false)}>
-              取消
+              {t('data.annotations.cancel')}
             </Button>
             <Button
               disabled={
@@ -354,7 +398,7 @@ export default function DataAnnotationWorkspace() {
               }
               onClick={() => create.mutate(draft)}
             >
-              新增
+              {t('data.annotations.workspace.createItem')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -363,20 +407,22 @@ export default function DataAnnotationWorkspace() {
       <Dialog open={importOpen} onOpenChange={setImportOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>导入 Prompt/Response</DialogTitle>
+            <DialogTitle>
+              {t('data.annotations.workspace.importTitle')}
+            </DialogTitle>
           </DialogHeader>
           <label className="flex flex-col gap-1 text-sm">
-            <span>粘贴 CSV 或 JSONL</span>
+            <span>{t('data.annotations.workspace.pasteHint')}</span>
             <Textarea
               rows={10}
               value={importText}
               onChange={(event) => setImportText(event.target.value)}
-              placeholder={'prompt,response\n问题1,回答1'}
+              placeholder={t('data.annotations.workspace.importPlaceholder')}
             />
           </label>
           <DialogFooter>
             <Button variant="outline" onClick={() => setImportOpen(false)}>
-              取消
+              {t('data.annotations.cancel')}
             </Button>
             <Button
               disabled={
@@ -384,7 +430,9 @@ export default function DataAnnotationWorkspace() {
               }
               onClick={() => importItems.mutate(parseImport(importText))}
             >
-              导入 {parseImport(importText).length} 条
+              {t('data.annotations.workspace.importCount', {
+                count: parseImport(importText).length,
+              })}
             </Button>
           </DialogFooter>
         </DialogContent>

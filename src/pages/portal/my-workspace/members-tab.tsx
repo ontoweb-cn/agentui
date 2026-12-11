@@ -4,6 +4,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 
 import {
   Table,
@@ -23,17 +24,13 @@ import {
 } from '../components/state';
 import { WORKSPACE_STALE_TIME_MS } from './tabs';
 
-const KIND_LABEL: Record<string, string> = {
-  unit: '任职部门',
-  team: '团队',
+const KIND_LABEL_KEY: Record<string, string> = {
+  unit: 'portal.myWorkspace.kindUnit',
+  team: 'portal.myWorkspace.kindTeam',
 };
 
-/** 未知 kind（uid 契约未来扩展）显示「其他」，原始码经 title 保留可查（评审 CR-14）。 */
-function kindLabel(kind: string): string {
-  return KIND_LABEL[kind] ?? '其他';
-}
-
 export function MembersTab() {
+  const { t } = useTranslation();
   const query = useQuery({
     queryKey: ['uid', 'me-memberships'],
     queryFn: async () => (await api.meMemberships()).data,
@@ -46,7 +43,9 @@ export function MembersTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      {query.isLoading ? <LoadingState label="正在加载成员关系…" /> : null}
+      {query.isLoading ? (
+        <LoadingState label={t('portal.myWorkspace.loadingMemberships')} />
+      ) : null}
       {!query.isLoading && query.error ? (
         <ErrorState
           message={errorMessage(query.error)}
@@ -58,26 +57,29 @@ export function MembersTab() {
         <Panel bodyClassName="p-0">
           {items.length === 0 ? (
             <EmptyState
-              title="暂无成员关系"
-              description="你还没有加入任何部门或团队。"
+              title={t('portal.myWorkspace.noMembershipsTitle')}
+              description={t('portal.myWorkspace.noMembershipsDescription')}
             />
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>类型</TableHead>
-                  <TableHead>名称</TableHead>
-                  <TableHead>角色</TableHead>
-                  <TableHead>状态</TableHead>
+                  <TableHead>{t('portal.myWorkspace.colType')}</TableHead>
+                  <TableHead>{t('common.name')}</TableHead>
+                  <TableHead>{t('portal.myWorkspace.colRole')}</TableHead>
+                  <TableHead>{t('portal.myWorkspace.colStatus')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {items.map((item) => (
                   <TableRow key={`${item.kind}-${item.id}`}>
                     <TableCell
-                      title={KIND_LABEL[item.kind] ? undefined : item.kind}
+                      title={KIND_LABEL_KEY[item.kind] ? undefined : item.kind}
                     >
-                      {kindLabel(item.kind)}
+                      {t(
+                        KIND_LABEL_KEY[item.kind] ??
+                          'portal.myWorkspace.kindOther',
+                      )}
                     </TableCell>
                     <TableCell>{item.name || `#${item.scope_id}`}</TableCell>
                     <TableCell>{item.role_code || '—'}</TableCell>

@@ -5,6 +5,7 @@ import {
   useState,
   type FormEvent,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -42,10 +43,10 @@ const UNIT_PAGE_SIZE = 500;
 const KEEP_PARENT = '__keep_parent__';
 
 const CATEGORY_OPTIONS = [
-  { value: 'SCHOOL', label: '学校' },
-  { value: 'COLLEGE', label: '学院' },
-  { value: 'DEPT', label: '部门' },
-  { value: 'TEACH', label: '教学单位' },
+  { value: 'SCHOOL', labelKey: 'portal.units.categorySchool' },
+  { value: 'COLLEGE', labelKey: 'portal.units.categoryCollege' },
+  { value: 'DEPT', labelKey: 'portal.units.categoryDept' },
+  { value: 'TEACH', labelKey: 'portal.units.categoryTeach' },
 ];
 
 type DialogKind = 'create' | 'edit' | 'disable' | 'merge' | 'dissolve';
@@ -86,6 +87,7 @@ const EMPTY_CREATE: CreateForm = {
 };
 
 export default function UnitsPage() {
+  const { t } = useTranslation();
   const me = useMe();
   const [qInput, setQInput] = useState('');
   const [q, setQ] = useState('');
@@ -238,7 +240,7 @@ export default function UnitsPage() {
     const name = createForm.name.trim();
     const code = createForm.unit_code.trim();
     if (!name || !code) {
-      setFormError('部门名称与编码为必填项');
+      setFormError(t('portal.units.nameAndCodeRequired'));
       return;
     }
     setBusy(true);
@@ -268,7 +270,7 @@ export default function UnitsPage() {
     setFormError(null);
     const name = editForm.name.trim();
     if (!name) {
-      setFormError('部门名称为必填项');
+      setFormError(t('portal.units.nameRequired'));
       return;
     }
     setBusy(true);
@@ -291,7 +293,7 @@ export default function UnitsPage() {
       // 409 表示数据已被他人修改；只在对话框内提示，不做自动重试。
       setFormError(
         isApiError(err) && err.status === 409
-          ? '该部门已被其他人修改（409 冲突），请关闭对话框后重新打开再保存。'
+          ? t('portal.units.conflict409')
           : errorMessage(err),
       );
     } finally {
@@ -303,7 +305,7 @@ export default function UnitsPage() {
     if (!dialog?.unit) return;
     setFormError(null);
     if (dialog.kind === 'merge' && !mergeTarget) {
-      setFormError('请选择撤并后的目标部门');
+      setFormError(t('portal.units.mergeTargetRequired'));
       return;
     }
     setBusy(true);
@@ -336,8 +338,8 @@ export default function UnitsPage() {
   if (!canRead) {
     return (
       <ForbiddenState
-        message="无权限查看组织架构"
-        detail="当前账号缺少 unit:read 权限。"
+        message={t('portal.units.forbiddenMessage')}
+        detail={t('portal.units.forbiddenDetail')}
       />
     );
   }
@@ -345,36 +347,37 @@ export default function UnitsPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="组织架构"
+        title={t('portal.nav.units')}
         description={
           total !== null
-            ? `共 ${total} 个单元${
-                total > units.length
-                  ? `（受分页上限限制，树中展示 ${units.length} 个）`
-                  : ''
-              }`
-            : `已加载 ${units.length} 个单元`
+            ? total > units.length
+              ? t('portal.units.headerTotalPaged', {
+                  total,
+                  shown: units.length,
+                })
+              : t('portal.units.headerTotal', { total })
+            : t('portal.units.headerLoaded', { count: units.length })
         }
         actions={
           canWrite ? (
             <Button size="sm" onClick={openCreate}>
-              新建部门
+              {t('portal.units.createUnit')}
             </Button>
           ) : null
         }
       />
 
       <form className="flex flex-wrap items-end gap-2" onSubmit={handleSearch}>
-        <Field label="搜索" className="min-w-[16rem] flex-1">
+        <Field label={t('common.search')} className="min-w-[16rem] flex-1">
           <Input
             type="search"
             value={qInput}
             onChange={(event) => setQInput(event.target.value)}
-            placeholder="部门名称或编码"
+            placeholder={t('portal.units.searchPlaceholder')}
           />
         </Field>
         <Button type="submit" size="sm">
-          搜索
+          {t('common.search')}
         </Button>
         {isOrgScope ? (
           <div className="flex h-8 items-center gap-2">
@@ -389,16 +392,19 @@ export default function UnitsPage() {
               htmlFor="units-include-inactive"
               className="text-sm text-text-secondary"
             >
-              显示停用
+              {t('portal.units.includeInactive')}
             </label>
           </div>
         ) : null}
       </form>
 
-      {loading ? <LoadingState label="正在加载组织树…" /> : null}
+      {loading ? <LoadingState label={t('portal.units.loadingTree')} /> : null}
       {!loading && error ? (
         error.status === 403 ? (
-          <ForbiddenState message="无权限查看组织架构" detail={error.message} />
+          <ForbiddenState
+            message={t('portal.units.forbiddenMessage')}
+            detail={error.message}
+          />
         ) : (
           <ErrorState message={error.message} onRetry={() => void load()} />
         )
@@ -420,7 +426,7 @@ export default function UnitsPage() {
                           size="xs"
                           onClick={() => void openEdit(node)}
                         >
-                          编辑
+                          {t('common.edit')}
                         </Button>
                         {node.status === 'active' ? (
                           <>
@@ -431,14 +437,14 @@ export default function UnitsPage() {
                                 void openLifecycle('disable', node)
                               }
                             >
-                              停用
+                              {t('portal.units.disable')}
                             </Button>
                             <Button
                               variant="ghost"
                               size="xs"
                               onClick={() => void openLifecycle('merge', node)}
                             >
-                              撤并
+                              {t('portal.units.merge')}
                             </Button>
                             <Button
                               variant="ghost"
@@ -448,7 +454,7 @@ export default function UnitsPage() {
                                 void openLifecycle('dissolve', node)
                               }
                             >
-                              解散
+                              {t('portal.units.dissolve')}
                             </Button>
                           </>
                         ) : null}
@@ -459,11 +465,11 @@ export default function UnitsPage() {
             />
           ) : (
             <EmptyState
-              title="未找到组织单元"
+              title={t('portal.units.notFound')}
               description={
                 q
-                  ? '请调整搜索关键词后重试。'
-                  : '当前数据范围内没有可展示的部门。'
+                  ? t('portal.units.notFoundSearchDesc')
+                  : t('portal.units.notFoundEmptyDesc')
               }
             />
           )}
@@ -472,7 +478,7 @@ export default function UnitsPage() {
 
       {dialog?.kind === 'create' ? (
         <AppModal
-          title="新建部门"
+          title={t('portal.units.createUnit')}
           onClose={closeDialog}
           footer={
             <>
@@ -482,7 +488,7 @@ export default function UnitsPage() {
                 onClick={closeDialog}
                 disabled={busy}
               >
-                取消
+                {t('common.cancel')}
               </Button>
               <Button
                 type="submit"
@@ -490,7 +496,7 @@ export default function UnitsPage() {
                 size="sm"
                 disabled={busy}
               >
-                {busy ? '提交中…' : '创建'}
+                {busy ? t('portal.units.submitting') : t('common.create')}
               </Button>
             </>
           }
@@ -500,7 +506,7 @@ export default function UnitsPage() {
             className="flex flex-col gap-3"
             onSubmit={(event) => void submitCreate(event)}
           >
-            <Field label="上级部门">
+            <Field label={t('portal.units.parentUnit')}>
               <Select
                 value={createForm.parent_id || undefined}
                 onValueChange={(value) =>
@@ -508,11 +514,13 @@ export default function UnitsPage() {
                 }
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="请选择" />
+                  <SelectValue placeholder={t('common.pleaseSelect')} />
                 </SelectTrigger>
                 <SelectContent>
                   {isOrgScope ? (
-                    <SelectItem value="0">学校根</SelectItem>
+                    <SelectItem value="0">
+                      {t('portal.units.schoolRoot')}
+                    </SelectItem>
                   ) : null}
                   {activeUnits.map((unit) => (
                     <SelectItem key={unit.id} value={String(unit.id)}>
@@ -523,7 +531,7 @@ export default function UnitsPage() {
                 </SelectContent>
               </Select>
             </Field>
-            <Field label="部门编码 *">
+            <Field label={t('portal.units.unitCodeRequired')}>
               <Input
                 value={createForm.unit_code}
                 onChange={(event) =>
@@ -532,11 +540,11 @@ export default function UnitsPage() {
                     unit_code: event.target.value,
                   })
                 }
-                placeholder="如 CS"
+                placeholder={t('portal.units.codePlaceholder')}
                 required
               />
             </Field>
-            <Field label="名称 *">
+            <Field label={t('portal.units.nameRequiredField')}>
               <Input
                 value={createForm.name}
                 onChange={(event) =>
@@ -545,7 +553,7 @@ export default function UnitsPage() {
                 required
               />
             </Field>
-            <Field label="简称">
+            <Field label={t('portal.units.shortName')}>
               <Input
                 value={createForm.short_name}
                 onChange={(event) =>
@@ -556,7 +564,7 @@ export default function UnitsPage() {
                 }
               />
             </Field>
-            <Field label="类型">
+            <Field label={t('portal.units.category')}>
               <Select
                 value={createForm.category_code}
                 onValueChange={(value) =>
@@ -569,7 +577,7 @@ export default function UnitsPage() {
                 <SelectContent>
                   {CATEGORY_OPTIONS.map((option) => (
                     <SelectItem key={option.value} value={option.value}>
-                      {option.label}
+                      {t(option.labelKey)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -590,7 +598,7 @@ export default function UnitsPage() {
                 htmlFor="unit-create-idp"
                 className="text-sm text-text-secondary"
               >
-                投影到 IdP 组
+                {t('portal.units.idpProjection')}
               </label>
             </div>
             {formError ? (
@@ -602,7 +610,7 @@ export default function UnitsPage() {
 
       {dialog?.kind === 'edit' && dialog.unit ? (
         <AppModal
-          title={`编辑部门 · ${dialog.unit.name}`}
+          title={t('portal.units.editUnitTitle', { name: dialog.unit.name })}
           onClose={closeDialog}
           footer={
             <>
@@ -612,7 +620,7 @@ export default function UnitsPage() {
                 onClick={closeDialog}
                 disabled={busy}
               >
-                取消
+                {t('common.cancel')}
               </Button>
               <Button
                 type="submit"
@@ -620,7 +628,7 @@ export default function UnitsPage() {
                 size="sm"
                 disabled={busy}
               >
-                {busy ? '保存中…' : '保存'}
+                {busy ? t('portal.units.saving') : t('common.save')}
               </Button>
             </>
           }
@@ -630,7 +638,7 @@ export default function UnitsPage() {
             className="flex flex-col gap-3"
             onSubmit={(event) => void submitEdit(event)}
           >
-            <Field label="名称 *">
+            <Field label={t('portal.units.nameRequiredField')}>
               <Input
                 value={editForm.name}
                 onChange={(event) =>
@@ -639,7 +647,7 @@ export default function UnitsPage() {
                 required
               />
             </Field>
-            <Field label="简称">
+            <Field label={t('portal.units.shortName')}>
               <Input
                 value={editForm.short_name}
                 onChange={(event) =>
@@ -647,7 +655,7 @@ export default function UnitsPage() {
                 }
               />
             </Field>
-            <Field label="上级部门">
+            <Field label={t('portal.units.parentUnit')}>
               <Select
                 value={
                   editForm.parent_id === '' ? KEEP_PARENT : editForm.parent_id
@@ -663,9 +671,13 @@ export default function UnitsPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={KEEP_PARENT}>不变更</SelectItem>
+                  <SelectItem value={KEEP_PARENT}>
+                    {t('portal.units.keepParent')}
+                  </SelectItem>
                   {isOrgScope ? (
-                    <SelectItem value="0">学校根</SelectItem>
+                    <SelectItem value="0">
+                      {t('portal.units.schoolRoot')}
+                    </SelectItem>
                   ) : null}
                   {activeUnits
                     .filter((unit) => {
@@ -699,11 +711,11 @@ export default function UnitsPage() {
                 htmlFor="unit-edit-idp"
                 className="text-sm text-text-secondary"
               >
-                投影到 IdP 组
+                {t('portal.units.idpProjection')}
               </label>
             </div>
             <p className="text-xs text-text-secondary">
-              编码不可修改；调整上级会级联子树路径。保存时使用 ETag 做并发校验。
+              {t('portal.units.editHint')}
             </p>
             {formError ? (
               <p className="text-xs text-state-error">{formError}</p>
@@ -719,10 +731,16 @@ export default function UnitsPage() {
         <AppModal
           title={
             dialog.kind === 'disable'
-              ? `停用部门 · ${dialog.unit?.name ?? ''}`
+              ? t('portal.units.disableUnitTitle', {
+                  name: dialog.unit?.name ?? '',
+                })
               : dialog.kind === 'merge'
-                ? `撤并部门 · ${dialog.unit?.name ?? ''}`
-                : `解散部门 · ${dialog.unit?.name ?? ''}`
+                ? t('portal.units.mergeUnitTitle', {
+                    name: dialog.unit?.name ?? '',
+                  })
+                : t('portal.units.dissolveUnitTitle', {
+                    name: dialog.unit?.name ?? '',
+                  })
           }
           onClose={closeDialog}
           footer={
@@ -733,7 +751,7 @@ export default function UnitsPage() {
                 onClick={closeDialog}
                 disabled={busy}
               >
-                取消
+                {t('common.cancel')}
               </Button>
               <Button
                 size="sm"
@@ -744,18 +762,22 @@ export default function UnitsPage() {
                   (dialog.kind === 'merge' && !mergeTarget)
                 }
               >
-                {busy ? '处理中…' : '确认执行'}
+                {busy
+                  ? t('portal.units.processing')
+                  : t('portal.units.confirmExecute')}
               </Button>
             </>
           }
         >
           <div className="flex flex-col gap-3">
-            {impactLoading ? <LoadingState label="正在计算影响范围…" /> : null}
+            {impactLoading ? (
+              <LoadingState label={t('portal.units.loadingImpact')} />
+            ) : null}
             {!impactLoading && impact ? (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div>
                   <span className="block text-xs text-text-secondary">
-                    直属人员
+                    {t('portal.units.personsDirect')}
                   </span>
                   <strong className="mt-1 block text-sm text-text-primary">
                     {formatCount(impact.persons_direct)}
@@ -763,7 +785,7 @@ export default function UnitsPage() {
                 </div>
                 <div>
                   <span className="block text-xs text-text-secondary">
-                    含子树人员
+                    {t('portal.units.personsTotal')}
                   </span>
                   <strong className="mt-1 block text-sm text-text-primary">
                     {formatCount(impact.persons_total)}
@@ -771,7 +793,7 @@ export default function UnitsPage() {
                 </div>
                 <div>
                   <span className="block text-xs text-text-secondary">
-                    项目
+                    {t('portal.units.projects')}
                   </span>
                   <strong className="mt-1 block text-sm text-text-primary">
                     {formatCount(impact.projects)}
@@ -779,7 +801,7 @@ export default function UnitsPage() {
                 </div>
                 <div>
                   <span className="block text-xs text-text-secondary">
-                    班级
+                    {t('portal.units.classes')}
                   </span>
                   <strong className="mt-1 block text-sm text-text-primary">
                     {formatCount(impact.classes)}
@@ -789,17 +811,19 @@ export default function UnitsPage() {
             ) : null}
             {impact && impact.groups.length > 0 ? (
               <p className="text-xs text-text-secondary">
-                受影响 IdP 组：{impact.groups.join('、')}
+                {t('portal.units.affectedGroups', {
+                  groups: impact.groups.join('、'),
+                })}
               </p>
             ) : null}
             {dialog.kind === 'merge' ? (
-              <Field label="目标部门 *">
+              <Field label={t('portal.units.targetDeptRequired')}>
                 <Select
                   value={mergeTarget || undefined}
                   onValueChange={(value) => setMergeTarget(value)}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="请选择" />
+                    <SelectValue placeholder={t('common.pleaseSelect')} />
                   </SelectTrigger>
                   <SelectContent>
                     {mergeTargets.map((unit) => (
@@ -813,10 +837,10 @@ export default function UnitsPage() {
             ) : null}
             <p className="text-xs text-state-warning">
               {dialog.kind === 'disable'
-                ? '停用后该部门不再参与投影与范围判定，人员任职需另行调整。'
+                ? t('portal.units.disableWarning')
                 : dialog.kind === 'merge'
-                  ? '撤并会迁移人员、项目与角色分配，并逐层停用下属单元，操作不可撤销。'
-                  : '解散要求部门无在岗人员与在办项目，操作不可撤销。'}
+                  ? t('portal.units.mergeWarning')
+                  : t('portal.units.dissolveWarning')}
             </p>
             {formError ? (
               <p className="text-xs text-state-error">{formError}</p>

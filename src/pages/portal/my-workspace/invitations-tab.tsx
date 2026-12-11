@@ -5,6 +5,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 
 import {
   Table,
@@ -26,6 +27,7 @@ import {
 import { WORKSPACE_STALE_TIME_MS } from './tabs';
 
 export function InvitationsTab() {
+  const { t } = useTranslation();
   const query = useQuery({
     queryKey: ['uid', 'me-invitations'],
     queryFn: async () => (await api.meInvitations()).data,
@@ -37,7 +39,9 @@ export function InvitationsTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      {query.isLoading ? <LoadingState label="正在加载邀请…" /> : null}
+      {query.isLoading ? (
+        <LoadingState label={t('portal.myWorkspace.loadingInvitations')} />
+      ) : null}
       {!query.isLoading && query.error ? (
         <ErrorState
           message={errorMessage(query.error)}
@@ -49,17 +53,17 @@ export function InvitationsTab() {
         <Panel bodyClassName="p-0">
           {items.length === 0 ? (
             <EmptyState
-              title="暂无待处理邀请"
-              description="有新的项目邀请时会显示在这里。"
+              title={t('portal.myWorkspace.noInvitationsTitle')}
+              description={t('portal.myWorkspace.noInvitationsDescription')}
             />
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>项目</TableHead>
-                  <TableHead>状态</TableHead>
-                  <TableHead>有效期至</TableHead>
-                  <TableHead>使用情况</TableHead>
+                  <TableHead>{t('portal.myWorkspace.colProject')}</TableHead>
+                  <TableHead>{t('portal.myWorkspace.colStatus')}</TableHead>
+                  <TableHead>{t('portal.myWorkspace.colExpiresAt')}</TableHead>
+                  <TableHead>{t('portal.myWorkspace.colUsage')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -74,10 +78,11 @@ export function InvitationsTab() {
                     <TableCell>
                       {item.expires_at
                         ? formatDateTime(item.expires_at)
-                        : '长期有效'}
+                        : t('portal.myWorkspace.noExpiry')}
                     </TableCell>
                     <TableCell>
-                      {item.used_count}/{item.max_uses || '不限'}
+                      {item.used_count}/
+                      {item.max_uses || t('portal.myWorkspace.unlimited')}
                     </TableCell>
                   </TableRow>
                 ))}

@@ -10,6 +10,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { Routes } from '@/constants/routes';
@@ -29,23 +30,27 @@ export const UidKeys = {
 };
 
 export function FeatureDisabledState() {
+  const { t } = useTranslation();
   return (
     <div className="flex size-full flex-col items-center justify-center gap-2 p-8 text-center">
-      <p className="text-base font-medium text-text-primary">门户能力未启用</p>
+      <p className="text-base font-medium text-text-primary">
+        {t('portal.scope.featureDisabledTitle')}
+      </p>
       <p className="max-w-md text-sm text-text-secondary">
-        当前部署未开启{' '}
+        {t('portal.scope.featureDisabledPrefix')}{' '}
         <code className="rounded-md bg-bg-secondary px-1">intellect-uid</code>
-        能力，或断言代理配置不完整。请联系部署管理员开启
+        {t('portal.scope.featureDisabledMiddle')}
         <code className="mx-1 rounded-md bg-bg-secondary px-1">
           INTELLECT_UID_ENABLED
         </code>
-        并完成密钥配置。
+        {t('portal.scope.featureDisabledSuffix')}
       </p>
     </div>
   );
 }
 
 export function UidScope({ children }: { children: (me: Me) => ReactNode }) {
+  const { t } = useTranslation();
   const { features, isLoading: featuresLoading } = useFeatureFlags();
   const enabled = features?.['intellect-uid'] === true;
 
@@ -80,7 +85,7 @@ export function UidScope({ children }: { children: (me: Me) => ReactNode }) {
   }, [enabled, refetchMe]);
 
   if (featuresLoading) {
-    return <LoadingState label="正在查询门户能力…" />;
+    return <LoadingState label={t("portal.scope.loadingFeatures")} />;
   }
 
   if (!enabled) {
@@ -88,7 +93,7 @@ export function UidScope({ children }: { children: (me: Me) => ReactNode }) {
   }
 
   if (meQuery.isLoading) {
-    return <LoadingState label="正在校验门户会话…" />;
+    return <LoadingState label={t("portal.scope.loadingSession")} />;
   }
 
   if (meQuery.error) {
@@ -97,13 +102,13 @@ export function UidScope({ children }: { children: (me: Me) => ReactNode }) {
       return (
         <div className="flex size-full flex-col items-center justify-center gap-3 p-8 text-center">
           <p className="text-base font-medium text-text-primary">
-            未登录或会话已失效
+            {t('portal.scope.unauthorizedTitle')}
           </p>
           <p className="text-sm text-text-secondary">
-            请重新登录 AgentUI 后再访问门户。
+            {t('portal.scope.unauthorizedDetail')}
           </p>
           <Button asLink to={Routes.Login}>
-            前往登录
+            {t('portal.scope.goLogin')}
           </Button>
         </div>
       );
@@ -113,8 +118,8 @@ export function UidScope({ children }: { children: (me: Me) => ReactNode }) {
       // 门户对全部正式用户开放，403 只会是「未开通门户身份」。
       return (
         <ForbiddenState
-          message="账号尚未开通门户身份"
-          detail="当前账号在统一身份（uid）中没有人员档案，请联系管理员在门户「人员」中建档绑定后重试；如你认为应已有权限，请一并请管理员核查账号状态。"
+          message={t('portal.notProvisioned.title')}
+          detail={t('portal.notProvisioned.detail')}
         />
       );
     }
@@ -128,7 +133,7 @@ export function UidScope({ children }: { children: (me: Me) => ReactNode }) {
 
   const me = meQuery.data;
   if (!me) {
-    return <ErrorState message="无法获取当前会话" />;
+    return <ErrorState message={t('portal.scope.sessionError')} />;
   }
 
   return <>{children(me)}</>;

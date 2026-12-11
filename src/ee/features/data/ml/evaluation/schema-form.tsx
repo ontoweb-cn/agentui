@@ -8,6 +8,7 @@
 
 import { LucideChevronDown } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Input } from '@/components/ui/input';
 import {
@@ -41,6 +42,7 @@ function FieldControl({
   onChange: (value: unknown) => void;
 }) {
   const editable = fieldEditable(field) && !disabled;
+  const { t } = useTranslation();
 
   if (field.type === 'enum' || field.type === 'multiple') {
     const options = (field.choice || []).map((item) => ({
@@ -55,7 +57,9 @@ function FieldControl({
         <Input
           value={current.join(',')}
           disabled={!editable}
-          placeholder={field.placeholder || '多个值用英文逗号分隔'}
+          placeholder={
+            field.placeholder || t('data.ml.eval.schema.multiPlaceholder')
+          }
           onChange={(event) =>
             onChange(
               event.target.value
@@ -79,7 +83,7 @@ function FieldControl({
         onValueChange={(next) => onChange(next)}
       >
         <SelectTrigger className="w-full">
-          <SelectValue placeholder={field.placeholder || '请选择'} />
+          <SelectValue placeholder={field.placeholder || t('common.pleaseSelect')} />
         </SelectTrigger>
         <SelectContent>
           {options.map((option) => (
@@ -166,11 +170,12 @@ export function SchemaForm({
 }) {
   const groups = Object.keys(schema || {});
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const { t } = useTranslation();
 
   if (!groups.length) {
     return (
       <p className="rounded-lg border border-border-default p-3 text-sm text-text-secondary">
-        模板未提供参数 schema
+        {t('data.ml.eval.schema.noSchema')}
       </p>
     );
   }
@@ -219,7 +224,7 @@ export function SchemaForm({
                         )}
                         {!fieldEditable(field) && (
                           <span className="ml-1.5 text-text-secondary">
-                            （只读）
+                            {t('data.ml.eval.schema.readonly')}
                           </span>
                         )}
                       </span>

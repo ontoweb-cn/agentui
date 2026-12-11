@@ -1,5 +1,6 @@
 import { Routes } from '@/constants/routes';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
 
@@ -13,6 +14,7 @@ import { DatasetForm } from '../components/dataset-form';
 export default function DatasetEditPage() {
   const { datasetId = '' } = useParams();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const dataset = useQuery({
     queryKey: ['dataset', 'aidevops', datasetId],
@@ -37,18 +39,22 @@ export default function DatasetEditPage() {
           queryKey: ['dataset-versions', 'aidevops', datasetId],
         }),
       ]);
-      toast.success('数据集已更新');
+      toast.success(t('data.datasets.updatedToast'));
       navigate(`${Routes.DevDataMediaDatasets}/${datasetId}`);
     },
   });
 
   if (dataset.isLoading) {
-    return <p className="p-6 text-sm text-text-secondary">正在加载数据集…</p>;
+    return (
+      <p className="p-6 text-sm text-text-secondary">
+        {t('data.datasets.loading')}
+      </p>
+    );
   }
   if (dataset.error || !dataset.data) {
     return (
       <div className="p-6 text-sm text-state-error" role="alert">
-        {(dataset.error as Error | null)?.message ?? '数据集不存在'}
+        {(dataset.error as Error | null)?.message ?? t('data.datasets.notFound')}
       </div>
     );
   }
@@ -57,7 +63,7 @@ export default function DatasetEditPage() {
   if (capabilities.data?.canEdit === false) {
     return (
       <div className="p-6 text-sm text-state-error" role="alert">
-        当前账号没有编辑该数据集的权限。
+        {t('data.datasets.editForbidden')}
       </div>
     );
   }
@@ -67,7 +73,7 @@ export default function DatasetEditPage() {
       data-testid="aidevops-dataset-edit"
     >
       <header className="flex flex-col gap-1">
-        <h2 className="text-lg font-medium">编辑数据集</h2>
+        <h2 className="text-lg font-medium">{t('data.datasets.editTitle')}</h2>
         <p className="text-sm text-text-secondary">
           {row.name} · {row.version}
         </p>

@@ -23,6 +23,11 @@ jest.mock('@/services/uid/api', () => ({
   },
 }));
 
+// i18n 用 key 直通替身（同 my-workspace.test.tsx）：断言只认词条 key，不依赖词条内容。
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
+
 import {
   api,
   type AppContract,
@@ -122,8 +127,12 @@ async function openAddPermDialog(contracts: AppContract[] | Error) {
     </MemoryRouter>,
   );
   const user = userEvent.setup();
-  await user.click(await screen.findByRole('tab', { name: '权限目录' }));
-  const addButton = await screen.findByRole('button', { name: '新增权限点' });
+  await user.click(
+    await screen.findByRole('tab', { name: 'portal.appDetail.tabs.perms' }),
+  );
+  const addButton = await screen.findByRole('button', {
+    name: 'portal.appDetail.perms.addPerm',
+  });
   return { user, addButton };
 }
 
@@ -145,15 +154,17 @@ describe('新增权限点：权限编码从契约选择', () => {
       'option',
     ) as HTMLOptionElement[];
     expect(options.map((option) => option.textContent)).toEqual([
-      '请选择权限编码',
-      'admin（平台档） · 平台管理',
-      'project-dev（项目档） · 项目开发 · 已停用（保存将恢复）',
+      'portal.appDetail.perms.selectCode',
+      'admin（portal.appDetail.kind.platform） · 平台管理',
+      'project-dev（portal.appDetail.kind.project） · 项目开发 · portal.appDetail.perms.noteRevokedRestore',
     ]);
 
     await user.selectOptions(codeSelect, '1');
     // 契约模式下没有手填输入框：编码只读地来自下拉。
     expect(
-      within(dialog).queryByPlaceholderText('如 admin / project-dev'),
+      within(dialog).queryByPlaceholderText(
+        'portal.appDetail.perms.codePlaceholder',
+      ),
     ).toBeNull();
     expect(within(dialog).getByDisplayValue('项目开发')).toBeTruthy();
     expect(kindSelect).toBeDisabled();
@@ -166,11 +177,14 @@ describe('新增权限点：权限编码从契约选择', () => {
     await user.click(addButton);
     const dialog = await screen.findByRole('dialog');
 
-    await user.click(within(dialog).getByRole('button', { name: '保存' }));
-    // 占位项 <option> 也是这句文案，这里只认错误提示那个 <p>。
+    await user.click(
+      within(dialog).getByRole('button', { name: 'common.save' }),
+    );
+    // 占位项 <option> 已改为词条 key；这句中文来自 app-perm-contract 的校验函数，
+    // 这里只认错误提示那个 <p>。
     const errorText = await within(dialog).findByText(
       (_, element) =>
-        element?.tagName === 'P' && element.textContent === '请选择权限编码',
+        element?.tagName === 'P' && element.textContent === 'portal.appDetail.perms.selectCode',
     );
     expect(errorText).toBeTruthy();
     expect(mockApi.upsertAppPermission).not.toHaveBeenCalled();
@@ -180,9 +194,7 @@ describe('新增权限点：权限编码从契约选择', () => {
     const { addButton } = await openAddPermDialog(new Error('idp unavailable'));
     await waitFor(() => expect(addButton).toBeDisabled());
     expect(
-      await screen.findByText(
-        '内置权限契约加载失败：idp unavailable。新增权限点暂不可用，请刷新重试。',
-      ),
+      await screen.findByText('portal.appDetail.perms.contractFailedHint'),
     ).toBeTruthy();
   });
 
@@ -193,11 +205,15 @@ describe('新增权限点：权限编码从契约选择', () => {
 
     const dialog = await screen.findByRole('dialog');
     const [codeInput, kindSelect] = [
-      within(dialog).getByPlaceholderText('如 admin / project-dev'),
+      within(dialog).getByPlaceholderText(
+        'portal.appDetail.perms.codePlaceholder',
+      ),
       ...within(dialog).getAllByRole('combobox'),
     ] as [HTMLInputElement, HTMLSelectElement];
     expect(
-      within(dialog).queryByRole('combobox', { name: /从契约选择/ }),
+      within(dialog).queryByRole('combobox', {
+        name: /codeFromContract/,
+      }),
     ).toBeNull();
     expect(codeInput).toBeTruthy();
     expect(kindSelect).toBeEnabled();

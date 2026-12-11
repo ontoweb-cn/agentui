@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -33,16 +34,21 @@ import {
 } from './components/state';
 import { useMe } from './hooks';
 
+// labelKey 在渲染期经 t() 解析（词条见 src/pages/portal/locales）。
 const METRICS = [
-  { key: 'total', label: '检查对象' },
-  { key: 'converged', label: '已收敛' },
-  { key: 'diffs', label: '差异' },
-  { key: 'errors', label: '错误' },
-  { key: 'manual_queue', label: '人工队列' },
-  { key: 'consecutive_unconverged', label: '连续未收敛' },
+  { key: 'total', labelKey: 'portal.reconcile.metricTotal' },
+  { key: 'converged', labelKey: 'portal.reconcile.metricConverged' },
+  { key: 'diffs', labelKey: 'portal.reconcile.metricDiffs' },
+  { key: 'errors', labelKey: 'portal.reconcile.metricErrors' },
+  { key: 'manual_queue', labelKey: 'portal.reconcile.metricManualQueue' },
+  {
+    key: 'consecutive_unconverged',
+    labelKey: 'portal.reconcile.metricConsecutiveUnconverged',
+  },
 ] as const;
 
 export default function ReconcilePage() {
+  const { t } = useTranslation();
   const me = useMe();
   const canRead = hasPermission(me.permissions, 'reconcile:read');
   const isOrgScope = me.scopes.some((scope) => scope.all);
@@ -83,12 +89,12 @@ export default function ReconcilePage() {
     return (
       <div className="flex flex-col gap-4">
         <PageHeader
-          title="对账看板"
-          description="比对本地主数据与 IdP 投影，修复差异或记录忽略原因。"
+          title={t('portal.nav.reconcile')}
+          description={t('portal.reconcile.description')}
         />
         <ForbiddenState
-          message="无权限访问对账看板"
-          detail="当前账号缺少 reconcile:read 权限。"
+          message={t('portal.reconcile.forbiddenMessage')}
+          detail={t('portal.reconcile.forbiddenDetail')}
         />
       </div>
     );
@@ -123,7 +129,7 @@ export default function ReconcilePage() {
   async function submitIgnore() {
     if (!ignoring) return;
     if (!reason.trim()) {
-      setFormError('请填写忽略原因');
+      setFormError(t('portal.reconcile.reasonRequired'));
       return;
     }
     setBusy(true);
@@ -146,21 +152,25 @@ export default function ReconcilePage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="对账看板"
-        description="比对本地主数据与 IdP 投影，修复差异或记录忽略原因。"
+        title={t('portal.nav.reconcile')}
+        description={t('portal.reconcile.description')}
         actions={
           <Button onClick={() => void run()} disabled={busy || loading}>
-            {busy ? '对账中…' : '立即对账'}
+            {busy
+              ? t('portal.reconcile.running')
+              : t('portal.reconcile.runNow')}
           </Button>
         }
       />
 
-      {loading ? <LoadingState label="正在加载对账快照…" /> : null}
+      {loading ? (
+        <LoadingState label={t('portal.reconcile.loadingSnapshot')} />
+      ) : null}
       {!loading && error ? (
         errorStatus === 403 ? (
           <ForbiddenState
-            message="无权限查看对账快照"
-            detail="对账数据仅对校级范围开放，当前账号的数据范围不足。"
+            message={t('portal.reconcile.snapshotForbiddenMessage')}
+            detail={t('portal.reconcile.snapshotForbiddenDetail')}
           />
         ) : (
           <ErrorState message={error} onRetry={() => void load()} />
@@ -170,13 +180,15 @@ export default function ReconcilePage() {
       {!loading && !error ? (
         <>
           <Panel
-            title="对账状态"
+            title={t('portal.reconcile.statusPanel')}
             extra={<StatusBadge status={status?.status ?? 'no_run'} />}
           >
             {status ? (
               <div className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1">
-                  <span className="text-xs text-text-secondary">最近运行</span>
+                  <span className="text-xs text-text-secondary">
+                    {t('portal.reconcile.lastRun')}
+                  </span>
                   <strong className="text-sm text-text-primary">
                     {formatDateTime(status.last_run_at)}
                   </strong>
@@ -185,7 +197,7 @@ export default function ReconcilePage() {
                   {METRICS.map((metric) => (
                     <div key={metric.key} className="flex flex-col gap-1">
                       <span className="text-xs text-text-secondary">
-                        {metric.label}
+                        {t(metric.labelKey)}
                       </span>
                       <strong className="text-sm text-text-primary">
                         {formatCount(status[metric.key])}
@@ -196,32 +208,36 @@ export default function ReconcilePage() {
               </div>
             ) : (
               <EmptyState
-                title="尚未对账"
-                description="点击「立即对账」生成首份差异报告。"
+                title={t('portal.reconcile.noRunTitle')}
+                description={t('portal.reconcile.noRunDescription')}
               />
             )}
           </Panel>
 
           <Panel
-            title="差异明细"
-            extra={<MutedText>{diffs.length} 条</MutedText>}
+            title={t('portal.reconcile.diffsPanel')}
+            extra={
+              <MutedText>
+                {t('portal.reconcile.diffsCount', { count: diffs.length })}
+              </MutedText>
+            }
           >
             {diffs.length === 0 ? (
               <EmptyState
-                title="暂无差异"
-                description="最近一次对账未发现需要处理的差异。"
+                title={t('portal.reconcile.noDiffsTitle')}
+                description={t('portal.reconcile.noDiffsDescription')}
               />
             ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>对象</TableHead>
-                    <TableHead>动作</TableHead>
-                    <TableHead>状态</TableHead>
-                    <TableHead>冲突</TableHead>
-                    <TableHead>说明</TableHead>
-                    <TableHead>时间</TableHead>
-                    <TableHead>操作</TableHead>
+                    <TableHead>{t('portal.reconcile.colEntity')}</TableHead>
+                    <TableHead>{t('portal.reconcile.colAction')}</TableHead>
+                    <TableHead>{t('portal.reconcile.colStatus')}</TableHead>
+                    <TableHead>{t('portal.reconcile.colConflict')}</TableHead>
+                    <TableHead>{t('portal.reconcile.colMessage')}</TableHead>
+                    <TableHead>{t('portal.reconcile.colTime')}</TableHead>
+                    <TableHead>{t('common.action')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -257,7 +273,7 @@ export default function ReconcilePage() {
                               disabled={busy}
                               onClick={() => void repair(diff)}
                             >
-                              修复
+                              {t('portal.reconcile.repair')}
                             </Button>
                             <Button
                               variant="ghost"
@@ -270,12 +286,14 @@ export default function ReconcilePage() {
                                 setFormError(null);
                               }}
                             >
-                              忽略
+                              {t('portal.reconcile.ignore')}
                             </Button>
                           </span>
                         ) : (
                           <span className="text-xs text-text-secondary">
-                            {diff.status === 'diff' ? '只读' : '已处理'}
+                            {diff.status === 'diff'
+                              ? t('portal.reconcile.readonly')
+                              : t('portal.reconcile.processed')}
                           </span>
                         )}
                       </TableCell>
@@ -290,7 +308,7 @@ export default function ReconcilePage() {
 
       {ignoring ? (
         <AppModal
-          title="忽略差异"
+          title={t('portal.reconcile.ignoreTitle')}
           onClose={() => {
             if (busy) return;
             setIgnoring(null);
@@ -306,20 +324,25 @@ export default function ReconcilePage() {
                   setFormError(null);
                 }}
               >
-                取消
+                {t('common.cancel')}
               </Button>
               <Button disabled={busy} onClick={() => void submitIgnore()}>
-                {busy ? '提交中…' : '确认忽略'}
+                {busy
+                  ? t('portal.reconcile.submitting')
+                  : t('portal.reconcile.ignoreConfirm')}
               </Button>
             </>
           }
         >
           <div className="flex flex-col gap-3">
             <p className="text-sm text-text-secondary">
-              对象 {ignoring.entity_type} #{ignoring.entity_id} ·{' '}
-              {ignoring.action}
+              {t('portal.reconcile.ignoreTarget', {
+                type: ignoring.entity_type,
+                id: ignoring.entity_id,
+                action: ignoring.action,
+              })}
             </p>
-            <Field label="忽略原因 *">
+            <Field label={t('portal.reconcile.reasonLabel')}>
               <Textarea
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}

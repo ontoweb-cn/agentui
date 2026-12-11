@@ -1,6 +1,7 @@
 // 邮件通知配置页：管理员在线维护建号通知的 SMTP 参数与邮件品牌，
 // 保存后 outbox 通知即时读现值生效；支持测试邮件自检与模板在线编辑。
 import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,22 +26,23 @@ import { Field, MutedText, PageHeader, Panel } from './components/page';
 import { ErrorState, LoadingState } from './components/state';
 import { useMe } from './hooks';
 
+// labelKey 在渲染期经 t() 解析（词条见 src/pages/portal/locales）；纯英文选项无需翻译。
 const LOCALE_OPTIONS = [
-  { value: 'zh-CN', label: '简体中文' },
+  { value: 'zh-CN', labelKey: 'common.chinese' },
   { value: 'en', label: 'English' },
 ];
 
 const SSL_OPTIONS = [
-  { value: 'auto', label: 'auto（按端口自动：465 隐式 TLS / 587 STARTTLS）' },
-  { value: 'tls', label: 'tls（强制隐式 TLS）' },
-  { value: 'none', label: 'none（不加密，仅内网）' },
+  { value: 'auto', labelKey: 'portal.smtp.sslAuto' },
+  { value: 'tls', labelKey: 'portal.smtp.sslTls' },
+  { value: 'none', labelKey: 'portal.smtp.sslNone' },
 ];
 
 const TEMPLATE_KIND_OPTIONS = [
-  { value: 'initial_password', label: '开通通知' },
-  { value: 'email_changed_new', label: '邮箱变更（新邮箱）' },
-  { value: 'email_changed_old', label: '邮箱变更（旧邮箱）' },
-  { value: 'test', label: '测试邮件' },
+  { value: 'initial_password', labelKey: 'portal.smtp.kindInitialPassword' },
+  { value: 'email_changed_new', labelKey: 'portal.smtp.kindEmailChangedNew' },
+  { value: 'email_changed_old', labelKey: 'portal.smtp.kindEmailChangedOld' },
+  { value: 'test', labelKey: 'portal.smtp.kindTest' },
 ];
 
 /** 顶部提示条：success 用于操作结果，warning 用于环境变量回落等部署侧提示。 */
@@ -66,6 +68,7 @@ function Notice({
 }
 
 export default function SmtpSettingsPage() {
+  const { t } = useTranslation();
   const me = useMe();
   const orgScope = me.scopes.some((scope) => scope.all);
   const canWrite = hasPermission(me.permissions, 'role:admin') && orgScope;
@@ -165,11 +168,11 @@ export default function SmtpSettingsPage() {
     setMessage('');
     const portNum = Number(port);
     if (!Number.isInteger(portNum) || portNum <= 0) {
-      setFormError('端口必须是正整数');
+      setFormError(t('portal.smtp.errorPortInvalid'));
       return;
     }
     if (host !== '' && from.trim() === '') {
-      setFormError('启用通知时发件地址（from）必填');
+      setFormError(t('portal.smtp.errorFromRequired'));
       return;
     }
     setBusy(true);
@@ -197,8 +200,8 @@ export default function SmtpSettingsPage() {
       setPassword('');
       setMessage(
         host.trim() === ''
-          ? '已保存，通知处于关闭状态'
-          : '已保存，建号通知即时按新配置发送',
+          ? t('portal.smtp.savedDisabled')
+          : t('portal.smtp.savedEnabled'),
       );
     } catch (err) {
       setFormError(errorMessage(err));
@@ -211,13 +214,13 @@ export default function SmtpSettingsPage() {
     setFormError('');
     setMessage('');
     if (testTo.trim() === '') {
-      setFormError('请填写测试收件邮箱');
+      setFormError(t('portal.smtp.errorTestToRequired'));
       return;
     }
     setBusy(true);
     try {
       await api.testSmtpSettings(testTo.trim());
-      setMessage(`测试邮件已发送至 ${testTo.trim()}，请查收`);
+      setMessage(t('portal.smtp.testSent', { email: testTo.trim() }));
     } catch (err) {
       setFormError(errorMessage(err));
     } finally {
@@ -296,9 +299,9 @@ export default function SmtpSettingsPage() {
           'SupportPhone',
           'FooterText',
         ];
-  const tplFieldHint = `可用变量：${tplFields
-    .map((field) => `{{.${field}}}`)
-    .join(' ')}`;
+  const tplFieldHint = t('portal.smtp.tplFieldHint', {
+    vars: tplFields.map((field) => `{{.${field}}}`).join(' '),
+  });
 
   const saveTemplate = async () => {
     if (!tplReady) {
@@ -324,7 +327,7 @@ export default function SmtpSettingsPage() {
       setTplBody(res.data.body);
       setTplPreview(null);
       setTplDirty(false);
-      setMessage('模板已保存，后续通知即时生效');
+      setMessage(t('portal.smtp.templateSaved'));
     } catch (err) {
       setFormError(errorMessage(err));
     } finally {
@@ -336,7 +339,7 @@ export default function SmtpSettingsPage() {
     if (!tplReady) {
       return;
     }
-    if (!window.confirm('确定恢复内置默认模板？当前自定义内容将被删除。')) {
+    if (!window.confirm(t('portal.smtp.confirmReset'))) {
       return;
     }
     setFormError('');
@@ -353,7 +356,7 @@ export default function SmtpSettingsPage() {
       setTplBody(res.data.body);
       setTplPreview(null);
       setTplDirty(false);
-      setMessage('已恢复内置默认模板');
+      setMessage(t('portal.smtp.resetDone'));
     } catch (err) {
       setFormError(errorMessage(err));
     } finally {
@@ -389,10 +392,7 @@ export default function SmtpSettingsPage() {
     if (next === tplKind) {
       return;
     }
-    if (
-      tplDirty &&
-      !window.confirm('当前模板有未保存的修改，切换后将被丢弃。确定继续？')
-    ) {
+    if (tplDirty && !window.confirm(t('portal.smtp.confirmDiscard'))) {
       return;
     }
     setTplKind(next);
@@ -402,17 +402,14 @@ export default function SmtpSettingsPage() {
     if (next === tplLocale) {
       return;
     }
-    if (
-      tplDirty &&
-      !window.confirm('当前模板有未保存的修改，切换后将被丢弃。确定继续？')
-    ) {
+    if (tplDirty && !window.confirm(t('portal.smtp.confirmDiscard'))) {
       return;
     }
     setTplLocale(next);
   };
 
   if (loading) {
-    return <LoadingState label="正在加载邮件通知配置…" />;
+    return <LoadingState label={t('portal.smtp.loading')} />;
   }
   if (loadError) {
     return <ErrorState message={loadError} onRetry={() => void load()} />;
@@ -421,14 +418,12 @@ export default function SmtpSettingsPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="邮件通知"
-        description="建号开通邮件的 SMTP 发件配置与邮件品牌。保存后即时生效（无需重启）；未在此保存配置时，若部署侧设置了 UID_SMTP_* 环境变量则按其回落发送。"
+        title={t('portal.nav.smtpSettings')}
+        description={t('portal.smtp.description')}
       />
 
       {envFallback && !saved?.host ? (
-        <Notice tone="warning">
-          当前未保存配置，通知由部署侧环境变量（UID_SMTP_*）回落提供；在此保存后将优先使用下方设置。
-        </Notice>
+        <Notice tone="warning">{t('portal.smtp.envFallbackNotice')}</Notice>
       ) : null}
       {message ? <Notice tone="success">{message}</Notice> : null}
       {formError ? (
@@ -438,36 +433,34 @@ export default function SmtpSettingsPage() {
       ) : null}
 
       {!canWrite ? (
-        <Notice tone="warning">
-          只读：需要校级管理员（role:admin）权限才能修改。
-        </Notice>
+        <Notice tone="warning">{t('portal.smtp.readOnlyNotice')}</Notice>
       ) : null}
 
       <Panel
-        title="最近通知"
-        extra={<MutedText>最近 1000 条建号/重置通知</MutedText>}
+        title={t('portal.smtp.recentTitle')}
+        extra={<MutedText>{t('portal.smtp.recentExtra')}</MutedText>}
       >
         <p className="text-sm text-text-secondary">
-          建号与重置通知的发送结果。失败持续出现时，请检查下方配置并发送测试邮件。
+          {t('portal.smtp.recentDescription')}
         </p>
         {statsError ? (
           <p role="alert" className="mt-2 text-sm text-state-error">
-            统计加载失败：{statsError}
+            {t('portal.smtp.statsLoadFailed', { error: statsError })}
           </p>
         ) : null}
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
-            { key: 'done', label: '已发送' },
-            { key: 'skipped', label: '未发送' },
-            { key: 'failed', label: '失败' },
-            { key: 'total', label: '合计' },
+            { key: 'done', labelKey: 'portal.smtp.statsDone' },
+            { key: 'skipped', labelKey: 'portal.smtp.statsSkipped' },
+            { key: 'failed', labelKey: 'portal.smtp.statsFailed' },
+            { key: 'total', labelKey: 'portal.smtp.statsTotal' },
           ].map((item) => (
             <div
               key={item.key}
               className="rounded-md border border-border-button bg-bg-secondary px-3 py-2"
             >
               <span className="block text-xs text-text-secondary">
-                {item.label}
+                {t(item.labelKey)}
               </span>
               <strong className="mt-1 block text-lg font-semibold text-text-primary">
                 {stats ? stats[item.key as keyof SmtpStats] : '—'}
@@ -477,17 +470,17 @@ export default function SmtpSettingsPage() {
         </div>
       </Panel>
 
-      <Panel title="SMTP 发件配置">
+      <Panel title={t('portal.smtp.smtpPanelTitle')}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="SMTP 主机">
+          <Field label={t('portal.smtp.hostLabel')}>
             <Input
               value={host}
               onChange={(event) => setHost(event.target.value)}
-              placeholder="留空 = 关闭通知"
+              placeholder={t('portal.smtp.hostPlaceholder')}
               disabled={!canWrite}
             />
           </Field>
-          <Field label="端口">
+          <Field label={t('portal.smtp.portLabel')}>
             <Input
               value={port}
               inputMode="numeric"
@@ -495,26 +488,28 @@ export default function SmtpSettingsPage() {
               disabled={!canWrite}
             />
           </Field>
-          <Field label="认证用户名">
+          <Field label={t('portal.smtp.usernameLabel')}>
             <Input
               value={username}
               onChange={(event) => setUsername(event.target.value)}
               disabled={!canWrite}
             />
           </Field>
-          <Field label="认证密码 / 授权码">
+          <Field label={t('portal.smtp.passwordLabel')}>
             <Input
               type="password"
               autoComplete="new-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               placeholder={
-                saved?.password_set ? '已配置，留空保持不变' : '首次保存必填'
+                saved?.password_set
+                  ? t('portal.smtp.passwordSetPlaceholder')
+                  : t('portal.smtp.passwordRequiredPlaceholder')
               }
               disabled={!canWrite}
             />
           </Field>
-          <Field label="发件地址（from）">
+          <Field label={t('portal.smtp.fromLabel')}>
             <Input
               value={from}
               onChange={(event) => setFrom(event.target.value)}
@@ -522,14 +517,14 @@ export default function SmtpSettingsPage() {
               disabled={!canWrite}
             />
           </Field>
-          <Field label="发件人显示名">
+          <Field label={t('portal.smtp.fromNameLabel')}>
             <Input
               value={fromName}
               onChange={(event) => setFromName(event.target.value)}
               disabled={!canWrite}
             />
           </Field>
-          <Field label="加密方式" className="sm:col-span-2">
+          <Field label={t('portal.smtp.sslLabel')} className="sm:col-span-2">
             <Select value={ssl} onValueChange={setSsl} disabled={!canWrite}>
               <SelectTrigger>
                 <SelectValue />
@@ -537,7 +532,7 @@ export default function SmtpSettingsPage() {
               <SelectContent>
                 {SSL_OPTIONS.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.labelKey)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -549,19 +544,19 @@ export default function SmtpSettingsPage() {
             size="sm"
             onClick={() => void save()}
             disabled={busy || !canWrite}
-            title="同时保存本页 SMTP 配置与品牌/语言设置"
+            title={t('portal.smtp.saveAllTitle')}
           >
-            {busy ? '保存中…' : '保存全部配置'}
+            {busy ? t('portal.smtp.saving') : t('portal.smtp.saveAll')}
           </Button>
         </div>
       </Panel>
 
-      <Panel title="品牌与语言">
+      <Panel title={t('portal.smtp.brandPanelTitle')}>
         <p className="text-sm text-text-secondary">
-          用于开通通知、密码重置与邮箱变更邮件；保存后即时生效。预览使用已保存配置与固定占位密码。
+          {t('portal.smtp.brandDescription')}
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <Field label="邮件语言">
+          <Field label={t('portal.smtp.localeLabel')}>
             <Select
               value={locale}
               onValueChange={setLocale}
@@ -573,21 +568,21 @@ export default function SmtpSettingsPage() {
               <SelectContent>
                 {LOCALE_OPTIONS.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
-                    {option.label}
+                    {option.labelKey ? t(option.labelKey) : option.label}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </Field>
-          <Field label="品牌名称">
+          <Field label={t('portal.smtp.brandNameLabel')}>
             <Input
               value={brandName}
               onChange={(event) => setBrandName(event.target.value)}
-              placeholder="留空 = 组织编码"
+              placeholder={t('portal.smtp.brandNamePlaceholder')}
               disabled={!canWrite}
             />
           </Field>
-          <Field label="Logo 图片 URL">
+          <Field label={t('portal.smtp.logoUrlLabel')}>
             <Input
               value={logoUrl}
               onChange={(event) => setLogoUrl(event.target.value)}
@@ -595,7 +590,7 @@ export default function SmtpSettingsPage() {
               disabled={!canWrite}
             />
           </Field>
-          <Field label="技术支持邮箱">
+          <Field label={t('portal.smtp.supportEmailLabel')}>
             <Input
               value={supportEmail}
               onChange={(event) => setSupportEmail(event.target.value)}
@@ -603,7 +598,7 @@ export default function SmtpSettingsPage() {
               disabled={!canWrite}
             />
           </Field>
-          <Field label="技术支持电话">
+          <Field label={t('portal.smtp.supportPhoneLabel')}>
             <Input
               value={supportPhone}
               onChange={(event) => setSupportPhone(event.target.value)}
@@ -611,11 +606,11 @@ export default function SmtpSettingsPage() {
               disabled={!canWrite}
             />
           </Field>
-          <Field label="邮件落款">
+          <Field label={t('portal.smtp.footerTextLabel')}>
             <Input
               value={footerText}
               onChange={(event) => setFooterText(event.target.value)}
-              placeholder="留空 = 系统自动发送提示"
+              placeholder={t('portal.smtp.footerTextPlaceholder')}
               disabled={!canWrite}
             />
           </Field>
@@ -625,9 +620,9 @@ export default function SmtpSettingsPage() {
             size="sm"
             onClick={() => void save()}
             disabled={busy || !canWrite}
-            title="同时保存本页 SMTP 配置与品牌/语言设置"
+            title={t('portal.smtp.saveAllTitle')}
           >
-            {busy ? '保存中…' : '保存全部配置'}
+            {busy ? t('portal.smtp.saving') : t('portal.smtp.saveAll')}
           </Button>
           <Button
             variant="outline"
@@ -635,14 +630,16 @@ export default function SmtpSettingsPage() {
             onClick={() => void loadPreview()}
             disabled={busy}
           >
-            预览开通邮件
+            {t('portal.smtp.previewActivation')}
           </Button>
         </div>
         {preview ? (
           <div className="mt-4 flex flex-col gap-2">
-            <MutedText>主题：{preview.subject}</MutedText>
+            <MutedText>
+              {t('portal.smtp.subjectLine', { subject: preview.subject })}
+            </MutedText>
             <iframe
-              title="邮件预览"
+              title={t('portal.smtp.mailPreviewTitle')}
               sandbox=""
               srcDoc={preview.html}
               className="min-h-[320px] w-full rounded-lg border border-border-button bg-white"
@@ -651,14 +648,12 @@ export default function SmtpSettingsPage() {
         ) : null}
       </Panel>
 
-      <Panel title="模板编辑">
+      <Panel title={t('portal.smtp.templatePanelTitle')}>
         <p className="text-sm text-text-secondary">
-          按事件与语言覆盖内置模板；保存后即时生效。主题使用
-          text/template，正文使用 HTML 模板，仅允许下列变量；Password
-          仅开通通知可用且必须原样出现在可见文本中。预览使用当前草稿与固定占位密码。
+          {t('portal.smtp.templateDescription')}
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <Field label="通知事件">
+          <Field label={t('portal.smtp.tplKindLabel')}>
             <Select
               value={tplKind}
               onValueChange={changeTplKind}
@@ -670,13 +665,13 @@ export default function SmtpSettingsPage() {
               <SelectContent>
                 {TEMPLATE_KIND_OPTIONS.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.labelKey)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </Field>
-          <Field label="模板语言">
+          <Field label={t('portal.smtp.tplLocaleLabel')}>
             <Select
               value={tplLocale}
               onValueChange={changeTplLocale}
@@ -688,13 +683,16 @@ export default function SmtpSettingsPage() {
               <SelectContent>
                 {LOCALE_OPTIONS.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
-                    {option.label}
+                    {option.labelKey ? t(option.labelKey) : option.label}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </Field>
-          <Field label="主题" className="sm:col-span-2">
+          <Field
+            label={t('portal.smtp.tplSubjectLabel')}
+            className="sm:col-span-2"
+          >
             <Input
               value={tplSubject}
               onChange={(event) => {
@@ -704,7 +702,10 @@ export default function SmtpSettingsPage() {
               disabled={!canWrite || tplLoading}
             />
           </Field>
-          <Field label="正文（HTML 模板）" className="sm:col-span-2">
+          <Field
+            label={t('portal.smtp.tplBodyLabel')}
+            className="sm:col-span-2"
+          >
             <Textarea
               value={tplBody}
               onChange={(event) => {
@@ -721,17 +722,19 @@ export default function SmtpSettingsPage() {
         <p className="mt-2 text-xs text-text-tertiary">{tplFieldHint}</p>
         <p className="mt-1 text-xs text-text-secondary">
           {tplLoading
-            ? '模板加载中…'
+            ? t('portal.smtp.tplLoading')
             : !tplReady
-              ? '模板未加载，请重新选择事件或语言'
+              ? t('portal.smtp.tplNotLoaded')
               : tplMeta?.is_custom
-                ? `当前为自定义模板（${
-                    [tplMeta.updated_by, tplMeta.updated_at]
-                      .filter(Boolean)
-                      .join('，') || '已保存'
-                  }）`
-                : '当前为内置默认模板'}
-          {tplDirty ? '（有未保存修改）' : ''}
+                ? t('portal.smtp.tplCustom', {
+                    meta:
+                      [tplMeta.updated_by, tplMeta.updated_at]
+                        .filter(Boolean)
+                        .join(t('portal.smtp.metaSeparator')) ||
+                      t('portal.smtp.tplCustomSaved'),
+                  })
+                : t('portal.smtp.tplBuiltin')}
+          {tplDirty ? t('portal.smtp.tplDirtySuffix') : ''}
         </p>
         {tplError ? (
           <p role="alert" className="mt-2 text-sm text-state-error">
@@ -744,7 +747,7 @@ export default function SmtpSettingsPage() {
             onClick={() => void saveTemplate()}
             disabled={busy || !canWrite || tplLoading || !tplReady}
           >
-            保存模板
+            {t('portal.smtp.saveTemplate')}
           </Button>
           <Button
             variant="outline"
@@ -752,7 +755,7 @@ export default function SmtpSettingsPage() {
             onClick={() => void resetTemplate()}
             disabled={busy || !canWrite || !tplReady || !tplMeta?.is_custom}
           >
-            恢复默认
+            {t('portal.smtp.resetDefault')}
           </Button>
           <Button
             variant="outline"
@@ -760,14 +763,16 @@ export default function SmtpSettingsPage() {
             onClick={() => void previewTemplate()}
             disabled={busy || tplLoading || !tplReady}
           >
-            预览草稿
+            {t('portal.smtp.previewDraft')}
           </Button>
         </div>
         {tplPreview ? (
           <div className="mt-4 flex flex-col gap-2">
-            <MutedText>主题：{tplPreview.subject}</MutedText>
+            <MutedText>
+              {t('portal.smtp.subjectLine', { subject: tplPreview.subject })}
+            </MutedText>
             <iframe
-              title="模板预览"
+              title={t('portal.smtp.tplPreviewTitle')}
               sandbox=""
               srcDoc={tplPreview.html}
               className="min-h-[320px] w-full rounded-lg border border-border-button bg-white"
@@ -776,12 +781,12 @@ export default function SmtpSettingsPage() {
         ) : null}
       </Panel>
 
-      <Panel title="发送测试邮件">
+      <Panel title={t('portal.smtp.sendTest')}>
         <p className="text-sm text-text-secondary">
-          使用上方已保存的配置向指定邮箱发送测试邮件（保存后再测试）。
+          {t('portal.smtp.testDescription')}
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <Field label="测试收件邮箱">
+          <Field label={t('portal.smtp.testToLabel')}>
             <Input
               value={testTo}
               onChange={(event) => setTestTo(event.target.value)}
@@ -797,7 +802,7 @@ export default function SmtpSettingsPage() {
             onClick={() => void sendTest()}
             disabled={busy || !canWrite}
           >
-            {busy ? '发送中…' : '发送测试邮件'}
+            {busy ? t('portal.smtp.sending') : t('portal.smtp.sendTest')}
           </Button>
         </div>
       </Panel>

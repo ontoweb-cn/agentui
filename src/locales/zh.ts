@@ -59,7 +59,7 @@ export default {
       notProvisioned: {
         title: '账号尚未开通门户身份',
         detail:
-          '当前账号在统一身份（uid）中没有人员档案，请联系管理员在门户「人员」中建档绑定后重试。',
+          '当前账号在统一身份（uid）中没有人员档案，请联系管理员在门户「人员」中建档绑定后重试；如你认为应已有权限，请一并请管理员核查账号状态。',
       },
     },
     plugins: {
@@ -68,6 +68,36 @@ export default {
       incompatibleTitle: '应用「{{name}}」与当前宿主不兼容',
       incompatibleHint:
         '请联系插件提供方获取适配当前宿主版本的版本，本机无法装载该应用。',
+      // I1（ui-audit 2026-12-11）：插件挂载页错误通道文案
+      mountFailedTitle: '应用「{{name}}」装载失败',
+      retry: '重试',
+      unknownError: '未知错误',
+    },
+    // I1（ui-audit 2026-12-11）：admin 页面残留中文词条化
+    admin: {
+      runtimeConfig: {
+        title: '运行时配置',
+        description: '系统变量（值可编辑）、运行环境与服务配置（均为 kb-platform 端点）。',
+        refresh: '刷新',
+        variablesTitle: '系统变量',
+        filterByName: '按名称过滤',
+        type: '类型',
+        value: '值',
+        editNamed: '编辑 {{name}}',
+        environmentsTitle: '运行环境',
+        variable: '变量',
+        notSet: '(未设置)',
+        servicesTitle: '服务配置',
+        address: '地址',
+        editVariableTitle: '编辑系统变量',
+        editVariableDescription: '仅可修改值；名称与数据类型由后端维护。',
+        dataType: '数据类型',
+        saveFailed: '保存失败',
+        saveFailedRetry: '保存失败，请稍后重试',
+      },
+      rolesReadonlyHint:
+        '当前版本未提供角色管理能力：角色与权限尚未实现（Flask 侧为空桩），本页仅供查看。请通过租户成员管理调整成员角色。',
+      usersTruncated: '仅显示前 5000 条，请用搜索缩小范围',
     },
     common: {
       confirm: '确定',

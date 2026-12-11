@@ -6,6 +6,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import {
@@ -31,16 +32,17 @@ import { WORKSPACE_STALE_TIME_MS } from './tabs';
 
 /** role_code → 徽章：owner 视为「我管理」，其余一律「已加入」。 */
 function ownershipBadge(roleCode?: string): {
-  label: string;
+  labelKey: string;
   managed: boolean;
 } {
   const role = (roleCode ?? '').toLowerCase();
   return role.includes('owner') || role.includes('manage')
-    ? { label: '我管理', managed: true }
-    : { label: '已加入', managed: false };
+    ? { labelKey: 'portal.myWorkspace.roleManaged', managed: true }
+    : { labelKey: 'portal.myWorkspace.roleJoined', managed: false };
 }
 
 export function ProjectsTab() {
+  const { t } = useTranslation();
   const me = useMe();
   // 「查看详情」跳开发专区项目详情页，后端 requireAny(project:read|read:own|read:member)——
   // 无任一权限点的用户隐藏链接，避免点击后 403（基线核实结论，2026-12-10）。
@@ -61,7 +63,9 @@ export function ProjectsTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      {query.isLoading ? <LoadingState label="正在加载项目列表…" /> : null}
+      {query.isLoading ? (
+        <LoadingState label={t('portal.myWorkspace.loadingProjects')} />
+      ) : null}
       {!query.isLoading && query.error ? (
         <ErrorState
           message={errorMessage(query.error)}
@@ -74,17 +78,17 @@ export function ProjectsTab() {
           <Panel bodyClassName="p-0">
             {items.length === 0 ? (
               <EmptyState
-                title="尚未加入任何项目"
-                description="有新的项目邀请时会出现在「我的邀请」TAB，接受后项目会显示在这里。"
+                title={t('portal.myWorkspace.noProjectsTitle')}
+                description={t('portal.myWorkspace.noProjectsDescription')}
               />
             ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>项目</TableHead>
-                    <TableHead>我的角色</TableHead>
-                    <TableHead>状态</TableHead>
-                    <TableHead>详情</TableHead>
+                    <TableHead>{t('portal.myWorkspace.colProject')}</TableHead>
+                    <TableHead>{t('portal.myWorkspace.colMyRole')}</TableHead>
+                    <TableHead>{t('portal.myWorkspace.colStatus')}</TableHead>
+                    <TableHead>{t('portal.myWorkspace.colDetail')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -104,9 +108,11 @@ export function ProjectsTab() {
                             }
                             data-testid="my-project-role-badge"
                           >
-                            {badge.label}
+                            {t(badge.labelKey)}
                             {badge.managed && item.role_code
-                              ? `（${item.role_code}）`
+                              ? t('portal.myWorkspace.roleCodeSuffix', {
+                                  code: item.role_code,
+                                })
                               : ''}
                           </span>
                         </TableCell>
@@ -119,7 +125,7 @@ export function ProjectsTab() {
                               to={`${Routes.DevProjects}/${item.scope_id}`}
                               className="text-accent-primary hover:underline"
                             >
-                              查看详情
+                              {t('portal.myWorkspace.viewDetail')}
                             </Link>
                           ) : (
                             <span className="text-text-tertiary">—</span>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -38,6 +39,7 @@ export function DatasetForm({
   onCancel?: () => void;
   nameReadOnly?: boolean;
 }) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState<DatasetDraft>({ ...EMPTY, ...initial });
   const [error, setError] = useState('');
 
@@ -50,26 +52,26 @@ export function DatasetForm({
       onSubmit={(event) => {
         event.preventDefault();
         if (!draft.name.trim()) {
-          setError('数据集名称必填');
+          setError(t('data.datasets.nameRequired'));
           return;
         }
         if (!draft.label.trim()) {
-          setError('标签必填');
+          setError(t('data.datasets.labelRequired'));
           return;
         }
         if (
           !nameReadOnly &&
           !/^[a-z][a-z0-9_]*[a-z0-9]$/.test(draft.name.trim())
         ) {
-          setError('名称只能使用小写字母、数字和下划线，且必须以字母开头');
+          setError(t('data.datasets.nameInvalid'));
           return;
         }
         if (!/^[a-z0-9_.-]*$/.test(draft.version.trim())) {
-          setError('版本只能使用小写字母、数字、点、下划线和短横线');
+          setError(t('data.datasets.versionInvalid'));
           return;
         }
         if (!draft.description.trim()) {
-          setError('描述必填');
+          setError(t('data.datasets.descriptionRequired'));
           return;
         }
         setError('');
@@ -85,7 +87,7 @@ export function DatasetForm({
 
       <div className="grid gap-3 md:grid-cols-2">
         <label className="flex flex-col gap-1 text-sm">
-          <span>名称 *</span>
+          <span>{t('common.name')} *</span>
           <Input
             value={draft.name}
             onChange={(event) => patch({ name: event.target.value })}
@@ -95,16 +97,16 @@ export function DatasetForm({
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span>标签 *</span>
+          <span>{t('data.datasets.label')} *</span>
           <Input
             value={draft.label}
             onChange={(event) => patch({ label: event.target.value })}
-            placeholder="数据集中文名"
+            placeholder={t('data.datasets.labelPlaceholder')}
             data-testid="aidevops-dataset-label"
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span>版本</span>
+          <span>{t('data.datasets.version')}</span>
           <Input
             value={draft.version}
             onChange={(event) => patch({ version: event.target.value })}
@@ -112,7 +114,7 @@ export function DatasetForm({
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span>数据类型</span>
+          <span>{t('data.datasets.kind')}</span>
           <Select
             value={draft.kind}
             onValueChange={(value) =>
@@ -124,21 +126,25 @@ export function DatasetForm({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="qa">Prompt + Response</SelectItem>
-              <SelectItem value="text">纯文本</SelectItem>
-              <SelectItem value="ranking">Prompt + 多 Response 排序</SelectItem>
+              <SelectItem value="text">
+                {t('data.datasets.kindText')}
+              </SelectItem>
+              <SelectItem value="ranking">
+                {t('data.datasets.kindRanking')}
+              </SelectItem>
             </SelectContent>
           </Select>
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span>责任人</span>
+          <span>{t('data.datasets.owner')}</span>
           <Input
             value={draft.owner}
             onChange={(event) => patch({ owner: event.target.value })}
-            placeholder="留空表示当前用户与公开"
+            placeholder={t('data.datasets.ownerPlaceholder')}
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span>存储路径</span>
+          <span>{t('data.datasets.path')}</span>
           <Input
             value={draft.path ?? ''}
             onChange={(event) => patch({ path: event.target.value })}
@@ -148,7 +154,7 @@ export function DatasetForm({
       </div>
 
       <label className="flex flex-col gap-1 text-sm">
-        <span>描述</span>
+        <span>{t('data.ml.eval.detail.description')}</span>
         <Textarea
           rows={4}
           value={draft.description}
@@ -159,7 +165,7 @@ export function DatasetForm({
       <div className="flex justify-end gap-2">
         {onCancel && (
           <Button type="button" variant="outline" onClick={onCancel}>
-            取消
+            {t('common.cancel')}
           </Button>
         )}
         <Button
@@ -167,7 +173,7 @@ export function DatasetForm({
           disabled={submitting}
           data-testid="aidevops-dataset-submit"
         >
-          {submitting ? '提交中…' : '保存'}
+          {submitting ? t('data.datasets.submitting') : t('common.save')}
         </Button>
       </div>
     </form>

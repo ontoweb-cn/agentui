@@ -8,25 +8,23 @@ export default {
       ml: '深度学习专区',
       kg: '知识图谱专区',
       data: '数据专区',
-      manage: '开发管理专区',
+      manage: '开发管理专区'
     },
     submenu: {
       team: '团队管理',
       projects: '项目管理',
       tasksCenter: '任务中心',
-      pending: '待开发',
+      pending: '待开发'
     },
     team: {
       title: '团队管理',
       description: '按团队成员与角色组织开发协作；本期仅保留入口占位。',
       pendingTitle: '团队管理待开发',
-      pendingDescription:
-        '团队模型与成员授权方案确定后开放，当前可在「项目管理」中查看已参与的项目。',
+      pendingDescription: '团队模型与成员授权方案确定后开放，当前可在「项目管理」中查看已参与的项目。'
     },
     landing: {
       title: '开发专区',
-      description:
-        '选择一个专区开始。未显示的专区表示当前部署未启用对应能力，可联系管理员检查 AIStack / ONTOWEB-KG / AIDevops 的开关与服务地址。',
+      description: '选择一个专区开始。未显示的专区表示当前部署未启用对应能力，可联系管理员检查 AIStack / ONTOWEB-KG / AIDevops 的开关与服务地址。',
       agents: '智能体',
       agentsDescription: '查看并管理智能体，进入对话与会话记录',
       ml: '深度学习',
@@ -36,7 +34,7 @@ export default {
       data: '数据',
       dataDescription: '数据集、元数据与标注任务',
       manage: '开发管理',
-      manageDescription: '团队管理、项目管理与聚合任务中心',
+      manageDescription: '团队管理、项目管理与聚合任务中心'
     },
     templates: {
       title: '智能体模板',
@@ -45,7 +43,7 @@ export default {
       category: '分类',
       all: '全部',
       empty: '暂无可用模板',
-      emptyFiltered: '没有符合条件的模板',
+      emptyFiltered: '没有符合条件的模板'
     },
     ml: {
       eval: {
@@ -63,20 +61,19 @@ export default {
         notMember: '当前账号不是 {{project}} 项目成员，无法创建或查看任务',
         disabledHint: '评估能力当前未启用，请联系管理员开启 aidevops 门户。',
         unavailableTitle: '评估服务暂不可用',
-        unavailableDescription:
-          'AgentUI 暂无法连接 aidevops 训练服务，可先在 aidevops 门户中查看或创建评估任务。',
+        unavailableDescription: 'AgentUI 暂无法连接 aidevops 训练服务，可先在 aidevops 门户中查看或创建评估任务。',
         openPortal: '在 aidevops 中打开',
         columns: {
           name: '任务',
           status: '状态',
           creator: '发起人',
           createdAt: '创建时间',
-          actions: '操作',
+          actions: '操作'
         },
         actions: {
           details: '详情',
           start: '启动/重试',
-          stop: '停止',
+          stop: '停止'
         },
         detail: {
           title: '任务详情',
@@ -94,8 +91,7 @@ export default {
           progressNotStarted: '任务尚未启动，暂无进度',
           progressNotFound: '进度文件尚未生成',
           progressNotApplicable: '该任务不提供进度文件',
-          storageUnreachable:
-            '后端与任务产物不在同一存储域，请到 aidevops 查看',
+          storageUnreachable: '后端与任务产物不在同一存储域，请到 aidevops 查看',
           invalidJson: '进度文件解析失败',
           tooLarge: '进度文件超过 1MB 限制',
           noProgress: '暂无进度',
@@ -111,7 +107,7 @@ export default {
           noOutputs: '任务尚未启动，暂无产物路径',
           logs: '日志',
           openLogs: '打开任务流日志页',
-          noLogs: '任务尚未启动，暂无日志',
+          noLogs: '任务尚未启动，暂无日志'
         },
         create: {
           title: '新建评估任务',
@@ -136,9 +132,14 @@ export default {
           cancel: '取消',
           saveDraft: '保存草稿',
           createAndStart: '创建并启动',
-          submitting: '提交中…',
+          submitting: '提交中…'
         },
-      },
+        schema: {
+          multiPlaceholder: '多个值用英文逗号分隔',
+          noSchema: '模板未提供参数 schema',
+          readonly: '（只读）'
+        }
+      }
     },
     annotations: {
       title: '标注中心',
@@ -162,37 +163,46 @@ export default {
         qaDesc: '数据集问答条目的多人标注：按配额分工、逐条审核、导出训练语料',
         graph: '图谱语料标注',
         soon: '即将上线',
-        graphDesc:
-          '实体/关系/事件语料标注，审核通过后可直接入库本体（后续版本）',
+        graphDesc: '实体/关系/事件语料标注，审核通过后可直接入库本体（后续版本）'
       },
       recent: {
         title: '最近任务',
         empty: '暂无任务。',
-        loadFailed: '最近任务加载失败',
+        loadFailed: '最近任务加载失败'
       },
       filter: {
         allStatus: '全部状态',
         keyword: '搜索任务名称',
-        clear: '清除筛选',
+        clear: '清除筛选'
       },
-      mode: { split: '均分', single: '单人' },
+      mode: {
+        split: '均分',
+        single: '单人'
+      },
       status: {
         draft: '草稿',
         assigned: '已分配',
         annotating: '标注中',
         reviewing: '审核中',
         completed: '已完成',
-        stopped: '已停止',
+        stopped: '已停止'
       },
       itemStatus: {
         pending: '待标',
         annotating: '标注中',
         submitted: '已提交',
         approved: '已通过',
-        rejected: '已驳回',
+        rejected: '已驳回'
       },
-      assignment: { active: '进行中', closed: '已结束' },
-      reviewStatus: { pending: '待审', reviewing: '审核中', done: '已完成' },
+      assignment: {
+        active: '进行中',
+        closed: '已结束'
+      },
+      reviewStatus: {
+        pending: '待审',
+        reviewing: '审核中',
+        done: '已完成'
+      },
       col: {
         title: '任务',
         dataset: '数据集',
@@ -201,15 +211,17 @@ export default {
         status: '状态',
         createdBy: '创建人',
         createdAt: '创建时间',
-        actions: '操作',
+        actions: '操作'
       },
-      action: { view: '查看' },
+      action: {
+        view: '查看'
+      },
       qa: {
         title: '多人标注任务',
         subtitle: '管理员可见全部；其他人只看到自己参与的任务',
         new: '新建任务',
         empty: '暂无标注任务',
-        emptyFiltered: '没有符合条件的任务',
+        emptyFiltered: '没有符合条件的任务'
       },
       new: {
         title: '新建多人标注任务',
@@ -233,18 +245,23 @@ export default {
         titleRequired: '任务名称必填',
         datasetRequired: '请选择数据集',
         itemsRequired: '至少选择 1 个条目',
+        loadingDatasets: '正在加载可用数据集…',
+        datasetLoadFailed: '数据集加载失败：{{message}}',
+        loadingDocuments: '正在加载文档…',
+        noDocuments: '该数据集暂无可标注文档',
+        documentLoadFailed: '文档加载失败：{{message}}'
       },
       detail: {
         invalidId: '任务编号无效',
         reviewOn: '需审核',
         meta: '数据集 {{dataset}} · {{mode}} · {{count}} 条',
-        annotate: '开始标注',
+        annotate: '开始标注'
       },
       tab: {
         assign: '分配',
         progress: '进度',
         review: '审核',
-        settings: '设置',
+        settings: '设置'
       },
       assign: {
         team: '标注团队',
@@ -262,7 +279,7 @@ export default {
         close: '结束',
         closed: '已结束该标注员',
         cancel: '取消',
-        canceled: '已取消分配',
+        canceled: '已取消分配'
       },
       progress: {
         summary: '已完成 {{done}} / {{total}} 条（{{pct}}%）',
@@ -274,7 +291,7 @@ export default {
         reviewer: '审核员',
         reviewProgress: '审核进度',
         passRate: '通过率',
-        reviewStatus: '审核状态',
+        reviewStatus: '审核状态'
       },
       review: {
         pickAnnotator: '选择标注员',
@@ -294,11 +311,15 @@ export default {
         detail: '详情',
         detailTitle: '标注记录详情',
         detailDescription: '查看该条记录的完整题目与标注内容。',
+        loadingRecords: '正在加载审核记录…',
+        recordId: '记录 ID',
+        submittedAt: '提交时间',
+        taskId: '任务 ID',
+        itemId: '条目 ID'
       },
       autoAnnotate: {
         title: '自动标注',
-        description:
-          '为选中的 {{count}} 个分段生成回答；生成结果需人工确认后启用。',
+        description: '为选中的 {{count}} 个分段生成回答；生成结果需人工确认后启用。',
         model: '模型',
         modelPlaceholder: '选择模型',
         onConflict: '冲突策略',
@@ -311,10 +332,9 @@ export default {
         forceRequired: '覆盖已有回答需二次确认',
         generate: '生成',
         close: '关闭',
-        summary:
-          '成功 {{generated}} 条 / 跳过 {{skipped}} 条 / 失败 {{failed}} 条',
+        summary: '成功 {{generated}} 条 / 跳过 {{skipped}} 条 / 失败 {{failed}} 条',
         skippedTitle: '跳过明细',
-        failedTitle: '失败明细',
+        failedTitle: '失败明细'
       },
       settings: {
         title: '任务名称',
@@ -331,7 +351,7 @@ export default {
         exportCsv: '导出 CSV',
         finishConfirm: '把本人所有草稿一并提交？',
         finishMine: '结束标注（提交我的部分）',
-        finished: '已提交 {{count}} 条',
+        finished: '已提交 {{count}} 条'
       },
       annotate: {
         title: '我的标注',
@@ -353,7 +373,145 @@ export default {
         finished: '已提交 {{count}} 条',
         emptyContent: '内容不能为空',
         readOnly: '本条已提交或任务已结束，不可编辑',
+        contentRestricted: '当前条目内容读取受限'
       },
+      dataList: {
+        subtitle: '选择训练数据集，维护单条 Prompt/Response',
+        manageDatasets: '数据集管理',
+        openWorkspace: '进入数据详情',
+        empty: '暂无可标注数据集'
+      },
+      workspace: {
+        summary: '共 {{total}} 条，当前已加载 {{loaded}} 条，其中有回答 {{annotated}} 条',
+        itemsApiMissing: '后端条目接口未实现',
+        addData: '新增数据',
+        importApiMissing: '后端条目导入接口未实现',
+        import: '导入',
+        itemsNotReady: 'Aidevops 数据集条目接口未就绪',
+        allItems: '全部数据',
+        unannotated: '未标注',
+        annotated: '有标注',
+        reviewed: '已审核',
+        colIndex: '序号',
+        annotate: '标注',
+        loadingItems: '正在加载数据条目…',
+        emptyItems: '暂无数据条目',
+        annotateTitle: '标注数据 #{{index}}',
+        createItem: '新增',
+        importTitle: '导入 Prompt/Response',
+        pasteHint: '粘贴 CSV 或 JSONL',
+        importPlaceholder: 'prompt,response\n问题1,回答1',
+        importCount: '导入 {{count}} 条'
+      }
     },
+    datasets: {
+      title: '数据集',
+      description: '训练数据集的元数据、版本、成员和发布状态',
+      readonlyDescription: 'Aidevops 数据集元数据只读视图',
+      createNotAllowed: '后端未授予新建数据集权限',
+      create: '新建数据集',
+      createForbidden: '当前账号没有新建数据集的权限。',
+      createDescription: '数据集主数据写入 Aidevops；当前接口未开放写权限时会直接显示 403。',
+      createdToast: '数据集已创建',
+      updatedToast: '数据集已更新',
+      deletedToast: '数据集已删除',
+      editTitle: '编辑数据集',
+      editForbidden: '当前账号没有编辑该数据集的权限。',
+      detailTitle: '数据集详情',
+      readonlyBadge: '只读',
+      historyVersions: '历史版本',
+      memberPermissions: '成员权限',
+      label: '标签',
+      version: '版本',
+      type: '类型',
+      items: '数据量',
+      publicationStatus: '发布状态',
+      owner: '责任人',
+      ownerPlaceholder: '留空表示当前用户与公开',
+      labelPlaceholder: '数据集中文名',
+      kind: '数据类型',
+      kindText: '纯文本',
+      kindRanking: 'Prompt + 多 Response 排序',
+      path: '存储路径',
+      nameRequired: '数据集名称必填',
+      labelRequired: '标签必填',
+      nameInvalid: '名称只能使用小写字母、数字和下划线，且必须以字母开头',
+      versionInvalid: '版本只能使用小写字母、数字、点、下划线和短横线',
+      descriptionRequired: '描述必填',
+      submitting: '提交中…',
+      searchNamePlaceholder: '搜索数据集名称',
+      searchLabelPlaceholder: '搜索标签',
+      loading: '正在加载数据集…',
+      notFound: '数据集不存在',
+      dataDetail: '数据详情',
+      storageUri: '存储地址',
+      backendStatus: '后端状态',
+      descriptionTitle: '数据集描述',
+      noDescription: '暂无描述',
+      uploadUnavailable: 'Aidevops 尚未提供数据集上传接口',
+      publishUnavailable: 'Aidevops 尚未提供正式发布接口',
+      publish: '发布',
+      errorUnavailable: 'Aidevops 插件未安装或数据集接口不可用。',
+      errorForbidden: '当前用户无权访问 Aidevops 数据集。',
+      empty: '暂无数据集',
+      versions: '版本',
+      members: '成员',
+      deleteTitle: '删除数据集',
+      deleteNotAllowed: 'Aidevops 后端尚未开放 can_delete 权限',
+      ownerLine: '· 责任人：{{owner}}',
+      selectTeam: '选择团队',
+      teamMembers: '团队成员',
+      selectMember: '选择成员',
+      role: '角色',
+      addMember: '添加成员',
+      noTeams: '暂无可选团队，请先在 Aidevops 团队管理中准备成员。',
+      grantedBy: '授权人',
+      loadingMembers: '正在加载成员…',
+      emptyMembers: '暂无成员权限记录',
+      versionCreatedToast: '新版本已创建',
+      newVersionLabel: '新版本号',
+      addVersion: '新增版本',
+      loadingVersions: '正在加载版本…',
+      emptyVersions: '暂无版本记录'
+    },
+    metadata: {
+      tables: {
+        title: '库表元数据',
+        description: '数仓库表目录与责任人信息，只读'
+      },
+      metrics: {
+        title: '指标元数据',
+        description: '指标定义、层级与责任人信息，只读'
+      },
+      dimensions: {
+        title: '维表元数据',
+        description: '维表定义、列信息与责任人信息，只读'
+      },
+      domain: {
+        tables: '库表',
+        metrics: '指标',
+        dimensions: '维表'
+      },
+      col: {
+        app: '应用',
+        db: '数据库',
+        table: '表名',
+        field: '数据域',
+        warehouseLevel: '数仓层级',
+        name: '指标名',
+        label: '中文名',
+        type: '类型',
+        level: '层级',
+        tableName: '维表名'
+      },
+      searchPlaceholder: '搜索元数据',
+      loading: '正在加载元数据…',
+      empty: '暂无元数据',
+      unsupportedDomain: '不支持的元数据类型',
+      notFound: '元数据不存在',
+      detailTitle: '{{domain}}详情 #{{id}}',
+      readonly: '只读元数据',
+      backToList: '返回列表'
+    }
   },
 };

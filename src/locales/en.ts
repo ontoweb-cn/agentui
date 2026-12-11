@@ -60,7 +60,7 @@ export default {
       notProvisioned: {
         title: 'Portal identity not provisioned',
         detail:
-          'No person record found for this account in uid. Ask an administrator to create and bind it under Portal > People, then retry.',
+          'No person record found for this account in uid. Ask an administrator to create and bind it under Portal > People, then retry; if you believe this is a mistake, ask the administrator to check the account status as well.',
       },
     },
     plugins: {
@@ -69,6 +69,39 @@ export default {
       incompatibleTitle: 'App "{{name}}" is incompatible with this host',
       incompatibleHint:
         'Contact the plugin vendor for a build compatible with this host version. The app cannot be loaded here.',
+      // I1 (ui-audit 2026-12-11): plugin mount-page error channel words
+      mountFailedTitle: 'Failed to load app "{{name}}"',
+      retry: 'Retry',
+      unknownError: 'Unknown error',
+    },
+    // I1 (ui-audit 2026-12-11): admin page residual Chinese words
+    admin: {
+      runtimeConfig: {
+        title: 'Runtime configuration',
+        description:
+          'System variables (values editable), runtime environments and service configs (all kb-platform endpoints).',
+        refresh: 'Refresh',
+        variablesTitle: 'System variables',
+        filterByName: 'Filter by name',
+        type: 'Type',
+        value: 'Value',
+        editNamed: 'Edit {{name}}',
+        environmentsTitle: 'Runtime environments',
+        variable: 'Variable',
+        notSet: '(not set)',
+        servicesTitle: 'Service configs',
+        address: 'Address',
+        editVariableTitle: 'Edit system variable',
+        editVariableDescription:
+          'Only the value can be changed; name and data type are maintained by the backend.',
+        dataType: 'Data type',
+        saveFailed: 'Failed to save',
+        saveFailedRetry: 'Failed to save. Please retry later.',
+      },
+      rolesReadonlyHint:
+        'Role management is not available in this version: roles and permissions are not implemented yet (the Flask side is a stub), so this page is read-only. Adjust member roles via tenant member management.',
+      usersTruncated:
+        'Only the first 5000 records are shown; narrow the results with search.',
     },
     common: {
       confirm: 'Confirm',

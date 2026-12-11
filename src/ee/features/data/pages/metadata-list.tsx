@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useDeferredValue, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { Button } from '@/components/ui/button';
@@ -17,50 +18,62 @@ import { listMetadata, type MetadataDomain } from '../api';
 
 interface Column {
   key: string;
-  label: string;
+  labelKey: string;
   className?: string;
 }
 
 const DOMAIN_CONFIG: Record<
   MetadataDomain,
-  { title: string; description: string; columns: Column[] }
+  { titleKey: string; descriptionKey: string; columns: Column[] }
 > = {
   tables: {
-    title: '库表元数据',
-    description: '数仓库表目录与责任人信息，只读',
+    titleKey: 'data.metadata.tables.title',
+    descriptionKey: 'data.metadata.tables.description',
     columns: [
-      { key: 'app', label: '应用' },
-      { key: 'db', label: '数据库' },
-      { key: 'table', label: '表名' },
-      { key: 'owner', label: '责任人' },
-      { key: 'field', label: '数据域' },
-      { key: 'warehouse_level', label: '数仓层级' },
-      { key: 'describe', label: '描述', className: 'min-w-64' },
+      { key: 'app', labelKey: 'data.metadata.col.app' },
+      { key: 'db', labelKey: 'data.metadata.col.db' },
+      { key: 'table', labelKey: 'data.metadata.col.table' },
+      { key: 'owner', labelKey: 'data.datasets.owner' },
+      { key: 'field', labelKey: 'data.metadata.col.field' },
+      { key: 'warehouse_level', labelKey: 'data.metadata.col.warehouseLevel' },
+      {
+        key: 'describe',
+        labelKey: 'data.ml.eval.detail.description',
+        className: 'min-w-64',
+      },
     ],
   },
   metrics: {
-    title: '指标元数据',
-    description: '指标定义、层级与责任人信息，只读',
+    titleKey: 'data.metadata.metrics.title',
+    descriptionKey: 'data.metadata.metrics.description',
     columns: [
-      { key: 'app', label: '应用' },
-      { key: 'name', label: '指标名' },
-      { key: 'label', label: '中文名' },
-      { key: 'metric_type', label: '类型' },
-      { key: 'metric_level', label: '层级' },
-      { key: 'metric_responsible', label: '责任人' },
-      { key: 'describe', label: '描述', className: 'min-w-64' },
+      { key: 'app', labelKey: 'data.metadata.col.app' },
+      { key: 'name', labelKey: 'data.metadata.col.name' },
+      { key: 'label', labelKey: 'data.metadata.col.label' },
+      { key: 'metric_type', labelKey: 'data.metadata.col.type' },
+      { key: 'metric_level', labelKey: 'data.metadata.col.level' },
+      { key: 'metric_responsible', labelKey: 'data.datasets.owner' },
+      {
+        key: 'describe',
+        labelKey: 'data.ml.eval.detail.description',
+        className: 'min-w-64',
+      },
     ],
   },
   dimensions: {
-    title: '维表元数据',
-    description: '维表定义、列信息与责任人信息，只读',
+    titleKey: 'data.metadata.dimensions.title',
+    descriptionKey: 'data.metadata.dimensions.description',
     columns: [
-      { key: 'app', label: '应用' },
-      { key: 'table_name', label: '维表名' },
-      { key: 'label', label: '中文名' },
-      { key: 'owner', label: '责任人' },
-      { key: 'status', label: '状态' },
-      { key: 'describe', label: '描述', className: 'min-w-64' },
+      { key: 'app', labelKey: 'data.metadata.col.app' },
+      { key: 'table_name', labelKey: 'data.metadata.col.tableName' },
+      { key: 'label', labelKey: 'data.metadata.col.label' },
+      { key: 'owner', labelKey: 'data.datasets.owner' },
+      { key: 'status', labelKey: 'data.annotations.col.status' },
+      {
+        key: 'describe',
+        labelKey: 'data.ml.eval.detail.description',
+        className: 'min-w-64',
+      },
     ],
   },
 };
@@ -77,6 +90,7 @@ export default function MetadataListPage({
   domain: MetadataDomain;
 }) {
   const [keyword, setKeyword] = useState('');
+  const { t } = useTranslation();
   const deferredKeyword = useDeferredValue(keyword.trim().toLowerCase());
   const config = DOMAIN_CONFIG[domain];
   const query = useQuery({
@@ -96,8 +110,10 @@ export default function MetadataListPage({
     <div className="flex min-w-0 flex-col gap-4 p-4 md:p-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-medium">{config.title}</h2>
-          <p className="text-sm text-text-secondary">{config.description}</p>
+          <h2 className="text-lg font-medium">{t(config.titleKey)}</h2>
+          <p className="text-sm text-text-secondary">
+            {t(config.descriptionKey)}
+          </p>
         </div>
         <Button
           variant="outline"
@@ -105,7 +121,7 @@ export default function MetadataListPage({
           disabled={query.isFetching}
           onClick={() => void query.refetch()}
         >
-          刷新
+          {t('data.annotations.refresh')}
         </Button>
       </header>
 
@@ -114,10 +130,10 @@ export default function MetadataListPage({
           className="w-64"
           value={keyword}
           onChange={(event) => setKeyword(event.target.value)}
-          placeholder="搜索元数据"
+          placeholder={t('data.metadata.searchPlaceholder')}
         />
         <span className="text-xs text-text-secondary">
-          共 {query.data?.total ?? rows.length} 条
+          {t('data.ml.eval.total', { total: query.data?.total ?? rows.length })}
         </span>
       </div>
 
@@ -134,7 +150,7 @@ export default function MetadataListPage({
               <TableRow>
                 {config.columns.map((column) => (
                   <TableHead key={column.key} className={column.className}>
-                    {column.label}
+                    {t(column.labelKey)}
                   </TableHead>
                 ))}
               </TableRow>
@@ -173,12 +189,12 @@ export default function MetadataListPage({
 
       {query.isLoading && (
         <p className="py-10 text-center text-sm text-text-secondary">
-          正在加载元数据…
+          {t('data.metadata.loading')}
         </p>
       )}
       {!query.isLoading && !query.error && rows.length === 0 && (
         <p className="py-10 text-center text-sm text-text-secondary">
-          暂无元数据
+          {t('data.metadata.empty')}
         </p>
       )}
     </div>

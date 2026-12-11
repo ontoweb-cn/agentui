@@ -7,6 +7,8 @@
  * 抽成纯函数便于单测。
  */
 
+import i18next from 'i18next';
+
 import type {
   AppContract,
   AppContractPermission,
@@ -93,6 +95,8 @@ export function validatePermForm(
   form: PermForm,
   options: { candidates: AppContractPermission[]; contractFailed: boolean },
 ): string {
+  // 非组件纯函数：走 i18next 单例取词条（I1，ui-audit 2026-12-11；同 syncModeLabel 模式）
+  const t = i18next.t.bind(i18next);
   if (options.candidates.length > 0 || options.contractFailed) {
     const picked = options.candidates.find(
       (permission) =>
@@ -101,12 +105,12 @@ export function validatePermForm(
     );
     if (!picked) {
       return options.contractFailed
-        ? '权限契约加载失败，请刷新后重试'
-        : '请选择权限编码';
+        ? t('portal.appDetail.perms.contractLoadRetry')
+        : t('portal.appDetail.perms.selectCode');
     }
   } else if (!PERM_CODE_PATTERN.test(form.perm_code.trim())) {
-    return '权限编码须为小写字母/数字/连字符，2~31 位';
+    return t('portal.apps.appCodeInvalid');
   }
-  if (!form.display_name.trim()) return '请填写显示名称';
+  if (!form.display_name.trim()) return t('portal.apps.displayNameRequired');
   return '';
 }

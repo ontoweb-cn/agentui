@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 
 import { LucidePencil, LucideRefreshCw } from 'lucide-react';
 
@@ -43,6 +44,7 @@ import {
  * 展示（BFF 把真实状态码压成 200 + 业务 code，不能只看 HTTP status）。
  */
 const AdminRuntimeConfig = () => {
+  const { t } = useTranslation();
   const [keyword, setKeyword] = useState('');
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<AdminSystemVariable | null>(null);
@@ -71,7 +73,7 @@ const AdminRuntimeConfig = () => {
         | undefined;
       if (payload?.code !== 0) {
         // 后端校验文案（如 Invalid bool value for x: expected true or false）
-        setEditError(payload?.message || '保存失败');
+        setEditError(payload?.message || t('admin.runtimeConfig.saveFailed'));
         return;
       }
       setEditing(null);
@@ -80,7 +82,7 @@ const AdminRuntimeConfig = () => {
         queryKey: ['admin/runtime-config/variables'],
       });
     },
-    onError: () => setEditError('保存失败，请稍后重试'),
+    onError: () => setEditError(t('admin.runtimeConfig.saveFailedRetry')),
     retry: false,
   });
 
@@ -114,24 +116,26 @@ const AdminRuntimeConfig = () => {
     <div className="h-full overflow-auto space-y-6">
       <header className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">运行时配置</h1>
+          <h1 className="text-2xl font-bold">
+            {t('admin.runtimeConfig.title')}
+          </h1>
           <p className="mt-1 text-sm text-text-secondary">
-            系统变量（值可编辑）、运行环境与服务配置（均为 kb-platform 端点）。
+            {t('admin.runtimeConfig.description')}
           </p>
         </div>
         <Button variant="outline" onClick={refresh} disabled={refreshing}>
           <LucideRefreshCw className="size-4 mr-2" />
-          刷新
+          {t('admin.runtimeConfig.refresh')}
         </Button>
       </header>
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>系统变量</CardTitle>
+          <CardTitle>{t('admin.runtimeConfig.variablesTitle')}</CardTitle>
           <SearchInput
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
-            placeholder="按名称过滤"
+            placeholder={t('admin.runtimeConfig.filterByName')}
             className="w-64"
           />
         </CardHeader>
@@ -139,10 +143,12 @@ const AdminRuntimeConfig = () => {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>名称</TableHead>
-                <TableHead>类型</TableHead>
-                <TableHead>值</TableHead>
-                <TableHead className="w-24 text-right">操作</TableHead>
+                <TableHead>{t('common.name')}</TableHead>
+                <TableHead>{t('admin.runtimeConfig.type')}</TableHead>
+                <TableHead>{t('admin.runtimeConfig.value')}</TableHead>
+                <TableHead className="w-24 text-right">
+                  {t('common.action')}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -160,7 +166,9 @@ const AdminRuntimeConfig = () => {
                       variant="ghost"
                       size="sm"
                       onClick={() => openEdit(item)}
-                      aria-label={`编辑 ${item.name}`}
+                      aria-label={t('admin.runtimeConfig.editNamed', {
+                        name: item.name,
+                      })}
                     >
                       <LucidePencil className="size-4" />
                     </Button>
@@ -175,14 +183,14 @@ const AdminRuntimeConfig = () => {
 
       <Card>
         <CardHeader>
-          <CardTitle>运行环境</CardTitle>
+          <CardTitle>{t('admin.runtimeConfig.environmentsTitle')}</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>变量</TableHead>
-                <TableHead>值</TableHead>
+                <TableHead>{t('admin.runtimeConfig.variable')}</TableHead>
+                <TableHead>{t('admin.runtimeConfig.value')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -192,7 +200,7 @@ const AdminRuntimeConfig = () => {
                     {item.env}
                   </TableCell>
                   <TableCell className="font-mono text-xs">
-                    {item.value ?? '(未设置)'}
+                    {item.value ?? t('admin.runtimeConfig.notSet')}
                   </TableCell>
                 </TableRow>
               ))}
@@ -206,16 +214,16 @@ const AdminRuntimeConfig = () => {
 
       <Card>
         <CardHeader>
-          <CardTitle>服务配置</CardTitle>
+          <CardTitle>{t('admin.runtimeConfig.servicesTitle')}</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>ID</TableHead>
-                <TableHead>名称</TableHead>
-                <TableHead>地址</TableHead>
-                <TableHead>类型</TableHead>
+                <TableHead>{t('common.name')}</TableHead>
+                <TableHead>{t('admin.runtimeConfig.address')}</TableHead>
+                <TableHead>{t('admin.runtimeConfig.type')}</TableHead>
                 <TableHead>extra</TableHead>
               </TableRow>
             </TableHeader>
@@ -254,22 +262,22 @@ const AdminRuntimeConfig = () => {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>编辑系统变量</DialogTitle>
+            <DialogTitle>{t('admin.runtimeConfig.editVariableTitle')}</DialogTitle>
             <DialogDescription>
-              仅可修改值；名称与数据类型由后端维护。
+              {t('admin.runtimeConfig.editVariableDescription')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 px-6">
             <div className="space-y-2">
-              <Label>名称</Label>
+              <Label>{t('common.name')}</Label>
               <Input value={editing?.name ?? ''} disabled readOnly />
             </div>
             <div className="space-y-2">
-              <Label>数据类型</Label>
+              <Label>{t('admin.runtimeConfig.dataType')}</Label>
               <Input value={editing?.data_type ?? ''} disabled readOnly />
             </div>
             <div className="space-y-2">
-              <Label>值</Label>
+              <Label>{t('admin.runtimeConfig.value')}</Label>
               <Input
                 value={editValue}
                 onChange={(e) => {
@@ -292,7 +300,7 @@ const AdminRuntimeConfig = () => {
               }}
               disabled={saveMutation.isPending}
             >
-              取消
+              {t('common.cancel')}
             </Button>
             <Button
               onClick={() =>
@@ -305,7 +313,7 @@ const AdminRuntimeConfig = () => {
               disabled={saveMutation.isPending}
               loading={saveMutation.isPending}
             >
-              保存
+              {t('common.save')}
             </Button>
           </DialogFooter>
         </DialogContent>

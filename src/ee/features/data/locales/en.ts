@@ -8,55 +8,48 @@ export default {
       ml: 'Deep learning zone',
       kg: 'Knowledge graph zone',
       data: 'Data zone',
-      manage: 'Management zone',
+      manage: 'Management zone'
     },
     submenu: {
       team: 'Team management',
       projects: 'Projects',
       tasksCenter: 'Task center',
-      pending: 'Coming soon',
+      pending: 'Coming soon'
     },
     team: {
       title: 'Team management',
-      description:
-        'Organize development collaboration by team members and roles; this entry is a placeholder for now.',
+      description: 'Organize development collaboration by team members and roles; this entry is a placeholder for now.',
       pendingTitle: 'Team management is coming soon',
-      pendingDescription:
-        'It will be enabled once the team model and member authorization are finalized. For now, check your projects in "Projects".',
+      pendingDescription: 'It will be enabled once the team model and member authorization are finalized. For now, check your projects in "Projects".'
     },
     landing: {
       title: 'Development zones',
-      description:
-        'Pick a zone to start. Hidden zones mean the capability is not enabled in this deployment; ask an administrator to check the AIStack / ONTOWEB-KG / AIDevops switches and service URLs.',
+      description: 'Pick a zone to start. Hidden zones mean the capability is not enabled in this deployment; ask an administrator to check the AIStack / ONTOWEB-KG / AIDevops switches and service URLs.',
       agents: 'Agents',
       agentsDescription: 'Browse and manage agents, open chats and sessions',
       ml: 'Deep learning',
-      mlDescription:
-        'Fine-tuning and evaluation jobs: create, run and inspect metrics',
+      mlDescription: 'Fine-tuning and evaluation jobs: create, run and inspect metrics',
       kg: 'Knowledge graph',
       kgDescription: 'Graph building, data ingestion and entity relations',
       data: 'Data',
       dataDescription: 'Datasets, metadata and annotation tasks',
       manage: 'Management',
-      manageDescription:
-        'Team management, projects and the aggregated task center',
+      manageDescription: 'Team management, projects and the aggregated task center'
     },
     templates: {
       title: 'Agent templates',
-      subtitle:
-        'Create an agent from a template; click a card to preview it on the right.',
+      subtitle: 'Create an agent from a template; click a card to preview it on the right.',
       searchPlaceholder: 'Search templates by name or description',
       category: 'Category',
       all: 'All',
       empty: 'No templates available',
-      emptyFiltered: 'No templates match the filters',
+      emptyFiltered: 'No templates match the filters'
     },
     ml: {
       eval: {
         loading: 'Loading evaluation jobs…',
         title: 'Evaluation jobs',
-        description:
-          'Create and track model evaluation jobs backed by the aidevops training service.',
+        description: 'Create and track model evaluation jobs backed by the aidevops training service.',
         refresh: 'Refresh',
         createTask: 'New evaluation job',
         project: 'Project',
@@ -65,25 +58,22 @@ export default {
         total: '{{total}} in total',
         truncated: ' (latest 2000 only)',
         empty: 'No evaluation jobs yet',
-        notMember:
-          'Current account is not a member of {{project}}, so jobs cannot be created or listed',
-        disabledHint:
-          'Evaluation is not enabled. Ask an administrator to enable the aidevops portal.',
+        notMember: 'Current account is not a member of {{project}}, so jobs cannot be created or listed',
+        disabledHint: 'Evaluation is not enabled. Ask an administrator to enable the aidevops portal.',
         unavailableTitle: 'Evaluation service unavailable',
-        unavailableDescription:
-          'AgentUI cannot reach the aidevops training service right now. You can open the aidevops portal to view or create jobs.',
+        unavailableDescription: 'AgentUI cannot reach the aidevops training service right now. You can open the aidevops portal to view or create jobs.',
         openPortal: 'Open in aidevops',
         columns: {
           name: 'Job',
           status: 'Status',
           creator: 'Creator',
           createdAt: 'Created',
-          actions: 'Actions',
+          actions: 'Actions'
         },
         actions: {
           details: 'Details',
           start: 'Start / retry',
-          stop: 'Stop',
+          stop: 'Stop'
         },
         detail: {
           title: 'Job details',
@@ -101,8 +91,7 @@ export default {
           progressNotStarted: 'Job not started yet',
           progressNotFound: 'Progress file not generated yet',
           progressNotApplicable: 'This job does not provide progress',
-          storageUnreachable:
-            'Backend and artifacts are on different storage; check aidevops',
+          storageUnreachable: 'Backend and artifacts are on different storage; check aidevops',
           invalidJson: 'Failed to parse progress file',
           tooLarge: 'Progress file exceeds 1MB',
           noProgress: 'No progress',
@@ -118,7 +107,7 @@ export default {
           noOutputs: 'Job not started yet, no output path',
           logs: 'Logs',
           openLogs: 'Open job flow logs',
-          noLogs: 'Job not started yet, no logs',
+          noLogs: 'Job not started yet, no logs'
         },
         create: {
           title: 'New evaluation job',
@@ -138,20 +127,23 @@ export default {
           cpu: 'CPU',
           memory: 'Memory',
           nodeSelector: 'Node selector',
-          notMember:
-            'Current account is not a member of {{project}}, so jobs cannot be created',
+          notMember: 'Current account is not a member of {{project}}, so jobs cannot be created',
           startFailed: 'Job created (#{{id}}) but failed to start: {{message}}',
           cancel: 'Cancel',
           saveDraft: 'Save draft',
           createAndStart: 'Create and start',
-          submitting: 'Submitting…',
+          submitting: 'Submitting…'
         },
-      },
+        schema: {
+          multiPlaceholder: 'Separate multiple values with commas',
+          noSchema: 'Template provides no parameter schema',
+          readonly: ' (read-only)'
+        }
+      }
     },
     annotations: {
       title: 'Annotation Center',
-      subtitle:
-        'Maintain dataset Prompt/Response items, split work, review and export',
+      subtitle: 'Maintain dataset Prompt/Response items, split work, review and export',
       refresh: 'Refresh',
       loading: 'Loading…',
       loadMore: 'Load more',
@@ -162,52 +154,54 @@ export default {
       back: 'Back',
       track: {
         data: 'Data annotation',
-        dataDesc:
-          'Maintain training dataset Prompt/Response items, imports and releases',
+        dataDesc: 'Maintain training dataset Prompt/Response items, imports and releases',
         requiresAidevops: 'Requires Aidevops plugin',
         multi: 'Multi-annotator',
-        multiDesc:
-          'Assign dataset items by team and quota, track progress, review and pass rate',
+        multiDesc: 'Assign dataset items by team and quota, track progress, review and pass rate',
         qa: 'QA Annotation',
         available: 'Available',
-        qaDesc:
-          'Multi-annotator QA annotation with quotas, item-level review and training-data export',
+        qaDesc: 'Multi-annotator QA annotation with quotas, item-level review and training-data export',
         graph: 'Graph Corpus Annotation',
         soon: 'Coming soon',
-        graphDesc:
-          'Entity/relation/event corpus annotation that can import into ontologies after review',
+        graphDesc: 'Entity/relation/event corpus annotation that can import into ontologies after review'
       },
       recent: {
         title: 'Recent tasks',
         empty: 'No tasks yet.',
-        loadFailed: 'Failed to load recent tasks',
+        loadFailed: 'Failed to load recent tasks'
       },
       filter: {
         allStatus: 'All statuses',
         keyword: 'Search task title',
-        clear: 'Clear filters',
+        clear: 'Clear filters'
       },
-      mode: { split: 'Split', single: 'Single' },
+      mode: {
+        split: 'Split',
+        single: 'Single'
+      },
       status: {
         draft: 'Draft',
         assigned: 'Assigned',
         annotating: 'Annotating',
         reviewing: 'Reviewing',
         completed: 'Completed',
-        stopped: 'Stopped',
+        stopped: 'Stopped'
       },
       itemStatus: {
         pending: 'Pending',
         annotating: 'Annotating',
         submitted: 'Submitted',
         approved: 'Approved',
-        rejected: 'Rejected',
+        rejected: 'Rejected'
       },
-      assignment: { active: 'Active', closed: 'Closed' },
+      assignment: {
+        active: 'Active',
+        closed: 'Closed'
+      },
       reviewStatus: {
         pending: 'Pending',
         reviewing: 'Reviewing',
-        done: 'Done',
+        done: 'Done'
       },
       col: {
         title: 'Task',
@@ -217,21 +211,21 @@ export default {
         status: 'Status',
         createdBy: 'Created by',
         createdAt: 'Created at',
-        actions: 'Actions',
+        actions: 'Actions'
       },
-      action: { view: 'View' },
+      action: {
+        view: 'View'
+      },
       qa: {
         title: 'Multi-annotator tasks',
-        subtitle:
-          'Admins see all tasks; others see only tasks they participate in',
+        subtitle: 'Admins see all tasks; others see only tasks they participate in',
         new: 'New task',
         empty: 'No annotation tasks',
-        emptyFiltered: 'No tasks match the filters',
+        emptyFiltered: 'No tasks match the filters'
       },
       new: {
         title: 'New multi-annotator task',
-        subtitle:
-          'Pick dataset items and set the split mode; the task starts as a draft',
+        subtitle: 'Pick dataset items and set the split mode; the task starts as a draft',
         name: 'Task name',
         namePlaceholder: 'e.g. Support QA round 1',
         dataset: 'Dataset',
@@ -251,18 +245,23 @@ export default {
         titleRequired: 'Task name is required',
         datasetRequired: 'Dataset is required',
         itemsRequired: 'Select at least one item',
+        loadingDatasets: 'Loading available datasets…',
+        datasetLoadFailed: 'Failed to load datasets: {{message}}',
+        loadingDocuments: 'Loading documents…',
+        noDocuments: 'No annotatable documents in this dataset',
+        documentLoadFailed: 'Failed to load documents: {{message}}'
       },
       detail: {
         invalidId: 'Invalid task id',
         reviewOn: 'Review required',
         meta: '{{dataset}} · {{mode}} · {{count}} items',
-        annotate: 'Start annotating',
+        annotate: 'Start annotating'
       },
       tab: {
         assign: 'Assign',
         progress: 'Progress',
         review: 'Review',
-        settings: 'Settings',
+        settings: 'Settings'
       },
       assign: {
         team: 'Annotation team',
@@ -280,7 +279,7 @@ export default {
         close: 'Close',
         closed: 'Assignment closed',
         cancel: 'Cancel',
-        canceled: 'Assignment canceled',
+        canceled: 'Assignment canceled'
       },
       progress: {
         summary: '{{done}} / {{total}} completed ({{pct}}%)',
@@ -292,7 +291,7 @@ export default {
         reviewer: 'Reviewer',
         reviewProgress: 'Review progress',
         passRate: 'Pass rate',
-        reviewStatus: 'Review status',
+        reviewStatus: 'Review status'
       },
       review: {
         pickAnnotator: 'Pick annotator',
@@ -311,13 +310,16 @@ export default {
         rejectReason: 'Rejection reason (required)',
         detail: 'Detail',
         detailTitle: 'Annotation record',
-        detailDescription:
-          'Inspect the full prompt and annotation payload of this record.',
+        detailDescription: 'Inspect the full prompt and annotation payload of this record.',
+        loadingRecords: 'Loading review records…',
+        recordId: 'Record ID',
+        submittedAt: 'Submitted at',
+        taskId: 'Task ID',
+        itemId: 'Item ID'
       },
       autoAnnotate: {
         title: 'Auto annotate',
-        description:
-          'Generate answers for the selected {{count}} chunk(s). Generated content stays disabled until confirmed.',
+        description: 'Generate answers for the selected {{count}} chunk(s). Generated content stays disabled until confirmed.',
         model: 'Model',
         modelPlaceholder: 'Select a model',
         onConflict: 'Conflict policy',
@@ -330,10 +332,9 @@ export default {
         forceRequired: 'Overwriting requires explicit confirmation',
         generate: 'Generate',
         close: 'Close',
-        summary:
-          '{{generated}} generated / {{skipped}} skipped / {{failed}} failed',
+        summary: '{{generated}} generated / {{skipped}} skipped / {{failed}} failed',
         skippedTitle: 'Skipped',
-        failedTitle: 'Failed',
+        failedTitle: 'Failed'
       },
       settings: {
         title: 'Task name',
@@ -342,8 +343,7 @@ export default {
         save: 'Save',
         saved: 'Saved',
         stop: 'Stop task',
-        stopConfirm:
-          'The task becomes read-only and cannot be restored. Stop it?',
+        stopConfirm: 'The task becomes read-only and cannot be restored. Stop it?',
         stopped: 'Task stopped',
         delete: 'Delete task',
         deleteConfirm: 'The task disappears from the list. Delete it?',
@@ -351,7 +351,7 @@ export default {
         exportCsv: 'Export CSV',
         finishConfirm: 'Submit all my drafts?',
         finishMine: 'Finish my part',
-        finished: '{{count}} submitted',
+        finished: '{{count}} submitted'
       },
       annotate: {
         title: 'My annotation',
@@ -367,15 +367,151 @@ export default {
         submitConfirm: 'This record becomes read-only. Submit?',
         draftSaved: 'Draft saved',
         submitted: 'Submitted',
-        syncUnsupported:
-          'Annotation submitted, but this data source cannot be written back',
-        syncFailed:
-          'Annotation submitted, but syncing to the dataset failed. Retry required',
+        syncUnsupported: 'Annotation submitted, but this data source cannot be written back',
+        syncFailed: 'Annotation submitted, but syncing to the dataset failed. Retry required',
         finish: 'Finish my part',
         finished: '{{count}} submitted',
         emptyContent: 'Content cannot be empty',
         readOnly: 'Submitted or task finished; editing is disabled',
+        contentRestricted: 'Content of this item is restricted'
       },
+      dataList: {
+        subtitle: 'Pick a training dataset and maintain individual Prompt/Response items',
+        manageDatasets: 'Manage datasets',
+        openWorkspace: 'Open data details',
+        empty: 'No annotatable datasets'
+      },
+      workspace: {
+        summary: '{{total}} items in total, {{loaded}} loaded, {{annotated}} with answers',
+        itemsApiMissing: 'Backend item API not implemented',
+        addData: 'Add data',
+        importApiMissing: 'Backend item import API not implemented',
+        import: 'Import',
+        itemsNotReady: 'Aidevops dataset item API is not ready',
+        allItems: 'All items',
+        unannotated: 'Unannotated',
+        annotated: 'Annotated',
+        reviewed: 'Reviewed',
+        colIndex: 'No.',
+        annotate: 'Annotate',
+        loadingItems: 'Loading data items…',
+        emptyItems: 'No data items',
+        annotateTitle: 'Annotate item #{{index}}',
+        createItem: 'Add',
+        importTitle: 'Import Prompt/Response',
+        pasteHint: 'Paste CSV or JSONL',
+        importPlaceholder: 'prompt,response\nquestion1,answer1',
+        importCount: 'Import {{count}} items'
+      }
     },
+    datasets: {
+      title: 'Datasets',
+      description: 'Metadata, versions, members and publish status of training datasets',
+      readonlyDescription: 'Read-only view of Aidevops dataset metadata',
+      createNotAllowed: 'Backend has not granted dataset creation permission',
+      create: 'New dataset',
+      createForbidden: 'Your account has no permission to create datasets.',
+      createDescription: 'Dataset master data is written to Aidevops; the API returns 403 directly when write permission is not enabled.',
+      createdToast: 'Dataset created',
+      updatedToast: 'Dataset updated',
+      deletedToast: 'Dataset deleted',
+      editTitle: 'Edit dataset',
+      editForbidden: 'Your account has no permission to edit this dataset.',
+      detailTitle: 'Dataset details',
+      readonlyBadge: 'Read-only',
+      historyVersions: 'Version history',
+      memberPermissions: 'Member permissions',
+      label: 'Label',
+      version: 'Version',
+      type: 'Type',
+      items: 'Items',
+      publicationStatus: 'Publish status',
+      owner: 'Owner',
+      ownerPlaceholder: 'Leave empty for current user and public',
+      labelPlaceholder: 'Dataset name in Chinese',
+      kind: 'Data type',
+      kindText: 'Plain text',
+      kindRanking: 'Prompt + multiple Response ranking',
+      path: 'Storage path',
+      nameRequired: 'Dataset name is required',
+      labelRequired: 'Label is required',
+      nameInvalid: 'Name accepts lowercase letters, digits and underscores only, and must start with a letter',
+      versionInvalid: 'Version accepts lowercase letters, digits, dots, underscores and dashes only',
+      descriptionRequired: 'Description is required',
+      submitting: 'Submitting…',
+      searchNamePlaceholder: 'Search datasets by name',
+      searchLabelPlaceholder: 'Search labels',
+      loading: 'Loading datasets…',
+      notFound: 'Dataset not found',
+      dataDetail: 'Data details',
+      storageUri: 'Storage URI',
+      backendStatus: 'Backend status',
+      descriptionTitle: 'Dataset description',
+      noDescription: 'No description',
+      uploadUnavailable: 'Aidevops does not provide a dataset upload API yet',
+      publishUnavailable: 'Aidevops does not provide a publish API yet',
+      publish: 'Publish',
+      errorUnavailable: 'The Aidevops plugin is not installed or the dataset API is unavailable.',
+      errorForbidden: 'The current user has no access to Aidevops datasets.',
+      empty: 'No datasets',
+      versions: 'Versions',
+      members: 'Members',
+      deleteTitle: 'Delete dataset',
+      deleteNotAllowed: 'Aidevops backend has not enabled can_delete permission yet',
+      ownerLine: '· Owner: {{owner}}',
+      selectTeam: 'Select team',
+      teamMembers: 'Team members',
+      selectMember: 'Select member',
+      role: 'Role',
+      addMember: 'Add member',
+      noTeams: 'No teams available. Prepare members in Aidevops team management first.',
+      grantedBy: 'Granted by',
+      loadingMembers: 'Loading members…',
+      emptyMembers: 'No member permission records',
+      versionCreatedToast: 'New version created',
+      newVersionLabel: 'New version',
+      addVersion: 'Add version',
+      loadingVersions: 'Loading versions…',
+      emptyVersions: 'No version records'
+    },
+    metadata: {
+      tables: {
+        title: 'Table metadata',
+        description: 'Warehouse table catalog and owners, read-only'
+      },
+      metrics: {
+        title: 'Metric metadata',
+        description: 'Metric definitions, levels and owners, read-only'
+      },
+      dimensions: {
+        title: 'Dimension table metadata',
+        description: 'Dimension table definitions, columns and owners, read-only'
+      },
+      domain: {
+        tables: 'Table',
+        metrics: 'Metric',
+        dimensions: 'Dimension'
+      },
+      col: {
+        app: 'App',
+        db: 'Database',
+        table: 'Table',
+        field: 'Data domain',
+        warehouseLevel: 'Warehouse level',
+        name: 'Metric',
+        label: 'Chinese name',
+        type: 'Type',
+        level: 'Level',
+        tableName: 'Dimension table'
+      },
+      searchPlaceholder: 'Search metadata',
+      loading: 'Loading metadata…',
+      empty: 'No metadata',
+      unsupportedDomain: 'Unsupported metadata domain',
+      notFound: 'Metadata not found',
+      detailTitle: '{{domain}} details #{{id}}',
+      readonly: 'Read-only metadata',
+      backToList: 'Back to list'
+    }
   },
 };

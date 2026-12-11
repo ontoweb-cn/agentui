@@ -5,6 +5,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -42,10 +43,11 @@ const OPTION_LIMIT = 300;
 const SELECT_CLASS =
   'h-8 w-full rounded-md border-0.5 border-border-button bg-bg-input px-2 text-sm text-text-primary outline-hidden transition-colors focus-visible:ring-1 focus-visible:ring-accent-primary disabled:cursor-not-allowed disabled:opacity-50';
 
+// 筛选选项文案走 i18n：labelKey 为 portal.classes.* 词条 key，渲染时翻译。
 const CLASS_STATUSES = [
-  { value: 'all', label: '全部状态' },
-  { value: 'active', label: '在用' },
-  { value: 'disabled', label: '停用' },
+  { value: 'all', labelKey: 'portal.classes.statusOption.all' },
+  { value: 'active', labelKey: 'portal.classes.statusOption.active' },
+  { value: 'disabled', labelKey: 'portal.classes.statusOption.disabled' },
 ];
 
 interface FormState {
@@ -67,6 +69,7 @@ const EMPTY_FORM: FormState = {
 };
 
 export default function ClassesPage() {
+  const { t } = useTranslation();
   const me = useMe();
   const canRead = hasPermission(me.permissions, 'class:read');
   const canWrite = hasPermission(me.permissions, 'class:write');
@@ -200,11 +203,11 @@ export default function ClassesPage() {
     const code = createForm.class_code.trim();
     const name = createForm.name.trim();
     if (!code || !name) {
-      setFormError('班级编码与名称为必填项');
+      setFormError(t('portal.classes.validation.codeNameRequired'));
       return;
     }
     if (!createForm.unit_id && !isOrgScope) {
-      setFormError('请选择所属部门');
+      setFormError(t('portal.classes.validation.unitRequired'));
       return;
     }
     setBusy(true);
@@ -236,7 +239,7 @@ export default function ClassesPage() {
     setFormError(null);
     const name = editForm.name.trim();
     if (!name) {
-      setFormError('班级名称为必填项');
+      setFormError(t('portal.classes.validation.nameRequired'));
       return;
     }
     setBusy(true);
@@ -260,9 +263,7 @@ export default function ClassesPage() {
       await load();
     } catch (err) {
       if (isApiError(err) && err.status === 409) {
-        setFormError(
-          '保存冲突：班级已被其他操作修改，请关闭弹窗后重新打开以获取最新版本。',
-        );
+        setFormError(t('portal.classes.conflictMessage'));
       } else {
         setFormError(errorMessage(err));
       }
@@ -274,8 +275,8 @@ export default function ClassesPage() {
   if (!canRead) {
     return (
       <ForbiddenState
-        message="无权限查看班级"
-        detail="需要 class:read 权限。"
+        message={t('portal.classes.forbidden.message')}
+        detail={t('portal.classes.forbidden.detail')}
       />
     );
   }
@@ -294,7 +295,7 @@ export default function ClassesPage() {
   ): ReactNode {
     return (
       <>
-        <Field label="班级编码 *">
+        <Field label={`${t('portal.classes.field.code')} *`}>
           <Input
             value={form.class_code}
             onChange={(event) =>
@@ -304,14 +305,14 @@ export default function ClassesPage() {
             required={!isEdit}
           />
         </Field>
-        <Field label="班级名称 *">
+        <Field label={`${t('portal.classes.field.name')} *`}>
           <Input
             value={form.name}
             onChange={(event) => setForm({ ...form, name: event.target.value })}
             required
           />
         </Field>
-        <Field label="年级">
+        <Field label={t('portal.classes.grade')}>
           <Input
             type="number"
             min={1}
@@ -319,10 +320,12 @@ export default function ClassesPage() {
             onChange={(event) =>
               setForm({ ...form, grade_year: event.target.value })
             }
-            placeholder="如 2026"
+            placeholder={t('portal.classes.gradePlaceholder')}
           />
         </Field>
-        <Field label={`所属部门 ${isOrgScope ? '' : '*'}`}>
+        <Field
+          label={`${t('portal.classes.field.department')} ${isOrgScope ? '' : '*'}`}
+        >
           <select
             className={SELECT_CLASS}
             value={form.unit_id}
@@ -330,15 +333,18 @@ export default function ClassesPage() {
               setForm({ ...form, unit_id: event.target.value })
             }
           >
-            <option value="">不指定</option>
+            <option value="">{t('portal.classes.field.unassigned')}</option>
             {units.map((unit) => (
               <option key={unit.id} value={unit.id}>
-                {unit.name}（{unit.unit_code}）
+                {t('portal.classes.unitOption', {
+                  name: unit.name,
+                  code: unit.unit_code,
+                })}
               </option>
             ))}
           </select>
         </Field>
-        <Field label="班主任">
+        <Field label={t('portal.classes.field.headTeacher')}>
           <select
             className={SELECT_CLASS}
             value={form.head_teacher_person_id}
@@ -346,15 +352,18 @@ export default function ClassesPage() {
               setForm({ ...form, head_teacher_person_id: event.target.value })
             }
           >
-            <option value="">不指定</option>
+            <option value="">{t('portal.classes.field.unassigned')}</option>
             {staff.map((person) => (
               <option key={person.id} value={person.id}>
-                {person.name}（{person.person_no}）
+                {t('portal.classes.teacherOption', {
+                  name: person.name,
+                  no: person.person_no,
+                })}
               </option>
             ))}
           </select>
         </Field>
-        <Field label="状态">
+        <Field label={t('portal.classes.status')}>
           <select
             className={SELECT_CLASS}
             value={form.status}
@@ -362,8 +371,12 @@ export default function ClassesPage() {
               setForm({ ...form, status: event.target.value })
             }
           >
-            <option value="active">在用</option>
-            <option value="disabled">停用</option>
+            <option value="active">
+              {t('portal.classes.statusOption.active')}
+            </option>
+            <option value="disabled">
+              {t('portal.classes.statusOption.disabled')}
+            </option>
           </select>
         </Field>
       </>
@@ -373,12 +386,12 @@ export default function ClassesPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="班级管理"
-        description="班级为扁平登记，不进入组织树、不投影 IdP 组。"
+        title={t('portal.nav.classes')}
+        description={t('portal.classes.description')}
         actions={
           canWrite ? (
             <Button size="sm" onClick={openCreate}>
-              新建班级
+              {t('portal.classes.create')}
             </Button>
           ) : null
         }
@@ -388,15 +401,15 @@ export default function ClassesPage() {
         className="flex flex-wrap items-end gap-3 rounded-lg border border-border-button bg-bg-card p-3"
         onSubmit={handleSearch}
       >
-        <Field label="搜索" className="min-w-48 flex-1">
+        <Field label={t('common.search')} className="min-w-48 flex-1">
           <Input
             type="search"
             value={qInput}
             onChange={(event) => setQInput(event.target.value)}
-            placeholder="班级名称或编码"
+            placeholder={t('portal.classes.searchPlaceholder')}
           />
         </Field>
-        <Field label="状态" className="w-36">
+        <Field label={t('portal.classes.status')} className="w-36">
           <select
             className={SELECT_CLASS}
             value={status}
@@ -407,12 +420,12 @@ export default function ClassesPage() {
           >
             {CLASS_STATUSES.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {t(option.labelKey)}
               </option>
             ))}
           </select>
         </Field>
-        <Field label="年级" className="w-32">
+        <Field label={t('portal.classes.grade')} className="w-32">
           <Input
             type="number"
             min={1}
@@ -421,15 +434,15 @@ export default function ClassesPage() {
               setGradeYear(event.target.value);
               setPage(1);
             }}
-            placeholder="如 2026"
+            placeholder={t('portal.classes.gradePlaceholder')}
           />
         </Field>
         <Button type="submit" size="sm">
-          查询
+          {t('portal.classes.searchSubmit')}
         </Button>
       </form>
 
-      {loading ? <LoadingState label="正在加载班级列表…" /> : null}
+      {loading ? <LoadingState label={t('portal.classes.loading')} /> : null}
       {!loading && error ? (
         <ErrorState message={error} onRetry={() => void load()} />
       ) : null}
@@ -441,13 +454,17 @@ export default function ClassesPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>班级</TableHead>
-                    <TableHead>编码</TableHead>
-                    <TableHead>年级</TableHead>
-                    <TableHead>所属部门</TableHead>
-                    <TableHead>班主任</TableHead>
-                    <TableHead>状态</TableHead>
-                    <TableHead>操作</TableHead>
+                    <TableHead>{t('portal.classes.header.name')}</TableHead>
+                    <TableHead>{t('portal.classes.header.code')}</TableHead>
+                    <TableHead>{t('portal.classes.grade')}</TableHead>
+                    <TableHead>
+                      {t('portal.classes.header.department')}
+                    </TableHead>
+                    <TableHead>
+                      {t('portal.classes.header.headTeacher')}
+                    </TableHead>
+                    <TableHead>{t('portal.classes.status')}</TableHead>
+                    <TableHead>{t('common.action')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -474,7 +491,7 @@ export default function ClassesPage() {
                             size="sm"
                             onClick={() => void openEdit(item)}
                           >
-                            编辑
+                            {t('common.edit')}
                           </Button>
                         ) : (
                           <span className="text-text-secondary">—</span>
@@ -486,7 +503,10 @@ export default function ClassesPage() {
               </Table>
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-button px-4 py-3">
                 <span className="text-xs text-text-secondary">
-                  第 {page} 页 · 共 {total === null ? '—' : total} 条
+                  {t('portal.classes.pageInfo', {
+                    page,
+                    total: total === null ? '—' : total,
+                  })}
                 </span>
                 <div className="flex items-center gap-2">
                   <Button
@@ -497,7 +517,7 @@ export default function ClassesPage() {
                     }
                     disabled={page <= 1 || loading}
                   >
-                    上一页
+                    {t('common.previousPage')}
                   </Button>
                   <Button
                     variant="outline"
@@ -505,7 +525,7 @@ export default function ClassesPage() {
                     onClick={() => setPage((current) => current + 1)}
                     disabled={!hasMore || loading}
                   >
-                    下一页
+                    {t('common.nextPage')}
                   </Button>
                 </div>
               </div>
@@ -513,8 +533,8 @@ export default function ClassesPage() {
           ) : (
             <div className="p-4">
               <EmptyState
-                title="未找到班级"
-                description="请调整筛选条件或新建班级。"
+                title={t('portal.classes.emptyTitle')}
+                description={t('portal.classes.emptyHint')}
               />
             </div>
           )}
@@ -523,7 +543,7 @@ export default function ClassesPage() {
 
       {dialog === 'create' ? (
         <AppModal
-          title="新建班级"
+          title={t('portal.classes.create')}
           className="sm:max-w-xl"
           onClose={closeDialog}
           footer={
@@ -535,7 +555,7 @@ export default function ClassesPage() {
                 onClick={closeDialog}
                 disabled={busy}
               >
-                取消
+                {t('common.cancel')}
               </Button>
               <Button
                 type="submit"
@@ -543,7 +563,7 @@ export default function ClassesPage() {
                 size="sm"
                 loading={busy}
               >
-                {busy ? '创建中…' : '创建'}
+                {busy ? t('portal.classes.state.creating') : t('common.create')}
               </Button>
             </>
           }
@@ -565,7 +585,7 @@ export default function ClassesPage() {
 
       {dialog === 'edit' && editing ? (
         <AppModal
-          title={`编辑班级 · ${editing.name}`}
+          title={t('portal.classes.editTitle', { name: editing.name })}
           className="sm:max-w-xl"
           onClose={closeDialog}
           footer={
@@ -577,7 +597,7 @@ export default function ClassesPage() {
                 onClick={closeDialog}
                 disabled={busy}
               >
-                取消
+                {t('common.cancel')}
               </Button>
               <Button
                 type="submit"
@@ -585,7 +605,7 @@ export default function ClassesPage() {
                 size="sm"
                 loading={busy}
               >
-                {busy ? '保存中…' : '保存'}
+                {busy ? t('portal.classes.state.saving') : t('common.save')}
               </Button>
             </>
           }

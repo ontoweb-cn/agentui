@@ -6,6 +6,7 @@
  * - 历史邮箱按后端掩码展示，明文仅经 PersonPIIField 调 PII 接口。
  */
 
+import { TFunction } from 'i18next';
 import {
   useCallback,
   useEffect,
@@ -14,6 +15,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 
 import { Button } from '@/components/ui/button';
@@ -65,23 +67,25 @@ import {
 } from './components/state';
 import { useMe } from './hooks';
 
+// 字段中文名走 i18n：值为 portal.personDetail.field.* 词条 key，缺省回退原始字段名。
 const FIELD_LABELS: Record<string, string> = {
-  name: '姓名',
-  email: '邮箱',
-  title_code: '职称',
-  status: '状态',
-  person_no: '人员编号',
-  staff_no: '工号',
-  student_no: '学号',
-  account_name: '账号名',
-  person_type: '人员类型',
-  unit_id: '部门',
-  position_code: '职务',
-  relation_status: '任职状态',
+  name: 'portal.personDetail.field.name',
+  email: 'portal.personDetail.field.email',
+  title_code: 'portal.personDetail.field.titleCode',
+  status: 'portal.personDetail.field.status',
+  person_no: 'portal.personDetail.field.personNo',
+  staff_no: 'portal.personDetail.field.staffNo',
+  student_no: 'portal.personDetail.field.studentNo',
+  account_name: 'portal.personDetail.field.accountName',
+  person_type: 'portal.personDetail.field.personType',
+  unit_id: 'portal.personDetail.field.unit',
+  position_code: 'portal.personDetail.field.position',
+  relation_status: 'portal.personDetail.field.relationStatus',
 };
 
-function fieldLabel(field: string): string {
-  return FIELD_LABELS[field] ?? field;
+function fieldLabel(field: string, t: TFunction): string {
+  const key = FIELD_LABELS[field];
+  return key ? t(key) : field;
 }
 
 // 历史记录中的邮箱继续脱敏，其他字段原样展示。
@@ -121,9 +125,11 @@ const PERSONS_BASE = `${Routes.PortalOrgPeople}?tab=persons`;
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** 写操作失败提示：409 冲突需引导重新加载，不自动重试。 */
-function writeErrorMessage(error: unknown): string {
+function writeErrorMessage(error: unknown, t: TFunction): string {
   if (isApiError(error) && error.status === 409) {
-    return `${errorMessage(error)}。数据已被其他用户修改，请关闭弹窗并重新加载后再试。`;
+    return t('portal.personDetail.conflictError', {
+      message: errorMessage(error),
+    });
   }
   return errorMessage(error);
 }
@@ -146,6 +152,7 @@ function InfoItem({
 }
 
 export default function PersonDetailPage() {
+  const { t } = useTranslation();
   const me = useMe();
   const params = useParams<{ id: string }>();
   const personId = Number(params.id);
@@ -203,7 +210,7 @@ export default function PersonDetailPage() {
       setRelations([]);
       setRoleRows([]);
       setLoading(false);
-      setError({ message: '无效的人员 ID' });
+      setError({ message: t('portal.personDetail.invalidId') });
       return;
     }
     setLoading(true);
@@ -264,7 +271,7 @@ export default function PersonDetailPage() {
     } finally {
       if (requestSeq.current === seq) setLoading(false);
     }
-  }, [canRead, personId, validId, canViewRoles, canManageRoles]);
+  }, [canRead, personId, validId, canViewRoles, canManageRoles, t]);
 
   useEffect(() => {
     void load();
@@ -304,11 +311,11 @@ export default function PersonDetailPage() {
     if (!person) return;
     const role = roleOptions.find((item) => item.code === roleForm.role_code);
     if (!role) {
-      setFormError('请选择角色');
+      setFormError(t('portal.personDetail.roles.selectRole'));
       return;
     }
     if (!role.scope_all && !roleForm.unit_id) {
-      setFormError('该角色需要选择一个部门');
+      setFormError(t('portal.personDetail.roles.unitRequired'));
       return;
     }
     setBusy(true);
@@ -336,7 +343,15 @@ export default function PersonDetailPage() {
     const name =
       roleOptions.find((role) => role.code === row.role_code)?.name ??
       row.role_code;
-    if (!window.confirm(`确认撤销 ${person.name} 的「${name}」分配？`)) return;
+    if (
+      !window.confirm(
+        t('portal.personDetail.roles.revokeConfirm', {
+          name: person.name,
+          role: name,
+        }),
+      )
+    )
+      return;
     setBusy(true);
     setFormError(null);
     try {
@@ -383,7 +398,7 @@ export default function PersonDetailPage() {
     if (!person) return;
     const name = editForm.name.trim();
     if (!name) {
-      setFormError('姓名为必填项');
+      setFormError(t('portal.personDetail.validation.nameRequired'));
       return;
     }
     const body: { name?: string; title_code?: string; email?: string } = {};
@@ -396,7 +411,7 @@ export default function PersonDetailPage() {
       if (email) body.email = email;
     }
     if (Object.keys(body).length === 0) {
-      setFormError('未检测到需要保存的变更');
+      setFormError(t('portal.personDetail.validation.noChanges'));
       return;
     }
     setBusy(true);
@@ -405,7 +420,7 @@ export default function PersonDetailPage() {
       closeDialog();
       await load();
     } catch (err) {
-      setFormError(writeErrorMessage(err));
+      setFormError(writeErrorMessage(err, t));
     } finally {
       setBusy(false);
     }
@@ -415,7 +430,7 @@ export default function PersonDetailPage() {
     event.preventDefault();
     if (!person) return;
     if (!transferForm.old_relation && !transferForm.new_unit_id) {
-      setFormError('请选择要结束的任职关系或目标部门');
+      setFormError(t('portal.personDetail.validation.transferRequired'));
       return;
     }
     setBusy(true);
@@ -433,7 +448,7 @@ export default function PersonDetailPage() {
       closeDialog();
       await load();
     } catch (err) {
-      setFormError(writeErrorMessage(err));
+      setFormError(writeErrorMessage(err, t));
     } finally {
       setBusy(false);
     }
@@ -450,7 +465,7 @@ export default function PersonDetailPage() {
       closeDialog();
       await load();
     } catch (err) {
-      setFormError(writeErrorMessage(err));
+      setFormError(writeErrorMessage(err, t));
     } finally {
       setBusy(false);
     }
@@ -459,10 +474,10 @@ export default function PersonDetailPage() {
   if (!canRead) {
     return (
       <div className="flex flex-col gap-4">
-        <PageHeader title="人员详情" />
+        <PageHeader title={t('portal.personDetail.title')} />
         <ForbiddenState
-          message="无权限查看人员"
-          detail="当前账号缺少 person:read 权限，无法访问人员档案。"
+          message={t('portal.personDetail.forbidden.message')}
+          detail={t('portal.personDetail.forbidden.detail')}
         />
       </div>
     );
@@ -483,25 +498,25 @@ export default function PersonDetailPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title={person?.name ?? '人员详情'}
+        title={person?.name ?? t('portal.personDetail.title')}
         description={
           person
             ? `${person.person_no || '—'} · ${personTypeLabel(person.person_type)}`
-            : '查看人员基本信息、任职关系与字段变更历史。'
+            : t('portal.personDetail.description')
         }
         actions={
           <>
             <Button asLink variant="ghost" to={PERSONS_BASE}>
-              ← 返回人员列表
+              {t('portal.personDetail.backToList')}
             </Button>
             {person ? <StatusBadge status={person.status} /> : null}
             {person && canWrite ? (
               <>
                 <Button variant="outline" onClick={openEdit}>
-                  编辑
+                  {t('common.edit')}
                 </Button>
                 <Button variant="outline" onClick={() => void openTransfer()}>
-                  调岗
+                  {t('portal.personDetail.transfer.action')}
                 </Button>
               </>
             ) : null}
@@ -509,11 +524,16 @@ export default function PersonDetailPage() {
         }
       />
 
-      {loading ? <LoadingState label="正在加载人员详情…" /> : null}
+      {loading ? (
+        <LoadingState label={t('portal.personDetail.loading')} />
+      ) : null}
 
       {!loading && error ? (
         error.status === 403 ? (
-          <ForbiddenState message="无权限查看该人员" detail={error.message} />
+          <ForbiddenState
+            message={t('portal.personDetail.forbidden.thisPerson')}
+            detail={error.message}
+          />
         ) : (
           <ErrorState message={error.message} onRetry={() => void load()} />
         )
@@ -521,31 +541,43 @@ export default function PersonDetailPage() {
 
       {!loading && !error && person ? (
         <>
-          <Panel title="基本信息">
+          <Panel title={t('portal.personDetail.sections.basic')}>
             <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <InfoItem label="姓名">{person.name}</InfoItem>
-              <InfoItem label="人员编号">
+              <InfoItem label={t('portal.personDetail.field.name')}>
+                {person.name}
+              </InfoItem>
+              <InfoItem label={t('portal.personDetail.field.personNo')}>
                 <code className="text-xs text-text-secondary">
                   {person.person_no || '—'}
                 </code>
               </InfoItem>
-              <InfoItem label="人员类型">
+              <InfoItem label={t('portal.personDetail.field.personType')}>
                 {personTypeLabel(person.person_type)}
               </InfoItem>
-              <InfoItem label="状态">
+              <InfoItem label={t('portal.personDetail.field.status')}>
                 <StatusBadge status={person.status} />
               </InfoItem>
-              <InfoItem label="工号">{person.staff_no || '—'}</InfoItem>
-              <InfoItem label="学号">{person.student_no || '—'}</InfoItem>
-              <InfoItem label="账号名">{person.account_name || '—'}</InfoItem>
-              <InfoItem label="职称">{person.title_code || '—'}</InfoItem>
-              <InfoItem label="所属组织">{person.org_code || '—'}</InfoItem>
-              <InfoItem label="IdP 统一身份">
+              <InfoItem label={t('portal.personDetail.field.staffNo')}>
+                {person.staff_no || '—'}
+              </InfoItem>
+              <InfoItem label={t('portal.personDetail.field.studentNo')}>
+                {person.student_no || '—'}
+              </InfoItem>
+              <InfoItem label={t('portal.personDetail.field.accountName')}>
+                {person.account_name || '—'}
+              </InfoItem>
+              <InfoItem label={t('portal.personDetail.field.titleCode')}>
+                {person.title_code || '—'}
+              </InfoItem>
+              <InfoItem label={t('portal.personDetail.orgUnit')}>
+                {person.org_code || '—'}
+              </InfoItem>
+              <InfoItem label={t('portal.personDetail.idpId')}>
                 <code className="text-xs text-text-secondary">
                   {person.idp_unified_id || '—'}
                 </code>
               </InfoItem>
-              <InfoItem label="邮箱" wide>
+              <InfoItem label={t('portal.personDetail.field.email')} wide>
                 <PersonPIIField
                   personId={person.id}
                   email={person.email}
@@ -556,10 +588,12 @@ export default function PersonDetailPage() {
           </Panel>
 
           <Panel
-            title="任职关系"
+            title={t('portal.personDetail.sections.relations')}
             extra={
               <span className="text-xs text-text-secondary">
-                {activeRelations.length} 个在岗任职
+                {t('portal.personDetail.relations.activeCount', {
+                  count: activeRelations.length,
+                })}
               </span>
             }
           >
@@ -567,13 +601,23 @@ export default function PersonDetailPage() {
               <Table rootClassName="rounded-none bg-transparent">
                 <TableHeader>
                   <TableRow>
-                    <TableHead>部门</TableHead>
-                    <TableHead>职务</TableHead>
-                    <TableHead>主职</TableHead>
-                    <TableHead>状态</TableHead>
-                    <TableHead>起始</TableHead>
-                    <TableHead>结束</TableHead>
-                    <TableHead>操作</TableHead>
+                    <TableHead>{t('portal.personDetail.field.unit')}</TableHead>
+                    <TableHead>
+                      {t('portal.personDetail.field.position')}
+                    </TableHead>
+                    <TableHead>
+                      {t('portal.personDetail.relations.primary')}
+                    </TableHead>
+                    <TableHead>
+                      {t('portal.personDetail.field.status')}
+                    </TableHead>
+                    <TableHead>
+                      {t('portal.personDetail.relations.start')}
+                    </TableHead>
+                    <TableHead>
+                      {t('portal.personDetail.relations.end')}
+                    </TableHead>
+                    <TableHead>{t('common.action')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -586,7 +630,9 @@ export default function PersonDetailPage() {
                         </div>
                       </TableCell>
                       <TableCell>{relation.position_code || '—'}</TableCell>
-                      <TableCell>{relation.is_primary ? '是' : '否'}</TableCell>
+                      <TableCell>
+                        {relation.is_primary ? t('common.yes') : t('common.no')}
+                      </TableCell>
                       <TableCell>
                         <StatusBadge status={relation.status} />
                       </TableCell>
@@ -603,7 +649,7 @@ export default function PersonDetailPage() {
                             size="sm"
                             onClick={() => openEnd(relation)}
                           >
-                            结束任职
+                            {t('portal.personDetail.relations.endAssignment')}
                           </Button>
                         ) : (
                           '—'
@@ -615,15 +661,15 @@ export default function PersonDetailPage() {
               </Table>
             ) : (
               <EmptyState
-                title="暂无任职关系"
-                description="该人员尚未关联任何部门。"
+                title={t('portal.personDetail.relations.emptyTitle')}
+                description={t('portal.personDetail.relations.emptyDesc')}
               />
             )}
           </Panel>
 
           {canViewRoles ? (
             <Panel
-              title="角色分配"
+              title={t('portal.personDetail.sections.roles')}
               extra={
                 canManageRoles ? (
                   <Button
@@ -632,19 +678,21 @@ export default function PersonDetailPage() {
                     disabled={busy}
                     onClick={() => void openRoleDialog()}
                   >
-                    新增分配
+                    {t('portal.personDetail.roles.addAssignment')}
                   </Button>
                 ) : (
-                  <span className="text-xs text-text-secondary">只读</span>
+                  <span className="text-xs text-text-secondary">
+                    {t('portal.personDetail.roles.readonly')}
+                  </span>
                 )
               }
             >
               {canManageRoles ? null : (
                 <p className="mb-3 text-xs text-text-secondary">
-                  当前账号仅可查看范围内人员的角色分配，修改需校级角色管理员。
+                  {t('portal.personDetail.roles.readonlyHint')}
                   {canReadUnits
                     ? ''
-                    : '当前账号无 unit:read，部门名称不可见，仅显示部门 ID。'}
+                    : t('portal.personDetail.roles.readonlyNoUnitReadHint')}
                 </p>
               )}
               {formError && dialog?.kind !== 'roles' ? (
@@ -654,10 +702,16 @@ export default function PersonDetailPage() {
                 <Table rootClassName="rounded-none bg-transparent">
                   <TableHeader>
                     <TableRow>
-                      <TableHead>角色</TableHead>
-                      <TableHead>部门</TableHead>
-                      <TableHead>范围</TableHead>
-                      <TableHead>操作</TableHead>
+                      <TableHead>
+                        {t('portal.personDetail.roles.role')}
+                      </TableHead>
+                      <TableHead>
+                        {t('portal.personDetail.field.unit')}
+                      </TableHead>
+                      <TableHead>
+                        {t('portal.personDetail.roles.scope')}
+                      </TableHead>
+                      <TableHead>{t('common.action')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -672,14 +726,18 @@ export default function PersonDetailPage() {
                         <TableCell>
                           {row.unit_id
                             ? (unitNameByID.get(row.unit_id) ??
-                              `部门 #${row.unit_id}`)
-                            : '全校'}
+                              t('portal.personDetail.unitFallback', {
+                                id: row.unit_id,
+                              }))
+                            : t('portal.personDetail.roles.schoolWide')}
                         </TableCell>
                         <TableCell className="text-text-secondary">
                           {row.unit_id
                             ? row.include_descendants
-                              ? '含下级部门'
-                              : '仅本部门'
+                              ? t(
+                                  'portal.personDetail.roles.includeDescendants',
+                                )
+                              : t('portal.personDetail.roles.onlyThisUnit')
                             : '—'}
                         </TableCell>
                         <TableCell>
@@ -691,7 +749,7 @@ export default function PersonDetailPage() {
                               disabled={busy}
                               onClick={() => void revokeRole(row)}
                             >
-                              撤销
+                              {t('portal.personDetail.roles.revoke')}
                             </Button>
                           ) : (
                             <span className="text-text-tertiary">—</span>
@@ -703,18 +761,20 @@ export default function PersonDetailPage() {
                 </Table>
               ) : (
                 <EmptyState
-                  title="暂无角色分配"
-                  description="该人员尚未分配任何角色。"
+                  title={t('portal.personDetail.roles.emptyTitle')}
+                  description={t('portal.personDetail.roles.emptyDesc')}
                 />
               )}
             </Panel>
           ) : null}
 
           <Panel
-            title="字段变更历史"
+            title={t('portal.personDetail.sections.history')}
             extra={
               <span className="text-xs text-text-secondary">
-                {history.length} 条记录
+                {t('portal.personDetail.history.recordCount', {
+                  count: history.length,
+                })}
               </span>
             }
           >
@@ -722,18 +782,28 @@ export default function PersonDetailPage() {
               <Table rootClassName="rounded-none bg-transparent">
                 <TableHeader>
                   <TableRow>
-                    <TableHead>字段</TableHead>
-                    <TableHead>原值</TableHead>
-                    <TableHead>新值</TableHead>
-                    <TableHead>操作人</TableHead>
-                    <TableHead>时间</TableHead>
+                    <TableHead>
+                      {t('portal.personDetail.history.field')}
+                    </TableHead>
+                    <TableHead>
+                      {t('portal.personDetail.history.oldValue')}
+                    </TableHead>
+                    <TableHead>
+                      {t('portal.personDetail.history.newValue')}
+                    </TableHead>
+                    <TableHead>
+                      {t('portal.personDetail.history.actor')}
+                    </TableHead>
+                    <TableHead>
+                      {t('portal.personDetail.history.time')}
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {history.map((change) => (
                     <TableRow key={change.id}>
                       <TableCell className="font-medium">
-                        {fieldLabel(change.field)}
+                        {fieldLabel(change.field, t)}
                       </TableCell>
                       <TableCell className="text-text-secondary">
                         {fieldValue(change.field, change.old_value)}
@@ -751,8 +821,8 @@ export default function PersonDetailPage() {
               </Table>
             ) : (
               <EmptyState
-                title="暂无变更记录"
-                description="该人员的字段尚未发生变更。"
+                title={t('portal.personDetail.history.emptyTitle')}
+                description={t('portal.personDetail.history.emptyDesc')}
               />
             )}
           </Panel>
@@ -761,15 +831,17 @@ export default function PersonDetailPage() {
 
       {dialog?.kind === 'edit' ? (
         <AppModal
-          title="编辑人员信息"
+          title={t('portal.personDetail.edit.title')}
           onClose={closeDialog}
           footer={
             <>
               <Button variant="outline" onClick={closeDialog} disabled={busy}>
-                取消
+                {t('common.cancel')}
               </Button>
               <Button type="submit" form="person-edit-form" disabled={busy}>
-                {busy ? '保存中…' : '保存'}
+                {busy
+                  ? t('portal.personDetail.state.saving')
+                  : t('common.save')}
               </Button>
             </>
           }
@@ -781,7 +853,7 @@ export default function PersonDetailPage() {
           >
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-medium text-text-secondary">
-                姓名 *
+                {t('portal.personDetail.field.name')} *
               </span>
               <Input
                 value={editForm.name}
@@ -793,20 +865,20 @@ export default function PersonDetailPage() {
             </label>
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-medium text-text-secondary">
-                职称代码
+                {t('portal.personDetail.edit.titleCodeLabel')}
               </span>
               <Input
                 value={editForm.title_code}
                 onChange={(event) =>
                   setEditForm({ ...editForm, title_code: event.target.value })
                 }
-                placeholder="如 PROFESSOR"
+                placeholder={t('portal.personDetail.edit.titleCodePlaceholder')}
               />
             </label>
             {canWritePII ? (
               <label className="flex flex-col gap-1.5 sm:col-span-2">
                 <span className="text-xs font-medium text-text-secondary">
-                  新邮箱
+                  {t('portal.personDetail.edit.newEmailLabel')}
                 </span>
                 <Input
                   type="email"
@@ -814,12 +886,12 @@ export default function PersonDetailPage() {
                   onChange={(event) =>
                     setEditForm({ ...editForm, email: event.target.value })
                   }
-                  placeholder="留空表示不修改；改写邮箱需 person:pii:write"
+                  placeholder={t('portal.personDetail.edit.emailPlaceholder')}
                 />
               </label>
             ) : null}
             <p className="text-xs text-text-secondary sm:col-span-2">
-              保存时使用 ETag 做并发校验，冲突时会提示重新加载。
+              {t('portal.personDetail.edit.etagHint')}
             </p>
             {formError ? (
               <p
@@ -835,15 +907,19 @@ export default function PersonDetailPage() {
 
       {dialog?.kind === 'transfer' ? (
         <AppModal
-          title={`调岗 · ${person?.name ?? ''}`}
+          title={t('portal.personDetail.transfer.title', {
+            name: person?.name ?? '',
+          })}
           onClose={closeDialog}
           footer={
             <>
               <Button variant="outline" onClick={closeDialog} disabled={busy}>
-                取消
+                {t('common.cancel')}
               </Button>
               <Button type="submit" form="person-transfer-form" disabled={busy}>
-                {busy ? '提交中…' : '确认调岗'}
+                {busy
+                  ? t('portal.personDetail.state.submitting')
+                  : t('portal.personDetail.transfer.confirm')}
               </Button>
             </>
           }
@@ -855,7 +931,7 @@ export default function PersonDetailPage() {
           >
             <label className="flex flex-col gap-1.5 sm:col-span-2">
               <span className="text-xs font-medium text-text-secondary">
-                结束原任职关系
+                {t('portal.personDetail.transfer.endOldRelation')}
               </span>
               <Select
                 value={transferForm.old_relation || NONE_VALUE}
@@ -871,12 +947,18 @@ export default function PersonDetailPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value={NONE_VALUE}>
-                    不结束（仅新增任职）
+                    {t('portal.personDetail.transfer.noEndOption')}
                   </SelectItem>
                   {activeRelations.map((relation) => (
                     <SelectItem key={relation.id} value={String(relation.id)}>
-                      {relation.unit_name || `部门 #${relation.unit_id}`}（#
-                      {relation.id}）
+                      {t('portal.personDetail.transfer.relationOption', {
+                        unit:
+                          relation.unit_name ||
+                          t('portal.personDetail.unitFallback', {
+                            id: relation.unit_id,
+                          }),
+                        id: relation.id,
+                      })}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -884,7 +966,7 @@ export default function PersonDetailPage() {
             </label>
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-medium text-text-secondary">
-                目标部门
+                {t('portal.personDetail.transfer.targetUnit')}
               </span>
               <Select
                 value={transferForm.new_unit_id || NONE_VALUE}
@@ -899,10 +981,15 @@ export default function PersonDetailPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NONE_VALUE}>不新增</SelectItem>
+                  <SelectItem value={NONE_VALUE}>
+                    {t('portal.personDetail.transfer.noAddOption')}
+                  </SelectItem>
                   {units.map((unit) => (
                     <SelectItem key={unit.id} value={String(unit.id)}>
-                      {unit.name}（{unit.unit_code}）
+                      {t('portal.personDetail.unitOption', {
+                        name: unit.name,
+                        code: unit.unit_code,
+                      })}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -910,7 +997,7 @@ export default function PersonDetailPage() {
             </label>
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-medium text-text-secondary">
-                职务代码
+                {t('portal.personDetail.transfer.positionLabel')}
               </span>
               <Input
                 value={transferForm.position_code}
@@ -920,12 +1007,14 @@ export default function PersonDetailPage() {
                     position_code: event.target.value,
                   })
                 }
-                placeholder="如 LECTURER"
+                placeholder={t(
+                  'portal.personDetail.transfer.positionPlaceholder',
+                )}
               />
             </label>
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-medium text-text-secondary">
-                原任职结束日期
+                {t('portal.personDetail.transfer.oldEndDate')}
               </span>
               <Input
                 type="date"
@@ -940,7 +1029,7 @@ export default function PersonDetailPage() {
             </label>
             {!isOrgScope ? (
               <p className="text-xs text-text-secondary sm:col-span-2">
-                仅可调入当前数据范围内的启用部门。
+                {t('portal.personDetail.transfer.scopeHint')}
               </p>
             ) : null}
             {formError ? (
@@ -957,28 +1046,34 @@ export default function PersonDetailPage() {
 
       {dialog?.kind === 'end' ? (
         <AppModal
-          title={`结束任职 · ${
-            dialog.relation.unit_name || `部门 #${dialog.relation.unit_id}`
-          }`}
+          title={t('portal.personDetail.end.title', {
+            unit:
+              dialog.relation.unit_name ||
+              t('portal.personDetail.unitFallback', {
+                id: dialog.relation.unit_id,
+              }),
+          })}
           onClose={closeDialog}
           footer={
             <>
               <Button variant="outline" onClick={closeDialog} disabled={busy}>
-                取消
+                {t('common.cancel')}
               </Button>
               <Button
                 variant="destructive"
                 onClick={() => void submitEnd()}
                 disabled={busy}
               >
-                {busy ? '处理中…' : '确认结束'}
+                {busy
+                  ? t('portal.personDetail.state.processing')
+                  : t('portal.personDetail.end.confirm')}
               </Button>
             </>
           }
         >
           <label className="flex flex-col gap-1.5">
             <span className="text-xs font-medium text-text-secondary">
-              结束日期
+              {t('portal.personDetail.end.endDate')}
             </span>
             <Input
               type="date"
@@ -987,7 +1082,7 @@ export default function PersonDetailPage() {
             />
           </label>
           <p className="mt-3 text-xs text-state-warning">
-            结束任职不会删除记录，仅把状态置为已结束并写入历史。
+            {t('portal.personDetail.end.warning')}
           </p>
           {formError ? (
             <p role="alert" className="mt-2 text-sm text-state-error">
@@ -999,7 +1094,9 @@ export default function PersonDetailPage() {
 
       {dialog?.kind === 'roles' ? (
         <AppModal
-          title={`新增角色分配 · ${person?.name ?? ''}`}
+          title={t('portal.personDetail.roles.addTitle', {
+            name: person?.name ?? '',
+          })}
           className="sm:max-w-lg"
           onClose={closeDialog}
           footer={
@@ -1011,14 +1108,16 @@ export default function PersonDetailPage() {
                 onClick={closeDialog}
                 disabled={busy}
               >
-                取消
+                {t('common.cancel')}
               </Button>
               <Button
                 size="sm"
                 loading={busy}
                 onClick={() => void submitRole()}
               >
-                {busy ? '分配中…' : '确认分配'}
+                {busy
+                  ? t('portal.personDetail.roles.assigning')
+                  : t('portal.personDetail.roles.confirmAssign')}
               </Button>
             </>
           }
@@ -1026,7 +1125,7 @@ export default function PersonDetailPage() {
           <div className="flex flex-col gap-3">
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-medium text-text-secondary">
-                角色 *
+                {t('portal.personDetail.roles.role')} *
               </span>
               <Select
                 value={roleForm.role_code}
@@ -1039,12 +1138,17 @@ export default function PersonDetailPage() {
                 }
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="请选择角色" />
+                  <SelectValue
+                    placeholder={t('portal.personDetail.roles.selectRole')}
+                  />
                 </SelectTrigger>
                 <SelectContent>
                   {roleOptions.map((role) => (
                     <SelectItem key={role.code} value={role.code}>
-                      {role.name}（{role.code}）
+                      {t('portal.personDetail.roles.roleOption', {
+                        name: role.name,
+                        code: role.code,
+                      })}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -1053,7 +1157,7 @@ export default function PersonDetailPage() {
             {selectedRole && !selectedRole.scope_all ? (
               <label className="flex flex-col gap-1.5">
                 <span className="text-xs font-medium text-text-secondary">
-                  部门 *
+                  {t('portal.personDetail.field.unit')} *
                 </span>
                 <Select
                   value={roleForm.unit_id}
@@ -1062,12 +1166,17 @@ export default function PersonDetailPage() {
                   }
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="请选择部门" />
+                    <SelectValue
+                      placeholder={t('portal.personDetail.roles.selectUnit')}
+                    />
                   </SelectTrigger>
                   <SelectContent>
                     {units.map((unit) => (
                       <SelectItem key={unit.id} value={String(unit.id)}>
-                        {unit.name}（{unit.unit_code}）
+                        {t('portal.personDetail.unitOption', {
+                          name: unit.name,
+                          code: unit.unit_code,
+                        })}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -1086,11 +1195,13 @@ export default function PersonDetailPage() {
                     })
                   }
                 />
-                <Label htmlFor="role-include-descendants">含下级部门</Label>
+                <Label htmlFor="role-include-descendants">
+                  {t('portal.personDetail.roles.includeDescendants')}
+                </Label>
               </div>
             ) : null}
             <p className="text-xs text-text-secondary">
-              全校范围角色无需指定部门；分配后权限立即对该人员生效。
+              {t('portal.personDetail.roles.scopeHint')}
             </p>
             {formError ? (
               <p role="alert" className="text-sm text-state-error">

@@ -38,7 +38,7 @@ export function GroupPage({
 
   if (!tab) {
     // 深链直达但当前账号无该分组任何权限：与各页面无权限兜底同款。
-    return <ForbiddenState detail="当前账号没有该分组的任何功能权限。" />;
+    return <ForbiddenState detail={t('portal.groupPage.noGroupPermission')} />;
   }
 
   const setTab = (next: string) => {
