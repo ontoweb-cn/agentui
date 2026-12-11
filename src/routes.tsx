@@ -10,6 +10,7 @@ import { LegacyOntowebRedirect } from './ee/features/kg/legacy-redirect';
 import { collectRoutes } from './features/_registry';
 import type { LazyRouteConfig } from './features/_types';
 import { IS_ENTERPRISE } from './pages/admin/utils';
+import { LEGACY_TAB_REDIRECTS } from './pages/portal/nav-groups';
 import authorizationUtil from './utils/authorization-util';
 import AuthWrapper from './wrappers/auth';
 // Routes enum 抽取到无副作用模块，供 routes.tsx 内部及外部模块使用。
@@ -198,20 +199,32 @@ const routeConfigOptions = [
             Component: () => import('@/pages/portal/dashboard'),
           },
           {
-            path: Routes.PortalUnits,
-            Component: () => import('@/pages/portal/units'),
+            // 管理菜单三分组（门户 D5 后续）：组内 TAB 由 ?tab= 承载。
+            path: Routes.PortalSettings,
+            Component: () => import('@/pages/portal/settings'),
           },
           {
-            path: Routes.PortalRoles,
-            Component: () => import('@/pages/portal/roles'),
+            path: Routes.PortalOrgPeople,
+            Component: () => import('@/pages/portal/org-people'),
           },
+          {
+            path: Routes.PortalOps,
+            Component: () => import('@/pages/portal/operations'),
+          },
+          // 十条旧管理列表路径 302 到分组页对应 TAB（门户 D5 后续）。映射单一源
+          // nav-groups.LEGACY_TAB_REDIRECTS，本处不再逐条注释；速查：
+          //   apps/dicts/smtp-settings → /uid/settings?tab=apps|dicts|smtp
+          //   roles/units/persons/classes → /uid/org?tab=roles|units|persons|classes
+          //   jobs/reconcile/audit-logs → /uid/ops?tab=jobs|reconcile|auditLogs
+          // 新建/详情路由（persons/new、persons/:id、roles/:code、apps/:code）与
+          // imports 不在映射内，仍走原路径。
+          ...LEGACY_TAB_REDIRECTS.map(({ from, to }) => ({
+            path: from,
+            loader: () => redirect(to),
+          })),
           {
             path: Routes.PortalRoleDetail,
             Component: () => import('@/pages/portal/role-detail'),
-          },
-          {
-            path: Routes.PortalApps,
-            Component: () => import('@/pages/portal/apps'),
           },
           {
             path: `${Routes.PortalApps}/:code`,
@@ -228,10 +241,6 @@ const routeConfigOptions = [
               redirect(`${Routes.DevProjects}/${params.id}`),
           },
           {
-            path: Routes.PortalPersons,
-            Component: () => import('@/pages/portal/persons'),
-          },
-          {
             path: Routes.PortalPersonCreate,
             Component: () => import('@/pages/portal/person-create'),
           },
@@ -240,32 +249,8 @@ const routeConfigOptions = [
             Component: () => import('@/pages/portal/person-detail'),
           },
           {
-            path: Routes.PortalClasses,
-            Component: () => import('@/pages/portal/classes'),
-          },
-          {
-            path: Routes.PortalDicts,
-            Component: () => import('@/pages/portal/dicts'),
-          },
-          {
-            path: Routes.PortalJobs,
-            Component: () => import('@/pages/portal/jobs'),
-          },
-          {
-            path: Routes.PortalReconcile,
-            Component: () => import('@/pages/portal/reconcile'),
-          },
-          {
-            path: Routes.PortalAuditLogs,
-            Component: () => import('@/pages/portal/audit-logs'),
-          },
-          {
             path: Routes.PortalImports,
             Component: () => import('@/pages/portal/imports'),
-          },
-          {
-            path: Routes.PortalSmtpSettings,
-            Component: () => import('@/pages/portal/smtp-settings'),
           },
           {
             path: Routes.PortalProfile,

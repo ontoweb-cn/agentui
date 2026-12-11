@@ -1,0 +1,119 @@
+/**
+ * 门户管理菜单三分组注册表（系统设置 / 机构与人员 / 运行维护，门户 D5 后续）。
+ *
+ * 单一事实源：PortalLayout 左侧菜单与各分组 TAB 容器（group-page）共用同一份
+ * 元数据；各 TAB 的 permission/orgScope 逐项沿用分组前 NAV_ITEMS 条目，权限
+ * 语义零变化。本文件只放元数据，不放页面组件引用——组件映射在各分组包装页
+ * （settings/org-people/operations），避免菜单布局 chunk 拖入全部管理页。
+ */
+
+import type { LucideIcon } from 'lucide-react';
+import { LucideActivity, LucideNetwork, LucideSettings } from 'lucide-react';
+
+import { Routes } from '@/constants/routes';
+import type { Me } from '@/services/uid/api';
+import { hasPermission } from '@/services/uid/format';
+
+/** 分组内 TAB 的权限门控（与原 NAV_ITEMS 条目一一对应）。 */
+export interface GroupTab {
+  /** ?tab= 参数值，同时是 TAB testId 后缀。 */
+  key: string;
+  /** i18n key，复用 portal.nav.*（词条命名与需求一致）。 */
+  labelKey: string;
+  permission?: string;
+  /** 需要校级数据范围（与 uid 后端的 requireOrgScope 一致）。 */
+  orgScope?: boolean;
+}
+
+export interface PortalGroup {
+  /** 分组标识，用于 testId 与组件映射。 */
+  key: string;
+  to: string;
+  labelKey: string;
+  icon: LucideIcon;
+  tabs: GroupTab[];
+}
+
+/** 组内 TAB 顺序 = 需求原文列举顺序；权限字段照抄分组前的菜单声明。 */
+export const PORTAL_GROUPS: PortalGroup[] = [
+  {
+    key: 'settings',
+    to: Routes.PortalSettings,
+    labelKey: 'portal.nav.systemSettings',
+    icon: LucideSettings,
+    tabs: [
+      { key: 'apps', labelKey: 'portal.nav.apps', permission: 'role:admin', orgScope: true },
+      { key: 'dicts', labelKey: 'portal.nav.dicts', permission: 'dict:read' },
+      { key: 'smtp', labelKey: 'portal.nav.smtpSettings', permission: 'role:admin', orgScope: true },
+    ],
+  },
+  {
+    key: 'org',
+    to: Routes.PortalOrgPeople,
+    labelKey: 'portal.nav.orgPeople',
+    icon: LucideNetwork,
+    tabs: [
+      { key: 'roles', labelKey: 'portal.nav.roles', permission: 'role:admin', orgScope: true },
+      { key: 'units', labelKey: 'portal.nav.units', permission: 'unit:read' },
+      { key: 'persons', labelKey: 'portal.nav.persons', permission: 'person:read' },
+      { key: 'classes', labelKey: 'portal.nav.classes', permission: 'class:read' },
+    ],
+  },
+  {
+    key: 'ops',
+    to: Routes.PortalOps,
+    labelKey: 'portal.nav.operations',
+    icon: LucideActivity,
+    tabs: [
+      { key: 'jobs', labelKey: 'portal.nav.jobs', permission: 'sync:write' },
+      { key: 'reconcile', labelKey: 'portal.nav.reconcile', permission: 'reconcile:read' },
+      { key: 'auditLogs', labelKey: 'portal.nav.auditLogs', permission: 'audit:read' },
+    ],
+  },
+];
+
+/** 单条权限门控判定（沿用原 visibleNav 的过滤语义）。 */
+export function isEntryVisible(
+  entry: { permission?: string; anyOf?: string[]; orgScope?: boolean },
+  me: Me,
+): boolean {
+  if (entry.orgScope && !me.scopes.some((scope) => scope.all)) return false;
+  if (entry.anyOf) {
+    return entry.anyOf.some((permission) =>
+      hasPermission(me.permissions, permission),
+    );
+  }
+  return entry.permission
+    ? hasPermission(me.permissions, entry.permission)
+    : true;
+}
+
+/** 分组内对当前用户可见的 TAB（保持声明顺序）。 */
+export function visibleTabs(group: PortalGroup, me: Me): GroupTab[] {
+  return group.tabs.filter((tab) => isEntryVisible(tab, me));
+}
+
+/** 按 key 取分组定义（分组包装页使用；未知 key 直接抛错，fail-fast）。 */
+export function getPortalGroup(key: string): PortalGroup {
+  const group = PORTAL_GROUPS.find((item) => item.key === key);
+  if (!group) throw new Error(`unknown portal group: ${key}`);
+  return group;
+}
+
+/**
+ * 旧管理列表路径 → 分组页 ?tab= 落点（门户 D5 后续）。
+ * routes.tsx 的 loader 302 与交付文档共用此映射；落点 tab key 必须是
+ * 目标分组已声明的 TAB（有测试兜底）。
+ */
+export const LEGACY_TAB_REDIRECTS: ReadonlyArray<{ from: string; to: string }> = [
+  { from: Routes.PortalApps, to: `${Routes.PortalSettings}?tab=apps` },
+  { from: Routes.PortalDicts, to: `${Routes.PortalSettings}?tab=dicts` },
+  { from: Routes.PortalSmtpSettings, to: `${Routes.PortalSettings}?tab=smtp` },
+  { from: Routes.PortalRoles, to: `${Routes.PortalOrgPeople}?tab=roles` },
+  { from: Routes.PortalUnits, to: `${Routes.PortalOrgPeople}?tab=units` },
+  { from: Routes.PortalPersons, to: `${Routes.PortalOrgPeople}?tab=persons` },
+  { from: Routes.PortalClasses, to: `${Routes.PortalOrgPeople}?tab=classes` },
+  { from: Routes.PortalJobs, to: `${Routes.PortalOps}?tab=jobs` },
+  { from: Routes.PortalReconcile, to: `${Routes.PortalOps}?tab=reconcile` },
+  { from: Routes.PortalAuditLogs, to: `${Routes.PortalOps}?tab=auditLogs` },
+];

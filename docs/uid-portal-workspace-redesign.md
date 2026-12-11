@@ -191,4 +191,4 @@ my-workspace/
 | D2 | 个人资料 TAB 化后，是否同时在该 TAB 提供「修改密码」入口（现网密码重置走管理员）？ | 本期不加，保持原 profile 内容 |
 | D3 | 「我管理的项目」判定口径：meMemberships 关系角色=owner？还是 `project:read:own` 权限下的独立查询？ | **已核实契约**：`MeMembership.role_code` 字段存在（contract.ts:54）——按 role_code 区分「我管理/已加入」，零新增接口 |
 | D4 | 未开通态文案与跳转（返回首页 / 联系管理员提示语） | 按 §4.1 默认文案，可后调 |
-| D5 | 管理类菜单（13 项中的 11 项）是否需要按角色分组显示分组标题（HubLayout 已支持 group）？ | 本期不加分组，保持扁平 |
+| D5 | 管理类菜单（13 项中的 11 项）是否需要按角色分组显示分组标题（HubLayout 已支持 group）？ | **2026-12-11 已实施，形态升级为分组页**：不是加分组标题，而是把 10 个管理菜单收敛为 3 个分组子菜单（系统设置/机构与人员/运行维护），组内功能以 TAB 内联（`?tab=` 深链）；导入导出保持独立，单 TAB 分组仍显示 TAB 条。注册表 `src/pages/portal/nav-groups.ts` + 容器 `group-page.tsx`，旧路径 loader 302，权限语义零变化；详见用户手册 §4 与 `__tests__/portal-route-redirects.test.tsx` |

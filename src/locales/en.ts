@@ -28,6 +28,10 @@ export default {
         imports: 'Import & Export',
         my: 'My Workspace',
         smtpSettings: 'Email Notifications',
+        // Admin menu groups (portal D5 follow-up); member TABs reuse portal.nav.* above.
+        systemSettings: 'System Settings',
+        orgPeople: 'Organization & People',
+        operations: 'Operations',
       },
       profile: {
         title: 'Profile',

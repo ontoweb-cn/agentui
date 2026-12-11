@@ -6,18 +6,8 @@
  */
 
 import {
-  LucideActivity,
-  LucideBookOpen,
-  LucideInbox,
-  LucideLayers3,
   LucideLayoutDashboard,
-  LucideLayoutGrid,
-  LucideListChecks,
-  LucideNetwork,
-  LucideRefreshCw,
-  LucideShieldCheck,
   LucideUpload,
-  LucideUsers,
   type LucideIcon,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -26,8 +16,8 @@ import { Outlet } from 'react-router';
 import { Routes } from '@/constants/routes';
 import { HubLayout, type HubMenuItem } from '@/layouts/components/hub-layout';
 import type { Me } from '@/services/uid/api';
-import { hasPermission } from '@/services/uid/format';
 import { UidScope } from './components/uid-scope';
+import { isEntryVisible, PORTAL_GROUPS, visibleTabs, type PortalGroup } from './nav-groups';
 
 interface NavItem {
   to: string;
@@ -38,6 +28,8 @@ interface NavItem {
   anyOf?: string[];
   /** 需要校级数据范围（与 uid 独立门户的 requireOrgScope 一致）。 */
   orgScope?: boolean;
+  /** 分组子菜单（门户 D5 后续）：组内功能以 TAB 内联，元数据见 nav-groups.ts。 */
+  group?: PortalGroup;
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -52,92 +44,32 @@ const NAV_ITEMS: NavItem[] = [
     labelKey: 'portal.nav.my',
     icon: LucideLayoutDashboard,
   },
-  {
-    to: Routes.PortalUnits,
-    labelKey: 'portal.nav.units',
-    icon: LucideNetwork,
-    permission: 'unit:read',
-  },
-  {
-    to: Routes.PortalRoles,
-    labelKey: 'portal.nav.roles',
-    icon: LucideShieldCheck,
-    permission: 'role:admin',
-    orgScope: true,
-  },
-  {
-    to: Routes.PortalApps,
-    labelKey: 'portal.nav.apps',
-    icon: LucideLayoutGrid,
-    permission: 'role:admin',
-    orgScope: true,
-  },
-  {
-    to: Routes.PortalPersons,
-    labelKey: 'portal.nav.persons',
-    icon: LucideUsers,
-    permission: 'person:read',
-  },
+  // 管理菜单三分组（门户 D5 后续）：应用/字典/SMTP → 系统设置，
+  // 角色/组织/人员/班级 → 机构与人员，同步/对账/审计 → 运行维护；
+  // 组内 TAB 与权限门控见 nav-groups.ts（语义与分组前逐项一致）。
+  ...PORTAL_GROUPS.map((group): NavItem => ({
+    to: group.to,
+    labelKey: group.labelKey,
+    icon: group.icon,
+    group,
+  })),
   // 我的成员/我的邀请/个人资料已并入「我的工作台」TAB（门户工作台重构 R3），
   // 旧路径由路由层薄重定向到 /uid/my?tab=x，书签无损。
-  {
-    to: Routes.PortalClasses,
-    labelKey: 'portal.nav.classes',
-    icon: LucideBookOpen,
-    permission: 'class:read',
-  },
-  {
-    to: Routes.PortalDicts,
-    labelKey: 'portal.nav.dicts',
-    icon: LucideLayers3,
-    permission: 'dict:read',
-  },
-  {
-    to: Routes.PortalJobs,
-    labelKey: 'portal.nav.jobs',
-    icon: LucideRefreshCw,
-    permission: 'sync:write',
-  },
-  {
-    to: Routes.PortalReconcile,
-    labelKey: 'portal.nav.reconcile',
-    icon: LucideActivity,
-    permission: 'reconcile:read',
-  },
-  {
-    to: Routes.PortalAuditLogs,
-    labelKey: 'portal.nav.auditLogs',
-    icon: LucideListChecks,
-    permission: 'audit:read',
-  },
   {
     to: Routes.PortalImports,
     labelKey: 'portal.nav.imports',
     icon: LucideUpload,
     permission: 'system:import',
   },
-  {
-    to: Routes.PortalSmtpSettings,
-    labelKey: 'portal.nav.smtpSettings',
-    icon: LucideInbox,
-    permission: 'role:admin',
-    orgScope: true,
-  },
 ];
 
 function visibleNav(me: Me): NavItem[] {
-  const orgScope = me.scopes.some((scope) => scope.all);
-  return NAV_ITEMS.filter((item) => {
-    if (item.orgScope && !orgScope) return false;
-    if (item.anyOf) {
-      return item.anyOf.some((permission) =>
-        hasPermission(me.permissions, permission),
-      );
-    }
-    return item.permission
-      ? hasPermission(me.permissions, item.permission)
-      : true;
-  });
+  return NAV_ITEMS.filter((item) =>
+    // 分组项可见 = 任一子 TAB 可见（无任何子权限时整组隐藏，与分组前等价）。
+    item.group
+      ? visibleTabs(item.group, me).length > 0
+      : isEntryVisible(item, me),
+  );
 }
 
 export default function PortalLayout() {

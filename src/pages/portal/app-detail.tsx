@@ -62,7 +62,8 @@ import {
 } from './app-perm-contract';
 import { useMe } from './hooks';
 
-const APPS_BASE = Routes.PortalApps;
+// 回列表落点：应用管理已并入「系统设置」TAB（门户 D5 后续）。
+const APPS_BASE = `${Routes.PortalSettings}?tab=apps`;
 
 // 与 projects.tsx 同款原生 select 样式（下拉需带 disabled 选项与受控 value）。
 const SELECT_CLASS =

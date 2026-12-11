@@ -118,6 +118,10 @@ export enum Routes {
   /** 旧门户前缀，仅用于 302 兼容。 */
   LegacyPortal = '/portal',
   PortalDashboard = `${Routes.Portal}/dashboard`,
+  // 管理菜单三分组（门户 D5 后续）：组内功能以 TAB 形式内联，TAB 状态同步 ?tab=。
+  PortalSettings = `${Routes.Portal}/settings`,
+  PortalOrgPeople = `${Routes.Portal}/org`,
+  PortalOps = `${Routes.Portal}/ops`,
   PortalUnits = `${Routes.Portal}/units`,
   PortalRoles = `${Routes.Portal}/roles`,
   PortalApps = `${Routes.Portal}/apps`,
