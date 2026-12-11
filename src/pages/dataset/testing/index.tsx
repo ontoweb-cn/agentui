@@ -37,8 +37,8 @@ export default function RetrievalTesting() {
           <CardContent
             className="
             flex-1 overflow-hidden p-0 grid
-            grid-cols-1 grid-rows-none divide-y-0.5 divide-x-0
-            md:grid-rows-1 md:grid-cols-2 md:divide-x-0.5 md:divide-y-0"
+            grid-cols-1 grid-rows-none divide-y-[0.5px] divide-x-0
+            md:grid-rows-1 md:grid-cols-2 md:divide-x-[0.5px] md:divide-y-0"
           >
             <article className="size-full flex-1 flex flex-col">
               <header className="px-5 py-3">

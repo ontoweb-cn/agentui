@@ -288,7 +288,7 @@ export default function DatasetSettings() {
           </header>
         </CardHeader>
 
-        <CardContent className="p-0 flex-1 h-0 flex divide-x-0.5">
+        <CardContent className="p-0 flex-1 h-0 flex divide-x-[0.5px]">
           <DataSetContext.Provider
             value={{
               loading: datasetSettingLoading,

@@ -212,6 +212,13 @@
   --color-trae-error-text: rgb(var(--trae-error-text));
   --color-trae-on-accent: var(--trae-on-accent);
 
+  /* ===== borderWidth(v3 theme.extend.borderWidth 的唯一键)=====
+     v4 迁移回归 T1(ui-audit 2026-12-11):v3 配置有 borderWidth 0.5=0.5px,
+     v4 不会从数值键自动生成该工具类,显式补回后 border-0.5 及四个单边变体
+     (border-b/t/l/r-0.5、hover:border-0.5)恢复生成;divide-x/y-0.5 仍不
+     走此令牌,源码已改任意值写法 divide-x-[0.5px]。 */
+  --border-width-0.5: 0.5px;
+
   /* ===== borderRadius(v3 theme.extend.borderRadius 档位覆写)=====
      注意:xs=4px/sm=5px/md=6px…为 v3 覆写值,非 v4 默认档;裸 `rounded`
      在 v4 读 --radius-sm,源码已全部改为显式 rounded-md(同值 6px)。 */

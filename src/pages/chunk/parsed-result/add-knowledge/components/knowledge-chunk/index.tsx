@@ -231,7 +231,7 @@ const Chunk = () => {
       <DesktopHint />
 
       <Card className="mx-5 mb-5 flex-1 h-0 p-0 bg-transparent shadow-none">
-        <CardContent className="p-0 h-full flex flex-row max-md:flex-col divide-x-0.5 rtl:divide-x-reverse max-md:divide-x-0 max-md:divide-y-0.5">
+        <CardContent className="p-0 h-full flex flex-row max-md:flex-col divide-x-[0.5px] rtl:divide-x-reverse max-md:divide-x-0 max-md:divide-y-[0.5px]">
           <article className="w-2/5 max-md:w-full flex flex-col">
             <DocumentHeader className="flex-0 p-5 pb-0" {...documentInfo} />
 
