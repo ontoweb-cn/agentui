@@ -80,3 +80,18 @@
 ### 遗留（不阻塞）
 
 - trae 颜色类名（~60 处）退役迁移；`*-modal.tsx` 文件名重命名；T4/T5/T13/T14/S 系与约定文档条目按审计 7.4 后续节奏。
+
+## 7. 第二轮代码评审记录（质量+安全）
+
+评审范围 `74aa623..e2eb1f6`（G1/G2/U3/令牌层）。结论：**可交付**；两项发现当场修复。
+
+| # | 级别 | 发现 | 处置 |
+|---|---|---|---|
+| CR-1 | P1 安全/兼容 | U2 删 modal 白名单属 SDK 契约破坏性删减（host.ts 纪律：删模块必须 bump major），漏升 `SHARED_API_VERSION`——1.x 旧插件包会过协商后运行时缺模块崩溃 | 已修复（361c798+211d197）：升 `2.0.0`+变更史注释+断言同步+runtime 夹具把「1.x 旧包被拒」固化为用例；消费方文档补 §10.1（plugin-development-guide） |
+| CR-2 | P3 供应链 | pre-commit `npx lint-staged` 在 node_modules 缺失时向 registry 拉取 latest（钩子内外呼+可能挂起） | 已修复（74685e3）：`npx --no-install`，本地缺失快速失败 |
+
+**确认无问题**（核过证据）：U3 三处高危路径语义保持（roles catch / review-panel prompt 早退 / qa-detail 删除链）；promptDialog 无注入面（受控 input，无 innerHTML）；状态文字新色对比度 ≥4.5；棘轮剪裁清单与审计一致（36+14）；T6 别名方向正确（类名零改动+生产构建断言）；check-skins `.dark` 修复使校验变严。
+
+**遗留提醒**（非缺陷）：`color-mix()` 需 2023+ 浏览器；`bg-bg-input` 80 处透明→实底为重点走查项；alert→toast 后错误 4s 自动消失（关键失败场景如需驻留可按通道调时长）。
+
+**门禁**：修复后复跑 tsc + 全量 jest 157 套件/1355 用例绿。
