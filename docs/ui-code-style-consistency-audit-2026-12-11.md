@@ -172,7 +172,9 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 | T11 | 字号留几档 | Tailwind 六档，见 5.2 | | 推荐待确认 |
 | T12 | 圆角留几档 | 4、6、8、12px 加全圆，见 5.2 | | 推荐待确认 |
 | T3 | `bg-background` 浅色无效，修复后会出现显式白底 | | | 待决策 |
-| U1 | 提示条的位置和时长 | | | 待决策 |
+| U1 | 提示条的位置和时长 | 全站 top-center；成功/信息 2.5s、错误 4s（错误留读优先，sonner 默认 4000ms 天然合规） | 2026-12-11 | 已决策并实施 |
+| T11 | 字号留几档 | 采纳 §5.2 推荐：只留 Tailwind 六档 | 2026-12-11 | 已确认并实施 |
+| index.css | src/components/jsonjoy-builder/index.css（上游库独立构建入口） | 全仓零引入，删除 | 2026-12-11 | 已执行 |
 | 其余标「需决策」的条目 | 见总览表 | | | 待决策 |
 
 ### 5.2 视觉口径推荐（待确认）
@@ -235,7 +237,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 - tgc 皮肤的错误色是学校设计包给定的（浅色 #BC4F3D，深色 #C77768 是它调亮后的值），保留，改挂到 `--state-error` 上。
 - 成功色和警告色当文字用同样不达标：`--state-success` 浅色 3.03 到 3.30，`--state-warning` 浅色 1.74 到 1.90。建议这次一并按「填充色加文字色」成对定义，做法和 `accent-primary`、`accent-primary-text` 一样。
 
-**字号留几档（T11）：只留 Tailwind 六档。**
+**字号留几档（T11）：只留 Tailwind 六档。（2026-12-11 已确认采纳）**
 
 - 使用量（`src` 加画布插件）：`text-sm`（14px）948 处、`text-xs`（12px）704 处，占九成；`text-base`（16px）99 处、`text-lg`（18px）40 处、`text-2xl`（24px）38 处、`text-xl`（20px）25 处；`text-3xl`、`text-4xl` 合计 5 处，`text-5xl` 零使用。
 - 推荐：界面文字只用 12、14、16 三档，标题用 18、20、24 三档。`3xl`、`4xl` 只留给登录页和空状态这类展示场景，`5xl` 删。
@@ -302,7 +304,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 
 ### 6.2 视觉令牌与无效样式
 
-#### T1 `border-0.5` 系列不生成规则（迁移回归） `[ ]` P0
+#### T1 `border-0.5` 系列不生成规则（迁移回归） `[x]` P0（2026-12-11 实施：@theme 补 --border-width-0.5，编译 A-B 验证；divide 家族 4 处改任意值）
 
 - 现状：79 处、49 个文件。`pages/admin` 18 处、`components/ui` 14 处、`layouts/components` 7 处、`pages/portal` 6 处、`pages/user-setting` 5 处，画布插件 1 处。`src/components/ui/button.tsx:12` 的基类在用，`:47` 的 outline 变体和 `:61` 的 transparent 变体各自又写了一遍，`:53` 的 dashed 变体靠基类才有边框；`src/components/ui/dialog.tsx` 用的是 `border-b-0.5`。
 - 证据：迁移前的 v3 配置有 `extend.borderWidth: { 0.5: '0.5px' }`；迁移前的产物里有 `.border-0\.5{border-width:.5px}`；现在用项目自带的 Tailwind v4 编译，这个类名不生成规则。
@@ -402,7 +404,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 - 做法：给这 8 个令牌补浅色值，或者删掉没有使用的 7 个。`scripts/check-theme-tokens.mjs` 只检查「某处有定义」，查不出「只在暗色段定义」，可以顺手补上这条检查。
 - 验收：语言菜单里的语言简称徽标在浅色模式下有底色。
 
-#### T11 字号三套刻度，同名不同值 `[ ]` P1 已有推荐，待确认
+#### T11 字号三套刻度，同名不同值 `[x]` P1 已确认并实施（2026-12-11 采纳六档推荐；任意值 49+trae 字号 23+less 10 处归并清零）
 
 - Tailwind 刻度占了绝大部分。`src` 加画布插件：`text-sm`（14px）948 处、`text-xs`（12px）704 处，两者占九成；`text-base`（16px）99 处、`text-lg`（18px）40 处、`text-2xl`（24px）38 处、`text-xl`（20px）25 处；`text-3xl`、`text-4xl` 合计 5 处，`text-5xl` 零使用。
 - trae 刻度 21 处、7 个文件：12px 9 处、13px 10 处、14px 2 处。
@@ -481,7 +483,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 
 ### 6.4 基础 UI 能力
 
-#### U1 提示条三条链路，位置和时长不同 `[ ]` P1 需决策
+#### U1 提示条三条链路，位置和时长不同 `[x]` P1 已决策并实施（2026-12-11：全站 top-center、成功/信息 2.5s、错误 4s；radix toast 三件删除，唯一 sonner 挂载 GlobalToaster）
 
 - `src/components/ui/message.ts:3`：顶部居中，2.5 秒，字符串入参，52 个文件在用。
 - `src/utils/notification.ts:3`：右上角，4 秒，对象入参，只有两个请求层在用（`src/utils/request.ts`、`src/utils/next-request.ts`），也就是接口报错走这条。
@@ -491,7 +493,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 - 做法：定一个位置和时长，收敛到一个封装，卸掉没有实际使用的 radix Toaster。
 - 验收：全仓库只有一个提示条挂载点；触发一次成功提示和一次接口报错，位置一致。
 
-#### U2 弹层两套 API `[ ]` P1 已决策：统一用 shadcn `dialog`
+#### U2 弹层两套 API `[x]` P1 已决策并实施（2026-12-11：32 消费方迁移 + ui/confirm-dialog 命令式封装 + ui/modal 目录删除；文件名 *-modal.tsx→*-dialog.tsx 未做，存量后续按模块顺带）
 
 - 自有的 `src/components/ui/modal/modal.tsx` 是 antd 风格的 API（`maskClosable`、`okText`、`confirmLoading`），30 个文件在用。
 - shadcn 的 `dialog` 53 个文件、`sheet` 18 个文件、`alert-dialog` 4 个文件。
@@ -615,7 +617,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 
 ### 6.6 国际化
 
-#### I1 硬编码中文，未接 i18n `[ ]` P1 已决策：需要支持英文
+#### I1 硬编码中文，未接 i18n `[x]` P1 已决策并实施（2026-12-11：portal 21 文件 portal.* 960 键 + data 12 文件 +133 键 + admin/plugins +23 键；plugins 甄别为开发者向日志不迁；app-perm-contract/uid-scope 补迁；浏览器逐页走查待补录）
 
 - 58 个组件文件含中文字面量或 JSX 中文文本，共 1456 处，其中 40 个完全没接 i18n。
 - 工作量集中在两处：`src/pages/portal` 28 个文件 1064 处（`src/pages/portal/app-detail.tsx` 一个文件 175 处，见 `:74-86`、`:146-162`），`src/ee/features/data` 14 个文件 193 处。其余 16 个文件约 200 处，零散在 `src/ee/pages`、`src/pages/admin`、`src/plugins` 等位置。
@@ -734,7 +736,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 - 做法：定「跨模块用别名，模块内部用相对路径」。这 3 处和 7 处带扩展名的直接改，存量混用不动。
 - 验收：`git grep -nE "from '\\.\\./(\\.\\./)+(components|hooks|utils|services|layouts|constants|interfaces|locales|lib)/" src` 的结果只剩模块内部引用；`git grep -nE "from '[^']+\\.tsx?'" src` 无结果。
 
-#### F1 Prettier 漂移 `[ ]` P1
+#### F1 Prettier 漂移 `[x]` P1（2026-12-11 实施：prettier --write src+canvas-plugin 独立提交 463 文件；--check 全绿）
 
 - 现状：`src` 下 1341 个文件里 388 个（28.9%）不符合 Prettier；画布插件 347 个文件里 61 个。漂移类型是 import 排序、缩进和 80 列折行，例如 `src/components/trae-work/task-card.tsx:8-14`、`src/hooks/use-chat-request.ts:100-110`。
 - 做法：单独成一个提交执行 `npx prettier --write "src/**/*.{ts,tsx,css,less}" "packages/canvas-plugin/src/**/*.{ts,tsx,css,less}"`，不要和任何功能改动混在一起。这台 WSL 内存有限，一次性跑全量没有问题，但不要和构建并行。
@@ -747,7 +749,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 - 做法：写明「跟文件原语言走」即可，不必翻译存量。先处理 65 个混排文件里的同一文件内两种语言。
 - 验收：约定文档写明。
 
-#### F3 零引用文件 `[ ]` P2
+#### F3 零引用文件 `[x]` P2（2026-12-11 实施：store-util.ts 已删）
 
 - `src/utils/store-util.ts` 导出 `getOneNamespaceEffectsLoading` 和 `delay`，全仓库没有任何文件引用。
 - 做法：确认后删除。
