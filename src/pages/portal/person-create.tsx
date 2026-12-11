@@ -63,6 +63,8 @@ const EMPTY_FORM: FormState = {
 const NONE_VALUE = 'none';
 
 const PERSONS_BASE = Routes.PortalPersons;
+// 回列表落点：人员管理已并入「机构与人员」TAB（门户 D5 后续）。
+const PERSONS_LIST = `${Routes.PortalOrgPeople}?tab=persons`;
 
 export default function PersonCreatePage() {
   const me = useMe();
@@ -200,7 +202,7 @@ export default function PersonCreatePage() {
           <Button
             asLink
             variant="outline"
-            to={PERSONS_BASE}
+            to={PERSONS_LIST}
           >
             ← 返回人员列表
           </Button>
@@ -362,7 +364,7 @@ export default function PersonCreatePage() {
             ) : null}
 
             <div className="flex items-center justify-end gap-2 sm:col-span-2">
-              <Button asLink variant="outline" to={PERSONS_BASE}>
+              <Button asLink variant="outline" to={PERSONS_LIST}>
                 取消
               </Button>
               <Button type="submit" disabled={busy}>

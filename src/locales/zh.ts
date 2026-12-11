@@ -28,6 +28,10 @@ export default {
         imports: '导入导出',
         my: '我的工作台',
         smtpSettings: '邮件通知',
+        // 管理菜单三分组（门户 D5 后续）：组内 TAB 复用上方 portal.nav.* 词条。
+        systemSettings: '系统设置',
+        orgPeople: '机构与人员',
+        operations: '运行维护',
       },
       profile: {
         title: '个人资料',

@@ -116,7 +116,8 @@ interface DetailError {
 }
 
 const NONE_VALUE = 'none';
-const PERSONS_BASE = Routes.PortalPersons;
+// 回列表落点：人员管理已并入「机构与人员」TAB（门户 D5 后续）。
+const PERSONS_BASE = `${Routes.PortalOrgPeople}?tab=persons`;
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** 写操作失败提示：409 冲突需引导重新加载，不自动重试。 */

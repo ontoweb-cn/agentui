@@ -1,0 +1,263 @@
+/**
+ * 门户管理三分组 TAB 容器（门户 D5 后续）组件测试。
+ *
+ * 覆盖：默认 TAB=首个可见 TAB、?tab= 深链、非法值与无权限 TAB 回落、
+ * orgScope 门控（apps/roles/smtp）、TAB 切换、←/→ 键盘循环（CR-9 同款）、
+ * 零可见 TAB 的 ForbiddenState 兜底。
+ * useMe 与十个面板页全部打桩（面板页自身的拉取/交互不在本测试范围）。
+ */
+
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router';
+
+const mockAdmin = {
+  person: { id: 1, name: '张三' },
+  org_code: 'wust',
+  permissions: ['*'],
+  scopes: [{ name: '校级', all: true }],
+  pii: { read: false, write: false },
+  bound: true,
+};
+
+let mockMeValue = mockAdmin;
+
+jest.mock('../hooks', () => ({
+  useMe: () => mockMeValue,
+}));
+
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
+
+// 面板页打桩：容器测试只验证「按激活 TAB 挂载对应面板」。
+// jest.mock 工厂被提升到 imports 阶段执行，不能引用顶层 import；
+// 用 jest.requireActual 取真实 react（babel-jest 守卫白名单允许 jest 全局），
+// 并声明 __esModule 走 interop default（否则整包被包成 default，组件变 object）。
+jest.mock('../apps', () => ({
+  __esModule: true,
+  default: () =>
+    (jest.requireActual('react') as typeof import('react')).createElement(
+      'p',
+      { 'data-testid': 'pane-apps' },
+      'pane-apps',
+    ),
+}));
+jest.mock('../dicts', () => ({
+  __esModule: true,
+  default: () =>
+    (jest.requireActual('react') as typeof import('react')).createElement(
+      'p',
+      { 'data-testid': 'pane-dicts' },
+      'pane-dicts',
+    ),
+}));
+jest.mock('../smtp-settings', () => ({
+  __esModule: true,
+  default: () =>
+    (jest.requireActual('react') as typeof import('react')).createElement(
+      'p',
+      { 'data-testid': 'pane-smtp' },
+      'pane-smtp',
+    ),
+}));
+jest.mock('../roles', () => ({
+  __esModule: true,
+  default: () =>
+    (jest.requireActual('react') as typeof import('react')).createElement(
+      'p',
+      { 'data-testid': 'pane-roles' },
+      'pane-roles',
+    ),
+}));
+jest.mock('../units', () => ({
+  __esModule: true,
+  default: () =>
+    (jest.requireActual('react') as typeof import('react')).createElement(
+      'p',
+      { 'data-testid': 'pane-units' },
+      'pane-units',
+    ),
+}));
+jest.mock('../persons', () => ({
+  __esModule: true,
+  default: () =>
+    (jest.requireActual('react') as typeof import('react')).createElement(
+      'p',
+      { 'data-testid': 'pane-persons' },
+      'pane-persons',
+    ),
+}));
+jest.mock('../classes', () => ({
+  __esModule: true,
+  default: () =>
+    (jest.requireActual('react') as typeof import('react')).createElement(
+      'p',
+      { 'data-testid': 'pane-classes' },
+      'pane-classes',
+    ),
+}));
+jest.mock('../jobs', () => ({
+  __esModule: true,
+  default: () =>
+    (jest.requireActual('react') as typeof import('react')).createElement(
+      'p',
+      { 'data-testid': 'pane-jobs' },
+      'pane-jobs',
+    ),
+}));
+jest.mock('../reconcile', () => ({
+  __esModule: true,
+  default: () =>
+    (jest.requireActual('react') as typeof import('react')).createElement(
+      'p',
+      { 'data-testid': 'pane-reconcile' },
+      'pane-reconcile',
+    ),
+}));
+jest.mock('../audit-logs', () => ({
+  __esModule: true,
+  default: () =>
+    (jest.requireActual('react') as typeof import('react')).createElement(
+      'p',
+      { 'data-testid': 'pane-auditLogs' },
+      'pane-auditLogs',
+    ),
+}));
+
+import OrgPeoplePage from '../org-people';
+import OperationsPage from '../operations';
+import SettingsPage from '../settings';
+
+function renderAt(entry: string, element: React.ReactElement, path: string) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[entry]}>
+        <Routes>
+          <Route path={path} element={element} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+function tabId(group: string, key: string) {
+  return `portal-group-tab-${group}-${key}`;
+}
+
+beforeEach(() => {
+  mockMeValue = mockAdmin;
+});
+
+describe('系统设置分组页（门户 D5 后续）', () => {
+  it('管理员默认 TAB=应用管理（首个可见 TAB），三个 TAB 齐', () => {
+    renderAt('/uid/settings', <SettingsPage />, '/uid/settings');
+
+    expect(screen.getByTestId('portal-group-tabs-settings')).toBeInTheDocument();
+    for (const key of ['apps', 'dicts', 'smtp']) {
+      expect(screen.getByTestId(tabId('settings', key))).toBeInTheDocument();
+    }
+    expect(screen.getByTestId(tabId('settings', 'apps')).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByTestId('pane-apps')).toBeInTheDocument();
+    expect(screen.queryByTestId('pane-dicts')).not.toBeInTheDocument();
+  });
+
+  it('?tab= 深链直达对应 TAB', () => {
+    renderAt('/uid/settings?tab=smtp', <SettingsPage />, '/uid/settings');
+
+    expect(screen.getByTestId('pane-smtp')).toBeInTheDocument();
+    expect(screen.getByTestId(tabId('settings', 'smtp')).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('非法 ?tab= 回落首个可见 TAB', () => {
+    renderAt('/uid/settings?tab=evil', <SettingsPage />, '/uid/settings');
+
+    expect(screen.getByTestId('pane-apps')).toBeInTheDocument();
+  });
+
+  it('点击 TAB 切换面板并选中', () => {
+    renderAt('/uid/settings', <SettingsPage />, '/uid/settings');
+
+    fireEvent.click(screen.getByTestId(tabId('settings', 'dicts')));
+
+    expect(screen.getByTestId('pane-dicts')).toBeInTheDocument();
+    expect(screen.getByTestId(tabId('settings', 'dicts')).getAttribute('aria-selected')).toBe('true');
+    expect(screen.queryByTestId('pane-apps')).not.toBeInTheDocument();
+  });
+
+  it('仅 dict:read 用户：apps/smtp TAB 隐藏，默认 dicts；深链 apps 回落 dicts', () => {
+    mockMeValue = { ...mockAdmin, permissions: ['dict:read'], scopes: [] };
+
+    const { unmount } = renderAt('/uid/settings', <SettingsPage />, '/uid/settings');
+    expect(screen.getByTestId('pane-dicts')).toBeInTheDocument();
+    expect(screen.queryByTestId(tabId('settings', 'apps'))).not.toBeInTheDocument();
+    expect(screen.queryByTestId(tabId('settings', 'smtp'))).not.toBeInTheDocument();
+    unmount();
+
+    renderAt('/uid/settings?tab=apps', <SettingsPage />, '/uid/settings');
+    // 深链指向无权限 TAB：回落首个可见 TAB
+    expect(screen.getByTestId('pane-dicts')).toBeInTheDocument();
+    expect(screen.queryByTestId('pane-apps')).not.toBeInTheDocument();
+  });
+
+  it('无任何可见 TAB：ForbiddenState 兜底而非白屏', () => {
+    mockMeValue = { ...mockAdmin, permissions: [], scopes: [] };
+    renderAt('/uid/settings', <SettingsPage />, '/uid/settings');
+
+    expect(
+      screen.getByText('当前账号没有该分组的任何功能权限。'),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('portal-group-tabs-settings')).not.toBeInTheDocument();
+  });
+
+  it('←/→ 键盘在可见 TAB 间循环（CR-9 同款）', () => {
+    renderAt('/uid/settings', <SettingsPage />, '/uid/settings');
+
+    fireEvent.keyDown(screen.getByTestId('portal-group-tabs-settings'), {
+      key: 'ArrowRight',
+    });
+    expect(screen.getByTestId('pane-dicts')).toBeInTheDocument();
+  });
+});
+
+describe('机构与人员分组页（门户 D5 后续）', () => {
+  it('管理员默认 TAB=角色与授权，四个 TAB 齐', () => {
+    renderAt('/uid/org', <OrgPeoplePage />, '/uid/org');
+
+    for (const key of ['roles', 'units', 'persons', 'classes']) {
+      expect(screen.getByTestId(tabId('org', key))).toBeInTheDocument();
+    }
+    expect(screen.getByTestId('pane-roles')).toBeInTheDocument();
+  });
+
+  it('无校级范围用户：角色 TAB 隐藏，默认组织架构', () => {
+    mockMeValue = { ...mockAdmin, permissions: ['unit:read'], scopes: [] };
+    renderAt('/uid/org?tab=roles', <OrgPeoplePage />, '/uid/org');
+
+    expect(screen.queryByTestId(tabId('org', 'roles'))).not.toBeInTheDocument();
+    expect(screen.getByTestId('pane-units')).toBeInTheDocument();
+  });
+});
+
+describe('运行维护分组页（门户 D5 后续）', () => {
+  it('深链驼峰 key ?tab=auditLogs 直达审计日志', () => {
+    renderAt('/uid/ops?tab=auditLogs', <OperationsPage />, '/uid/ops');
+
+    expect(screen.getByTestId('pane-auditLogs')).toBeInTheDocument();
+  });
+
+  it('默认 TAB=同步任务；缺 sync:write 的用户默认对账看板', () => {
+    const { unmount } = renderAt('/uid/ops', <OperationsPage />, '/uid/ops');
+    expect(screen.getByTestId('pane-jobs')).toBeInTheDocument();
+    unmount();
+
+    mockMeValue = { ...mockAdmin, permissions: ['reconcile:read'] };
+    renderAt('/uid/ops', <OperationsPage />, '/uid/ops');
+    expect(screen.getByTestId('pane-reconcile')).toBeInTheDocument();
+    expect(screen.queryByTestId(tabId('ops', 'jobs'))).not.toBeInTheDocument();
+    expect(screen.queryByTestId(tabId('ops', 'auditLogs'))).not.toBeInTheDocument();
+  });
+});

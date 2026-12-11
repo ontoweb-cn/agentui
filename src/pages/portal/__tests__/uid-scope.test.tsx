@@ -268,12 +268,50 @@ describe('PortalLayout', () => {
         screen.queryByTestId(`portal-submenu-${id}`),
       ).not.toBeInTheDocument();
     }
-    // 需管理权限点的入口按 permissions 过滤
-    for (const id of ['units', 'roles', 'apps', 'persons', 'jobs']) {
+    // 需管理权限点的入口按 permissions 过滤；三个分组项亦全部隐藏（分组可见=任一子 TAB 可见）
+    for (const id of ['units', 'roles', 'apps', 'persons', 'jobs', 'settings', 'org', 'ops']) {
       expect(
         screen.queryByTestId(`portal-submenu-${id}`),
       ).not.toBeInTheDocument();
     }
+  });
+
+  it('管理员菜单：三个分组按序出现，旧管理项不再单列（门户 D5 后续）', async () => {
+    mockMe(ADMIN);
+    renderPortal();
+    await screen.findByText('page:张三');
+
+    const menuList = screen
+      .getByTestId('portal-submenu-dashboard')
+      .closest('ul');
+    const menuIds = menuList
+      ? [...menuList.querySelectorAll('[data-testid^="portal-submenu-"]')].map(
+          (el) => el.getAttribute('data-testid')?.replace('portal-submenu-', ''),
+        )
+      : [];
+    expect(menuIds).toEqual(['dashboard', 'my', 'settings', 'org', 'ops', 'imports']);
+  });
+
+  it('分组项可见性=任一子 TAB 可见：仅 dict:read 只见系统设置组', async () => {
+    mockMe({ ...MEMBER, permissions: ['dict:read'] });
+    renderPortal();
+    await screen.findByText('page:李四');
+
+    const menuList = screen
+      .getByTestId('portal-submenu-dashboard')
+      .closest('ul');
+    const menuIds = menuList
+      ? [...menuList.querySelectorAll('[data-testid^="portal-submenu-"]')].map(
+          (el) => el.getAttribute('data-testid')?.replace('portal-submenu-', ''),
+        )
+      : [];
+    expect(menuIds).toEqual(['dashboard', 'my', 'settings']);
+    expect(
+      screen.queryByTestId('portal-submenu-org'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('portal-submenu-ops'),
+    ).not.toBeInTheDocument();
   });
 
   it('能力未开启时整页阻断，页面不发请求', () => {

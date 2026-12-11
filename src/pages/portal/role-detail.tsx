@@ -13,13 +13,16 @@ import { ForbiddenState } from './components/state';
 import { useMe } from './hooks';
 import { RoleEditor } from './roles';
 
+/** 回列表落点：角色列表已并入「机构与人员」TAB（门户 D5 后续）。 */
+const ROLES_LIST = `${Routes.PortalOrgPeople}?tab=roles`;
+
 export default function RoleDetailPage() {
   const { code = '' } = useParams();
   const navigate = useNavigate();
   const me = useMe();
 
   if (!code) {
-    return <Navigate to={Routes.PortalRoles} replace />;
+    return <Navigate to={ROLES_LIST} replace />;
   }
 
   // 与角色列表页保持一致的门控，避免深链绕过 role:admin + 校级范围限制。
@@ -37,7 +40,7 @@ export default function RoleDetailPage() {
   return (
     <RoleEditor
       code={code}
-      onClose={() => navigate(Routes.PortalRoles)}
+      onClose={() => navigate(ROLES_LIST)}
       onSaved={() => undefined}
       onCreated={(created) =>
         navigate(`${Routes.PortalRoles}/${created}`, { replace: true })
