@@ -116,7 +116,7 @@ export const ToolPanel = React.forwardRef<HTMLDivElement, ToolPanelProps>(
                 )}
                 {typeof icon !== 'string' && icon}
                 <span
-                  className="truncate font-semibold tracking-trae-wide text-trae-sm-2 text-trae-ink"
+                  className="truncate font-semibold tracking-trae-wide text-sm-2 text-trae-ink"
                   title={title}
                 >
                   {title}
@@ -125,7 +125,7 @@ export const ToolPanel = React.forwardRef<HTMLDivElement, ToolPanelProps>(
                 {/* 徽标数 */}
                 {typeof badge === 'number' && badge > 0 && (
                   <span
-                    className="ms-1 inline-flex min-w-[18px] items-center justify-center rounded-full px-1.5 py-0.5 font-mono text-trae-xs font-semibold"
+                    className="ms-1 inline-flex min-w-[18px] items-center justify-center rounded-full px-1.5 py-0.5 font-mono text-xs font-semibold"
                     style={{
                       backgroundColor: 'var(--trae-green-bright)',
                       color: 'var(--trae-on-accent)',
@@ -175,12 +175,12 @@ export const ToolPanel = React.forwardRef<HTMLDivElement, ToolPanelProps>(
           >
             <div className="px-4 py-2">
               {loading ? (
-                <div className="flex items-center justify-center gap-2 py-6 text-trae-sm text-trae-grey-2">
+                <div className="flex items-center justify-center gap-2 py-6 text-sm text-trae-grey-2">
                   <Loader2 className="size-3 animate-spin" />
                   <span>{t('toolPanel.loading')}</span>
                 </div>
               ) : empty ? (
-                <div className="py-4 text-center text-trae-sm text-trae-grey-2">{empty}</div>
+                <div className="py-4 text-center text-sm text-trae-grey-2">{empty}</div>
               ) : (
                 children
               )}

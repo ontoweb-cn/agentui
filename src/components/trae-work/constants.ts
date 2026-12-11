@@ -50,9 +50,9 @@ export const DEFAULT_AVAILABLE_MODES: WorkMode[] = ['work', 'code', 'canvas'];
 
 /** ModeSwitcher 尺寸 → 内边距映射 */
 export const MODE_SWITCHER_SIZE_PADDING: Record<'sm' | 'md' | 'lg', string> = {
-  sm: 'px-2 py-1 text-trae-xs',
-  md: 'px-3 py-1.5 text-trae-sm',
-  lg: 'px-4 py-2 text-trae-base',
+  sm: 'px-2 py-1 text-xs',
+  md: 'px-3 py-1.5 text-sm',
+  lg: 'px-4 py-2 text-sm',
 };
 
 /** ModeSwitcher 尺寸 → 图标尺寸映射 */

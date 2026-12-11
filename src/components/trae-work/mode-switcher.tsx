@@ -144,7 +144,7 @@ export const ModeSwitcher = React.forwardRef<HTMLDivElement, ModeSwitcherProps>(
                 />
               )}
               <Icon className={cn(sizeIcon)} aria-hidden />
-              {showLabels && <span className={cn(isVertical && 'text-[10px]')}>{label}</span>}
+              {showLabels && <span className={cn(isVertical && 'text-xs')}>{label}</span>}
             </button>
           );
         })}

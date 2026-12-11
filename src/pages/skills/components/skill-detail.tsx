@@ -345,7 +345,7 @@ const SkillDetail: React.FC<SkillDetailProps> = ({
                       {index === 0 && (
                         <Badge
                           variant="secondary"
-                          className="text-[10px] h-4 px-1"
+                          className="text-xs h-4 px-1"
                         >
                           {t('skills.latest')}
                         </Badge>
@@ -425,7 +425,7 @@ const SkillDetail: React.FC<SkillDetailProps> = ({
                         {index === 0 && (
                           <Badge
                             variant="secondary"
-                            className="text-[10px] h-4 px-1"
+                            className="text-xs h-4 px-1"
                           >
                             {t('skills.latest')}
                           </Badge>

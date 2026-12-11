@@ -194,7 +194,7 @@ export function HubLayout({
         {!collapsed && (
           <footer className="hidden px-6 pb-3 pt-2 md:block">
             <span
-              className="text-[11px] text-text-secondary select-none"
+              className="text-xs text-text-secondary select-none"
               data-testid="app-version"
             >
               v{import.meta.env.APP_VERSION}

@@ -47,13 +47,13 @@ export function ChatTaskCard({ data, showChatRenameModal }: ChatTaskCardProps) {
               {data.name}
             </h4>
             {data.description && (
-              <p className="mt-1 line-clamp-2 text-trae-sm text-trae-grey">
+              <p className="mt-1 line-clamp-2 text-sm text-trae-grey">
                 {data.description}
               </p>
             )}
             {updatedAt && (
               <time
-                className="mt-auto block pt-2 font-mono text-trae-xs text-trae-grey-2"
+                className="mt-auto block pt-2 font-mono text-xs text-trae-grey-2"
                 dateTime={
                   typeof updatedAt === 'string'
                     ? updatedAt

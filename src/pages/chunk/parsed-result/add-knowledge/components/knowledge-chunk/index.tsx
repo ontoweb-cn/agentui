@@ -253,8 +253,8 @@ const Chunk = () => {
             )}
           >
             <header className="flex-0 p-5 pb-2.5 border-b-0.5 border-b-border-button">
-              <h2 className="text-[24px]">{t('chunk.chunkResult')}</h2>
-              <div className="text-[14px] text-text-secondary">
+              <h2 className="text-2xl">{t('chunk.chunkResult')}</h2>
+              <div className="text-sm text-text-secondary">
                 {t('chunk.chunkResultTip')}
               </div>
             </header>

@@ -110,7 +110,7 @@ export function GlobalSearch({
                 className={cn(
                   'pointer-events-none absolute end-2 top-1/2 -translate-y-1/2',
                   'inline-flex h-5 select-none items-center gap-0.5 rounded border border-[var(--trae-line)]',
-                  'bg-[var(--trae-surface)] px-1.5 font-mono text-[10px] text-trae-grey',
+                  'bg-[var(--trae-surface)] px-1.5 font-mono text-xs text-trae-grey',
                 )}
                 aria-hidden
               >

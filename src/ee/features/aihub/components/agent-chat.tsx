@@ -160,7 +160,7 @@ export function AgentChat({
                 : 'rounded-md border border-border p-2'
             }
           >
-            <div className="mb-1 text-[11px] text-text-secondary">
+            <div className="mb-1 text-xs text-text-secondary">
               {t(`aihub.chat.role.${message.role}`)}
             </div>
             <p className="whitespace-pre-wrap break-words">

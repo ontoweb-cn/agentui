@@ -317,14 +317,14 @@ describe('ModeSwitcher', () => {
       expect(workBtn.style.backgroundColor).toBe('');
     });
 
-    it('vertical 模式下标签使用更小字号 text-[10px]', () => {
+    it('vertical 模式下标签使用更小字号 text-xs', () => {
       render(<ModeSwitcher {...makeProps({ value: 'work', orientation: 'vertical' })} />);
       const labelSpans = screen
         .getByTestId('mode-switcher')
         .querySelectorAll('button > span:not([aria-hidden])');
       expect(labelSpans.length).toBeGreaterThan(0);
       labelSpans.forEach((span) => {
-        expect(span.className).toContain('text-[10px]');
+        expect(span.className).toContain('text-xs');
       });
     });
 

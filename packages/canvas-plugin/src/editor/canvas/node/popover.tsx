@@ -61,12 +61,12 @@ export function NextNodePopover({ children, nodeId, name }: IProps) {
         onClick={stopPropagation}
         className="w-[400px]"
       >
-        <div className="mb-3 font-semibold text-[16px]">
+        <div className="mb-3 font-semibold text-base">
           {name} {t('operationResults')}
         </div>
         <div className="flex w-full gap-4 flex-col">
           <div className="flex flex-col space-y-1.5">
-            <span className="font-semibold text-[14px]">{t('input')}</span>
+            <span className="font-semibold text-sm">{t('input')}</span>
             <div
               style={
                 theme === 'dark'
@@ -96,7 +96,7 @@ export function NextNodePopover({ children, nodeId, name }: IProps) {
             </div>
           </div>
           <div className="flex flex-col space-y-1.5">
-            <span className="font-semibold text-[14px]">{t('output')}</span>
+            <span className="font-semibold text-sm">{t('output')}</span>
             <div
               style={
                 theme === 'dark'

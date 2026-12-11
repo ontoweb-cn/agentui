@@ -222,7 +222,7 @@ function ProgressNodeItem({
               )}
               <span
                 className={cn(
-                  'truncate font-semibold text-trae-sm',
+                  'truncate font-semibold text-sm',
                   isFailed ? 'text-trae-error-text' : 'text-trae-ink',
                 )}
                 title={node.title}
@@ -233,7 +233,7 @@ function ProgressNodeItem({
 
             {showTimestamp && node.startedAt && (
               <time
-                className="shrink-0 font-mono text-trae-xs text-trae-grey-2"
+                className="shrink-0 font-mono text-xs text-trae-grey-2"
                 dateTime={node.startedAt}
               >
                 {formatTimestamp(node.startedAt, node.endedAt)}
@@ -245,7 +245,7 @@ function ProgressNodeItem({
           {isInteractive && (
             <CollapsibleContent className="mt-1 overflow-hidden data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down">
               <div
-                className="pl-5 text-trae-sm text-trae-grey"
+                className="pl-5 text-sm text-trae-grey"
                 style={{ lineHeight: 'var(--trae-leading-relaxed)' }}
               >
                 {hasContent && node.content}

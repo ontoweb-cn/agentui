@@ -165,8 +165,8 @@ const ChunkerContainer = (props: IProps) => {
         <Spin spinning={loading} className={styles.spin} size="large">
           <div className="h-[50px] flex flex-row justify-between items-end pb-[5px]">
             <div>
-              <h2 className="text-[16px]">{t('chunk.chunkResult')}</h2>
-              <div className="text-[12px] text-text-secondary italic">
+              <h2 className="text-base">{t('chunk.chunkResult')}</h2>
+              <div className="text-xs text-text-secondary italic">
                 {t('chunk.chunkResultTip')}
               </div>
             </div>

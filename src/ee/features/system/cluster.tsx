@@ -14,7 +14,7 @@ export default function ClusterPlaceholder() {
         <h2 className="text-base font-medium text-foreground">
           {t('applications.cluster.title')}
         </h2>
-        <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-text-secondary">
+        <span className="rounded-full border border-border px-2 py-0.5 text-xs text-text-secondary">
           {t('applications.cluster.badge')}
         </span>
       </header>

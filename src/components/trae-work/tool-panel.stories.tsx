@@ -56,10 +56,10 @@ const meta = {
     onExpandedChange: fn(),
     children: (
       <div className="space-y-2 py-2">
-        <div className="rounded-trae-sm bg-[image:var(--trae-card-bg-hover)] px-3 py-2 text-trae-sm text-trae-ink">
+        <div className="rounded-trae-sm bg-[image:var(--trae-card-bg-hover)] px-3 py-2 text-sm text-trae-ink">
           检索到 5 条相关文档
         </div>
-        <div className="rounded-trae-sm bg-[image:var(--trae-card-bg-hover)] px-3 py-2 text-trae-sm text-trae-ink">
+        <div className="rounded-trae-sm bg-[image:var(--trae-card-bg-hover)] px-3 py-2 text-sm text-trae-ink">
           总计 1.2KB
         </div>
       </div>

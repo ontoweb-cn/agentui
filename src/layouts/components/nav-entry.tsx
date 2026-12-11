@@ -86,7 +86,7 @@ export function NavEntryButton({
       {entry.suffix && (
         <span
           className={cn(
-            'ml-auto text-[11px] text-text-secondary',
+            'ml-auto text-xs text-text-secondary',
             iconOnly && 'hidden',
           )}
         >

@@ -48,7 +48,7 @@ export function AssetCard({
             {asset.label}
           </span>
           {asset.price > 0 && (
-            <span className="rounded-md border border-border px-1 text-[10px] text-text-secondary">
+            <span className="rounded-md border border-border px-1 text-xs text-text-secondary">
               {t('aihub.detail.enterprise')}
             </span>
           )}
@@ -58,7 +58,7 @@ export function AssetCard({
           {asset.description || t('aihub.detail.noDescription')}
         </p>
         {(hasHardwareLabel(asset.hardware) || gpuCount > 0) && (
-          <div className="flex flex-wrap items-center gap-1 text-[10px] text-text-secondary">
+          <div className="flex flex-wrap items-center gap-1 text-xs text-text-secondary">
             {asset.hardware?.arch && asset.hardware.arch !== 'unknown' && (
               <span className="rounded-md border border-border px-1">
                 {t(archLabelKey(asset.hardware.arch))}
@@ -80,7 +80,7 @@ export function AssetCard({
             )}
           </div>
         )}
-        <div className="mt-auto flex items-center justify-between pt-2 text-[11px] text-text-secondary">
+        <div className="mt-auto flex items-center justify-between pt-2 text-xs text-text-secondary">
           <span>{fieldLabel(asset.field)}</span>
           <span>
             {asset.images_status === 'placeholder'

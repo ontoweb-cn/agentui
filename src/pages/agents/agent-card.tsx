@@ -85,7 +85,7 @@ export function AgentCard({ data, showAgentRenameModal }: DatasetCardProps) {
               <div className="flex shrink-0 items-center gap-1.5">
                 <Badge
                   variant="secondary"
-                  className="text-[10px] font-normal text-trae-grey"
+                  className="text-xs font-normal text-trae-grey"
                 >
                   {data.release ? t('flow.published') : t('flow.draft')}
                 </Badge>
@@ -101,14 +101,14 @@ export function AgentCard({ data, showAgentRenameModal }: DatasetCardProps) {
             </div>
 
             {data.description && (
-              <p className="mt-1 line-clamp-2 text-trae-sm text-trae-grey">
+              <p className="mt-1 line-clamp-2 text-sm text-trae-grey">
                 {data.description}
               </p>
             )}
             <AgentTags tags={data.tags} />
 
             <div className="mt-auto flex items-end justify-between gap-2 pt-2">
-              <div className="flex min-w-0 flex-col gap-0.5 font-mono text-trae-xs text-trae-grey-2">
+              <div className="flex min-w-0 flex-col gap-0.5 font-mono text-xs text-trae-grey-2">
                 {updatedAt && (
                   <time
                     dateTime={

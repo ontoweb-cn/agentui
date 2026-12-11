@@ -356,7 +356,7 @@ export default function MlEvaluationPage() {
                         {statusText(task.status)}
                       </span>
                       {task.raw_status && (
-                        <span className="text-[11px] text-text-secondary">
+                        <span className="text-xs text-text-secondary">
                           {task.raw_status}
                         </span>
                       )}

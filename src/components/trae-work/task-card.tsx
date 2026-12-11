@@ -130,7 +130,7 @@ export const TaskCard = React.forwardRef<HTMLDivElement, TaskCardProps>(
                 <h4
                   className={cn(
                     'truncate font-semibold text-trae-ink',
-                    compact ? 'text-trae-sm' : 'text-trae-base',
+                    compact ? 'text-sm' : 'text-sm',
                   )}
                   title={title}
                 >
@@ -138,7 +138,7 @@ export const TaskCard = React.forwardRef<HTMLDivElement, TaskCardProps>(
                 </h4>
                 {!compact && (
                   <span
-                    className="shrink-0 font-mono text-trae-xs"
+                    className="shrink-0 font-mono text-xs"
                     style={{ color: statusTextColor }}
                   >
                     {statusLabel}
@@ -149,7 +149,7 @@ export const TaskCard = React.forwardRef<HTMLDivElement, TaskCardProps>(
               {/* 描述(非 compact 模式) */}
               {!compact && description && (
                 <p
-                  className="mt-1 line-clamp-2 text-trae-sm text-trae-grey"
+                  className="mt-1 line-clamp-2 text-sm text-trae-grey"
                   style={{ lineHeight: 'var(--trae-leading-relaxed)' }}
                 >
                   {description}
@@ -159,7 +159,7 @@ export const TaskCard = React.forwardRef<HTMLDivElement, TaskCardProps>(
               {/* 当前步骤(running 状态) */}
               {isRunning && currentStep && (
                 <p
-                  className="mt-1 truncate font-mono text-trae-xs text-trae-grey-2"
+                  className="mt-1 truncate font-mono text-xs text-trae-grey-2"
                   title={currentStep}
                 >
                   {currentStep}
@@ -192,7 +192,7 @@ export const TaskCard = React.forwardRef<HTMLDivElement, TaskCardProps>(
           {!compact && (
             <div className="mt-2 flex items-center justify-between gap-2">
               <time
-                className="font-mono text-trae-xs text-trae-grey-2"
+                className="font-mono text-xs text-trae-grey-2"
                 dateTime={updatedAt ?? createdAt}
               >
                 {formatTime(updatedAt ?? createdAt)}

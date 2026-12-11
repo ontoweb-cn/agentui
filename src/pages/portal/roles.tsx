@@ -805,7 +805,7 @@ export function RoleEditor({ code, onClose, onSaved, onCreated }: RoleEditorProp
                             {item.badges.map((badge) => (
                               <span
                                 key={badge}
-                                className="rounded-md bg-bg-secondary px-1 text-[10px] text-text-secondary"
+                                className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary"
                               >
                                 {badge}
                               </span>

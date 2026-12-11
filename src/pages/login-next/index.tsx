@@ -587,7 +587,7 @@ const Login = () => {
             </div>
             <div className="text-xl font-bold self-center">{brandAppName()}</div>
           </div>
-          <h1 className="text-[36px] font-medium  text-center mb-2">
+          <h1 className="text-4xl font-medium  text-center mb-2">
             {brandTitle(i18n.language)}
           </h1>
         </div>

@@ -656,7 +656,7 @@ export default function SystemServicesPage() {
                               <span className="min-w-0">
                                 <span className="font-mono">{dep.key}</span>
                                 {dep.source && (
-                                  <Badge variant="secondary" className="ms-1.5 text-[10px]">
+                                  <Badge variant="secondary" className="ms-1.5 text-xs">
                                     {t(
                                       `applications.services.sourceBadge.${dep.source}`,
                                     )}
@@ -942,7 +942,7 @@ function SummaryRow({
       <dd className="flex min-w-0 items-center gap-1.5">
         <span className="truncate">{value}</span>
         {badge && (
-          <Badge variant="secondary" className="shrink-0 text-[10px]">
+          <Badge variant="secondary" className="shrink-0 text-xs">
             {badge}
           </Badge>
         )}

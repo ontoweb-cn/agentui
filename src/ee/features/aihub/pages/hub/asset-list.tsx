@@ -314,7 +314,7 @@ function AssetList({ type, assetId }: { type: string; assetId?: string }) {
                     testId={`aihub-filter-field-${item.key}`}
                   >
                     {labelOf(taxonomies.data?.fields, item.key)}
-                    <span className="ml-1 text-[11px] text-text-secondary">
+                    <span className="ml-1 text-xs text-text-secondary">
                       {item.count}
                     </span>
                   </Chip>
@@ -342,7 +342,7 @@ function AssetList({ type, assetId }: { type: string; assetId?: string }) {
                       testId={`aihub-filter-domain-${item.key}`}
                     >
                       {labelOf(taxonomies.data?.domains, item.key)}
-                      <span className="ml-1 text-[11px] text-text-secondary">
+                      <span className="ml-1 text-xs text-text-secondary">
                         {item.count}
                       </span>
                     </Chip>
@@ -371,7 +371,7 @@ function AssetList({ type, assetId }: { type: string; assetId?: string }) {
                       testId={`aihub-filter-arch-${item.key}`}
                     >
                       {facetLabel(item)}
-                      <span className="ml-1 text-[11px] text-text-secondary">
+                      <span className="ml-1 text-xs text-text-secondary">
                         {item.count}
                       </span>
                     </Chip>
@@ -399,7 +399,7 @@ function AssetList({ type, assetId }: { type: string; assetId?: string }) {
                       testId={`aihub-filter-accel-${item.key}`}
                     >
                       {facetLabel(item)}
-                      <span className="ml-1 text-[11px] text-text-secondary">
+                      <span className="ml-1 text-xs text-text-secondary">
                         {item.count}
                       </span>
                     </Chip>

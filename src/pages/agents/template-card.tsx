@@ -36,7 +36,7 @@ export function TemplateCard({ data, showModal }: IProps) {
             name={data?.title[language] || 'CN'}
           ></IntellectAvatar>
           <div
-            className="text-[18px] font-bold break-words hyphens-auto overflow-hidden"
+            className="text-lg font-bold break-words hyphens-auto overflow-hidden"
             lang={language}
           >
             {data?.title[language]}

@@ -145,13 +145,13 @@ export function SkinCard({
 
       {/* 预览中标记:与受限角标同占位,但受限皮肤不会触发预览,二者不会同时出现 */}
       {previewing && !selected && (
-        <span className="absolute right-1 top-1 rounded-sm border border-border-button bg-bg-component px-1 text-[10px] leading-4 text-accent-primary">
+        <span className="absolute right-1 top-1 rounded-sm border border-border-button bg-bg-component px-1 text-xs leading-4 text-accent-primary">
           {t('skin.previewing')}
         </span>
       )}
 
       {badge && (
-        <span className="absolute right-1 top-1 rounded-sm border border-border-button bg-bg-component px-1 text-[10px] leading-4 text-text-secondary">
+        <span className="absolute right-1 top-1 rounded-sm border border-border-button bg-bg-component px-1 text-xs leading-4 text-text-secondary">
           {badge}
         </span>
       )}
