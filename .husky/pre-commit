@@ -1,2 +1,4 @@
 # 禁止格式化漂移与 lint 违规入库（G1，ui-audit 2026-12-11；F1 全量格式化已先行）
-npx lint-staged
+# --no-install：husky h 脚本已把 node_modules/.bin 前置进 PATH，本地依赖缺失时
+# 快速失败而非走 npm registry 拉取（防供应链外呼与提交挂起）。
+npx --no-install lint-staged
