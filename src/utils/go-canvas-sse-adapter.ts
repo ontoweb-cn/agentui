@@ -31,7 +31,9 @@ function asRecord(value: unknown): Record<string, unknown> | undefined {
 }
 
 /** Prefer Go payload inputs; accept aliases used in fillup / design drafts. */
-function resolveUserInputs(payload: Record<string, unknown>): Record<string, unknown> {
+function resolveUserInputs(
+  payload: Record<string, unknown>,
+): Record<string, unknown> {
   const direct = asRecord(payload.inputs);
   if (direct) return direct;
   const alias = asRecord(payload.user_inputs) ?? asRecord(payload.fields);

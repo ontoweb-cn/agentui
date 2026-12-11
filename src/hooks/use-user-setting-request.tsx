@@ -408,4 +408,3 @@ export const useAgreeTenant = () => {
 
   return { data, loading, agreeTenant: mutateAsync };
 };
-

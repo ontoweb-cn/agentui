@@ -269,7 +269,10 @@ export function DatasetPublish({
       </div>
 
       {error && (
-        <p className="text-xs text-text-secondary" data-testid="aihub-dataset-error">
+        <p
+          className="text-xs text-text-secondary"
+          data-testid="aihub-dataset-error"
+        >
           {error}
         </p>
       )}
@@ -281,7 +284,9 @@ export function DatasetPublish({
           onClick={() => void submit()}
           data-testid="aihub-dataset-submit"
         >
-          {submitting ? t('aihub.dataset.submitting') : t('aihub.dataset.submit')}
+          {submitting
+            ? t('aihub.dataset.submitting')
+            : t('aihub.dataset.submit')}
         </Button>
       </div>
     </section>

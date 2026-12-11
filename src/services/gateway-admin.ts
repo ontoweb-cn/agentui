@@ -92,7 +92,9 @@ async function request<T>(
   try {
     envelope = (await res.json()) as BffEnvelope<T>;
   } catch {
-    throw new Error(`Gateway admin API error: HTTP ${res.status} (non-JSON response)`);
+    throw new Error(
+      `Gateway admin API error: HTTP ${res.status} (non-JSON response)`,
+    );
   }
 
   if (envelope.code !== 0) {

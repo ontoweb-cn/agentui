@@ -11,8 +11,8 @@
  * - 同源 + credentials:'include'（宿主会话），保留 localStorage Authorization 兜底。
  */
 
-import type { KgJsonObject } from './types';
 import { bffPath } from '@/utils/bff-base';
+import type { KgJsonObject } from './types';
 
 export const KG_API_BASE = bffPath('/kg');
 /**

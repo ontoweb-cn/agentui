@@ -44,7 +44,14 @@ const bffKbConnection = `${bffBase()}/settings/kb-connection`;
 // 不带 X-Backend-Id(运维全局操作),首次安装场景无 admin token。
 const bffWizard = `${bffBase()}/admin/wizard`;
 
-export { restAPIv1, bffAgents, bffCapabilities, bffHarnessAdmin, bffAuth, bffCanvas };
+export {
+  bffAgents,
+  bffAuth,
+  bffCanvas,
+  bffCapabilities,
+  bffHarnessAdmin,
+  restAPIv1,
+};
 
 export default {
   // user
@@ -418,8 +425,7 @@ export default {
   adminCreateUser: `${adminAPI}/users`,
   adminSetSuperuser: (username: string) =>
     `${adminAPI}/users/${username}/admin`,
-  adminGetUserDetails: (username: string) =>
-    `${adminAPI}/users/${username}`,
+  adminGetUserDetails: (username: string) => `${adminAPI}/users/${username}`,
   adminUpdateUserStatus: (username: string) =>
     `${adminAPI}/users/${username}/activate`,
   adminUpdateUserPassword: (username: string) =>
@@ -461,12 +467,12 @@ export default {
 
   adminListInvites: `${bffAdmin}/invites`,
   adminCreateInvite: `${bffAdmin}/invites`,
-  adminRevokeInvite: (code: string) => `${bffAdmin}/invites/${encodeURIComponent(code)}`,
+  adminRevokeInvite: (code: string) =>
+    `${bffAdmin}/invites/${encodeURIComponent(code)}`,
 
   adminListWhitelist: `${bffAdmin}/whitelist`,
   adminCreateWhitelistEntry: `${bffAdmin}/whitelist/add`,
-  adminUpdateWhitelistEntry: (id: number) =>
-    `${bffAdmin}/whitelist/${id}`,
+  adminUpdateWhitelistEntry: (id: number) => `${bffAdmin}/whitelist/${id}`,
   adminDeleteWhitelistEntry: (email: string) =>
     `${bffAdmin}/whitelist/${email}`,
   adminImportWhitelist: `${bffAdmin}/whitelist/batch`,

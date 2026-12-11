@@ -1,7 +1,7 @@
 import { Routes } from '@/constants/routes';
 import {
-  LucideBot,
   LucideBookTemplate,
+  LucideBot,
   LucideBoxes,
   LucideContainer,
   LucideCpu,

@@ -10,7 +10,7 @@ export default {
       lightOnly: 'Solo chiaro',
       darkOnly: 'Solo scuro',
       previewing: 'Anteprima',
-      previewHint: 'Passa il cursore su una scheda per l\'anteprima',
+      previewHint: "Passa il cursore su una scheda per l'anteprima",
     },
     common: {
       confirm: 'Conferma',

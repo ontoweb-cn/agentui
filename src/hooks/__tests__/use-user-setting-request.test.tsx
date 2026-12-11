@@ -1,8 +1,8 @@
 // useFetchTenantInfo 对 {code:0, data:null} 信封的 null 守卫(P1-a)
 // docs/model-provider-empty-models-fix-design.md §5.4 / §8.2
 
-import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
 jest.mock('@/services/user-service', () => ({

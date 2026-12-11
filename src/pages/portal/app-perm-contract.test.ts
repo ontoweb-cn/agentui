@@ -1,4 +1,8 @@
-import type { AppContract, AppContractPermission, AppPermission } from '@/services/uid/api';
+import type {
+  AppContract,
+  AppContractPermission,
+  AppPermission,
+} from '@/services/uid/api';
 import {
   contractCandidates,
   formFromContract,
@@ -8,7 +12,9 @@ import {
   type PermForm,
 } from './app-perm-contract';
 
-const contractRow = (overrides: Partial<AppContractPermission> = {}): AppContractPermission => ({
+const contractRow = (
+  overrides: Partial<AppContractPermission> = {},
+): AppContractPermission => ({
   perm_code: 'project-dev',
   display_name: '项目开发',
   kind: 'project',
@@ -19,7 +25,9 @@ const contractRow = (overrides: Partial<AppContractPermission> = {}): AppContrac
   ...overrides,
 });
 
-const registeredRow = (overrides: Partial<AppPermission> = {}): AppPermission => ({
+const registeredRow = (
+  overrides: Partial<AppPermission> = {},
+): AppPermission => ({
   id: 1,
   app_code: 'ai-devops-service',
   perm_code: 'project-dev',
@@ -59,16 +67,18 @@ describe('contractCandidates', () => {
         contractRow({ kind: 'team', display_name: '团队开发' }),
       ],
     };
-    expect(contractCandidates(contract).map((row) => pairKey(row.perm_code, row.kind))).toEqual([
-      'project-dev/project',
-      'admin/platform',
-      'project-dev/team',
-    ]);
+    expect(
+      contractCandidates(contract).map((row) =>
+        pairKey(row.perm_code, row.kind),
+      ),
+    ).toEqual(['project-dev/project', 'admin/platform', 'project-dev/team']);
   });
 
   it('没有契约时没有候选', () => {
     expect(contractCandidates(undefined)).toEqual([]);
-    expect(contractCandidates({ app_code: 'x', seeds: [], permissions: [] })).toEqual([]);
+    expect(
+      contractCandidates({ app_code: 'x', seeds: [], permissions: [] }),
+    ).toEqual([]);
   });
 });
 
@@ -98,7 +108,10 @@ describe('formFromContract', () => {
   });
 
   it('平台档恒不可直授', () => {
-    const picked = formFromContract(contractRow({ kind: 'platform', assignable: true }), []);
+    const picked = formFromContract(
+      contractRow({ kind: 'platform', assignable: true }),
+      [],
+    );
     expect(picked.kind).toBe('platform');
     expect(picked.assignable).toBe(false);
   });
@@ -106,12 +119,17 @@ describe('formFromContract', () => {
   it('已登记行保留目录里的 sort，避免整行覆盖时静默重置排序', () => {
     expect(formFromContract(contractRow(), [registeredRow()]).sort).toBe(42);
     // 另一档位的同码行不算已登记
-    expect(formFromContract(contractRow(), [registeredRow({ kind: 'team' })]).sort).toBe(10);
+    expect(
+      formFromContract(contractRow(), [registeredRow({ kind: 'team' })]).sort,
+    ).toBe(10);
   });
 });
 
 describe('validatePermForm', () => {
-  const candidates = [contractRow(), contractRow({ perm_code: 'admin', kind: 'platform' })];
+  const candidates = [
+    contractRow(),
+    contractRow({ perm_code: 'admin', kind: 'platform' }),
+  ];
 
   it('有契约候选：选中候选即通过', () => {
     expect(
@@ -123,7 +141,9 @@ describe('validatePermForm', () => {
   });
 
   it('有契约候选：选回占位项或契约外的编码被拒绝', () => {
-    expect(validatePermForm(form(), { candidates, contractFailed: false })).toBe('请选择权限编码');
+    expect(
+      validatePermForm(form(), { candidates, contractFailed: false }),
+    ).toBe('请选择权限编码');
     expect(
       validatePermForm(form({ perm_code: 'not-in-contract' }), {
         candidates,
@@ -150,7 +170,9 @@ describe('validatePermForm', () => {
 
   it('未登记契约：按格式校验手填编码', () => {
     const manual = { candidates: [], contractFailed: false };
-    expect(validatePermForm(form({ perm_code: 'project-dev' }), manual)).toBe('');
+    expect(validatePermForm(form({ perm_code: 'project-dev' }), manual)).toBe(
+      '',
+    );
     expect(validatePermForm(form({ perm_code: ' Project-Dev ' }), manual)).toBe(
       '权限编码须为小写字母/数字/连字符，2~31 位',
     );

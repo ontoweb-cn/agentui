@@ -12,8 +12,8 @@ import {
   LucideCircleHelp,
   LucideDatabase,
   LucideHistory,
-  LucideMessagesSquare,
   LucideLogOut,
+  LucideMessagesSquare,
   LucidePanelLeftClose,
   LucidePanelLeftOpen,
   LucideScrollText,
@@ -23,8 +23,8 @@ import {
   LucideUser,
   LucideUsers,
 } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useHandleMenuClick } from './hooks';
 
 // 用户文档入口(原顶栏"?"按钮迁入侧边栏)
@@ -257,7 +257,9 @@ export function SideBar({
           )}
           onClick={() => logout()}
         >
-          <LucideLogOut className={cn('size-[1em]', !collapsed && 'md:hidden')} />
+          <LucideLogOut
+            className={cn('size-[1em]', !collapsed && 'md:hidden')}
+          />
           <span className={cn('hidden', !collapsed && 'md:inline')}>
             {t('setting.logout')}
           </span>

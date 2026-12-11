@@ -1,6 +1,12 @@
+import { useIsMobile } from '@/components/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useIsMobile } from '@/components/hooks/use-mobile';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { useNavigatePage } from '@/hooks/logic-hooks/navigate-hooks';
 import {
   useFetchChat,
   useFetchSessionManually,
@@ -21,13 +27,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
 import { useHandleClickConversationCard } from '../hooks/use-click-card';
-import { useNavigatePage } from '@/hooks/logic-hooks/navigate-hooks';
 import { ChatSettings } from './app-settings/chat-settings';
 import { MultipleChatBox } from './chat-box/next-multiple-chat-box';
 import { SingleChatBox } from './chat-box/single-chat-box';
@@ -39,7 +39,9 @@ import { WorkspacePanel } from './workspace/workspace-panel';
 // BFF 对「会话不存在/无权访问」统一返回 HTTP 404({code:404})。
 // 404 重试无意义,应给明确文案并引导回列表;其余错误(网络/后端故障)保留重试。
 const isSessionNotFoundError = (err: unknown): boolean => {
-  return (err as { response?: { status?: number } } | null)?.response?.status === 404;
+  return (
+    (err as { response?: { status?: number } } | null)?.response?.status === 404
+  );
 };
 
 export default function Chat() {
@@ -62,9 +64,9 @@ export default function Chat() {
   const { removeChatBox, addChatBox, chatBoxIds, hasSingleChatBox } =
     useAddChatBox(isDebugMode);
   // 右侧槽位:设置/工作区共用,同时只能打开一个
-  const [rightPanel, setRightPanel] = useState<'none' | 'settings' | 'workspace'>(
-    'none',
-  );
+  const [rightPanel, setRightPanel] = useState<
+    'none' | 'settings' | 'workspace'
+  >('none');
   const settingsOpen = rightPanel === 'settings';
   const workspaceOpen = rightPanel === 'workspace';
 
@@ -77,12 +79,9 @@ export default function Chat() {
   useEffect(() => {
     if (isMobile) setSessionsVisible(false);
   }, [isMobile]);
-  const toggleRightPanel = useCallback(
-    (panel: 'settings' | 'workspace') => {
-      setRightPanel((previous) => (previous === panel ? 'none' : panel));
-    },
-    [],
-  );
+  const toggleRightPanel = useCallback((panel: 'settings' | 'workspace') => {
+    setRightPanel((previous) => (previous === panel ? 'none' : panel));
+  }, []);
 
   // 工作区优先使用聊天页实时消息(仅在打开时由 SingleChatBox 回传)
   const [workspaceMessages, setWorkspaceMessages] = useState<IMessage[]>([]);
@@ -117,8 +116,9 @@ export default function Chat() {
       if (effectiveConversationId && (!isNew || isGatewayChat)) {
         setLoadError(null);
         try {
-          const conversation =
-            await fetchSessionManually(effectiveConversationId);
+          const conversation = await fetchSessionManually(
+            effectiveConversationId,
+          );
           if (!isEmpty(conversation)) {
             setCurrentConversation(conversation);
           }
@@ -183,8 +183,7 @@ export default function Chat() {
   const chatContent = (
     <section className="h-full flex flex-col" data-testid="chat-detail">
       {/* 卡片四周统一 10px(p-2.5)边距:右(pr) 下(pb);顶部按需求压缩为 2px(pt-0.5),
-          使 Sessions 与卡片顶部边缘 Y=76px(导航栏 74 + 2) */
-      }
+          使 Sessions 与卡片顶部边缘 Y=76px(导航栏 74 + 2) */}
       <article className="flex flex-1 min-h-0 pt-0.5 pr-2.5 pb-2.5">
         <Sessions
           handleConversationCardClick={handleSessionClick}
@@ -208,85 +207,91 @@ export default function Chat() {
                   'border-b-0.5 border-border-button': hasSingleChatBox,
                 })}
               >
-              <CardTitle className="flex justify-between items-center text-base gap-2">
-                <div className="flex min-w-0 flex-1 items-center gap-1">
-                  {/* 窄屏:会话列表是抽屉,入口放在标题栏左侧 */}
-                  {isMobile && (
-                    <Button
-                      ref={sessionsToggleRef}
-                      variant="ghost"
-                      size="icon"
-                      className="-ms-2 size-9 shrink-0"
-                      aria-label={t('chat.conversations')}
-                      aria-expanded={sessionsVisible}
-                      data-testid="chat-detail-sessions-toggle"
-                      onClick={() => setSessionsVisible((previous) => !previous)}
-                    >
-                      <LucidePanelLeftOpen />
-                    </Button>
-                  )}
-                  <div className="truncate">
-                    {loadError
-                      ? loadError === 'notFound'
-                        ? t('chat.sessionNotFound')
-                        : t('chat.loadFailed')
-                      : currentConversationName}
+                <CardTitle className="flex justify-between items-center text-base gap-2">
+                  <div className="flex min-w-0 flex-1 items-center gap-1">
+                    {/* 窄屏:会话列表是抽屉,入口放在标题栏左侧 */}
+                    {isMobile && (
+                      <Button
+                        ref={sessionsToggleRef}
+                        variant="ghost"
+                        size="icon"
+                        className="-ms-2 size-9 shrink-0"
+                        aria-label={t('chat.conversations')}
+                        aria-expanded={sessionsVisible}
+                        data-testid="chat-detail-sessions-toggle"
+                        onClick={() =>
+                          setSessionsVisible((previous) => !previous)
+                        }
+                      >
+                        <LucidePanelLeftOpen />
+                      </Button>
+                    )}
+                    <div className="truncate">
+                      {loadError
+                        ? loadError === 'notFound'
+                          ? t('chat.sessionNotFound')
+                          : t('chat.loadFailed')
+                        : currentConversationName}
+                    </div>
                   </div>
-                </div>
 
-                {/* 按钮组:justify-between 下若直接追加第三个子元素,
+                  {/* 按钮组:justify-between 下若直接追加第三个子元素,
                     "多模型"会被挤到行中间而非最右 */}
-                <div className="flex shrink-0 items-center gap-2">
-                  <Button
-                    variant="ghost"
-                    onClick={switchDebugMode}
-                    aria-label={t('chat.multipleModels')}
-                    data-testid="chat-detail-multimodel-toggle"
-                  >
-                    <LucideArrowUpRight />
-                    {/* 窄屏只留图标,把宽度让给标题 */}
-                    <span className="max-md:hidden">{t('chat.multipleModels')}</span>
-                  </Button>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      onClick={switchDebugMode}
+                      aria-label={t('chat.multipleModels')}
+                      data-testid="chat-detail-multimodel-toggle"
+                    >
+                      <LucideArrowUpRight />
+                      {/* 窄屏只留图标,把宽度让给标题 */}
+                      <span className="max-md:hidden">
+                        {t('chat.multipleModels')}
+                      </span>
+                    </Button>
 
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        disabled={!hasSingleChatBox}
-                        onClick={() => toggleRightPanel('settings')}
-                        aria-pressed={settingsOpen}
-                        aria-label={t('chat.chatSetting')}
-                        className={cn(settingsOpen && 'text-accent-primary-text')}
-                        data-testid="chat-settings"
-                      >
-                        <LucideSettings />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>{t('chat.chatSetting')}</TooltipContent>
-                  </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          disabled={!hasSingleChatBox}
+                          onClick={() => toggleRightPanel('settings')}
+                          aria-pressed={settingsOpen}
+                          aria-label={t('chat.chatSetting')}
+                          className={cn(
+                            settingsOpen && 'text-accent-primary-text',
+                          )}
+                          data-testid="chat-settings"
+                        >
+                          <LucideSettings />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>{t('chat.chatSetting')}</TooltipContent>
+                    </Tooltip>
 
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        disabled={!hasSingleChatBox}
-                        onClick={() => toggleRightPanel('workspace')}
-                        aria-pressed={workspaceOpen}
-                        aria-label={t('workspace.title')}
-                        className={cn(
-                          workspaceOpen && 'text-accent-primary-text',
-                        )}
-                        data-testid="chat-workspace-toggle"
-                      >
-                        <LucideFolderOpen />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>{t('workspace.title')}</TooltipContent>
-                  </Tooltip>
-                </div>
-              </CardTitle>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          disabled={!hasSingleChatBox}
+                          onClick={() => toggleRightPanel('workspace')}
+                          aria-pressed={workspaceOpen}
+                          aria-label={t('workspace.title')}
+                          className={cn(
+                            workspaceOpen && 'text-accent-primary-text',
+                          )}
+                          data-testid="chat-workspace-toggle"
+                        >
+                          <LucideFolderOpen />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>{t('workspace.title')}</TooltipContent>
+                    </Tooltip>
+                  </div>
+                </CardTitle>
               </CardHeader>
               <CardContent className="flex-1 p-0 min-h-0">
                 {loadError ? (
@@ -348,7 +353,7 @@ export default function Chat() {
               messages={
                 workspaceMessages.length > 0
                   ? workspaceMessages
-                  : currentConversation.messages ?? []
+                  : (currentConversation.messages ?? [])
               }
             />
           </CardContent>

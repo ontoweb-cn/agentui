@@ -1,5 +1,5 @@
-import { SelectWithSearch } from '@/components/originui/select-with-search';
 import { IntellectFormItem } from '@/components/intellect-form';
+import { SelectWithSearch } from '@/components/originui/select-with-search';
 import { PermissionRole } from '@/constants/permission';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';

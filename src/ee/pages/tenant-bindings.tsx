@@ -37,15 +37,15 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
-import { z } from 'zod';
 import {
   getTenantBinding,
   listProjects,
   listTeams,
   updateTenantBinding,
 } from '@/services/team-admin-service';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
 
 interface BindingFormValues {
   intellect_tenant_id: string;
@@ -227,7 +227,9 @@ const TenantBindingsPage = () => {
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue
-                          placeholder={t('admin.tenantBinding.projectPlaceholder')}
+                          placeholder={t(
+                            'admin.tenantBinding.projectPlaceholder',
+                          )}
                         />
                       </SelectTrigger>
                     </FormControl>
@@ -258,9 +260,7 @@ const TenantBindingsPage = () => {
           form="tenant-binding-form"
           disabled={updateMutation.isPending}
         >
-          {updateMutation.isPending
-            ? t('common.submitting')
-            : t('common.save')}
+          {updateMutation.isPending ? t('common.submitting') : t('common.save')}
         </Button>
       </CardFooter>
     </Card>

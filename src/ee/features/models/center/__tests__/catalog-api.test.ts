@@ -2,10 +2,7 @@ jest.mock('@/utils/authorization-util', () => ({
   getAuthorization: () => 'Bearer test-token',
 }));
 
-import {
-  listCatalogModels,
-  normalizeCatalogModel,
-} from '../catalog-api';
+import { listCatalogModels, normalizeCatalogModel } from '../catalog-api';
 
 describe('模型市场目录适配层', () => {
   const fetchMock = jest.fn();

@@ -65,7 +65,8 @@ class MinimalResponse {
       get: (name: string) => map.get(name.toLowerCase()) ?? null,
       has: (name: string) => map.has(name.toLowerCase()),
       // 相对重定向会被 normalizeRelativeRoutingRedirectResponse 回写绝对 Location。
-      set: (name: string, value: string) => void map.set(name.toLowerCase(), value),
+      set: (name: string, value: string) =>
+        void map.set(name.toLowerCase(), value),
     };
   }
 }

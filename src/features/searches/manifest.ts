@@ -1,7 +1,7 @@
 import { Routes } from '@/constants/routes';
 
-import { redirectPreservingSearch } from '../redirect';
 import type { ModuleDefinition } from '../_types';
+import { redirectPreservingSearch } from '../redirect';
 import { SearchRoutes } from './routes';
 
 const definition: ModuleDefinition = {

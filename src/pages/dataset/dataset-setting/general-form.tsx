@@ -1,7 +1,7 @@
 import { AvatarUpload } from '@/components/avatar-upload';
+import { IntellectFormItem } from '@/components/intellect-form';
 import { SelectWithSearch } from '@/components/originui/select-with-search';
 import PageRankFormField from '@/components/page-rank-form-field';
-import { IntellectFormItem } from '@/components/intellect-form';
 import {
   FormControl,
   FormField,

@@ -1,8 +1,8 @@
 // 模型管理 hooks 错误态与 401 诚实化(P1-a)
 // docs/model-provider-empty-models-fix-design.md §8.2
 
-import { renderHook, act, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
 jest.mock('@/services/llm-service', () => ({

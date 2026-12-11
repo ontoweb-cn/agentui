@@ -3,12 +3,17 @@
 // 视觉规范:容器 inline-flex,激活 var(--trae-green-bright),非激活 var(--trae-grey)
 // 阶段 0 仅 UI 壳,onChange 回调不接业务逻辑
 
+import { cn } from '@/lib/utils';
+import { Code2, FileText, LayoutGrid, type LucideIcon } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
-import { FileText, Code2, LayoutGrid, type LucideIcon } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import {
+  DEFAULT_AVAILABLE_MODES,
+  MODE_SWITCHER_SIZE_ICON,
+  MODE_SWITCHER_SIZE_PADDING,
+  WORK_MODE_LABEL_KEY,
+} from './constants';
 import type { ModeSwitcherProps, WorkMode } from './types';
-import { WORK_MODE_LABEL_KEY, DEFAULT_AVAILABLE_MODES, MODE_SWITCHER_SIZE_PADDING, MODE_SWITCHER_SIZE_ICON } from './constants';
 
 /** WorkMode → 图标组件映射 */
 const MODE_ICON_COMPONENT: Record<WorkMode, LucideIcon> = {
@@ -72,8 +77,7 @@ export const ModeSwitcher = React.forwardRef<HTMLDivElement, ModeSwitcherProps>(
           if (index === -1) return;
           e.preventDefault();
           e.stopPropagation();
-          const step =
-            e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
+          const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
           const nextMode =
             availableModes[
               (index + step + availableModes.length) % availableModes.length
@@ -144,7 +148,9 @@ export const ModeSwitcher = React.forwardRef<HTMLDivElement, ModeSwitcherProps>(
                 />
               )}
               <Icon className={cn(sizeIcon)} aria-hidden />
-              {showLabels && <span className={cn(isVertical && 'text-xs')}>{label}</span>}
+              {showLabels && (
+                <span className={cn(isVertical && 'text-xs')}>{label}</span>
+              )}
             </button>
           );
         })}

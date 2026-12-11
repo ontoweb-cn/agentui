@@ -41,16 +41,16 @@ jest.mock('../catalog-api', () => ({
   getCatalogModel: jest.fn(),
 }));
 
-import { listCatalogModels } from '../catalog-api';
 import {
   getModelDashboard,
   getModelUsageSummary,
   listModels,
   listMyModels,
 } from '../api';
-import { buildModelCenterPermissions } from '../permissions';
+import { listCatalogModels } from '../catalog-api';
 import ManagementPage from '../pages/management';
 import MyModelsPage from '../pages/my-models';
+import { buildModelCenterPermissions } from '../permissions';
 import type { ModelRecord } from '../types';
 
 const listMyModelsMock = listMyModels as jest.MockedFunction<
@@ -224,9 +224,7 @@ describe('模型中心第二期页面', () => {
     renderPage(<MyModelsPage />);
 
     expect(await screen.findByText('Qwen Test')).toBeInTheDocument();
-    await userEvent.click(
-      screen.getByText('models.center.common.try'),
-    );
+    await userEvent.click(screen.getByText('models.center.common.try'));
     expect(
       await screen.findByText('models.center.playground.title'),
     ).toBeInTheDocument();

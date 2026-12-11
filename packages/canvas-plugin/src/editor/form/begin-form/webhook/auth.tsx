@@ -1,9 +1,9 @@
-import { SelectWithSearch } from '@/components/originui/select-with-search';
 import { IntellectFormItem } from '@/components/intellect-form';
+import { SelectWithSearch } from '@/components/originui/select-with-search';
 import { Input } from '@/components/ui/input';
+import { buildOptions } from '@/utils/form';
 import { WebhookJWTAlgorithmList } from '@agentui/canvas-plugin/constant';
 import { WebhookSecurityAuthType } from '@agentui/canvas-plugin/editor/constant';
-import { buildOptions } from '@/utils/form';
 import { useCallback } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';

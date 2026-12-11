@@ -268,7 +268,9 @@ export const useSendMessageWithSse = () => {
         if (!response.ok) {
           let errorMessage = response.statusText || 'Request failed';
           try {
-            const errorBody = (await response.clone().json()) as Partial<ResponseType>;
+            const errorBody = (await response
+              .clone()
+              .json()) as Partial<ResponseType>;
             if (typeof errorBody?.message === 'string' && errorBody.message) {
               errorMessage = errorBody.message;
             }
@@ -720,7 +722,9 @@ export const useRemoveMessagesAfterCurrentMessage = (
   const removeMessagesAfterCurrentMessage = useCallback(
     (messageId: string) => {
       setCurrentConversation((pre) => {
-        const index = (pre as any).message?.findIndex((x: any) => x.id === messageId);
+        const index = (pre as any).message?.findIndex(
+          (x: any) => x.id === messageId,
+        );
         if (index !== -1) {
           let nextMessages = (pre as any).message?.slice(0, index + 2) ?? [];
           const latestMessage = nextMessages.at(-1);

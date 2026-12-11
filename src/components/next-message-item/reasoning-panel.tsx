@@ -16,10 +16,10 @@
  * - 折叠/展开（点击 header）
  * - 流式中自动展开，流完成后自动折叠（除非用户主动展开）
  */
+import { cn } from '@/lib/utils';
 import { Brain, ChevronRight, Loader2 } from 'lucide-react';
 import { memo, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { cn } from '@/lib/utils';
 import MarkdownContent from '../next-markdown-content';
 
 interface ReasoningPanelProps {
@@ -54,13 +54,13 @@ function ReasoningPanelImpl({
 
   // 流式中自动展开，流完成自动折叠（除非用户手动操作）
   const open =
-    manualOpen !== null ? manualOpen : isStreaming && !!(liveReasoning || reasoning);
+    manualOpen !== null
+      ? manualOpen
+      : isStreaming && !!(liveReasoning || reasoning);
 
   const displayText = useMemo(() => {
     // 流式中优先显示 liveReasoning（避免跨工具污染），否则显示 reasoning 累积
-    const raw = isStreaming
-      ? liveReasoning || reasoning
-      : reasoning;
+    const raw = isStreaming ? liveReasoning || reasoning : reasoning;
     return stripThinkTags(raw);
   }, [isStreaming, liveReasoning, reasoning]);
 

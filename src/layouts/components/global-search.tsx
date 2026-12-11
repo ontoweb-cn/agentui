@@ -2,11 +2,11 @@
 // 顶栏只放一个图标按钮:点击图标或按 ⌘K 展开输入框(浮在顶栏下方,不挤占导航),
 // 再点图标、按 Esc 或点到别处收起。原先常驻的 220px 输入框是顶栏导航被挤窄的主因。
 
-import * as React from 'react';
-import { useTranslation } from 'react-i18next';
-import { Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Search } from 'lucide-react';
+import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 
 export interface GlobalSearchProps {
   /** 搜索关键词(受控,可选) */

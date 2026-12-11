@@ -155,7 +155,9 @@ export function ModelsResourceListPage({
         <SheetContent className="w-[min(720px,96vw)] max-w-none overflow-y-auto">
           <SheetHeader>
             <SheetTitle>{t('models.detail.title')}</SheetTitle>
-            <SheetDescription>{t('models.detail.description')}</SheetDescription>
+            <SheetDescription>
+              {t('models.detail.description')}
+            </SheetDescription>
           </SheetHeader>
           <pre className="mt-5 max-h-[calc(100vh-12rem)] overflow-auto whitespace-pre-wrap break-all rounded-lg border border-border-button bg-bg-card p-4 font-mono text-xs text-text-primary">
             {JSON.stringify(selected, null, 2)}

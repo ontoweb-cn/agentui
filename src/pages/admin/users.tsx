@@ -1,6 +1,6 @@
 import {
-  useDeferredValue,
   useContext,
+  useDeferredValue,
   useEffect,
   useMemo,
   useState,
@@ -34,7 +34,6 @@ import {
 
 import { rsaPsw } from '@/utils';
 
-import message from '@/components/ui/message';
 import Spotlight from '@/components/spotlight';
 import { TableEmpty } from '@/components/table-skeleton';
 import { Badge } from '@/components/ui/badge';
@@ -61,14 +60,15 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { IntellectPagination } from '@/components/ui/intellect-pagination';
 import { Label } from '@/components/ui/label';
+import message from '@/components/ui/message';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { IntellectPagination } from '@/components/ui/intellect-pagination';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Table,
@@ -96,11 +96,7 @@ import {
   updateUserStatus,
 } from '@/services/admin-service';
 
-import {
-  createColumnFilterFn,
-  IS_ENTERPRISE,
-  parseBooleanish,
-} from './utils';
+import { createColumnFilterFn, IS_ENTERPRISE, parseBooleanish } from './utils';
 
 import {
   Select,
@@ -147,8 +143,7 @@ function filterUsersLocally(
       !filter.is_active || String(u.is_active) === filter.is_active;
     const matchesType =
       !filter.is_superuser ||
-      parseBooleanish(String(u.is_superuser)) ===
-        (filter.is_superuser === '1');
+      parseBooleanish(String(u.is_superuser)) === (filter.is_superuser === '1');
     return matchesQuery && matchesActive && matchesType;
   });
 }
@@ -247,7 +242,11 @@ function AdminUserManagement() {
     const check = async () => {
       let gone = false;
       try {
-        const page = await listUsers({ q: pendingDeletion, limit: 20, offset: 0 });
+        const page = await listUsers({
+          q: pendingDeletion,
+          limit: 20,
+          offset: 0,
+        });
         gone = !page.items.some((item) => item.email === pendingDeletion);
       } catch {
         // 单次查询失败不代表删除失败，继续轮询直到预算耗尽。
@@ -663,7 +662,6 @@ function AdminUserManagement() {
                         ))}
                       </RadioGroup>
                     </section>
-
                   </div>
 
                   <div className="pt-4 flex justify-end">

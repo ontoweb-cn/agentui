@@ -17,10 +17,16 @@
  * - 本组件读取 item.pendingClarify 字段
  */
 import { PendingClarify } from '@/interfaces/database/chat';
-import { CheckCircle2, ChevronRight, HelpCircle, Loader2, Send } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import {
+  CheckCircle2,
+  ChevronRight,
+  HelpCircle,
+  Loader2,
+  Send,
+} from 'lucide-react';
 import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { cn } from '@/lib/utils';
 
 interface ClarifyCardProps {
   /** 澄清请求数据(来自 IMessage.pendingClarify) */
@@ -133,7 +139,9 @@ function ClarifyCardImpl({ clarify, onSubmit }: ClarifyCardProps) {
           {/* submitted 状态:显示用户回答 + 等待提示 */}
           {isSubmitted && (
             <div className="space-y-1">
-              <div className="text-muted-foreground">{t('clarify.yourAnswer')}</div>
+              <div className="text-muted-foreground">
+                {t('clarify.yourAnswer')}
+              </div>
               <div className="rounded-md bg-muted p-2 text-xs break-words">
                 {clarify.submittedAnswer ?? ''}
               </div>

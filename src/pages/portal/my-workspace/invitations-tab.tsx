@@ -72,7 +72,9 @@ export function InvitationsTab() {
                       <StatusBadge status={item.status} />
                     </TableCell>
                     <TableCell>
-                      {item.expires_at ? formatDateTime(item.expires_at) : '长期有效'}
+                      {item.expires_at
+                        ? formatDateTime(item.expires_at)
+                        : '长期有效'}
                     </TableCell>
                     <TableCell>
                       {item.used_count}/{item.max_uses || '不限'}

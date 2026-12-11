@@ -163,7 +163,11 @@ export interface SseEventHandlers {
   /** 收到 usage 事件（message_end） */
   onUsage: (usage: TokenUsage) => void;
   /** 收到 error 事件 */
-  onError: (message: string, toolCallId?: string, errorDetails?: unknown) => void;
+  onError: (
+    message: string,
+    toolCallId?: string,
+    errorDetails?: unknown,
+  ) => void;
   /** 收到 done 事件（workflow_finished） */
   onDone: () => void;
   /**
@@ -206,8 +210,10 @@ function convertMessageData(raw: Record<string, unknown>): MessageData {
     content: String(raw.content ?? ''),
     answer: String(raw.answer ?? ''),
   };
-  if (raw.start_to_think !== undefined) data.startToThink = Boolean(raw.start_to_think);
-  if (raw.end_to_think !== undefined) data.endToThink = Boolean(raw.end_to_think);
+  if (raw.start_to_think !== undefined)
+    data.startToThink = Boolean(raw.start_to_think);
+  if (raw.end_to_think !== undefined)
+    data.endToThink = Boolean(raw.end_to_think);
   if (raw.final !== undefined) data.final = Boolean(raw.final);
   // L4 修复:_metadata 类型校验,避免 string/number 等非对象类型被强转为 {reference?: unknown}
   // 导致下游 metadata?.reference 访问语义错误。
@@ -230,7 +236,9 @@ function convertToolStartData(raw: Record<string, unknown>): ToolStartData {
   return data;
 }
 
-function convertToolCompleteData(raw: Record<string, unknown>): ToolCompleteData {
+function convertToolCompleteData(
+  raw: Record<string, unknown>,
+): ToolCompleteData {
   const data: ToolCompleteData = {
     toolCallId: String(raw.tool_call_id ?? ''),
   };
@@ -238,12 +246,15 @@ function convertToolCompleteData(raw: Record<string, unknown>): ToolCompleteData
   return data;
 }
 
-function convertToolProgressData(raw: Record<string, unknown>): ToolProgressData {
+function convertToolProgressData(
+  raw: Record<string, unknown>,
+): ToolProgressData {
   const data: ToolProgressData = {
     toolName: String(raw.tool_name ?? ''),
     content: String(raw.content ?? ''),
   };
-  if (raw.tool_call_id !== undefined) data.toolCallId = String(raw.tool_call_id);
+  if (raw.tool_call_id !== undefined)
+    data.toolCallId = String(raw.tool_call_id);
   return data;
 }
 
@@ -252,7 +263,8 @@ function convertErrorData(raw: Record<string, unknown>): ErrorData {
     message: String(raw.message ?? ''),
     answer: String(raw.answer ?? ''),
   };
-  if (raw.tool_call_id !== undefined) data.toolCallId = String(raw.tool_call_id);
+  if (raw.tool_call_id !== undefined)
+    data.toolCallId = String(raw.tool_call_id);
   // P3: 透传 errorDetails（BFF safeJsonSerialize 后的纯数据）
   if (raw.errorDetails !== undefined) data.errorDetails = raw.errorDetails;
   return data;
@@ -263,7 +275,9 @@ function convertErrorData(raw: Record<string, unknown>): ErrorData {
  * BFF serializeChunk 输出 tool_name/arguments/choices/run_id,前端转 toolName/arguments/choices/runId。
  * choices 强制校验为合法值,过滤掉非法项。
  */
-function convertApprovalRequestData(raw: Record<string, unknown>): ApprovalRequestData {
+function convertApprovalRequestData(
+  raw: Record<string, unknown>,
+): ApprovalRequestData {
   const rawChoices = Array.isArray(raw.choices) ? raw.choices : [];
   const choices = rawChoices.filter(
     (c): c is 'once' | 'session' | 'always' | 'deny' =>
@@ -311,11 +325,11 @@ function convertApprovalRespondedData(
  * BFF 输出 question/choices/clarify_id/session_id,前端转 question/choices/clarifyId/sessionId。
  * choices 强制校验为字符串数组,过滤非字符串项。
  */
-function convertClarifyRequestData(raw: Record<string, unknown>): ClarifyRequestData {
+function convertClarifyRequestData(
+  raw: Record<string, unknown>,
+): ClarifyRequestData {
   const rawChoices = Array.isArray(raw.choices) ? raw.choices : [];
-  const choices = rawChoices.filter(
-    (c): c is string => typeof c === 'string',
-  );
+  const choices = rawChoices.filter((c): c is string => typeof c === 'string');
   return {
     question: String(raw.question ?? ''),
     choices,

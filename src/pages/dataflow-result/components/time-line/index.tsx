@@ -1,4 +1,3 @@
-import type { JSX } from 'react';
 import { CustomTimeline, TimelineNode } from '@/components/originui/timeline';
 import {
   LucideBlocks,
@@ -8,6 +7,7 @@ import {
   LucideHeading,
   LucideListPlus,
 } from 'lucide-react';
+import type { JSX } from 'react';
 import { useMemo } from 'react';
 import { TimelineNodeType } from '../../constant';
 import { IPipelineFileLogDetail } from '../../interface';

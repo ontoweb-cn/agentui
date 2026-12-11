@@ -1,4 +1,5 @@
 import message from '@/components/ui/message';
+import { useIsCapabilityEnabled } from '@/hooks/use-harness-capabilities';
 import { PaginationProps } from '@/interfaces/antd-compat';
 import {
   IFetchFileListResult,
@@ -7,7 +8,6 @@ import {
 import { IConnectRequestBody } from '@/interfaces/request/file-manager';
 import fileManagerService from '@/services/file-manager-service';
 import { downloadFileFromBlob } from '@/utils/file-util';
-import { useIsCapabilityEnabled } from '@/hooks/use-harness-capabilities';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from 'ahooks';
 import { useCallback } from 'react';

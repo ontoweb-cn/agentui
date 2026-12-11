@@ -59,9 +59,7 @@ export function CreateExternalModelDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl">
         <DialogHeader>
-          <DialogTitle>
-            {t('models.center.create.externalTitle')}
-          </DialogTitle>
+          <DialogTitle>{t('models.center.create.externalTitle')}</DialogTitle>
           <DialogDescription>
             {t('models.center.create.externalDescription')}
           </DialogDescription>

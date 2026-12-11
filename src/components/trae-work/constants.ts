@@ -1,7 +1,7 @@
 // spec-013 P0-3: TRAE Work 组件共享常量
 // 状态色映射、图标映射等
 
-import type { TaskStatus, ProgressNodeStatus, WorkMode } from './types';
+import type { ProgressNodeStatus, TaskStatus, WorkMode } from './types';
 
 /** TaskStatus → 状态色 token 映射(圆点/进度等图形用) */
 export const TASK_STATUS_COLOR: Record<TaskStatus, string> = {

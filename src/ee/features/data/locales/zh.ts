@@ -94,7 +94,8 @@ export default {
           progressNotStarted: '任务尚未启动，暂无进度',
           progressNotFound: '进度文件尚未生成',
           progressNotApplicable: '该任务不提供进度文件',
-          storageUnreachable: '后端与任务产物不在同一存储域，请到 aidevops 查看',
+          storageUnreachable:
+            '后端与任务产物不在同一存储域，请到 aidevops 查看',
           invalidJson: '进度文件解析失败',
           tooLarge: '进度文件超过 1MB 限制',
           noProgress: '暂无进度',
@@ -296,7 +297,8 @@ export default {
       },
       autoAnnotate: {
         title: '自动标注',
-        description: '为选中的 {{count}} 个分段生成回答；生成结果需人工确认后启用。',
+        description:
+          '为选中的 {{count}} 个分段生成回答；生成结果需人工确认后启用。',
         model: '模型',
         modelPlaceholder: '选择模型',
         onConflict: '冲突策略',
@@ -309,7 +311,8 @@ export default {
         forceRequired: '覆盖已有回答需二次确认',
         generate: '生成',
         close: '关闭',
-        summary: '成功 {{generated}} 条 / 跳过 {{skipped}} 条 / 失败 {{failed}} 条',
+        summary:
+          '成功 {{generated}} 条 / 跳过 {{skipped}} 条 / 失败 {{failed}} 条',
         skippedTitle: '跳过明细',
         failedTitle: '失败明细',
       },

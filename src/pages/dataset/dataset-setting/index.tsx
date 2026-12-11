@@ -340,7 +340,11 @@ export default function DatasetSettings() {
                     <Divider />
                     <LinkDataSource
                       data={sourceData}
-                      handleLinkOrEditSubmit={handleLinkOrEditSubmit as unknown as (data: IDataSourceBase[] | undefined) => void}
+                      handleLinkOrEditSubmit={
+                        handleLinkOrEditSubmit as unknown as (
+                          data: IDataSourceBase[] | undefined,
+                        ) => void
+                      }
                       unbindFunc={unbindFunc}
                       handleAutoParse={handleAutoParse}
                     />

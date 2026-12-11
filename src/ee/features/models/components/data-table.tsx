@@ -58,7 +58,10 @@ export function ModelsDataTable({
           return column.kind === 'status' ? (
             <ModelsStatusBadge value={value} />
           ) : (
-            <span className="block max-w-[28rem] truncate" title={displayValue(value)}>
+            <span
+              className="block max-w-[28rem] truncate"
+              title={displayValue(value)}
+            >
               {displayValue(value)}
             </span>
           );

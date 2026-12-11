@@ -7,11 +7,11 @@
  *
  * 计时起点优先使用 `startedAt`;未传时以首次进入 streaming 的时间为准。
  */
+import { cn } from '@/lib/utils';
 import { formatDuration } from '@/utils/format-duration';
 import { CheckCircle2, CircleStop, Loader2, XCircle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { cn } from '@/lib/utils';
 
 const DONE_VISIBLE_MS = 3000;
 
@@ -113,7 +113,10 @@ export function StreamStatus({
     ) : state === 'stopped' ? (
       <CircleStop className="size-3 shrink-0 text-text-secondary" aria-hidden />
     ) : (
-      <CheckCircle2 className="size-3 shrink-0 text-accent-primary-text" aria-hidden />
+      <CheckCircle2
+        className="size-3 shrink-0 text-accent-primary-text"
+        aria-hidden
+      />
     );
 
   const statusText =

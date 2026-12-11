@@ -62,7 +62,11 @@ const LinkDataPipelineModal = ({
             {!isEdit && (
               <DataFlowSelect
                 formFieldName="pipeline_id"
-                setDataList={setList as unknown as (data: IDataPipelineSelectNode[]) => void}
+                setDataList={
+                  setList as unknown as (
+                    data: IDataPipelineSelectNode[],
+                  ) => void
+                }
               />
             )}
             {/* <FormField

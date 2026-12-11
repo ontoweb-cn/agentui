@@ -2,13 +2,17 @@
 // 对齐 components-api.md §2.2
 // 视觉规范:节点间竖线连接,圆点状态色,支持嵌套,自动滚动到最新节点
 
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible';
+import { cn } from '@/lib/utils';
+import { AlertCircle, ChevronRight, Loader2 } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, Loader2, AlertCircle } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
-import type { TaskProgressProps, ProgressNode } from './types';
 import { PROGRESS_NODE_COLOR } from './constants';
+import type { ProgressNode, TaskProgressProps } from './types';
 
 /**
  * TaskProgress — 节点化进度展示。
@@ -31,9 +35,13 @@ export const TaskProgress = React.forwardRef<HTMLDivElement, TaskProgressProps>(
     },
     ref,
   ) {
-    const [internalExpanded, setInternalExpanded] = React.useState<string[]>(() => defaultExpanded ?? []);
+    const [internalExpanded, setInternalExpanded] = React.useState<string[]>(
+      () => defaultExpanded ?? [],
+    );
     const isControlled = expandedProp !== undefined;
-    const expanded = isControlled ? (expandedProp as string[]) : internalExpanded;
+    const expanded = isControlled
+      ? (expandedProp as string[])
+      : internalExpanded;
 
     // spec-013 P1-Q3: 用 ref 跟踪 expanded 最新值,避免 setExpanded 闭包捕获过时值
     const expandedRef = React.useRef(expanded);
@@ -64,7 +72,9 @@ export const TaskProgress = React.forwardRef<HTMLDivElement, TaskProgressProps>(
     const toggleNode = React.useCallback(
       (nodeId: string) => {
         setExpanded((prev) =>
-          prev.includes(nodeId) ? prev.filter((id) => id !== nodeId) : [...prev, nodeId],
+          prev.includes(nodeId)
+            ? prev.filter((id) => id !== nodeId)
+            : [...prev, nodeId],
         );
       },
       [setExpanded],
@@ -73,7 +83,10 @@ export const TaskProgress = React.forwardRef<HTMLDivElement, TaskProgressProps>(
     // 自动滚动到最新节点
     React.useEffect(() => {
       if (autoScroll && latestNodeRef.current) {
-        latestNodeRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        latestNodeRef.current.scrollIntoView({
+          behavior: 'smooth',
+          block: 'nearest',
+        });
       }
     }, [nodes, autoScroll]);
 
@@ -156,7 +169,11 @@ function ProgressNodeItem({
 
   return (
     <div
-      ref={isLatest ? (latestNodeRef as React.RefObject<HTMLDivElement>) : undefined}
+      ref={
+        isLatest
+          ? (latestNodeRef as React.RefObject<HTMLDivElement>)
+          : undefined
+      }
       className="relative flex gap-3"
       role="listitem"
       aria-label={ariaLabel}
@@ -174,19 +191,15 @@ function ProgressNodeItem({
           )}
           style={{
             borderColor: color,
-            backgroundColor: node.status === 'completed' ? color : 'transparent',
+            backgroundColor:
+              node.status === 'completed' ? color : 'transparent',
           }}
           aria-hidden
         >
           {isRunning && (
-            <Loader2
-              className="size-2 animate-spin"
-              style={{ color }}
-            />
+            <Loader2 className="size-2 animate-spin" style={{ color }} />
           )}
-          {isFailed && (
-            <AlertCircle className="size-2" style={{ color }} />
-          )}
+          {isFailed && <AlertCircle className="size-2" style={{ color }} />}
         </span>
 
         {/* 竖线(连接到下一节点) */}
@@ -201,7 +214,10 @@ function ProgressNodeItem({
 
       {/* 右侧:标题 + 内容 */}
       <div className={cn('min-w-0 flex-1', isLast ? 'pb-0' : 'pb-3')}>
-        <Collapsible open={isExpanded} onOpenChange={() => isInteractive && onToggle(node.id)}>
+        <Collapsible
+          open={isExpanded}
+          onOpenChange={() => isInteractive && onToggle(node.id)}
+        >
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-1.5">
               {isInteractive && (
@@ -209,7 +225,11 @@ function ProgressNodeItem({
                   <button
                     type="button"
                     className="inline-flex size-4 shrink-0 items-center justify-center rounded-md text-trae-grey transition-colors hover:text-accent-primary-text"
-                    aria-label={isExpanded ? t('taskProgress.collapse') : t('taskProgress.expand')}
+                    aria-label={
+                      isExpanded
+                        ? t('taskProgress.collapse')
+                        : t('taskProgress.expand')
+                    }
                   >
                     <ChevronRight
                       className={cn(

@@ -11,9 +11,11 @@ import { useTranslation } from 'react-i18next';
 
 import { IRegenerateMessage, IRemoveMessageById } from '@/hooks/logic-hooks';
 import { cn } from '@/lib/utils';
+import { brandLogo } from '@/utils/brand';
 import { formatMessageTime } from '@/utils/message-time';
 import { isEmpty } from 'lodash';
 import { DocumentDownloadButton } from '../document-download-button';
+import { IntellectAvatar } from '../intellect-avatar';
 import MarkdownContent from '../markdown-content';
 import { ApprovalCard } from '../next-message-item/approval-card';
 import { ClarifyCard } from '../next-message-item/clarify-card';
@@ -21,13 +23,11 @@ import { ReasoningPanel } from '../next-message-item/reasoning-panel';
 import { ReferenceDocumentList } from '../next-message-item/reference-document-list';
 import { ReferenceImageList } from '../next-message-item/reference-image-list';
 import { UploadedMessageFiles } from '../next-message-item/uploaded-message-files';
-import { IntellectAvatar } from '../intellect-avatar';
 import SvgIcon from '../svg-icon';
 import { useTheme } from '../theme-provider';
 import { ActivityTree } from './activity-tree';
 import { AssistantGroupButton, UserGroupButton } from './group-button';
 import styles from './index.module.less';
-import { brandLogo } from '@/utils/brand';
 
 interface IProps extends Partial<IRemoveMessageById>, IRegenerateMessage {
   item: IMessage;
@@ -167,13 +167,14 @@ const MessageItem = ({
 
           <section className="flex min-w-0 gap-2 flex-1 flex-col">
             {/* P1：Reasoning 面板（流式中显示 liveReasoning，流完成/历史回看显示 reasoning） */}
-            {isAssistant && (item.reasoning || (isStreaming && liveReasoning)) && (
-              <ReasoningPanel
-                reasoning={item.reasoning ?? ''}
-                liveReasoning={isStreaming ? liveReasoning : undefined}
-                isStreaming={isStreaming}
-              />
-            )}
+            {isAssistant &&
+              (item.reasoning || (isStreaming && liveReasoning)) && (
+                <ReasoningPanel
+                  reasoning={item.reasoning ?? ''}
+                  liveReasoning={isStreaming ? liveReasoning : undefined}
+                  isStreaming={isStreaming}
+                />
+              )}
             {/* Show message content if there's any text besides the download */}
             {(messageContent || sendLoading) && (
               <div

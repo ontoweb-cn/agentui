@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -172,7 +178,9 @@ export default function ProjectsPage() {
       .catch(() => setUnits([]));
     api
       .persons({ page: 1, page_size: OPTION_LIMIT, status: 'active' })
-      .then((result) => setPersons(Array.isArray(result.data) ? result.data : []))
+      .then((result) =>
+        setPersons(Array.isArray(result.data) ? result.data : []),
+      )
       .catch(() => setPersons([]));
   }, [canRead]);
 
@@ -216,7 +224,10 @@ export default function ProjectsPage() {
 
   function openInvite() {
     const active = projects.find((project) => project.status === 'active');
-    setInviteForm({ ...EMPTY_INVITE, project_id: active ? String(active.id) : '' });
+    setInviteForm({
+      ...EMPTY_INVITE,
+      project_id: active ? String(active.id) : '',
+    });
     setIssuedToken(null);
     setFormError(null);
     setDialog('invite');
@@ -241,7 +252,10 @@ export default function ProjectsPage() {
       setFormError('请选择负责人与所属部门');
       return;
     }
-    if (createForm.category_code === 'TEACHING' && !createForm.course_code.trim()) {
+    if (
+      createForm.category_code === 'TEACHING' &&
+      !createForm.course_code.trim()
+    ) {
       setFormError('教学项目必须填写课程代码');
       return;
     }
@@ -256,7 +270,9 @@ export default function ProjectsPage() {
         course_code: createForm.course_code.trim() || undefined,
         start_date: createForm.start_date || undefined,
         end_date: createForm.end_date || undefined,
-        max_members: createForm.max_members ? Number(createForm.max_members) : undefined,
+        max_members: createForm.max_members
+          ? Number(createForm.max_members)
+          : undefined,
       });
       closeDialog();
       await load();
@@ -329,9 +345,14 @@ export default function ProjectsPage() {
     );
   }
 
-  const hasMore = total !== null ? page * PAGE_SIZE < total : projects.length >= PAGE_SIZE;
-  const activeProjects = projects.filter((project) => project.status === 'active');
-  const staffOptions = persons.filter((person) => person.person_type === 'STAFF');
+  const hasMore =
+    total !== null ? page * PAGE_SIZE < total : projects.length >= PAGE_SIZE;
+  const activeProjects = projects.filter(
+    (project) => project.status === 'active',
+  );
+  const staffOptions = persons.filter(
+    (person) => person.person_type === 'STAFF',
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -426,7 +447,9 @@ export default function ProjectsPage() {
                 <TableBody>
                   {projects.map((project) => (
                     <TableRow key={project.id}>
-                      <TableCell className="font-medium">{project.name}</TableCell>
+                      <TableCell className="font-medium">
+                        {project.name}
+                      </TableCell>
                       <TableCell>
                         <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
                           {project.project_code}
@@ -468,7 +491,9 @@ export default function ProjectsPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => setPage((current) => Math.max(1, current - 1))}
+                    onClick={() =>
+                      setPage((current) => Math.max(1, current - 1))
+                    }
                     disabled={page <= 1 || loading}
                   >
                     上一页
@@ -486,7 +511,10 @@ export default function ProjectsPage() {
             </>
           ) : (
             <div className="p-4">
-              <EmptyState title="未找到项目" description="请调整筛选条件或新建项目。" />
+              <EmptyState
+                title="未找到项目"
+                description="请调整筛选条件或新建项目。"
+              />
             </div>
           )}
         </Panel>
@@ -515,7 +543,10 @@ export default function ProjectsPage() {
       >
         {invLoading ? <LoadingState label="正在加载邀请…" /> : null}
         {!invLoading && invError ? (
-          <ErrorState message={invError} onRetry={() => void loadInvitations()} />
+          <ErrorState
+            message={invError}
+            onRetry={() => void loadInvitations()}
+          />
         ) : null}
         {!invLoading && !invError ? (
           invitations.length > 0 ? (
@@ -536,12 +567,14 @@ export default function ProjectsPage() {
                   <TableRow key={invitation.id}>
                     <TableCell>
                       <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
-                        {projects.find((p) => p.id === invitation.project_id)?.name ??
-                          `#${invitation.project_id}`}
+                        {projects.find((p) => p.id === invitation.project_id)
+                          ?.name ?? `#${invitation.project_id}`}
                       </code>
                     </TableCell>
                     <TableCell>{invitation.inviter_person_id || '—'}</TableCell>
-                    <TableCell>{invitation.invitee_person_id || '公开'}</TableCell>
+                    <TableCell>
+                      {invitation.invitee_person_id || '公开'}
+                    </TableCell>
                     <TableCell>
                       {invitation.used_count} / {invitation.max_uses}
                     </TableCell>
@@ -570,7 +603,10 @@ export default function ProjectsPage() {
               </TableBody>
             </Table>
           ) : (
-            <EmptyState title="暂无邀请" description="仅进行中的项目可创建邀请。" />
+            <EmptyState
+              title="暂无邀请"
+              description="仅进行中的项目可创建邀请。"
+            />
           )
         ) : null}
       </Panel>
@@ -611,7 +647,10 @@ export default function ProjectsPage() {
               <Input
                 value={createForm.project_code}
                 onChange={(event) =>
-                  setCreateForm({ ...createForm, project_code: event.target.value })
+                  setCreateForm({
+                    ...createForm,
+                    project_code: event.target.value,
+                  })
                 }
                 placeholder="如 CS2026"
                 required
@@ -620,7 +659,9 @@ export default function ProjectsPage() {
             <Field label="项目名称 *">
               <Input
                 value={createForm.name}
-                onChange={(event) => setCreateForm({ ...createForm, name: event.target.value })}
+                onChange={(event) =>
+                  setCreateForm({ ...createForm, name: event.target.value })
+                }
                 required
               />
             </Field>
@@ -629,7 +670,10 @@ export default function ProjectsPage() {
                 className={SELECT_CLASS}
                 value={createForm.category_code}
                 onChange={(event) =>
-                  setCreateForm({ ...createForm, category_code: event.target.value })
+                  setCreateForm({
+                    ...createForm,
+                    category_code: event.target.value,
+                  })
                 }
               >
                 {CATEGORY_OPTIONS.map((option) => (
@@ -639,11 +683,16 @@ export default function ProjectsPage() {
                 ))}
               </select>
             </Field>
-            <Field label={`课程代码 ${createForm.category_code === 'TEACHING' ? '*' : ''}`}>
+            <Field
+              label={`课程代码 ${createForm.category_code === 'TEACHING' ? '*' : ''}`}
+            >
               <Input
                 value={createForm.course_code}
                 onChange={(event) =>
-                  setCreateForm({ ...createForm, course_code: event.target.value })
+                  setCreateForm({
+                    ...createForm,
+                    course_code: event.target.value,
+                  })
                 }
               />
             </Field>
@@ -652,7 +701,10 @@ export default function ProjectsPage() {
                 className={SELECT_CLASS}
                 value={createForm.owner_person_id}
                 onChange={(event) =>
-                  setCreateForm({ ...createForm, owner_person_id: event.target.value })
+                  setCreateForm({
+                    ...createForm,
+                    owner_person_id: event.target.value,
+                  })
                 }
               >
                 <option value="">请选择在职教职工</option>
@@ -684,7 +736,10 @@ export default function ProjectsPage() {
                 type="date"
                 value={createForm.start_date}
                 onChange={(event) =>
-                  setCreateForm({ ...createForm, start_date: event.target.value })
+                  setCreateForm({
+                    ...createForm,
+                    start_date: event.target.value,
+                  })
                 }
               />
             </Field>
@@ -704,7 +759,10 @@ export default function ProjectsPage() {
                 max={1000}
                 value={createForm.max_members}
                 onChange={(event) =>
-                  setCreateForm({ ...createForm, max_members: event.target.value })
+                  setCreateForm({
+                    ...createForm,
+                    max_members: event.target.value,
+                  })
                 }
                 placeholder="默认 200"
               />
@@ -713,7 +771,9 @@ export default function ProjectsPage() {
               创建后为草稿状态，发布后才会建立 IdP 项目组。
             </p>
             {formError ? (
-              <p className="text-sm text-state-error sm:col-span-2">{formError}</p>
+              <p className="text-sm text-state-error sm:col-span-2">
+                {formError}
+              </p>
             ) : null}
           </form>
         </AppModal>
@@ -772,7 +832,10 @@ export default function ProjectsPage() {
                   className={SELECT_CLASS}
                   value={inviteForm.project_id}
                   onChange={(event) =>
-                    setInviteForm({ ...inviteForm, project_id: event.target.value })
+                    setInviteForm({
+                      ...inviteForm,
+                      project_id: event.target.value,
+                    })
                   }
                 >
                   <option value="">请选择进行中的项目</option>
@@ -788,7 +851,10 @@ export default function ProjectsPage() {
                   className={SELECT_CLASS}
                   value={inviteForm.inviter_person_id}
                   onChange={(event) =>
-                    setInviteForm({ ...inviteForm, inviter_person_id: event.target.value })
+                    setInviteForm({
+                      ...inviteForm,
+                      inviter_person_id: event.target.value,
+                    })
                   }
                 >
                   <option value="">不指定</option>
@@ -804,7 +870,10 @@ export default function ProjectsPage() {
                   className={SELECT_CLASS}
                   value={inviteForm.invitee_person_id}
                   onChange={(event) =>
-                    setInviteForm({ ...inviteForm, invitee_person_id: event.target.value })
+                    setInviteForm({
+                      ...inviteForm,
+                      invitee_person_id: event.target.value,
+                    })
                   }
                 >
                   <option value="">公开邀请</option>
@@ -822,7 +891,10 @@ export default function ProjectsPage() {
                   max={100}
                   value={inviteForm.max_uses}
                   onChange={(event) =>
-                    setInviteForm({ ...inviteForm, max_uses: event.target.value })
+                    setInviteForm({
+                      ...inviteForm,
+                      max_uses: event.target.value,
+                    })
                   }
                   placeholder="公开邀请默认 20"
                 />
@@ -833,7 +905,9 @@ export default function ProjectsPage() {
                 </p>
               ) : null}
               {formError ? (
-                <p className="text-sm text-state-error sm:col-span-2">{formError}</p>
+                <p className="text-sm text-state-error sm:col-span-2">
+                  {formError}
+                </p>
               ) : null}
             </form>
           )}

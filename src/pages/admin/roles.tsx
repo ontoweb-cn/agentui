@@ -28,7 +28,8 @@ import {
   createRole,
   deleteRole,
   listResources,
-  listRolesWithPermission,  revokeRolePermissions,
+  listRolesWithPermission,
+  revokeRolePermissions,
   updateRoleDescription,
 } from '@/services/admin-service';
 

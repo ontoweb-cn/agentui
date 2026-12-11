@@ -21,9 +21,9 @@
  * - 点击按钮：将选中文本格式化为 Markdown 引用，追加到 textarea value
  * - 滚动/resize/selection 清空时隐藏按钮
  */
+import { Quote } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Quote } from 'lucide-react';
 
 const DEBOUNCE_MS = 150;
 const MAX_QUOTE_LENGTH = 2000;
@@ -78,7 +78,9 @@ export function SelectedTextReply({
   const { t } = useTranslation();
   const [position, setPosition] = useState<ButtonPosition | null>(null);
   const [selectedText, setSelectedText] = useState('');
-  const debounceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const debounceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
 
   // Q9: useCallback 依赖为 []，因为 chatRootRef 是 ref 对象（引用稳定），
   // 其 .current 是可变容器，闭包内始终读取最新值，无需重新创建 callback
@@ -90,7 +92,11 @@ export function SelectedTextReply({
     }
 
     const selection = window.getSelection();
-    if (!selection || selection.isCollapsed || !isSelectionWithin(selection, root)) {
+    if (
+      !selection ||
+      selection.isCollapsed ||
+      !isSelectionWithin(selection, root)
+    ) {
       setPosition(null);
       setSelectedText('');
       return;

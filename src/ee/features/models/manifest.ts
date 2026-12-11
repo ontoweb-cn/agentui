@@ -59,8 +59,7 @@ const definition: ModuleDefinition = {
                 },
                 {
                   path: 'management/deployments',
-                  Component: () =>
-                    import('./center/service/deployments-page'),
+                  Component: () => import('./center/service/deployments-page'),
                 },
                 {
                   path: 'management/routes',

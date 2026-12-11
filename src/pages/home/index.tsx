@@ -1,5 +1,5 @@
-import { HubLayout } from '@/layouts/components/hub-layout';
 import { useIsCapabilityEnabled } from '@/hooks/use-harness-capabilities';
+import { HubLayout } from '@/layouts/components/hub-layout';
 import { LucideDatabase, LucideMessagesSquare } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';

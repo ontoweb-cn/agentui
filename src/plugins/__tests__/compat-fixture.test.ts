@@ -30,7 +30,10 @@ describe('plugin-compat-fixture(老 apiVersion 声明 × 新宿主)', () => {
   });
 
   it('冻结产物存在且形态正确;经注册器获得路由与卡片,无不兼容标注', () => {
-    const entry = readFileSync(resolve(fixtureDir, fixtureMeta.entry!), 'utf-8');
+    const entry = readFileSync(
+      resolve(fixtureDir, fixtureMeta.entry!),
+      'utf-8',
+    );
     expect(entry).toContain('window.AgentUI.registerApp');
     expect(entry).toContain("'compat-fixture'");
 

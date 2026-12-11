@@ -4,8 +4,8 @@ import authorizationUtil from '@/utils/authorization-util';
 import { validateEnterpriseSession } from '@/utils/enterprise-session';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { useAuthMode } from './use-login-request';
 

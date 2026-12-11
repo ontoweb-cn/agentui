@@ -2,9 +2,9 @@ import message from '@/components/ui/message';
 import { Authorization } from '@/constants/authorization';
 import { ResponseType } from '@/interfaces/database/base';
 import { IReferenceObject } from '@/interfaces/database/chat';
-import { BeginQuery } from '@agentui/canvas-plugin/editor/interface';
 import { getAuthorization } from '@/utils/authorization-util';
 import { adaptCanvasLiveSsePayload } from '@/utils/go-canvas-sse-adapter';
+import { BeginQuery } from '@agentui/canvas-plugin/editor/interface';
 import { EventSourceParserStream } from 'eventsource-parser/stream';
 import { useCallback, useRef, useState } from 'react';
 import { MessageEventType } from './message-event-type';
@@ -225,10 +225,7 @@ export const useSendMessageBySSE = (url: string) => {
               }
 
               if (pushed.length > 0) {
-                setAnswerList((list) => [
-                  ...list,
-                  ...(pushed as IEventList),
-                ]);
+                setAnswerList((list) => [...list, ...(pushed as IEventList)]);
               }
             } catch (e) {
               console.warn(e);

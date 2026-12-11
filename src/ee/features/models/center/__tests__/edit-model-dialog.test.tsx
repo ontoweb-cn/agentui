@@ -40,9 +40,7 @@ describe('模型编辑弹窗', () => {
     const name = screen.getByTestId('edit-model-name');
     await userEvent.clear(name);
     await userEvent.type(name, 'Qwen Updated');
-    await userEvent.click(
-      screen.getByText('models.center.edit.submit'),
-    );
+    await userEvent.click(screen.getByText('models.center.edit.submit'));
 
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({

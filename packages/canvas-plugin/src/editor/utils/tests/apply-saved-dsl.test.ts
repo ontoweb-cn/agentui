@@ -24,9 +24,9 @@ describe('applySavedCanvasDsl', () => {
   it('leaves the editor unchanged when the response has no nodes', () => {
     const setNodes = jest.fn();
     const setEdges = jest.fn();
-    expect(applySavedCanvasDsl({ graph: { nodes: [] } }, { setNodes, setEdges })).toBe(
-      false,
-    );
+    expect(
+      applySavedCanvasDsl({ graph: { nodes: [] } }, { setNodes, setEdges }),
+    ).toBe(false);
     expect(setNodes).not.toHaveBeenCalled();
   });
 });

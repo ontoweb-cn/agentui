@@ -193,9 +193,7 @@ export default function CacheServicesPage() {
       <ModelCenterSectionState
         kind="disabled"
         title={t('models.center.featureDisabled.aistackTitle')}
-        description={t(
-          'models.center.featureDisabled.aistackDescription',
-        )}
+        description={t('models.center.featureDisabled.aistackDescription')}
       />
     );
   }
@@ -211,9 +209,7 @@ export default function CacheServicesPage() {
           setKeyword(value);
           setPage(1);
         }}
-        searchPlaceholder={t(
-          'models.center.service.cacheServices.search',
-        )}
+        searchPlaceholder={t('models.center.service.cacheServices.search')}
         isFetching={cacheQuery.isFetching}
         onRefresh={() => void cacheQuery.refetch()}
       >
@@ -282,9 +278,7 @@ export default function CacheServicesPage() {
                   {t('models.center.service.cacheServices.provider')}
                 </TableHead>
                 <TableHead className="hidden md:table-cell">
-                  {t(
-                    'models.center.service.cacheServices.providerVersion',
-                  )}
+                  {t('models.center.service.cacheServices.providerVersion')}
                 </TableHead>
                 <TableHead className="hidden md:table-cell">
                   {t('models.center.service.cluster')}
@@ -436,7 +430,9 @@ function CacheRows({
           </span>
         </TableCell>
         <TableCell>{service.providerName || '-'}</TableCell>
-        <TableCell className="hidden md:table-cell">{service.providerVersion || '-'}</TableCell>
+        <TableCell className="hidden md:table-cell">
+          {service.providerVersion || '-'}
+        </TableCell>
         <TableCell className="hidden md:table-cell">
           {service.clusterId ? `#${service.clusterId}` : '-'}
         </TableCell>
@@ -484,34 +480,26 @@ function CacheRows({
                 {service.worker || '-'}
               </ServiceDetailItem>
               <ServiceDetailItem
-                label={t(
-                  'models.center.service.cacheServices.workerSelector',
-                )}
+                label={t('models.center.service.cacheServices.workerSelector')}
               >
                 {service.workerSelector || '-'}
               </ServiceDetailItem>
               <ServiceDetailItem
-                label={t(
-                  'models.center.service.cacheServices.configSummary',
-                )}
+                label={t('models.center.service.cacheServices.configSummary')}
               >
                 {service.configKeys.length
                   ? service.configKeys.join(', ')
                   : '-'}
               </ServiceDetailItem>
               <ServiceDetailItem
-                label={t(
-                  'models.center.service.cacheServices.restartOnError',
-                )}
+                label={t('models.center.service.cacheServices.restartOnError')}
               >
                 {service.restartOnError
                   ? t('models.center.service.yes')
                   : t('models.center.service.no')}
               </ServiceDetailItem>
               <ServiceDetailItem
-                label={t(
-                  'models.center.service.cacheServices.stateMessage',
-                )}
+                label={t('models.center.service.cacheServices.stateMessage')}
               >
                 {service.stateMessage || '-'}
               </ServiceDetailItem>
@@ -575,9 +563,7 @@ function CacheDialog({
           ? 'models.center.service.cacheServices.editTitle'
           : 'models.center.service.cacheServices.createTitle',
       )}
-      description={t(
-        'models.center.service.cacheServices.formDescription',
-      )}
+      description={t('models.center.service.cacheServices.formDescription')}
       busy={busy}
       error={error}
       submitLabel={t('models.center.service.save')}
@@ -624,9 +610,7 @@ function CacheDialog({
       </div>
       <div className="grid gap-4 md:grid-cols-3">
         <FormField
-          label={t(
-            'models.center.service.cacheServices.providerVersion',
-          )}
+          label={t('models.center.service.cacheServices.providerVersion')}
         >
           <Select
             value={value.providerVersion || 'default'}
@@ -659,9 +643,7 @@ function CacheDialog({
             onChange={(e) => update('clusterId', e.target.value)}
           />
         </FormField>
-        <FormField
-          label={t('models.center.service.cacheServices.workerId')}
-        >
+        <FormField label={t('models.center.service.cacheServices.workerId')}>
           <Input
             type="number"
             value={value.workerId}

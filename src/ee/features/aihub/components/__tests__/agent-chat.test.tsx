@@ -40,16 +40,16 @@ describe('AgentChat', () => {
     fireEvent.change(textbox, { target: { value: '介绍一下' } });
     fireEvent.click(screen.getByTestId('aihub-chat-send'));
 
-    await waitFor(() =>
-      expect(screen.getByText('你好')).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.getByText('你好')).toBeInTheDocument());
     expect(streamChat).toHaveBeenCalledWith(
       expect.objectContaining({ assetId: 'agent-1', model: 'model-1' }),
     );
   });
 
   it('shows an error when the backend is unreachable', async () => {
-    (streamChat as jest.Mock).mockRejectedValue(new Error('CHAT_UPSTREAM_UNREACHABLE'));
+    (streamChat as jest.Mock).mockRejectedValue(
+      new Error('CHAT_UPSTREAM_UNREACHABLE'),
+    );
     render(<AgentChat assetId="agent-1" />);
 
     fireEvent.change(screen.getByRole('textbox'), {

@@ -1,11 +1,14 @@
 import { BoolSegmented } from '@/components/bool-segmented';
+import { IntellectFormItem } from '@/components/intellect-form';
 import { LogicalOperator } from '@/components/logical-operator';
 import { SelectWithSearch } from '@/components/originui/select-with-search';
-import { IntellectFormItem } from '@/components/intellect-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
-import { ComparisonOperator, SwitchLogicOperator } from '@agentui/canvas-plugin/constant';
+import {
+  ComparisonOperator,
+  SwitchLogicOperator,
+} from '@agentui/canvas-plugin/constant';
 import { loader } from '@monaco-editor/react';
 import { toLower } from 'lodash';
 import { X } from 'lucide-react';

@@ -28,4 +28,4 @@ export {
   type SchemaVisualEditorProps,
 };
 
-export type { JSONSchema, baseSchema } from './types/json-schema';
+export type { baseSchema, JSONSchema } from './types/json-schema';

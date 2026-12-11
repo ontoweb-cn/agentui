@@ -8,8 +8,8 @@
 
 // Temporarily hidden: Discord & GitHub logos
 // import { IconFontFill } from '@/components/icon-font';
-import { TOPBAR_COMPACT_QUERY } from '@/components/hooks/use-mobile';
 import { useMediaQuery } from '@/components/hooks/use-media-query';
+import { TOPBAR_COMPACT_QUERY } from '@/components/hooks/use-mobile';
 import { IntellectAvatar } from '@/components/intellect-avatar';
 import { Button } from '@/components/ui/button';
 import { Routes } from '@/constants/routes';

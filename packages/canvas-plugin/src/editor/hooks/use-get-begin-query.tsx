@@ -1,7 +1,10 @@
-import { AgentGlobals, AgentStructuredOutputField } from '@agentui/canvas-plugin/constant';
 import { useFetchAgent } from '@/hooks/use-agent-request';
 import { DefaultOptionType } from '@/interfaces/antd-compat';
 import { IntellectNodeType } from '@/interfaces/database/agent';
+import {
+  AgentGlobals,
+  AgentStructuredOutputField,
+} from '@agentui/canvas-plugin/constant';
 import {
   buildNodeOutputOptions,
   buildOutputOptions,
@@ -182,11 +185,17 @@ function splitOperatorOutputValue(value?: string) {
   return { nodeId, output };
 }
 
-function filterDocGeneratorDownloadOutputOptions<T extends {
-  label: unknown;
-  title: unknown;
-  options: Array<{ value?: string } & Record<string, any>>;
-}>(groups: T[], allowDocGeneratorDownloadOutput: boolean, getOperatorTypeFromId: (nodeId?: string) => string | undefined) {
+function filterDocGeneratorDownloadOutputOptions<
+  T extends {
+    label: unknown;
+    title: unknown;
+    options: Array<{ value?: string } & Record<string, any>>;
+  },
+>(
+  groups: T[],
+  allowDocGeneratorDownloadOutput: boolean,
+  getOperatorTypeFromId: (nodeId?: string) => string | undefined,
+) {
   return groups.map((group) => ({
     ...group,
     options: group.options.filter((option) => {
@@ -527,7 +536,8 @@ export function useGetVariableLabelOrTypeByValue({
   const getType = useCallback(
     (val?: string) => {
       const currentType =
-        (getItem(val) as any)?.type || findAgentStructuredOutputTypeByValue(val);
+        (getItem(val) as any)?.type ||
+        findAgentStructuredOutputTypeByValue(val);
 
       if (currentType && currentType in BeginQueryTypeMap) {
         return BeginQueryTypeMap[currentType as BeginQueryType];

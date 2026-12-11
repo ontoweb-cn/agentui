@@ -132,9 +132,7 @@ function getSendErrorMessage(res: any) {
   const code = get(res, 'data.code');
   const status = get(res, 'response.status');
   const displayCode = code && code !== 0 ? code : status;
-  return displayCode
-    ? `Agent run failed (${displayCode})`
-    : 'Agent run failed';
+  return displayCode ? `Agent run failed (${displayCode})` : 'Agent run failed';
 }
 
 export const useGetBeginNodePrologue = () => {

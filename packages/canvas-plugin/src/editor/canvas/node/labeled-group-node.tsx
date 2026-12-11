@@ -1,8 +1,8 @@
 import { Panel, type NodeProps, type PanelPosition } from '@xyflow/react';
 import { type ComponentProps, type ReactNode } from 'react';
 
-import { BaseNode } from '@agentui/canvas-plugin/editor/canvas/node/base-node';
 import { cn } from '@/lib/utils';
+import { BaseNode } from '@agentui/canvas-plugin/editor/canvas/node/base-node';
 
 /* GROUP NODE Label ------------------------------------------------------- */
 
@@ -59,10 +59,7 @@ export function LabeledGroupNode({
   };
 
   return (
-    <BaseNode
-      className="h-full overflow-hidden rounded-sm"
-      {...props}
-    >
+    <BaseNode className="h-full overflow-hidden rounded-sm" {...props}>
       <Panel className="m-0 p-0" position={position}>
         {label && (
           <GroupNodeLabel className={getLabelClassName(position)}>

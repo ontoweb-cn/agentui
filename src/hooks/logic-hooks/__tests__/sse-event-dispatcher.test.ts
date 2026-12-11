@@ -20,8 +20,10 @@ function createMockHandlers(): SseEventHandlers & {
   calls: Array<{ type: string; args: unknown[] }>;
 } {
   const calls: Array<{ type: string; args: unknown[] }> = [];
-  const push = (type: string) => (...args: unknown[]) =>
-    calls.push({ type, args });
+  const push =
+    (type: string) =>
+    (...args: unknown[]) =>
+      calls.push({ type, args });
 
   return {
     onDelta: push('onDelta'),
@@ -477,11 +479,7 @@ describe('dispatchSseFrame', () => {
 
     it('returns false and skips on JSON parse failure', () => {
       const state = createDispatcherState();
-      const terminate = dispatchSseFrame(
-        'not valid json{',
-        handlers,
-        state,
-      );
+      const terminate = dispatchSseFrame('not valid json{', handlers, state);
 
       expect(terminate).toBe(false);
       expect(handlers.calls).toHaveLength(0);

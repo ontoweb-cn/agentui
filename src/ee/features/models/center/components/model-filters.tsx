@@ -55,7 +55,9 @@ export function ModelFilters({
         {hideStatus ? null : (
           <Select
             value={status || 'all'}
-            onValueChange={(value) => onStatusChange(value === 'all' ? '' : value)}
+            onValueChange={(value) =>
+              onStatusChange(value === 'all' ? '' : value)
+            }
           >
             <SelectTrigger className="w-40" data-testid="model-filter-status">
               <SelectValue />

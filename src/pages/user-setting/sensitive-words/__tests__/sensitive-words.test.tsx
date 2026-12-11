@@ -77,8 +77,12 @@ describe('敏感词管理页', () => {
     expect(listMock).toHaveBeenCalledWith(
       expect.objectContaining({ limit: 100 }),
     );
-    expect(screen.getByText('setting.sensitiveWords.colWord')).toBeInTheDocument();
-    expect(screen.getByText('setting.sensitiveWords.colCreatedAt')).toBeInTheDocument();
+    expect(
+      screen.getByText('setting.sensitiveWords.colWord'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('setting.sensitiveWords.colCreatedAt'),
+    ).toBeInTheDocument();
   });
 
   it('搜索输入防抖后带 keyword 重新请求', async () => {
@@ -145,9 +149,9 @@ describe('敏感词管理页', () => {
 
     await userEvent.click(screen.getByTestId('sensitive-words-export'));
 
-    expect(await screen.findByTestId('sensitive-words-error')).toHaveTextContent(
-      'forbidden',
-    );
+    expect(
+      await screen.findByTestId('sensitive-words-error'),
+    ).toHaveTextContent('forbidden');
     expect(exportMock).toHaveBeenCalled();
   });
 });

@@ -163,8 +163,10 @@ function AdminSandboxSettings() {
       return (payload?.data ?? null) as SandboxTestResult | null;
     },
     onSuccess: (data) => {
-      const result =
-        data ?? { success: false, message: 'Empty response from kb-platform' };
+      const result = data ?? {
+        success: false,
+        message: 'Empty response from kb-platform',
+      };
       setTestResult(result);
     },
     onError: (error: Error) => {

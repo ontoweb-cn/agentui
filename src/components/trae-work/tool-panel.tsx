@@ -2,8 +2,12 @@
 // 对齐 components-api.md §2.3
 // 视觉规范:头部 40px,图标 + 标题 + 徽标数,展开/折叠 chevron 旋转
 
-import * as React from 'react';
-import { useTranslation } from 'react-i18next';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible';
+import { cn } from '@/lib/utils';
 import {
   Activity,
   Bell,
@@ -19,8 +23,8 @@ import {
   Wrench,
   type LucideIcon,
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
+import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ToolPanelProps } from './types';
 
 // spec-013 P2-Q9: 显式图标映射(替代 import *,优化 tree-shaking)
@@ -67,9 +71,12 @@ export const ToolPanel = React.forwardRef<HTMLDivElement, ToolPanelProps>(
     ref,
   ) {
     const { t } = useTranslation();
-    const [internalExpanded, setInternalExpanded] = React.useState(defaultExpanded);
+    const [internalExpanded, setInternalExpanded] =
+      React.useState(defaultExpanded);
     const isControlled = expandedProp !== undefined;
-    const expanded = isControlled ? (expandedProp as boolean) : internalExpanded;
+    const expanded = isControlled
+      ? (expandedProp as boolean)
+      : internalExpanded;
 
     const handleOpenChange = React.useCallback(
       (open: boolean) => {
@@ -84,7 +91,7 @@ export const ToolPanel = React.forwardRef<HTMLDivElement, ToolPanelProps>(
 
     // 字符串走内置映射;ReactNode 直接渲染
     const IconComponent =
-      typeof icon === 'string' && icon ? ICON_MAP[icon] ?? null : null;
+      typeof icon === 'string' && icon ? (ICON_MAP[icon] ?? null) : null;
 
     return (
       <Collapsible open={expanded} onOpenChange={handleOpenChange}>
@@ -112,7 +119,10 @@ export const ToolPanel = React.forwardRef<HTMLDivElement, ToolPanelProps>(
                 aria-controls={`tool-panel-content-${id}`}
               >
                 {IconComponent && (
-                  <IconComponent className="size-4 shrink-0 text-trae-grey" aria-hidden />
+                  <IconComponent
+                    className="size-4 shrink-0 text-trae-grey"
+                    aria-hidden
+                  />
                 )}
                 {typeof icon !== 'string' && icon}
                 <span
@@ -180,7 +190,9 @@ export const ToolPanel = React.forwardRef<HTMLDivElement, ToolPanelProps>(
                   <span>{t('toolPanel.loading')}</span>
                 </div>
               ) : empty ? (
-                <div className="py-4 text-center text-sm text-trae-grey-2">{empty}</div>
+                <div className="py-4 text-center text-sm text-trae-grey-2">
+                  {empty}
+                </div>
               ) : (
                 children
               )}

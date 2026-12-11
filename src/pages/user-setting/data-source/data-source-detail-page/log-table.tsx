@@ -1,4 +1,5 @@
 import FileStatusBadge from '@/components/file-status-badge';
+import { useIsMobile } from '@/components/hooks/use-mobile';
 import { IntellectAvatar } from '@/components/intellect-avatar';
 import { IntellectPagination } from '@/components/ui/intellect-pagination';
 import {
@@ -25,7 +26,6 @@ import {
 import { t } from 'i18next';
 import { pick } from 'lodash';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useIsMobile } from '@/components/hooks/use-mobile';
 import { useNavigate } from 'react-router';
 import { useLogListDataSource } from '../hooks';
 import { IDataSourceLog } from '../interface';

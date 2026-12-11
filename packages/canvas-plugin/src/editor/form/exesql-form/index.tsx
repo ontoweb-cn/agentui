@@ -1,6 +1,6 @@
+import { IntellectFormItem } from '@/components/intellect-form';
 import NumberInput from '@/components/originui/number-input';
 import { SelectWithSearch } from '@/components/originui/select-with-search';
-import { IntellectFormItem } from '@/components/intellect-form';
 import { ButtonLoading } from '@/components/ui/button';
 import {
   Form,

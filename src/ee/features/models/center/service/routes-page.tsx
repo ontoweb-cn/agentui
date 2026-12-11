@@ -235,9 +235,7 @@ export default function RoutesPage() {
       <ModelCenterSectionState
         kind="disabled"
         title={t('models.center.featureDisabled.aistackTitle')}
-        description={t(
-          'models.center.featureDisabled.aistackDescription',
-        )}
+        description={t('models.center.featureDisabled.aistackDescription')}
       />
     );
   }
@@ -380,9 +378,7 @@ export default function RoutesPage() {
           <ModelCenterSectionState
             kind="empty"
             title={t('models.center.service.routes.empty')}
-            description={t(
-              'models.center.service.routes.emptyDescription',
-            )}
+            description={t('models.center.service.routes.emptyDescription')}
           />
         )}
       </ServicePageState>
@@ -430,9 +426,7 @@ export default function RoutesPage() {
         onSave={async (value) => {
           if (!targetRoute) return;
           if (!value.modelId.trim()) {
-            setTargetError(
-              t('models.center.service.form.modelIdRequired'),
-            );
+            setTargetError(t('models.center.service.form.modelIdRequired'));
             return;
           }
           setTargetError('');
@@ -456,12 +450,9 @@ export default function RoutesPage() {
       <ServiceConfirmDialog
         open={routeDeleteTargets.length > 0}
         title={t('models.center.service.routes.deleteTitle')}
-        description={t(
-          'models.center.service.routes.deleteDescription',
-          {
-            count: routeDeleteTargets.length,
-          },
-        )}
+        description={t('models.center.service.routes.deleteDescription', {
+          count: routeDeleteTargets.length,
+        })}
         confirmLabel={t('models.center.common.delete')}
         busy={deleteRoutesMutation.isPending}
         onOpenChange={(next) => {
@@ -472,9 +463,7 @@ export default function RoutesPage() {
       <ServiceConfirmDialog
         open={Boolean(targetDelete)}
         title={t('models.center.service.routes.targetDeleteTitle')}
-        description={t(
-          'models.center.service.routes.targetDeleteDescription',
-        )}
+        description={t('models.center.service.routes.targetDeleteDescription')}
         confirmLabel={t('models.center.common.delete')}
         busy={deleteTargetMutation.isPending}
         onOpenChange={(next) => {
@@ -557,7 +546,9 @@ function RouteRows({
         <TableCell className="hidden md:table-cell">
           {route.readyTargets} / {route.targets}
         </TableCell>
-        <TableCell className="hidden md:table-cell">{route.accessPolicy || '-'}</TableCell>
+        <TableCell className="hidden md:table-cell">
+          {route.accessPolicy || '-'}
+        </TableCell>
         <TableCell className="hidden md:table-cell whitespace-nowrap text-text-secondary">
           {formatServiceDate(route.updatedAt)}
         </TableCell>
@@ -689,9 +680,7 @@ function RouteTargetCard({
             healthy={target.healthy}
           />
         </ServiceDetailItem>
-        <ServiceDetailItem
-          label={t('models.center.service.routes.weight')}
-        >
+        <ServiceDetailItem label={t('models.center.service.routes.weight')}>
           {target.weight ?? '-'}
         </ServiceDetailItem>
         <ServiceDetailItem
@@ -783,9 +772,7 @@ function RouteDialog({
             placeholder="llm, vision"
           />
         </FormField>
-        <FormField
-          label={t('models.center.service.routes.accessPolicy')}
-        >
+        <FormField label={t('models.center.service.routes.accessPolicy')}>
           <Select
             value={value.accessPolicy}
             onValueChange={(accessPolicy) =>
@@ -877,9 +864,7 @@ function TargetDialog({
           ? 'models.center.service.routes.editTargetTitle'
           : 'models.center.service.routes.addTargetTitle',
       )}
-      description={t(
-        'models.center.service.routes.targetFormDescription',
-      )}
+      description={t('models.center.service.routes.targetFormDescription')}
       busy={busy}
       error={error}
       submitLabel={t('models.center.service.save')}
@@ -908,9 +893,7 @@ function TargetDialog({
             }
           />
         </FormField>
-        <FormField
-          label={t('models.center.service.routes.maxRunningRequests')}
-        >
+        <FormField label={t('models.center.service.routes.maxRunningRequests')}>
           <Input
             type="number"
             value={value.maxRunningRequests}

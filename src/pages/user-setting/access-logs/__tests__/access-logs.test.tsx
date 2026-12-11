@@ -30,7 +30,9 @@ import AccessLogsPage from '../index';
 
 const listMock = listAccessLogs as jest.MockedFunction<typeof listAccessLogs>;
 const detailMock = getAccessLog as jest.MockedFunction<typeof getAccessLog>;
-const purgeMock = purgeAccessLogs as jest.MockedFunction<typeof purgeAccessLogs>;
+const purgeMock = purgeAccessLogs as jest.MockedFunction<
+  typeof purgeAccessLogs
+>;
 
 const log = {
   id: 9,
@@ -63,7 +65,9 @@ describe('访问日志页', () => {
     expect(screen.getByText('128 ms')).toBeInTheDocument();
     expect(screen.getByText('{"q":"hello"}')).toBeInTheDocument();
     expect(screen.getByText('{"a":"world"}')).toBeInTheDocument();
-    expect(screen.getByText('setting.accessLogs.colResponse')).toBeInTheDocument();
+    expect(
+      screen.getByText('setting.accessLogs.colResponse'),
+    ).toBeInTheDocument();
   });
 
   it('结束时间早于开始时间时本地拦截', async () => {

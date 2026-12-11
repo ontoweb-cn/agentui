@@ -42,7 +42,7 @@ export interface SsoBackendCheckStatus {
 export interface SsoAdminView {
   config: SsoAdminConfig;
   /** 当前生效的运行时文件内容(无则 null) */
-  runtime: SsoAdminConfig & { updatedAt: string } | null;
+  runtime: (SsoAdminConfig & { updatedAt: string }) | null;
   sources: Record<string, 'runtime' | 'env' | 'unset'>;
   /** 兼容位(v1.3):= stateSecretStatus === 'set' */
   stateSecretConfigured: boolean;

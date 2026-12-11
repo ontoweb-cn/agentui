@@ -88,9 +88,7 @@ export function PlatformModelPage() {
       <ModelCenterSectionState
         kind="disabled"
         title={t('models.center.featureDisabled.aistackTitle')}
-        description={t(
-          'models.center.featureDisabled.aistackDescription',
-        )}
+        description={t('models.center.featureDisabled.aistackDescription')}
       />
     );
   }

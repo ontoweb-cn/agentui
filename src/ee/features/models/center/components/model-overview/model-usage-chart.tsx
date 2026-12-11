@@ -74,8 +74,7 @@ export function ModelUsageChart({
                 <span
                   className="size-2.5 shrink-0 rounded-sm"
                   style={{
-                    backgroundColor:
-                      CHART_COLORS[index % CHART_COLORS.length],
+                    backgroundColor: CHART_COLORS[index % CHART_COLORS.length],
                   }}
                 />
                 <span

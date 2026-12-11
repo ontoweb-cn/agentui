@@ -19,26 +19,31 @@
  * 再失败则以空列表照常启动(宿主不因插件故障阻塞)。
  */
 
-import { useEffect, useRef, useState, type ComponentType } from 'react';
-import { version as reactVersion } from 'react';
 import i18next from 'i18next';
+import {
+  version as reactVersion,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { registerRuntimeModules } from '@/features/_registry';
 import type {
   AppPluginCard,
   LazyRouteConfig,
   ModuleDefinition,
 } from '@/features/_types';
-import { registerRuntimeModules } from '@/features/_registry';
 
+import { bffPath } from '@/utils/bff-base';
 import { satisfiesApiVersion } from '@agentui/plugin-sdk';
 import { SHARED_API_VERSION } from '@agentui/plugin-sdk/host';
-import { installAgentUIHostGlobal, HOST_API_VERSION } from './host-global';
 import { installAgentUISharedHost } from './host-externals';
+import { HOST_API_VERSION, installAgentUIHostGlobal } from './host-global';
 import { loadHostPluginBundle, loadPluginApp } from './loader';
 import type { PluginAppMetadata } from './types';
-import { bffPath } from '@/utils/bff-base';
 
 const PLUGINS_LIST_CACHE_KEY = 'agentui.runtimePlugins';
 /**
@@ -163,7 +168,10 @@ export function compatibilityReason(meta: PluginAppMetadata): string | null {
   if (!satisfiesPeerReact(meta.peer?.react)) {
     return `peer.react 不满足: 声明 ${meta.peer?.react},宿主 React ${reactVersion}`;
   }
-  if (typeof meta.apiVersion === 'string' && !satisfiesApiVersion(meta.apiVersion, HOST_API_VERSION)) {
+  if (
+    typeof meta.apiVersion === 'string' &&
+    !satisfiesApiVersion(meta.apiVersion, HOST_API_VERSION)
+  ) {
     return `apiVersion 不满足: 声明 ${meta.apiVersion},宿主 API ${HOST_API_VERSION}`;
   }
   if (
@@ -420,7 +428,13 @@ function injectPluginI18n(meta: PluginAppMetadata) {
       for (const hostLang of PLUGIN_LANG_TO_HOST[lang] ?? [lang]) {
         const pruned = pruneConflictingKeys(meta.id, hostLang, bundle);
         if (Object.keys(pruned).length > 0) {
-          i18next.addResourceBundle(hostLang, 'translation', pruned, true, true);
+          i18next.addResourceBundle(
+            hostLang,
+            'translation',
+            pruned,
+            true,
+            true,
+          );
         }
       }
     }
@@ -601,7 +615,9 @@ export async function initRuntimePlugins(): Promise<void> {
       registeredIds.add(meta.id);
       const compat = compatibilityReason(meta);
       if (compat) {
-        console.warn(`[plugins] 插件 ${meta?.id} 与宿主不兼容(卡片保留): ${compat}`);
+        console.warn(
+          `[plugins] 插件 ${meta?.id} 与宿主不兼容(卡片保留): ${compat}`,
+        );
         injectPluginI18n(meta);
         defs.push(
           meta.type === 'host'

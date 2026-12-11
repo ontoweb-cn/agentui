@@ -66,7 +66,10 @@ describe('TaskList', () => {
           makeChat({
             id: 'yesterday',
             name: 'Yesterday Task',
-            create_date: dayjs().subtract(1, 'day').subtract(3, 'minute').toISOString(),
+            create_date: dayjs()
+              .subtract(1, 'day')
+              .subtract(3, 'minute')
+              .toISOString(),
             update_date: dayjs().subtract(1, 'day').toISOString(),
           }),
         ],

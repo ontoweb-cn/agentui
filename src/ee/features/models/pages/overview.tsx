@@ -41,14 +41,10 @@ export function ModelsOverviewPage() {
   });
   const deployments = useQuery({
     queryKey: ['models-overview-deployments'],
-    queryFn: () =>
-      listResource('/v2/models', { page: 1, pageSize: 5 }),
+    queryFn: () => listResource('/v2/models', { page: 1, pageSize: 5 }),
     retry: false,
   });
-  const maxUsage = Math.max(
-    1,
-    ...(usage.data ?? []).map((item) => item.value),
-  );
+  const maxUsage = Math.max(1, ...(usage.data ?? []).map((item) => item.value));
 
   return (
     <ModelsPageFrame

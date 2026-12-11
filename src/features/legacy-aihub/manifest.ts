@@ -70,7 +70,10 @@ const definition: ModuleDefinition = {
         },
         {
           path: `${Routes.AihubDataAnnotations}/*`,
-          loader: forward(Routes.AihubDataAnnotations, Routes.DevDataAnnotations),
+          loader: forward(
+            Routes.AihubDataAnnotations,
+            Routes.DevDataAnnotations,
+          ),
         },
         {
           path: Routes.AihubMultiAnnotations,

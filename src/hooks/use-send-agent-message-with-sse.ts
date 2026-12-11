@@ -175,7 +175,11 @@ export const useSendAgentMessageWithSse = () => {
   const send = useCallback(
     async (
       url: string,
-      body: { chatBoxId?: string; session_id?: string; conversation_id?: string } & Record<string, unknown>,
+      body: {
+        chatBoxId?: string;
+        session_id?: string;
+        conversation_id?: string;
+      } & Record<string, unknown>,
       controller?: AbortController,
     ): Promise<{ response: Response; data: ResponseType } | undefined> => {
       // M3 修复:发送新流前中止前一个流,避免 reader 并发运行导致 answer 被旧流污染。
@@ -211,7 +215,10 @@ export const useSendAgentMessageWithSse = () => {
         // clone().json() 仅对非流式错误响应有意义（如 4xx/5xx JSON 错误体）。
         // 用 catch 兜底，SSE 流时返回 null，避免流结束后 await res 抛出
         // "Unexpected token 'd'" 覆盖已正确显示的流式内容。
-        const res = response.clone().json().catch(() => null);
+        const res = response
+          .clone()
+          .json()
+          .catch(() => null);
 
         const reader = response?.body
           ?.pipeThrough(new TextDecoderStream())
@@ -343,7 +350,11 @@ export const useSendAgentMessageWithSse = () => {
             usageRef.current = usage;
             forceRender();
           },
-          onError: (message: string, toolCallId?: string, errorDetails?: unknown) => {
+          onError: (
+            message: string,
+            toolCallId?: string,
+            errorDetails?: unknown,
+          ) => {
             errorRef.current = message;
             // P3: 透传 errorDetails 到 ref，供前端 ProviderErrorDetails 渲染
             errorDetailsRef.current = errorDetails;
@@ -499,7 +510,13 @@ export const useSendAgentMessageWithSse = () => {
         forceRender();
       }
     },
-    [initializeSseRef, setDoneValue, resetAnswer, resetRealtimeState, forceRender],
+    [
+      initializeSseRef,
+      setDoneValue,
+      resetAnswer,
+      resetRealtimeState,
+      forceRender,
+    ],
   );
 
   const stopOutputMessage = useCallback(() => {

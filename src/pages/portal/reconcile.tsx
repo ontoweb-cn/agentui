@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import {
   Table,
   TableBody,
@@ -10,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
 import {
   api,
   errorMessage,
@@ -22,8 +22,8 @@ import {
   formatDateTime,
   hasPermission,
 } from '@/services/uid/format';
-import { Field, MutedText, PageHeader, Panel } from './components/page';
 import { AppModal } from './components/modal';
+import { Field, MutedText, PageHeader, Panel } from './components/page';
 import {
   EmptyState,
   ErrorState,
@@ -149,10 +149,7 @@ export default function ReconcilePage() {
         title="对账看板"
         description="比对本地主数据与 IdP 投影，修复差异或记录忽略原因。"
         actions={
-          <Button
-            onClick={() => void run()}
-            disabled={busy || loading}
-          >
+          <Button onClick={() => void run()} disabled={busy || loading}>
             {busy ? '对账中…' : '立即对账'}
           </Button>
         }
@@ -311,10 +308,7 @@ export default function ReconcilePage() {
               >
                 取消
               </Button>
-              <Button
-                disabled={busy}
-                onClick={() => void submitIgnore()}
-              >
+              <Button disabled={busy} onClick={() => void submitIgnore()}>
                 {busy ? '提交中…' : '确认忽略'}
               </Button>
             </>

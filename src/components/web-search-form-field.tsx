@@ -5,6 +5,8 @@
  * T2.2:provider 目录/键名/语言键收敛至 web-search-catalog.ts + 枚举派生单一来源,
  * 本文件只做 UI 组装。
  */
+import PasswordInput from '@/components/originui/password-input';
+import { SelectWithSearch } from '@/components/originui/select-with-search';
 import {
   FormControl,
   FormDescription,
@@ -13,8 +15,6 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import PasswordInput from '@/components/originui/password-input';
-import { SelectWithSearch } from '@/components/originui/select-with-search';
 import { WebSearchProvider } from '@/constants/chat';
 import { useTranslate } from '@/hooks/common-hooks';
 import {

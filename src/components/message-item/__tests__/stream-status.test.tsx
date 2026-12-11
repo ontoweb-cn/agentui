@@ -68,9 +68,7 @@ describe('StreamStatus', () => {
     );
     expect(screen.getByText('Working for 0s')).toBeInTheDocument();
 
-    rerender(
-      <StreamStatus isStreaming startedAt={Date.now() + 60_000} />,
-    );
+    rerender(<StreamStatus isStreaming startedAt={Date.now() + 60_000} />);
     expect(screen.getByText('Working for 0s')).toBeInTheDocument();
   });
 

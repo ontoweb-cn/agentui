@@ -31,8 +31,7 @@ function trimTrailingSlash(p: string): string {
  */
 export function bffBase(): string {
   const raw =
-    (import.meta.env?.VITE_BFF_BASE as string | undefined) ??
-    '/api/bff';
+    (import.meta.env?.VITE_BFF_BASE as string | undefined) ?? '/api/bff';
   const trimmed = trimTrailingSlash(String(raw).trim());
   return trimmed === '' ? '/api/bff' : trimmed;
 }

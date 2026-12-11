@@ -16,12 +16,12 @@ export const useObjectFields = () => {
       const fieldValue = field.value ? true : false;
       return (
         <BoolSegmented
-          {...{
+          {...({
             options: [
               { value: true, label: 'True' },
               { value: false, label: 'False' },
             ],
-          } as any}
+          } as any)}
           sizeType="sm"
           value={fieldValue as any}
           onChange={field.onChange}

@@ -31,17 +31,13 @@ function normalizeStatus(value: unknown): ServiceHealthStatus {
   return value === 'healthy' || value === 'unhealthy' ? value : 'unknown';
 }
 
-function normalizeEntry(
-  name: string,
-  value: unknown,
-): ServiceHealthEntry {
+function normalizeEntry(name: string, value: unknown): ServiceHealthEntry {
   const raw = asRecord(value);
   return {
     name,
     status: normalizeStatus(raw.status),
     checkedAt: typeof raw.checked_at === 'string' ? raw.checked_at : null,
-    latencyMs:
-      typeof raw.latency_ms === 'number' ? raw.latency_ms : null,
+    latencyMs: typeof raw.latency_ms === 'number' ? raw.latency_ms : null,
     reason: typeof raw.reason === 'string' ? raw.reason : null,
     degraded: raw.degraded === true,
     stale: raw.stale === true,

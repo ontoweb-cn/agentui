@@ -9,7 +9,7 @@
  * - durationMs 格式化（ms/s）
  */
 import { ToolCallRecord } from '@/interfaces/database/chat';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { ToolCallCard } from '../tool-call-card';
 
 // mock i18next
@@ -65,7 +65,12 @@ describe('ToolCallCard', () => {
   });
 
   it('failed 状态显示 error: 而非 result:', () => {
-    render(<ToolCallCard record={makeRecord({ status: 'failed' })} defaultOpen={true} />);
+    render(
+      <ToolCallCard
+        record={makeRecord({ status: 'failed' })}
+        defaultOpen={true}
+      />,
+    );
     expect(screen.getByText('error:')).toBeInTheDocument();
     expect(screen.queryByText('result:')).not.toBeInTheDocument();
   });

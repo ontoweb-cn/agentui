@@ -7,8 +7,8 @@ import {
 import { IModalProps } from '@/interfaces/common';
 import { cn } from '@/lib/utils';
 import { useCallback } from 'react';
-import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { useParams } from 'react-router';
 import { BeginId } from '../constant';
 import DebugContent from '../debug-content';
 import { useGetBeginNodeDataInputs } from '../hooks/use-get-begin-query';
@@ -98,14 +98,18 @@ const RunSheet = ({
              输入时在 run-sheet 内联渲染，与聊天链路的 user_inputs 表单同源。 */
           <div className="border-t px-4 py-3">
             {awaitState.tips && (
-              <p className="mb-2 text-sm text-text-secondary">{awaitState.tips}</p>
+              <p className="mb-2 text-sm text-text-secondary">
+                {awaitState.tips}
+              </p>
             )}
             <DebugContent
               ok={(values: BeginQuery[]) => awaitState.submit(values)}
-              parameters={Object.entries(awaitState.inputs).map(([key, val]) => ({
-                ...val,
-                key,
-              }))}
+              parameters={Object.entries(awaitState.inputs).map(
+                ([key, val]) => ({
+                  ...val,
+                  key,
+                }),
+              )}
               loading={loading}
               className="max-h-[40vh] overflow-auto"
             ></DebugContent>

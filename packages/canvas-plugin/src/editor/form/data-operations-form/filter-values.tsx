@@ -1,6 +1,6 @@
+import { IntellectFormItem } from '@/components/intellect-form';
 import { KeyInput } from '@/components/key-input';
 import { SelectWithSearch } from '@/components/originui/select-with-search';
-import { IntellectFormItem } from '@/components/intellect-form';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useBuildSwitchOperatorOptions } from '@/hooks/logic-hooks/use-build-operator-options';

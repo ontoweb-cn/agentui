@@ -74,9 +74,7 @@ export function UnitTree({
                 onClick={() => onToggle(node.id)}
                 disabled={!hasChildren}
                 aria-expanded={hasChildren ? open : undefined}
-                aria-label={
-                  hasChildren ? (open ? '折叠' : '展开') : '无下级'
-                }
+                aria-label={hasChildren ? (open ? '折叠' : '展开') : '无下级'}
               >
                 {hasChildren ? (open ? '−' : '+') : '·'}
               </Button>

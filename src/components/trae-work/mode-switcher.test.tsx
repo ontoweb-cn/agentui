@@ -1,12 +1,14 @@
 // spec-013 P0-7: ModeSwitcher Jest 单元测试
 // 覆盖:渲染/三段切换/availableModes/size/disabled/showLabels/键盘交互
 
-import { render, screen, fireEvent } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { ModeSwitcher } from './mode-switcher';
 import type { ModeSwitcherProps } from './types';
 
-function makeProps(overrides: Partial<ModeSwitcherProps> = {}): ModeSwitcherProps {
+function makeProps(
+  overrides: Partial<ModeSwitcherProps> = {},
+): ModeSwitcherProps {
   return {
     value: 'work',
     onChange: jest.fn(),
@@ -100,17 +102,31 @@ describe('ModeSwitcher', () => {
   });
 
   it('availableModes 限制可选模式', () => {
-    render(<ModeSwitcher {...makeProps({ value: 'work', availableModes: ['work', 'code'] })} />);
+    render(
+      <ModeSwitcher
+        {...makeProps({ value: 'work', availableModes: ['work', 'code'] })}
+      />,
+    );
     expect(screen.getByRole('radio', { name: 'Work' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Code' })).toBeInTheDocument();
-    expect(screen.queryByRole('radio', { name: 'Canvas' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('radio', { name: 'Canvas' }),
+    ).not.toBeInTheDocument();
   });
 
   it('availableModes 仅一个模式时只渲染一个段', () => {
-    render(<ModeSwitcher {...makeProps({ value: 'work', availableModes: ['work'] })} />);
+    render(
+      <ModeSwitcher
+        {...makeProps({ value: 'work', availableModes: ['work'] })}
+      />,
+    );
     expect(screen.getByRole('radio', { name: 'Work' })).toBeInTheDocument();
-    expect(screen.queryByRole('radio', { name: 'Code' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('radio', { name: 'Canvas' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('radio', { name: 'Code' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('radio', { name: 'Canvas' }),
+    ).not.toBeInTheDocument();
   });
 
   it('size=sm 应用小尺寸样式', () => {
@@ -150,14 +166,22 @@ describe('ModeSwitcher', () => {
 
   it('disabled=true 时点击不触发 onChange', () => {
     const onChange = jest.fn();
-    render(<ModeSwitcher {...makeProps({ value: 'work', disabled: true, onChange })} />);
+    render(
+      <ModeSwitcher
+        {...makeProps({ value: 'work', disabled: true, onChange })}
+      />,
+    );
     fireEvent.click(screen.getByRole('radio', { name: 'Code' }));
     expect(onChange).not.toHaveBeenCalled();
   });
 
   it('disabled=true 时键盘不触发 onChange', () => {
     const onChange = jest.fn();
-    render(<ModeSwitcher {...makeProps({ value: 'work', disabled: true, onChange })} />);
+    render(
+      <ModeSwitcher
+        {...makeProps({ value: 'work', disabled: true, onChange })}
+      />,
+    );
     const codeBtn = screen.getByRole('radio', { name: 'Code' });
     fireEvent.keyDown(codeBtn, { key: 'Enter' });
     expect(onChange).not.toHaveBeenCalled();
@@ -165,16 +189,23 @@ describe('ModeSwitcher', () => {
 
   it('disabled=true 时容器有 aria-disabled=true', () => {
     render(<ModeSwitcher {...makeProps({ value: 'work', disabled: true })} />);
-    expect(screen.getByTestId('mode-switcher')).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByTestId('mode-switcher')).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
   });
 
   it('disabled=true 时容器 opacity-50', () => {
     render(<ModeSwitcher {...makeProps({ value: 'work', disabled: true })} />);
-    expect(screen.getByTestId('mode-switcher').className).toContain('opacity-50');
+    expect(screen.getByTestId('mode-switcher').className).toContain(
+      'opacity-50',
+    );
   });
 
   it('showLabels=false 不渲染标签文字', () => {
-    render(<ModeSwitcher {...makeProps({ value: 'work', showLabels: false })} />);
+    render(
+      <ModeSwitcher {...makeProps({ value: 'work', showLabels: false })} />,
+    );
     expect(screen.queryByText('Work')).not.toBeInTheDocument();
     expect(screen.queryByText('Code')).not.toBeInTheDocument();
     expect(screen.queryByText('Canvas')).not.toBeInTheDocument();
@@ -195,7 +226,10 @@ describe('ModeSwitcher', () => {
   // spec-013 P2-A3: radiogroup aria-label 测试
   it('radiogroup 有 aria-label 描述用途', () => {
     render(<ModeSwitcher {...makeProps()} />);
-    expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-label', 'Work mode switcher');
+    expect(screen.getByRole('radiogroup')).toHaveAttribute(
+      'aria-label',
+      'Work mode switcher',
+    );
   });
 
   it('每个段 role=radio', () => {
@@ -214,25 +248,48 @@ describe('ModeSwitcher', () => {
 
   it('data-value 反映当前值', () => {
     render(<ModeSwitcher {...makeProps({ value: 'code' })} />);
-    expect(screen.getByTestId('mode-switcher')).toHaveAttribute('data-value', 'code');
+    expect(screen.getByTestId('mode-switcher')).toHaveAttribute(
+      'data-value',
+      'code',
+    );
   });
 
   it('data-mode 属性正确设置在每个段上', () => {
     render(<ModeSwitcher {...makeProps({ value: 'work' })} />);
-    expect(screen.getByRole('radio', { name: 'Work' })).toHaveAttribute('data-mode', 'work');
-    expect(screen.getByRole('radio', { name: 'Code' })).toHaveAttribute('data-mode', 'code');
-    expect(screen.getByRole('radio', { name: 'Canvas' })).toHaveAttribute('data-mode', 'canvas');
+    expect(screen.getByRole('radio', { name: 'Work' })).toHaveAttribute(
+      'data-mode',
+      'work',
+    );
+    expect(screen.getByRole('radio', { name: 'Code' })).toHaveAttribute(
+      'data-mode',
+      'code',
+    );
+    expect(screen.getByRole('radio', { name: 'Canvas' })).toHaveAttribute(
+      'data-mode',
+      'canvas',
+    );
   });
 
   it('data-active 属性反映激活状态', () => {
     render(<ModeSwitcher {...makeProps({ value: 'work' })} />);
-    expect(screen.getByRole('radio', { name: 'Work' })).toHaveAttribute('data-active', 'true');
-    expect(screen.getByRole('radio', { name: 'Code' })).toHaveAttribute('data-active', 'false');
-    expect(screen.getByRole('radio', { name: 'Canvas' })).toHaveAttribute('data-active', 'false');
+    expect(screen.getByRole('radio', { name: 'Work' })).toHaveAttribute(
+      'data-active',
+      'true',
+    );
+    expect(screen.getByRole('radio', { name: 'Code' })).toHaveAttribute(
+      'data-active',
+      'false',
+    );
+    expect(screen.getByRole('radio', { name: 'Canvas' })).toHaveAttribute(
+      'data-active',
+      'false',
+    );
   });
 
   it('渲染三种图标(FileText/Code2/LayoutGrid)', () => {
-    const { container } = render(<ModeSwitcher {...makeProps({ value: 'work' })} />);
+    const { container } = render(
+      <ModeSwitcher {...makeProps({ value: 'work' })} />,
+    );
     // 检查 svg 数量(3 个段对应 3 个图标)
     const svgs = container.querySelectorAll('svg');
     expect(svgs.length).toBe(3);
@@ -285,7 +342,11 @@ describe('ModeSwitcher', () => {
     });
 
     it('vertical 模式下激活段渲染左侧指示条(aria-hidden)', () => {
-      render(<ModeSwitcher {...makeProps({ value: 'work', orientation: 'vertical' })} />);
+      render(
+        <ModeSwitcher
+          {...makeProps({ value: 'work', orientation: 'vertical' })}
+        />,
+      );
       const workBtn = screen.getByRole('radio', { name: 'Work' });
       // 激活段应包含一个 aria-hidden 的指示条 span
       const indicator = workBtn.querySelector('span[aria-hidden]');
@@ -296,14 +357,22 @@ describe('ModeSwitcher', () => {
     });
 
     it('vertical 模式下非激活段不渲染指示条', () => {
-      render(<ModeSwitcher {...makeProps({ value: 'work', orientation: 'vertical' })} />);
+      render(
+        <ModeSwitcher
+          {...makeProps({ value: 'work', orientation: 'vertical' })}
+        />,
+      );
       const codeBtn = screen.getByRole('radio', { name: 'Code' });
       const indicator = codeBtn.querySelector('span[aria-hidden]');
       expect(indicator).toBeNull();
     });
 
     it('horizontal 模式下激活段不渲染左侧指示条', () => {
-      render(<ModeSwitcher {...makeProps({ value: 'work', orientation: 'horizontal' })} />);
+      render(
+        <ModeSwitcher
+          {...makeProps({ value: 'work', orientation: 'horizontal' })}
+        />,
+      );
       const workBtn = screen.getByRole('radio', { name: 'Work' });
       const indicator = workBtn.querySelector('span[aria-hidden]');
       // 水平模式不渲染指示条
@@ -311,14 +380,22 @@ describe('ModeSwitcher', () => {
     });
 
     it('vertical 模式下激活段不使用水平样式 backgroundColor', () => {
-      render(<ModeSwitcher {...makeProps({ value: 'work', orientation: 'vertical' })} />);
+      render(
+        <ModeSwitcher
+          {...makeProps({ value: 'work', orientation: 'vertical' })}
+        />,
+      );
       const workBtn = screen.getByRole('radio', { name: 'Work' });
       // 水平模式才会 inline 设置 backgroundColor,vertical 模式应无此 style
       expect(workBtn.style.backgroundColor).toBe('');
     });
 
     it('vertical 模式下标签使用更小字号 text-xs', () => {
-      render(<ModeSwitcher {...makeProps({ value: 'work', orientation: 'vertical' })} />);
+      render(
+        <ModeSwitcher
+          {...makeProps({ value: 'work', orientation: 'vertical' })}
+        />,
+      );
       const labelSpans = screen
         .getByTestId('mode-switcher')
         .querySelectorAll('button > span:not([aria-hidden])');
@@ -342,7 +419,11 @@ describe('ModeSwitcher', () => {
     it('vertical 模式下 disabled=true 仍禁用所有按钮', () => {
       render(
         <ModeSwitcher
-          {...makeProps({ value: 'work', orientation: 'vertical', disabled: true })}
+          {...makeProps({
+            value: 'work',
+            orientation: 'vertical',
+            disabled: true,
+          })}
         />,
       );
       expect(screen.getByRole('radio', { name: 'Work' })).toBeDisabled();
@@ -351,7 +432,11 @@ describe('ModeSwitcher', () => {
     });
 
     it('vertical 模式下 data-active 与 data-mode 属性正确', () => {
-      render(<ModeSwitcher {...makeProps({ value: 'code', orientation: 'vertical' })} />);
+      render(
+        <ModeSwitcher
+          {...makeProps({ value: 'code', orientation: 'vertical' })}
+        />,
+      );
       const workBtn = screen.getByRole('radio', { name: 'Work' });
       const codeBtn = screen.getByRole('radio', { name: 'Code' });
       expect(workBtn).toHaveAttribute('data-mode', 'work');
@@ -363,7 +448,11 @@ describe('ModeSwitcher', () => {
     it('vertical 模式下 showLabels=false 仍可隐藏标签', () => {
       render(
         <ModeSwitcher
-          {...makeProps({ value: 'work', orientation: 'vertical', showLabels: false })}
+          {...makeProps({
+            value: 'work',
+            orientation: 'vertical',
+            showLabels: false,
+          })}
         />,
       );
       expect(screen.queryByText('Work')).not.toBeInTheDocument();

@@ -16,6 +16,7 @@ import * as React from 'react';
 import { ChunkMethodDialog } from '@/components/chunk-method-dialog';
 import { EmptyType } from '@/components/empty/constant';
 import Empty from '@/components/empty/empty';
+import { useIsMobile } from '@/components/hooks/use-mobile';
 import { RenameDialog } from '@/components/rename-dialog';
 import { IntellectPagination } from '@/components/ui/intellect-pagination';
 import {
@@ -26,7 +27,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useIsMobile } from '@/components/hooks/use-mobile';
 import { UseRowSelectionType } from '@/hooks/logic-hooks/use-row-selection';
 import { useFetchDocumentList } from '@/hooks/use-document-request';
 import { getExtension } from '@/utils/document-util';

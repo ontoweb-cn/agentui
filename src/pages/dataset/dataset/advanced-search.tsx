@@ -55,7 +55,9 @@ function dayEndUnix(date: string): number {
 }
 
 /** 条件 → 查询参数。空条件不产出键（避免把空数组传给上游）。 */
-export function buildAdvancedSearch(state: AdvancedSearchState): AdvancedSearchQuery {
+export function buildAdvancedSearch(
+  state: AdvancedSearchState,
+): AdvancedSearchQuery {
   const q: AdvancedSearchQuery = {};
   const keyword = state.keyword.trim();
   if (keyword) q.keywords = keyword;
@@ -71,7 +73,9 @@ export function buildAdvancedSearch(state: AdvancedSearchState): AdvancedSearchQ
  *
  * 只校验「起始晚于结束」——其余条件的非法值由控件本身约束（日期选择器、多选列表）。
  */
-export function validateAdvancedSearch(state: AdvancedSearchState): string | undefined {
+export function validateAdvancedSearch(
+  state: AdvancedSearchState,
+): string | undefined {
   if (state.from && state.to && state.from > state.to) {
     return 'advancedSearch.errorDateRange';
   }
@@ -108,7 +112,9 @@ export const SUFFIX_CHOICES: { value: string; labelKey: string }[] = [
 ];
 
 function toggle(list: string[], value: string): string[] {
-  return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
+  return list.includes(value)
+    ? list.filter((v) => v !== value)
+    : [...list, value];
 }
 
 export interface AdvancedSearchPanelProps {
@@ -160,10 +166,17 @@ export function AdvancedSearchPanel({
           <Filter className="mr-1 size-4" />
           {t('advancedSearch.title', { defaultValue: '高级搜索' })}
           <ChevronDown
-            className={cn('ml-1 size-4 transition-transform', open && 'rotate-180')}
+            className={cn(
+              'ml-1 size-4 transition-transform',
+              open && 'rotate-180',
+            )}
           />
           {activeCount > 0 && (
-            <Badge variant="secondary" className="ml-1" data-testid={`${testIdPrefix}-active-count`}>
+            <Badge
+              variant="secondary"
+              className="ml-1"
+              data-testid={`${testIdPrefix}-active-count`}
+            >
               {t('advancedSearch.activeCount', { count: activeCount })}
             </Badge>
           )}
@@ -181,7 +194,9 @@ export function AdvancedSearchPanel({
                 placeholder={t('advancedSearch.keywordPlaceholder', {
                   defaultValue: '文档名称包含…',
                 })}
-                onChange={(e) => setDraft({ ...draft, keyword: e.target.value })}
+                onChange={(e) =>
+                  setDraft({ ...draft, keyword: e.target.value })
+                }
                 data-testid={`${testIdPrefix}-keyword`}
               />
             </label>
@@ -221,7 +236,12 @@ export function AdvancedSearchPanel({
                   type="button"
                   role="checkbox"
                   aria-checked={active}
-                  onClick={() => setDraft({ ...draft, statuses: toggle(draft.statuses, c.value) })}
+                  onClick={() =>
+                    setDraft({
+                      ...draft,
+                      statuses: toggle(draft.statuses, c.value),
+                    })
+                  }
                   className={cn(
                     'rounded-full border px-2.5 py-0.5 text-xs transition-colors',
                     active
@@ -248,7 +268,12 @@ export function AdvancedSearchPanel({
                   type="button"
                   role="checkbox"
                   aria-checked={active}
-                  onClick={() => setDraft({ ...draft, suffixes: toggle(draft.suffixes, c.value) })}
+                  onClick={() =>
+                    setDraft({
+                      ...draft,
+                      suffixes: toggle(draft.suffixes, c.value),
+                    })
+                  }
                   className={cn(
                     'rounded-full border px-2.5 py-0.5 text-xs transition-colors',
                     active
@@ -264,13 +289,20 @@ export function AdvancedSearchPanel({
           </div>
 
           {error && (
-            <p className="text-xs text-state-error" data-testid={`${testIdPrefix}-error`}>
+            <p
+              className="text-xs text-state-error"
+              data-testid={`${testIdPrefix}-error`}
+            >
               {t(error, { defaultValue: error })}
             </p>
           )}
 
           <div className="flex gap-2">
-            <Button size="sm" onClick={submit} data-testid={`${testIdPrefix}-submit`}>
+            <Button
+              size="sm"
+              onClick={submit}
+              data-testid={`${testIdPrefix}-submit`}
+            >
               {t('advancedSearch.search', { defaultValue: '查询' })}
             </Button>
             <Button
@@ -324,7 +356,9 @@ export function ReparseEntryButton({
       data-testid="reparse-entry"
       title={
         blocked
-          ? t('reparseSettings.unavailable', { defaultValue: '当前文档不支持重新解析' })
+          ? t('reparseSettings.unavailable', {
+              defaultValue: '当前文档不支持重新解析',
+            })
           : undefined
       }
     >

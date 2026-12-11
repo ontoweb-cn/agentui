@@ -80,7 +80,8 @@ function formatDetails(details: unknown): string {
     return `${details.name}: ${details.message}\n${details.stack ?? ''}`;
   }
   // S1: 拒绝 function/symbol 等不可序列化类型的直接渲染
-  if (typeof details === 'function') return `[Function: ${details.name || 'anonymous'}]`;
+  if (typeof details === 'function')
+    return `[Function: ${details.name || 'anonymous'}]`;
   if (typeof details === 'symbol') return `[Symbol: ${details.toString()}]`;
   // Q5: 用 safeStringify 处理循环引用
   return safeStringify(details);

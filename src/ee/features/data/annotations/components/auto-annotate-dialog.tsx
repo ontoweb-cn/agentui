@@ -70,9 +70,7 @@ export function AutoAnnotateDialog({
       return;
     }
     if (chunkIds.length > MAX_ITEMS) {
-      setError(
-        t('data.annotations.autoAnnotate.tooMany', { max: MAX_ITEMS }),
-      );
+      setError(t('data.annotations.autoAnnotate.tooMany', { max: MAX_ITEMS }));
       return;
     }
     if (!modelId) {
@@ -134,7 +132,9 @@ export function AutoAnnotateDialog({
               </option>
               {models.map((model) => (
                 <option key={model.id} value={model.id}>
-                  {model.provider ? `${model.id} · ${model.provider}` : model.id}
+                  {model.provider
+                    ? `${model.id} · ${model.provider}`
+                    : model.id}
                 </option>
               ))}
             </select>
@@ -171,7 +171,11 @@ export function AutoAnnotateDialog({
           )}
 
           {error && (
-            <p role="alert" className="text-sm text-state-error" data-testid="auto-annotate-error">
+            <p
+              role="alert"
+              className="text-sm text-state-error"
+              data-testid="auto-annotate-error"
+            >
               {error}
             </p>
           )}

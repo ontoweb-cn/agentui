@@ -61,9 +61,6 @@ import {
   TableRow,
 } from '@/components/ui/table';
 
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
-import { z } from 'zod';
 import {
   archiveProject,
   createProject,
@@ -71,6 +68,9 @@ import {
   listTeams,
   type Project,
 } from '@/services/team-admin-service';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
 import { createFuzzySearchFn } from './utils';
 
 const columnHelper = createColumnHelper<Project>();
@@ -267,7 +267,11 @@ const ProjectsAdminPage = () => {
                   colSpan={columns.length}
                   className="text-center py-8"
                 >
-                  {isLoading ? t('common.loading') : <TableEmpty columnsLength={columns.length} />}
+                  {isLoading ? (
+                    t('common.loading')
+                  ) : (
+                    <TableEmpty columnsLength={columns.length} />
+                  )}
                 </TableCell>
               </TableRow>
             ) : (
@@ -341,10 +345,7 @@ const ProjectsAdminPage = () => {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>{t('admin.projects.team')}</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      value={field.value}
-                    >
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue
@@ -411,7 +412,10 @@ const ProjectsAdminPage = () => {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setArchiveModalOpen(false)}>
+            <Button
+              variant="outline"
+              onClick={() => setArchiveModalOpen(false)}
+            >
               {t('common.cancel')}
             </Button>
             <Button

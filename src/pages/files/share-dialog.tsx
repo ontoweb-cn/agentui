@@ -9,8 +9,8 @@ import {
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
-import { IFile } from '@/interfaces/database/file-manager';
 import { IModalProps } from '@/interfaces/common';
+import { IFile } from '@/interfaces/database/file-manager';
 import { listShareMembers } from '@/services/file-manager-service';
 import { t } from 'i18next';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -47,8 +47,10 @@ interface ShareMember {
   is_active?: string | boolean;
 }
 
-interface IProps
-  extends IModalProps<{ visibility: ShareScope; members?: string[] }> {
+interface IProps extends IModalProps<{
+  visibility: ShareScope;
+  members?: string[];
+}> {
   record?: IFile;
   shareLoading?: boolean;
 }
@@ -162,7 +164,9 @@ export function ShareDialog({ hideModal, onOk, loading, record }: IProps) {
               <RadioGroupItem value={value} id={`share-${value}`} />
               <div className="grid gap-1">
                 <Label htmlFor={`share-${value}`}>{label}</Label>
-                <p className="text-xs text-text-secondary font-normal">{hint}</p>
+                <p className="text-xs text-text-secondary font-normal">
+                  {hint}
+                </p>
               </div>
             </div>
           ))}
@@ -196,7 +200,8 @@ export function ShareDialog({ hideModal, onOk, loading, record }: IProps) {
                   )}
                   {filteredMembers.map((m) => {
                     const checked = selected.includes(m.member_id);
-                    const inactive = m.is_active === '0' || m.is_active === false;
+                    const inactive =
+                      m.is_active === '0' || m.is_active === false;
                     return (
                       <label
                         key={m.member_id}

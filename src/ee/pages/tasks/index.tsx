@@ -3,11 +3,7 @@
 import { Routes } from '@/constants/routes';
 import type { HubMenuItem } from '@/layouts/components/hub-layout';
 import { HubLayout } from '@/layouts/components/hub-layout';
-import {
-  LucideBot,
-  LucideListTodo,
-  LucideMessageCircle,
-} from 'lucide-react';
+import { LucideBot, LucideListTodo, LucideMessageCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 

@@ -13,17 +13,17 @@
  *   Provider 树传递(S2 实现),不走全局。
  */
 
+import * as themeProvider from '@/components/theme-provider';
+import { cn } from '@/lib/utils';
+import i18n, * as i18nModule from '@/locales/config';
+import * as radixTooltip from '@radix-ui/react-tooltip';
+import * as reactQuery from '@tanstack/react-query';
 import * as react from 'react';
 import * as reactDom from 'react-dom';
 import * as reactDomClient from 'react-dom/client';
-import * as reactQuery from '@tanstack/react-query';
-import * as jsxRuntime from 'react/jsx-runtime';
-import * as router from 'react-router';
 import * as reactI18next from 'react-i18next';
-import * as radixTooltip from '@radix-ui/react-tooltip';
-import i18n, * as i18nModule from '@/locales/config';
-import * as themeProvider from '@/components/theme-provider';
-import { cn } from '@/lib/utils';
+import * as router from 'react-router';
+import * as jsxRuntime from 'react/jsx-runtime';
 
 import * as uiAccordion from '@/components/ui/accordion';
 import * as uiBreadcrumb from '@/components/ui/breadcrumb';
@@ -59,8 +59,8 @@ import * as uiTabs from '@/components/ui/tabs';
 import * as uiTextarea from '@/components/ui/textarea';
 import * as uiTooltip from '@/components/ui/tooltip';
 
-import { SHARED_API_VERSION } from '@agentui/plugin-sdk/host';
 import type { AgentUISharedHost } from '@agentui/plugin-sdk/host';
+import { SHARED_API_VERSION } from '@agentui/plugin-sdk/host';
 
 export const AGENTUI_SHARED_GLOBAL_KEY = '__AGENTUI_SHARED__';
 

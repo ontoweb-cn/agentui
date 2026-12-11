@@ -32,7 +32,12 @@ import {
 import { hasPermission, statusLabel, statusTone } from '@/services/uid/format';
 import { AppModal } from './components/modal';
 import { Field, PageHeader, Panel } from './components/page';
-import { EmptyState, ErrorState, ForbiddenState, LoadingState } from './components/state';
+import {
+  EmptyState,
+  ErrorState,
+  ForbiddenState,
+  LoadingState,
+} from './components/state';
 import { useMe } from './hooks';
 
 const SYNC_MODE_LABEL: Record<string, string> = {
@@ -229,7 +234,10 @@ export default function AppsPage() {
     }
     setBusy(true);
     try {
-      await api.registerApp({ ...form, display_name: form.display_name.trim() });
+      await api.registerApp({
+        ...form,
+        display_name: form.display_name.trim(),
+      });
       setRegisterOpen(false);
       await Promise.all([load(), loadIdpApps()]);
     } catch (err) {
@@ -321,7 +329,9 @@ export default function AppsPage() {
                         {app.app_code}
                       </code>
                     </TableCell>
-                    <TableCell className="font-medium">{app.display_name}</TableCell>
+                    <TableCell className="font-medium">
+                      {app.display_name}
+                    </TableCell>
                     <TableCell>
                       <AppStatusBadge status={app.status} activeLabel="在管" />
                     </TableCell>
@@ -471,7 +481,10 @@ export default function AppsPage() {
             </Table>
           ) : (
             <div className="p-4">
-              <EmptyState title="没有未纳管应用" description="IdP 组织内应用均已纳管。" />
+              <EmptyState
+                title="没有未纳管应用"
+                description="IdP 组织内应用均已纳管。"
+              />
             </div>
           )
         ) : null}
@@ -510,7 +523,9 @@ export default function AppsPage() {
             <Field label="应用编码 *">
               <Input
                 value={form.app_code}
-                onChange={(event) => setForm({ ...form, app_code: event.target.value })}
+                onChange={(event) =>
+                  setForm({ ...form, app_code: event.target.value })
+                }
                 placeholder="如 ai-devops"
                 disabled={busy}
               />
@@ -528,7 +543,9 @@ export default function AppsPage() {
               <select
                 className={SELECT_CLASS}
                 value={form.sync_mode}
-                onChange={(event) => setForm({ ...form, sync_mode: event.target.value })}
+                onChange={(event) =>
+                  setForm({ ...form, sync_mode: event.target.value })
+                }
                 disabled={busy}
               >
                 <option value="manual">仅登记</option>
@@ -539,7 +556,9 @@ export default function AppsPage() {
             <Field label="IdP 应用名">
               <Input
                 value={form.idp_ref}
-                onChange={(event) => setForm({ ...form, idp_ref: event.target.value })}
+                onChange={(event) =>
+                  setForm({ ...form, idp_ref: event.target.value })
+                }
                 placeholder="统一认证中的应用名（可留空）"
                 disabled={busy}
               />
@@ -565,7 +584,9 @@ export default function AppsPage() {
               />
             </Field>
             {formError ? (
-              <p className="text-sm text-state-error sm:col-span-2">{formError}</p>
+              <p className="text-sm text-state-error sm:col-span-2">
+                {formError}
+              </p>
             ) : null}
             <p className="text-xs text-text-secondary sm:col-span-2">
               注册后可在详情页维护该应用的权限目录（平台/项目/团队档）。
@@ -604,7 +625,8 @@ export default function AppsPage() {
           <div className="flex flex-col gap-3">
             <p className="text-sm text-text-primary">
               注销后：目录行软失效（停发角色引用）、该应用全部直授撤销、映射行下线，
-              并投递反向清理任务（Role 壳摘除 + 应用侧成员清除）。可用「重新注册」恢复。
+              并投递反向清理任务（Role 壳摘除 +
+              应用侧成员清除）。可用「重新注册」恢复。
             </p>
             <p className="text-xs text-text-secondary">
               应用{' '}

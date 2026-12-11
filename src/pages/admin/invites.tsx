@@ -1,23 +1,14 @@
 // 邀请码管理(企业版注册治理,docs/invite-code-enterprise-design.md Phase 3.3)。
 // 精简实现:生成(邮箱可选/有效期)+ 全量列表(状态过滤)+ 撤销。
 // RBAC 由网关裁决(member:invite),非 owner/admin 调用会收到 403 文案。
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import {
-  LucideCopy,
-  LucidePlus,
-  LucideRotateCcw,
-} from 'lucide-react';
+import { LucideCopy, LucidePlus, LucideRotateCcw } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import message from '@/components/ui/message';
 import {
@@ -56,7 +47,8 @@ export default function Invites() {
     queryFn: () => listAdminInvites(statusFilter || undefined),
   });
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['admin-invites'] });
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: ['admin-invites'] });
 
   const createMutation = useMutation({
     mutationFn: () =>
@@ -73,8 +65,8 @@ export default function Invites() {
     },
     onError: (err: unknown) => {
       const detail =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-        t('admin.inviteCreateFailed');
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message ?? t('admin.inviteCreateFailed');
       message.error(detail);
     },
   });
@@ -171,9 +163,13 @@ export default function Invites() {
             <TableBody>
               {items.map((item) => (
                 <TableRow key={item.code}>
-                  <TableCell className="font-mono text-xs">{item.code}</TableCell>
+                  <TableCell className="font-mono text-xs">
+                    {item.code}
+                  </TableCell>
                   <TableCell>{item.email ?? '-'}</TableCell>
-                  <TableCell>{t(`admin.inviteStatus_${item.status}`)}</TableCell>
+                  <TableCell>
+                    {t(`admin.inviteStatus_${item.status}`)}
+                  </TableCell>
                   <TableCell>{formatEpoch(item.expires_at)}</TableCell>
                   <TableCell>
                     {item.status === 'pending' && (
@@ -196,7 +192,10 @@ export default function Invites() {
               ))}
               {items.length === 0 && !invitesQuery.isLoading && (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center text-muted-foreground">
+                  <TableCell
+                    colSpan={5}
+                    className="text-center text-muted-foreground"
+                  >
                     {t('admin.inviteEmpty')}
                   </TableCell>
                 </TableRow>

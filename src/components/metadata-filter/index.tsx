@@ -2,8 +2,8 @@ import { DatasetMetadata } from '@/constants/chat';
 import { useTranslate } from '@/hooks/common-hooks';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { z } from 'zod';
-import { SelectWithSearch } from '../originui/select-with-search';
 import { IntellectFormItem } from '../intellect-form';
+import { SelectWithSearch } from '../originui/select-with-search';
 import { MetadataFilterConditions } from './metadata-filter-conditions';
 import { MetadataSemiAutoFields } from './metadata-semi-auto-fields';
 

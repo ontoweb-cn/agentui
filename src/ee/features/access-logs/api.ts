@@ -5,8 +5,8 @@
  * 列表 / 详情 / 清理（早于某时间）。写入端点属组件上报通道，前端不使用。
  */
 
-import { tgcRequest } from '@/utils/tgc-api-client';
 import type { PageResult } from '@/ee/features/policies/api';
+import { tgcRequest } from '@/utils/tgc-api-client';
 
 const BASE = '/api/v1/accesslogs';
 
@@ -50,9 +50,7 @@ export const listAccessLogs = (q: ListAccessLogQuery = {}) => {
     search.set(key, String(value));
   }
   const qs = search.toString();
-  return tgcRequest<PageResult<AccessLog>>(
-    `${BASE}${qs ? `?${qs}` : ''}`,
-  );
+  return tgcRequest<PageResult<AccessLog>>(`${BASE}${qs ? `?${qs}` : ''}`);
 };
 
 export const getAccessLog = (id: number) =>

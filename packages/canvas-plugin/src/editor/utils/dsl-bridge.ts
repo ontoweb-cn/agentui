@@ -30,7 +30,6 @@
 
 import { Edge } from '@xyflow/react';
 
-import { DataflowOperator, EmptyDsl, Operator } from '@agentui/canvas-plugin/constant';
 import {
   DSL,
   DSLComponents,
@@ -38,6 +37,11 @@ import {
   IOperator,
   IntellectNodeType,
 } from '@/interfaces/database/agent';
+import {
+  DataflowOperator,
+  EmptyDsl,
+  Operator,
+} from '@agentui/canvas-plugin/constant';
 import { DataflowEmptyDsl } from '@agentui/canvas-plugin/editor/empty-dsl';
 
 import { buildDslComponentsByGraph, buildDslGlobalVariables } from '../utils';

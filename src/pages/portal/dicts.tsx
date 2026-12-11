@@ -219,7 +219,9 @@ export default function DictsPage() {
           查询
         </Button>
         {isOrgScope ? null : (
-          <span className="pb-1.5 text-xs text-text-tertiary">仅校级范围可启停字典项</span>
+          <span className="pb-1.5 text-xs text-text-tertiary">
+            仅校级范围可启停字典项
+          </span>
         )}
       </form>
 
@@ -262,7 +264,9 @@ export default function DictsPage() {
                       <code className="text-xs">{item.attrs || '—'}</code>
                     </TableCell>
                     <TableCell>
-                      <StatusBadge status={item.is_enabled ? 'active' : 'disabled'} />
+                      <StatusBadge
+                        status={item.is_enabled ? 'active' : 'disabled'}
+                      />
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1">
@@ -297,7 +301,10 @@ export default function DictsPage() {
             </Table>
           ) : (
             <div className="p-4">
-              <EmptyState title="暂无字典项" description="请调整字典类型或新增字典项。" />
+              <EmptyState
+                title="暂无字典项"
+                description="请调整字典类型或新增字典项。"
+              />
             </div>
           )}
         </Panel>
@@ -305,7 +312,11 @@ export default function DictsPage() {
 
       {dialog === 'create' ? (
         <AppModal
-          title={editingDict ? `编辑字典项 · ${editingDict.code}` : '新增 / 更新字典项'}
+          title={
+            editingDict
+              ? `编辑字典项 · ${editingDict.code}`
+              : '新增 / 更新字典项'
+          }
           className="sm:max-w-xl"
           onClose={closeDialog}
           footer={
@@ -333,7 +344,9 @@ export default function DictsPage() {
             <Field label="字典类型 *">
               <Input
                 value={form.dict_type}
-                onChange={(event) => setForm({ ...form, dict_type: event.target.value })}
+                onChange={(event) =>
+                  setForm({ ...form, dict_type: event.target.value })
+                }
                 placeholder="如 POSITION"
                 list="dict-type-options"
                 disabled={Boolean(editingDict)}
@@ -343,7 +356,9 @@ export default function DictsPage() {
             <Field label="编码 *">
               <Input
                 value={form.code}
-                onChange={(event) => setForm({ ...form, code: event.target.value })}
+                onChange={(event) =>
+                  setForm({ ...form, code: event.target.value })
+                }
                 placeholder="同一类型下唯一"
                 disabled={Boolean(editingDict)}
                 required
@@ -352,21 +367,27 @@ export default function DictsPage() {
             <Field label="名称 *">
               <Input
                 value={form.name}
-                onChange={(event) => setForm({ ...form, name: event.target.value })}
+                onChange={(event) =>
+                  setForm({ ...form, name: event.target.value })
+                }
                 required
               />
             </Field>
             <Field label="父级编码">
               <Input
                 value={form.parent_code}
-                onChange={(event) => setForm({ ...form, parent_code: event.target.value })}
+                onChange={(event) =>
+                  setForm({ ...form, parent_code: event.target.value })
+                }
               />
             </Field>
             <Field label="排序">
               <Input
                 type="number"
                 value={form.sort}
-                onChange={(event) => setForm({ ...form, sort: event.target.value })}
+                onChange={(event) =>
+                  setForm({ ...form, sort: event.target.value })
+                }
               />
             </Field>
             <div className="flex items-center gap-2">
@@ -383,7 +404,9 @@ export default function DictsPage() {
               <textarea
                 className={TEXTAREA_CLASS}
                 value={form.attrs}
-                onChange={(event) => setForm({ ...form, attrs: event.target.value })}
+                onChange={(event) =>
+                  setForm({ ...form, attrs: event.target.value })
+                }
                 placeholder='如 {"color":"blue"}'
               />
             </Field>
@@ -391,7 +414,9 @@ export default function DictsPage() {
               相同类型与编码再次保存即为更新；已有引用不会被删除。
             </p>
             {formError ? (
-              <p className="text-sm text-state-error sm:col-span-2">{formError}</p>
+              <p className="text-sm text-state-error sm:col-span-2">
+                {formError}
+              </p>
             ) : null}
           </form>
         </AppModal>

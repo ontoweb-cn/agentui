@@ -86,9 +86,12 @@ describe('updateFileShare', () => {
 
     const res = await listShareMembers({ keywords: 'A' });
 
-    expect(mockedRequest.get).toHaveBeenCalledWith('/api/v1/files/share-members', {
-      params: { keywords: 'A' },
-    });
+    expect(mockedRequest.get).toHaveBeenCalledWith(
+      '/api/v1/files/share-members',
+      {
+        params: { keywords: 'A' },
+      },
+    );
     expect(res?.data?.data[0].member_id).toBe('mem_1');
   });
 });

@@ -3,9 +3,9 @@
  * 保证"新增 provider 只需改 枚举 + catalog + locale 三处"的约定可执行——
  * 少改任何一处都会在这里红。
  */
+import { WebSearchProvider } from '@/constants/chat';
 import en from '@/locales/en';
 import zh from '@/locales/zh';
-import { WebSearchProvider } from '@/constants/chat';
 import {
   getWebSearchApiKeyField,
   webSearchProviderBaseKey,

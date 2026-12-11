@@ -6,15 +6,20 @@ import {
   useSelectDerivedMessages,
   useSendMessageWithSse,
 } from '@/hooks/logic-hooks';
-import { useSendAgentMessageWithSse } from '@/hooks/use-send-agent-message-with-sse';
+import {
+  ChatApiAction,
+  useDeleteMessage,
+  useGetChatSearchParams,
+  usePatchChat,
+} from '@/hooks/use-chat-request';
 import {
   clearInflight,
   loadInflight,
   mergeInflightTailMessages,
   saveInflight,
 } from '@/hooks/use-inflight-state';
-import { ChatApiAction, useDeleteMessage, useGetChatSearchParams, usePatchChat } from '@/hooks/use-chat-request';
 import { useFetchAllAddedModels } from '@/hooks/use-llm-request';
+import { useSendAgentMessageWithSse } from '@/hooks/use-send-agent-message-with-sse';
 import { ICommandContext, isSlashCommandVisible } from '@/interfaces/command';
 import { IMessage } from '@/interfaces/database/chat';
 import { GATEWAY_CHAT_AGENT_ID } from '@/services/gateway-chat-service';
@@ -390,10 +395,7 @@ export const useSendMessage = (controller: AbortController) => {
       if (!pre || pre.length === 0) return pre;
       const last = pre[pre.length - 1];
       if (last.role !== MessageType.Assistant) return pre;
-      return [
-        ...pre.slice(0, -1),
-        { ...last, ...patch },
-      ];
+      return [...pre.slice(0, -1), { ...last, ...patch }];
     });
   }, [
     isGatewayChat,
@@ -493,7 +495,7 @@ export const useSendMessage = (controller: AbortController) => {
   // P3: 提前计算 isStreaming / contextPromptTokens 等，供 Slash 命令上下文使用
   const isStreaming = isGatewayChat ? gatewaySse.isStreaming : !done;
   const contextPromptTokens = isGatewayChat
-    ? gatewaySse.usage?.promptTokens ?? 0
+    ? (gatewaySse.usage?.promptTokens ?? 0)
     : 0;
   const contextCompletionTokens = isGatewayChat
     ? gatewaySse.usage?.completionTokens
@@ -503,7 +505,10 @@ export const useSendMessage = (controller: AbortController) => {
     : undefined;
 
   // P3: Slash 命令面板可见性（Q2: 复用公共函数 isSlashCommandVisible）
-  const slashCommandVisible = useMemo(() => isSlashCommandVisible(value), [value]);
+  const slashCommandVisible = useMemo(
+    () => isSlashCommandVisible(value),
+    [value],
+  );
 
   // P3: 命令执行后清空 textarea value
   const handleSlashCommandExecuted = useCallback(() => {
@@ -573,7 +578,9 @@ export const useSendMessage = (controller: AbortController) => {
       }
     }
     if (failedCount > 0) {
-      toast(`Undid locally, ${failedCount} message(s) failed to sync to server`);
+      toast(
+        `Undid locally, ${failedCount} message(s) failed to sync to server`,
+      );
     } else {
       toast('Undid last user message');
     }
@@ -581,14 +588,18 @@ export const useSendMessage = (controller: AbortController) => {
 
   // P3: /status 实现 - toast 显示会话状态
   const handleSlashStatus = useCallback(() => {
-    toast(`Session: ${conversationId ?? 'N/A'}\nStreaming: ${String(isStreaming)}`);
+    toast(
+      `Session: ${conversationId ?? 'N/A'}\nStreaming: ${String(isStreaming)}`,
+    );
   }, [conversationId, isStreaming]);
 
   // P3: /usage 实现 - toast 显示上一 turn token 用量
   const handleSlashUsage = useCallback(() => {
     const prompt = contextPromptTokens;
     const completion = contextCompletionTokens ?? 0;
-    toast(`Prompt: ${prompt}\nCompletion: ${completion}\nTotal: ${prompt + completion}`);
+    toast(
+      `Prompt: ${prompt}\nCompletion: ${completion}\nTotal: ${prompt + completion}`,
+    );
   }, [contextPromptTokens, contextCompletionTokens]);
 
   // Batch 1-C: /model 实现 - 实际切换模型
@@ -634,7 +645,13 @@ export const useSendMessage = (controller: AbortController) => {
         toast(`Failed to switch model: ${modelName}`);
       }
     },
-    [isGatewayChat, handleSelectedModelChange, chatId, allAddedModels, patchChat],
+    [
+      isGatewayChat,
+      handleSelectedModelChange,
+      chatId,
+      allAddedModels,
+      patchChat,
+    ],
   );
 
   // P3: ICommandContext 实例化
@@ -709,8 +726,6 @@ export const useSendMessage = (controller: AbortController) => {
         async () => false,
     // clarify: 澄清回答提交方法(仅 gateway 路径有效,RAG 路径为 noop)
     // ClarifyCard 输入框/choice 按钮 onClick 调用此方法
-    submitClarify: isGatewayChat
-      ? gatewaySse.submitClarify
-      : async () => false,
+    submitClarify: isGatewayChat ? gatewaySse.submitClarify : async () => false,
   };
 };

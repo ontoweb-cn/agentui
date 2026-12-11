@@ -16,7 +16,10 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { IntellectSelect, IntellectSelectOptionType } from '@/components/ui/select';
+import {
+  IntellectSelect,
+  IntellectSelectOptionType,
+} from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { useTranslate } from '@/hooks/common-hooks';
 import { IModalProps } from '@/interfaces/common';

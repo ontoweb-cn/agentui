@@ -19,7 +19,7 @@
  *   jsdom 默认 activeElement=body，handler 提前 return。修复：键盘测试前置创建 textarea 并 focus()。
  */
 import { ICommandContext } from '@/interfaces/command';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { SlashCommandPalette } from '../slash-command-palette';
 
 // mock i18next
@@ -78,7 +78,9 @@ describe('SlashCommandPalette', () => {
         onRequestClose={jest.fn()}
       />,
     );
-    expect(screen.queryByTestId('slash-command-palette')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('slash-command-palette'),
+    ).not.toBeInTheDocument();
   });
 
   it('输入 / 显示所有命令', () => {
@@ -123,7 +125,9 @@ describe('SlashCommandPalette', () => {
         onRequestClose={jest.fn()}
       />,
     );
-    expect(screen.queryByTestId('slash-command-palette')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('slash-command-palette'),
+    ).not.toBeInTheDocument();
   });
 
   it('点击命令项执行并调用 onCommandExecuted', () => {

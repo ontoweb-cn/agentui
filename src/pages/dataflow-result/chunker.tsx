@@ -1,9 +1,9 @@
 import { TimelineNode } from '@/components/originui/timeline';
-import message from '@/components/ui/message';
 import {
   IntellectPagination,
   IntellectPaginationType,
 } from '@/components/ui/intellect-pagination';
+import message from '@/components/ui/message';
 import { Spin } from '@/components/ui/spin';
 import {
   useFetchNextChunkList,

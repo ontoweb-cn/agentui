@@ -7,10 +7,10 @@
 
 import type { ComponentType } from 'react';
 
-import { GroupPage } from './group-page';
-import { getPortalGroup } from './nav-groups';
 import AuditLogsPage from './audit-logs';
+import { GroupPage } from './group-page';
 import JobsPage from './jobs';
+import { getPortalGroup } from './nav-groups';
 import ReconcilePage from './reconcile';
 
 const PANES: Record<string, ComponentType> = {

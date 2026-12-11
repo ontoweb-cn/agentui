@@ -3,8 +3,8 @@
  * 运行时插件 id 标记(window.__AGENTUI_RUNTIME_PLUGIN_IDS__)含 'canvas' 时,
  * 编译期 manifest 必须放弃注册;未装/卸载后回退默认 enabled 语义。
  */
-import manifest from '../manifest';
 import type { ModuleContext } from '@/features/_types';
+import manifest from '../manifest';
 
 const ctx = (capabilities: string[] = []): ModuleContext => ({
   isEnterprise: false,
@@ -17,8 +17,7 @@ const setFlag = (ids: string[]) => {
 };
 
 afterEach(() => {
-  delete (globalThis as Record<string, unknown>)
-    .__AGENTUI_RUNTIME_PLUGIN_IDS__;
+  delete (globalThis as Record<string, unknown>).__AGENTUI_RUNTIME_PLUGIN_IDS__;
 });
 
 describe('features/canvas/manifest R2 压制', () => {

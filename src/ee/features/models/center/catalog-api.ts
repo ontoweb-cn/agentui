@@ -81,11 +81,7 @@ function asStringList(value: unknown): string[] {
 function buildImageUrl(name: string, pic?: string): string | null {
   if (!pic) return null;
   if (/^https?:\/\//i.test(pic)) return pic;
-  const path = pic
-    .split('/')
-    .filter(Boolean)
-    .map(encodeURIComponent)
-    .join('/');
+  const path = pic.split('/').filter(Boolean).map(encodeURIComponent).join('/');
   return bffPath(
     `/aihub/static/deep-learning/${encodeURIComponent(name)}/${path}`,
   );

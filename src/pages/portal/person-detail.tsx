@@ -154,7 +154,8 @@ export default function PersonDetailPage() {
 
   const canRead = hasPermission(me.permissions, 'person:read');
   const canWrite = hasPermission(me.permissions, 'person:write');
-  const canWritePII = hasPermission(me.permissions, 'person:pii:write') && me.pii.write;
+  const canWritePII =
+    hasPermission(me.permissions, 'person:pii:write') && me.pii.write;
   const isOrgScope = me.scopes.some((scope) => scope.all);
   // 部门级 role:admin 可在人员详情只读查看范围内分配；写操作要求校级。
   const canViewRoles = hasPermission(me.permissions, 'role:admin');
@@ -236,7 +237,9 @@ export default function PersonDetailPage() {
             const roleResult = await api.roles();
             if (requestSeq.current !== seq) return;
             setRoleOptions(
-              (roleResult.data ?? []).filter((role) => role.status === 'active'),
+              (roleResult.data ?? []).filter(
+                (role) => role.status === 'active',
+              ),
             );
           } catch {
             // 角色下拉不可用时保留已有分配列表。
@@ -315,7 +318,9 @@ export default function PersonDetailPage() {
         person_id: person.id,
         role_code: role.code,
         unit_id: role.scope_all ? undefined : Number(roleForm.unit_id),
-        include_descendants: role.scope_all ? false : roleForm.include_descendants,
+        include_descendants: role.scope_all
+          ? false
+          : roleForm.include_descendants,
       });
       setDialog(null);
       await load();
@@ -328,7 +333,9 @@ export default function PersonDetailPage() {
 
   async function revokeRole(row: RoleAssignment) {
     if (!person) return;
-    const name = roleOptions.find((role) => role.code === row.role_code)?.name ?? row.role_code;
+    const name =
+      roleOptions.find((role) => role.code === row.role_code)?.name ??
+      row.role_code;
     if (!window.confirm(`确认撤销 ${person.name} 的「${name}」分配？`)) return;
     setBusy(true);
     setFormError(null);
@@ -506,10 +513,7 @@ export default function PersonDetailPage() {
 
       {!loading && error ? (
         error.status === 403 ? (
-          <ForbiddenState
-            message="无权限查看该人员"
-            detail={error.message}
-          />
+          <ForbiddenState message="无权限查看该人员" detail={error.message} />
         ) : (
           <ErrorState message={error.message} onRetry={() => void load()} />
         )
@@ -638,7 +642,9 @@ export default function PersonDetailPage() {
               {canManageRoles ? null : (
                 <p className="mb-3 text-xs text-text-secondary">
                   当前账号仅可查看范围内人员的角色分配，修改需校级角色管理员。
-                  {canReadUnits ? '' : '当前账号无 unit:read，部门名称不可见，仅显示部门 ID。'}
+                  {canReadUnits
+                    ? ''
+                    : '当前账号无 unit:read，部门名称不可见，仅显示部门 ID。'}
                 </p>
               )}
               {formError && dialog?.kind !== 'roles' ? (
@@ -665,7 +671,8 @@ export default function PersonDetailPage() {
                         </TableCell>
                         <TableCell>
                           {row.unit_id
-                            ? (unitNameByID.get(row.unit_id) ?? `部门 #${row.unit_id}`)
+                            ? (unitNameByID.get(row.unit_id) ??
+                              `部门 #${row.unit_id}`)
                             : '全校'}
                         </TableCell>
                         <TableCell className="text-text-secondary">
@@ -761,11 +768,7 @@ export default function PersonDetailPage() {
               <Button variant="outline" onClick={closeDialog} disabled={busy}>
                 取消
               </Button>
-              <Button
-                type="submit"
-                form="person-edit-form"
-                disabled={busy}
-              >
+              <Button type="submit" form="person-edit-form" disabled={busy}>
                 {busy ? '保存中…' : '保存'}
               </Button>
             </>
@@ -839,11 +842,7 @@ export default function PersonDetailPage() {
               <Button variant="outline" onClick={closeDialog} disabled={busy}>
                 取消
               </Button>
-              <Button
-                type="submit"
-                form="person-transfer-form"
-                disabled={busy}
-              >
+              <Button type="submit" form="person-transfer-form" disabled={busy}>
                 {busy ? '提交中…' : '确认调岗'}
               </Button>
             </>
@@ -1014,7 +1013,11 @@ export default function PersonDetailPage() {
               >
                 取消
               </Button>
-              <Button size="sm" loading={busy} onClick={() => void submitRole()}>
+              <Button
+                size="sm"
+                loading={busy}
+                onClick={() => void submitRole()}
+              >
                 {busy ? '分配中…' : '确认分配'}
               </Button>
             </>
@@ -1022,11 +1025,17 @@ export default function PersonDetailPage() {
         >
           <div className="flex flex-col gap-3">
             <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-text-secondary">角色 *</span>
+              <span className="text-xs font-medium text-text-secondary">
+                角色 *
+              </span>
               <Select
                 value={roleForm.role_code}
                 onValueChange={(value) =>
-                  setRoleForm({ role_code: value, unit_id: '', include_descendants: true })
+                  setRoleForm({
+                    role_code: value,
+                    unit_id: '',
+                    include_descendants: true,
+                  })
                 }
               >
                 <SelectTrigger>
@@ -1043,7 +1052,9 @@ export default function PersonDetailPage() {
             </label>
             {selectedRole && !selectedRole.scope_all ? (
               <label className="flex flex-col gap-1.5">
-                <span className="text-xs font-medium text-text-secondary">部门 *</span>
+                <span className="text-xs font-medium text-text-secondary">
+                  部门 *
+                </span>
                 <Select
                   value={roleForm.unit_id}
                   onValueChange={(value) =>

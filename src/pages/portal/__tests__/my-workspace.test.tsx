@@ -6,8 +6,7 @@
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
-import { fireEvent } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 
 const mockMe = {
@@ -21,13 +20,48 @@ const mockMe = {
 
 const mockSummary = { units: 2, projects: 3, invitations: 1 };
 const mockMemberships = [
-  { kind: 'project', id: 11, scope_id: 101, name: 'e2e 项目 A', role_code: 'owner', status: 'active' },
-  { kind: 'project', id: 12, scope_id: 102, name: 'e2e 项目 B', role_code: 'member', status: 'active' },
-  { kind: 'unit', id: 21, scope_id: 201, name: 'e2e 部门', role_code: 'member', status: 'active' },
-  { kind: 'group', id: 22, scope_id: 202, name: 'e2e 组', role_code: 'member', status: 'active' },
+  {
+    kind: 'project',
+    id: 11,
+    scope_id: 101,
+    name: 'e2e 项目 A',
+    role_code: 'owner',
+    status: 'active',
+  },
+  {
+    kind: 'project',
+    id: 12,
+    scope_id: 102,
+    name: 'e2e 项目 B',
+    role_code: 'member',
+    status: 'active',
+  },
+  {
+    kind: 'unit',
+    id: 21,
+    scope_id: 201,
+    name: 'e2e 部门',
+    role_code: 'member',
+    status: 'active',
+  },
+  {
+    kind: 'group',
+    id: 22,
+    scope_id: 202,
+    name: 'e2e 组',
+    role_code: 'member',
+    status: 'active',
+  },
 ];
 const mockInvitations = [
-  { id: 31, project_id: 101, project_name: 'e2e 项目 A', status: 'pending', max_uses: 5, used_count: 0 },
+  {
+    id: 31,
+    project_id: 101,
+    project_name: 'e2e 项目 A',
+    status: 'pending',
+    max_uses: 5,
+    used_count: 0,
+  },
 ];
 
 jest.mock('../hooks', () => ({
@@ -77,12 +111,20 @@ describe('我的工作台 TAB 容器（门户工作台重构 R2）', () => {
     expect(
       await screen.findByTestId('my-workspace-card-projects'),
     ).toHaveTextContent('3');
-    expect(screen.getByTestId('my-workspace-card-members')).toHaveTextContent('2');
+    expect(screen.getByTestId('my-workspace-card-members')).toHaveTextContent(
+      '2',
+    );
     expect(
       screen.getByTestId('my-workspace-card-invitations'),
     ).toHaveTextContent('1');
     // TAB 条五项齐
-    for (const key of ['overview', 'projects', 'members', 'invitations', 'profile']) {
+    for (const key of [
+      'overview',
+      'projects',
+      'members',
+      'invitations',
+      'profile',
+    ]) {
       expect(screen.getByTestId(`my-workspace-tab-${key}`)).toBeInTheDocument();
     }
   });
@@ -92,7 +134,9 @@ describe('我的工作台 TAB 容器（门户工作台重构 R2）', () => {
     fireEvent.click(await screen.findByTestId('my-workspace-card-projects'));
     // TAB 激活 + 内联列表渲染（role_code=owner → 我管理徽章）
     expect(
-      screen.getByTestId('my-workspace-tab-projects').getAttribute('aria-selected'),
+      screen
+        .getByTestId('my-workspace-tab-projects')
+        .getAttribute('aria-selected'),
     ).toBe('true');
     await waitFor(() => {
       expect(screen.getByTestId('my-projects-list')).toBeInTheDocument();

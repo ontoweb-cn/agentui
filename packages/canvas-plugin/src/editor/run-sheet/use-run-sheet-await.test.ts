@@ -1,16 +1,29 @@
 // run-sheet wait-for-user hook tests (p0p2-closeout B5-U3).
 
-
-import { renderHook, act } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 
 // jest 的 testEnvironment=jsdom（根 jest.config.ts）；不使用 vitest 的显式
 // import，让同一文件在仓库既有的 jest 通道里运行。
-import { useRunSheetAwait } from './use-run-sheet-await';
 import type { BeginQuery } from '../interface';
+import { useRunSheetAwait } from './use-run-sheet-await';
 
 const DECLARED: Record<string, BeginQuery> = {
-  jd: { key: 'jd', name: 'Job Description', type: 'line', value: '', optional: false, options: [] },
-  resume: { key: 'resume', name: 'Resume', type: 'file', value: '', optional: false, options: [] },
+  jd: {
+    key: 'jd',
+    name: 'Job Description',
+    type: 'line',
+    value: '',
+    optional: false,
+    options: [],
+  },
+  resume: {
+    key: 'resume',
+    name: 'Resume',
+    type: 'file',
+    value: '',
+    optional: false,
+    options: [],
+  },
 };
 
 describe('useRunSheetAwait', () => {
@@ -19,7 +32,9 @@ describe('useRunSheetAwait', () => {
     const { result } = renderHook(() => useRunSheetAwait({ onSubmit }));
     expect(result.current.waiting).toBe(false);
 
-    act(() => result.current.applyUserInputs({ inputs: DECLARED, tips: 'fill me' }));
+    act(() =>
+      result.current.applyUserInputs({ inputs: DECLARED, tips: 'fill me' }),
+    );
 
     expect(result.current.waiting).toBe(true);
     expect(result.current.inputs).toEqual(DECLARED);
@@ -40,7 +55,18 @@ describe('useRunSheetAwait', () => {
     const onSubmit = jest.fn();
     const { result } = renderHook(() => useRunSheetAwait({ onSubmit }));
     act(() => result.current.applyUserInputs({ inputs: DECLARED }));
-    act(() => result.current.submit([{ key: 'jd', name: 'Job Description', type: 'line', value: 'engineer', optional: false, options: [] }]));
+    act(() =>
+      result.current.submit([
+        {
+          key: 'jd',
+          name: 'Job Description',
+          type: 'line',
+          value: 'engineer',
+          optional: false,
+          options: [],
+        },
+      ]),
+    );
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
     const submitted = onSubmit.mock.calls[0][0] as Record<string, BeginQuery>;

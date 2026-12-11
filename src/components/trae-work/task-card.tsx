@@ -5,16 +5,16 @@
 // Route B 评审 Q5:操作按钮不再嵌套在 role="button" 的卡片主体内,
 // 改为卡片主体的 sibling + 绝对定位;既保留视觉位置,又消除嵌套交互元素的 ARIA 问题。
 
-import * as React from 'react';
-import { Loader2, RotateCw, Trash2, ChevronRight } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import type { TaskCardProps } from './types';
+import { ChevronRight, Loader2, RotateCw, Trash2 } from 'lucide-react';
+import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   TASK_STATUS_COLOR,
   TASK_STATUS_LABEL_KEY,
   TASK_STATUS_TEXT_COLOR,
 } from './constants';
+import type { TaskCardProps } from './types';
 
 /**
  * TaskCard — 任务卡片,用于任务列表。

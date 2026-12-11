@@ -11,9 +11,9 @@
 
 import type { ComponentType } from 'react';
 
+import { bffPath } from '@/utils/bff-base';
 import { getPluginRegistration } from './host-global';
 import type { PluginAppMetadata, PluginAppRegistration } from './types';
-import { bffPath } from '@/utils/bff-base';
 
 const loadCache = new Map<string, Promise<PluginAppRegistration>>();
 
@@ -89,7 +89,9 @@ export interface HostPluginBundleDefinition {
   name: string;
   routes: Array<{
     path: string;
-    Component?: () => Promise<{ default: ComponentType<Record<string, unknown>> }>;
+    Component?: () => Promise<{
+      default: ComponentType<Record<string, unknown>>;
+    }>;
     [key: string]: unknown;
   }>;
   i18n?: {
@@ -138,7 +140,10 @@ export function loadHostPluginBundle(
         );
       }
       for (const route of def.routes) {
-        if (typeof route?.path !== 'string' || typeof route.Component !== 'function') {
+        if (
+          typeof route?.path !== 'string' ||
+          typeof route.Component !== 'function'
+        ) {
           throw new Error(
             `host 插件 ${meta.id} 路由定义非法:path/Component 缺失`,
           );

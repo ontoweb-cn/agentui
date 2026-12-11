@@ -62,7 +62,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return requestEnvelope<T>(
     `${TGC_RESOURCE_API_BASE}${path}`,
     init,
-    (message, code, status) => new ResourceMemberApiError(message, code, status),
+    (message, code, status) =>
+      new ResourceMemberApiError(message, code, status),
   );
 }
 

@@ -42,9 +42,7 @@ describe('mapGoCanvasSseEvent (phase-b prep)', () => {
       'workflow_finished',
     ] as const) {
       const out = mapGoCanvasSseEvent(name, { id: 'e2e-node' });
-      expect(out.events).toEqual([
-        { event: name, data: { id: 'e2e-node' } },
-      ]);
+      expect(out.events).toEqual([{ event: name, data: { id: 'e2e-node' } }]);
       expect(out.streamError).toBeUndefined();
     }
   });
@@ -91,12 +89,11 @@ describe('mapGoCanvasSseEvent (phase-b prep)', () => {
 
 describe('mapGoCanvasSseEventToMessageEvents (compat)', () => {
   it('returns events only (drops streamError — not for live error path)', () => {
+    expect(mapGoCanvasSseEventToMessageEvents('error', { error: 'x' })).toEqual(
+      [],
+    );
     expect(
-      mapGoCanvasSseEventToMessageEvents('error', { error: 'x' }),
-    ).toEqual([]);
-    expect(
-      mapGoCanvasSseEventToMessageEvents('message', { content: 'c' })[0]
-        .event,
+      mapGoCanvasSseEventToMessageEvents('message', { content: 'c' })[0].event,
     ).toBe(MessageEventType.Message);
   });
 });

@@ -43,7 +43,9 @@ export function createUIDClient(config: UIDClientConfig): UIDClient {
   // basePath 形态守卫(评审 R2):只允许空串或以单个 / 开头的站内路径——
   // 拒绝 '//host'(协议相对跨源)与绝对 URL,防止 credentials:'include' 被引向外部源。
   if (apiBase !== '' && !/^\/[^/]/.test(apiBase)) {
-    throw new Error(`uid client: basePath must be an in-site path, got: ${JSON.stringify(config.basePath)}`);
+    throw new Error(
+      `uid client: basePath must be an in-site path, got: ${JSON.stringify(config.basePath)}`,
+    );
   }
   const timeoutMs = config.timeoutMs ?? 60_000;
 
@@ -70,7 +72,10 @@ export function createUIDClient(config: UIDClientConfig): UIDClient {
     return query ? path + '?' + query : path;
   }
 
-  async function fetchWithTimeout(input: string, init: RequestInit): Promise<Response> {
+  async function fetchWithTimeout(
+    input: string,
+    init: RequestInit,
+  ): Promise<Response> {
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), timeoutMs);
     try {
@@ -85,7 +90,10 @@ export function createUIDClient(config: UIDClientConfig): UIDClient {
     }
   }
 
-  async function requestJSON<T>(path: string, options: RequestOptions = {}): Promise<ApiResult<T>> {
+  async function requestJSON<T>(
+    path: string,
+    options: RequestOptions = {},
+  ): Promise<ApiResult<T>> {
     const method = options.method ?? 'GET';
     const headers = baseHeaders();
     if (options.body !== undefined) {
@@ -95,13 +103,17 @@ export function createUIDClient(config: UIDClientConfig): UIDClient {
       headers['If-Match'] = options.ifMatch;
     }
 
-    const response = await fetchWithTimeout(buildURL(withBase(path), options.params), {
-      method,
-      credentials: 'include',
-      cache: 'no-store',
-      headers,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-    });
+    const response = await fetchWithTimeout(
+      buildURL(withBase(path), options.params),
+      {
+        method,
+        credentials: 'include',
+        cache: 'no-store',
+        headers,
+        body:
+          options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      },
+    );
 
     const text = await response.text();
     let payload: unknown = null;
@@ -139,7 +151,8 @@ export function createUIDClient(config: UIDClientConfig): UIDClient {
   function fileNameFrom(response: Response, fallback: string): string {
     const disposition = response.headers.get('Content-Disposition') || '';
     const match =
-      /filename\*=UTF-8''([^;]+)/i.exec(disposition) || /filename="?([^";]+)"?/i.exec(disposition);
+      /filename\*=UTF-8''([^;]+)/i.exec(disposition) ||
+      /filename="?([^";]+)"?/i.exec(disposition);
     if (!match) return fallback;
     try {
       return decodeURIComponent(match[1]);
@@ -149,7 +162,10 @@ export function createUIDClient(config: UIDClientConfig): UIDClient {
   }
 
   /** 以 fetch + Blob 触发下载:需要携带租户头,因此不能直接用 <a href>。 */
-  async function downloadFile(path: string, fallbackName: string): Promise<void> {
+  async function downloadFile(
+    path: string,
+    fallbackName: string,
+  ): Promise<void> {
     const headers = { ...baseHeaders(), Accept: '*/*' };
     const response = await fetchWithTimeout(withBase(path), {
       credentials: 'include',
@@ -160,7 +176,10 @@ export function createUIDClient(config: UIDClientConfig): UIDClient {
       if (response.status === 401) {
         window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
       }
-      throw new ApiError(response.status, '下载失败（HTTP ' + response.status + '）');
+      throw new ApiError(
+        response.status,
+        '下载失败（HTTP ' + response.status + '）',
+      );
     }
     const blob = await response.blob();
     const url = URL.createObjectURL(blob);
@@ -182,7 +201,10 @@ interface ErrorBody {
 }
 
 function createRequestId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+  if (
+    typeof crypto !== 'undefined' &&
+    typeof crypto.randomUUID === 'function'
+  ) {
     return crypto.randomUUID();
   }
   // 兼容不支持 randomUUID 的环境。

@@ -30,11 +30,19 @@ import { SearchInput } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
 /** 可授权的资源类型（顺序即需求列举顺序）。 */
-export const RESOURCE_KINDS = ['system', 'application', 'knowledge', 'dataset'] as const;
+export const RESOURCE_KINDS = [
+  'system',
+  'application',
+  'knowledge',
+  'dataset',
+] as const;
 export type ResourceKind = (typeof RESOURCE_KINDS)[number];
 
 /** 本批实际支持的资源类型。 */
-export const SUPPORTED_KINDS: readonly ResourceKind[] = ['application', 'dataset'];
+export const SUPPORTED_KINDS: readonly ResourceKind[] = [
+  'application',
+  'dataset',
+];
 
 /** 资源项。 */
 export interface ResourceOption {
@@ -142,14 +150,23 @@ export function JoinProjectDialog({
     }
   }, [selected, onJoin, close]);
 
-  const unavailable = RESOURCE_KINDS.filter((k) => !SUPPORTED_KINDS.includes(k));
+  const unavailable = RESOURCE_KINDS.filter(
+    (k) => !SUPPORTED_KINDS.includes(k),
+  );
 
   return (
-    <Dialog open={open} onOpenChange={(v) => (v ? onOpenChange(true) : close())}>
-      <DialogContent className="max-w-2xl" data-testid={`${testIdPrefix}-dialog`}>
+    <Dialog
+      open={open}
+      onOpenChange={(v) => (v ? onOpenChange(true) : close())}
+    >
+      <DialogContent
+        className="max-w-2xl"
+        data-testid={`${testIdPrefix}-dialog`}
+      >
         <DialogHeader>
           <DialogTitle>
-            {t('joinProject.title', { defaultValue: '加入项目' })} · {memberName}
+            {t('joinProject.title', { defaultValue: '加入项目' })} ·{' '}
+            {memberName}
           </DialogTitle>
         </DialogHeader>
 
@@ -167,10 +184,15 @@ export function JoinProjectDialog({
               >
                 {t(`joinProject.kind.${k}`, { defaultValue: k })}
                 {' · '}
-                {t('joinProject.unsupportedShort', { defaultValue: '暂不支持' })}
+                {t('joinProject.unsupportedShort', {
+                  defaultValue: '暂不支持',
+                })}
               </Badge>
             ))}
-            <Badge variant="secondary" data-testid={`${testIdPrefix}-kind-dataset`}>
+            <Badge
+              variant="secondary"
+              data-testid={`${testIdPrefix}-kind-dataset`}
+            >
               {t('joinProject.kind.dataset', { defaultValue: '我的数据' })}
             </Badge>
           </div>
@@ -184,15 +206,28 @@ export function JoinProjectDialog({
           />
 
           {groups.application.length === 0 && groups.dataset.length === 0 ? (
-            <p className="py-8 text-center text-sm text-text-secondary" data-testid={`${testIdPrefix}-empty`}>
-              {t('joinProject.noResources', { defaultValue: '没有可加入的资源' })}
+            <p
+              className="py-8 text-center text-sm text-text-secondary"
+              data-testid={`${testIdPrefix}-empty`}
+            >
+              {t('joinProject.noResources', {
+                defaultValue: '没有可加入的资源',
+              })}
             </p>
           ) : (
             <div className="max-h-72 overflow-auto rounded-md border border-border-button">
               {(
                 [
-                  ['application', t('joinProject.kind.application', { defaultValue: '我的应用' })],
-                  ['dataset', t('joinProject.kind.dataset', { defaultValue: '我的数据' })],
+                  [
+                    'application',
+                    t('joinProject.kind.application', {
+                      defaultValue: '我的应用',
+                    }),
+                  ],
+                  [
+                    'dataset',
+                    t('joinProject.kind.dataset', { defaultValue: '我的数据' }),
+                  ],
                 ] as const
               ).map(([kind, label]) =>
                 groups[kind].length === 0 ? null : (
@@ -220,14 +255,23 @@ export function JoinProjectDialog({
                             <Checkbox
                               checked={o.joined ? false : checked}
                               disabled={Boolean(o.joined)}
-                              onCheckedChange={() => toggle({ type: kind, id: o.id })}
+                              onCheckedChange={() =>
+                                toggle({ type: kind, id: o.id })
+                              }
                               aria-label={o.name}
                               data-testid={`${testIdPrefix}-check-${o.id}`}
                             />
-                            <span className="flex-1 truncate text-sm">{o.name}</span>
+                            <span className="flex-1 truncate text-sm">
+                              {o.name}
+                            </span>
                             {o.joined && (
-                              <Badge variant="secondary" data-testid={`${testIdPrefix}-joined-${o.id}`}>
-                                {t('joinProject.joined', { defaultValue: '已加入' })}
+                              <Badge
+                                variant="secondary"
+                                data-testid={`${testIdPrefix}-joined-${o.id}`}
+                              >
+                                {t('joinProject.joined', {
+                                  defaultValue: '已加入',
+                                })}
                               </Badge>
                             )}
                           </li>
@@ -241,7 +285,10 @@ export function JoinProjectDialog({
           )}
 
           {error && (
-            <p className="text-sm text-state-error" data-testid={`${testIdPrefix}-error`}>
+            <p
+              className="text-sm text-state-error"
+              data-testid={`${testIdPrefix}-error`}
+            >
               {error}
             </p>
           )}
@@ -268,7 +315,11 @@ export function JoinProjectDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={close} data-testid={`${testIdPrefix}-cancel`}>
+          <Button
+            variant="outline"
+            onClick={close}
+            data-testid={`${testIdPrefix}-cancel`}
+          >
             {t('joinProject.cancel', { defaultValue: '取消' })}
           </Button>
           <Button

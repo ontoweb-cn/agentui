@@ -8,7 +8,7 @@
  * - 用户手动展开/折叠覆盖自动行为
  * - 无内容时不渲染
  */
-import { render, screen, fireEvent } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { ReasoningPanel } from '../reasoning-panel';
 
 // mock i18next
@@ -39,7 +39,9 @@ describe('ReasoningPanel', () => {
         isStreaming={true}
       />,
     );
-    expect(screen.getByTestId('markdown-content')).toHaveTextContent('live text');
+    expect(screen.getByTestId('markdown-content')).toHaveTextContent(
+      'live text',
+    );
   });
 
   it('流式中无 liveReasoning 时回退到 reasoning', () => {
@@ -50,17 +52,19 @@ describe('ReasoningPanel', () => {
         isStreaming={true}
       />,
     );
-    expect(screen.getByTestId('markdown-content')).toHaveTextContent('accumulated');
+    expect(screen.getByTestId('markdown-content')).toHaveTextContent(
+      'accumulated',
+    );
   });
 
   it('流完成显示 reasoning 累积', () => {
-    render(
-      <ReasoningPanel reasoning="final reasoning" isStreaming={false} />,
-    );
+    render(<ReasoningPanel reasoning="final reasoning" isStreaming={false} />);
     // 折叠状态，需点击展开
     expect(screen.queryByTestId('markdown-content')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button'));
-    expect(screen.getByTestId('markdown-content')).toHaveTextContent('final reasoning');
+    expect(screen.getByTestId('markdown-content')).toHaveTextContent(
+      'final reasoning',
+    );
   });
 
   it('剥离 partial <think> 标签', () => {
@@ -89,9 +93,7 @@ describe('ReasoningPanel', () => {
   });
 
   it('流完成显示 thinking 标签', () => {
-    render(
-      <ReasoningPanel reasoning="content" isStreaming={false} />,
-    );
+    render(<ReasoningPanel reasoning="content" isStreaming={false} />);
     expect(screen.getByText('reasoning.show')).toBeInTheDocument();
   });
 

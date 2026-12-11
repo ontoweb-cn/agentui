@@ -72,9 +72,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
-import { z } from 'zod';
+import { createFuzzySearchFn } from '@/pages/admin/utils';
+import { Routes } from '@/routes';
 import {
   createHarnessBackend,
   deleteHarnessBackend,
@@ -82,13 +81,14 @@ import {
   listHarnessBackends,
   switchHarnessBackend,
   updateHarnessBackend,
-  type HarnessBackendWithStatus,
   type BackendType,
+  type HarnessBackendWithStatus,
   type HarnessCapabilities,
   type ProtocolFamily,
 } from '@/services/harness-admin-service';
-import { createFuzzySearchFn } from '@/pages/admin/utils';
-import { Routes } from '@/routes';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
 
 // ---------------------------------------------------------------------------
 // Types & validation
@@ -121,7 +121,10 @@ const useHarnessBackendFormSchema = (requireRagApiKey: boolean) => {
         .object({
           id: z
             .string()
-            .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, t('admin.harnessBackends.idHint')),
+            .regex(
+              /^[a-z0-9]+(-[a-z0-9]+)*$/,
+              t('admin.harnessBackends.idHint'),
+            ),
           name: z.string().min(1, t('admin.harnessBackends.nameRequired')),
           // intellect-rag 仍可出现在已有伴生插件的编辑表单,不进新增下拉。
           type: z.enum([
@@ -148,7 +151,10 @@ const useHarnessBackendFormSchema = (requireRagApiKey: boolean) => {
         })
         .superRefine((data, ctx) => {
           if (data.type !== 'intellect-enterprise') return;
-          if (!data.ragEndpoint?.trim() || !/^https?:\/\//.test(data.ragEndpoint.trim())) {
+          if (
+            !data.ragEndpoint?.trim() ||
+            !/^https?:\/\//.test(data.ragEndpoint.trim())
+          ) {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,
               path: ['ragEndpoint'],
@@ -189,7 +195,9 @@ const DEFAULT_FORM_VALUES: HarnessBackendFormValues = {
   ragApiKey: '',
 };
 
-function toHarnessPayload(values: HarnessBackendFormValues): HarnessBackendFormValues {
+function toHarnessPayload(
+  values: HarnessBackendFormValues,
+): HarnessBackendFormValues {
   const payload = { ...values };
   if (payload.type !== 'intellect-enterprise') {
     delete payload.ragEndpoint;
@@ -405,9 +413,7 @@ function AdminHarnessBackends() {
       columnHelper.accessor('endpoint', {
         header: () => t('admin.harnessBackends.endpoint'),
         cell: (info) => (
-          <code className="text-xs text-text-secondary">
-            {info.getValue()}
-          </code>
+          <code className="text-xs text-text-secondary">{info.getValue()}</code>
         ),
       }),
       columnHelper.accessor('ragEndpoint', {
@@ -427,9 +433,7 @@ function AdminHarnessBackends() {
       columnHelper.accessor('adminTokenEnvVar', {
         header: () => t('admin.harnessBackends.adminTokenEnvVar'),
         cell: (info) => (
-          <code className="text-xs text-text-secondary">
-            {info.getValue()}
-          </code>
+          <code className="text-xs text-text-secondary">{info.getValue()}</code>
         ),
       }),
       columnHelper.accessor('ready', {
@@ -526,7 +530,9 @@ function AdminHarnessBackends() {
   ) => (
     <Form {...form}>
       <form
-        id={isEdit ? 'harness-backend-edit-form' : 'harness-backend-create-form'}
+        id={
+          isEdit ? 'harness-backend-edit-form' : 'harness-backend-create-form'
+        }
         onSubmit={form.handleSubmit((values) => {
           if (isEdit && itemToAction) {
             if (
@@ -578,7 +584,10 @@ function AdminHarnessBackends() {
             <FormItem>
               <FormLabel>{t('admin.harnessBackends.name')}</FormLabel>
               <FormControl>
-                <Input {...field} className="bg-bg-input border-border-button" />
+                <Input
+                  {...field}
+                  className="bg-bg-input border-border-button"
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -855,10 +864,7 @@ function AdminHarnessBackends() {
           </DialogHeader>
           {renderFormFields(createForm, false)}
           <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setCreateModalOpen(false)}
-            >
+            <Button variant="outline" onClick={() => setCreateModalOpen(false)}>
               {t('common.cancel')}
             </Button>
             <Button
@@ -969,8 +975,7 @@ function AdminHarnessBackends() {
               />
               <p className="text-xs text-text-secondary">
                 {t('admin.harnessBackends.tenantIdHint', {
-                  defaultValue:
-                    'BffTenant.id,如 "default" 或具体租户 id',
+                  defaultValue: 'BffTenant.id,如 "default" 或具体租户 id',
                 })}
               </p>
             </div>
@@ -995,9 +1000,7 @@ function AdminHarnessBackends() {
               {t('common.cancel')}
             </Button>
             <Button
-              disabled={
-                switchMutation.isPending || !switchTenantId.trim()
-              }
+              disabled={switchMutation.isPending || !switchTenantId.trim()}
               onClick={() => {
                 if (itemToAction && switchTenantId.trim()) {
                   switchMutation.mutate({

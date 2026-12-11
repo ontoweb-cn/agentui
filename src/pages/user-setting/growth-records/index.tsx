@@ -164,13 +164,16 @@ export default function GrowthRecordsPage() {
       const record = await getGrowthRecord(id);
       setDetail(record);
     } catch (e) {
-      setDetailError(readApiMessage(e, t('setting.growthRecords.detailFailed')));
+      setDetailError(
+        readApiMessage(e, t('setting.growthRecords.detailFailed')),
+      );
     }
   };
 
   const snapshotSections = useMemo(() => {
     const raw = detail?.snapshot;
-    if (!raw) return { parsed: null as Record<string, unknown> | null, pretty: '' };
+    if (!raw)
+      return { parsed: null as Record<string, unknown> | null, pretty: '' };
     try {
       const parsed = JSON.parse(raw) as Record<string, unknown>;
       return { parsed, pretty: JSON.stringify(parsed, null, 2) };
@@ -401,7 +404,10 @@ export default function GrowthRecordsPage() {
               {t('setting.growthRecords.detailDescription')}
             </SheetDescription>
           </SheetHeader>
-          <div className="mt-4 flex flex-col gap-4" data-testid="growth-record-detail">
+          <div
+            className="mt-4 flex flex-col gap-4"
+            data-testid="growth-record-detail"
+          >
             {detailError && (
               <p role="alert" className="text-sm text-state-error">
                 {detailError}

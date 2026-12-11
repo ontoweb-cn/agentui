@@ -16,10 +16,10 @@ import type {
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isLocalLlmFactory } from '../utils';
+import { GatewayProviderPanel } from './components/gateway-provider-panel';
 import SystemSetting from './components/system-setting';
 import { AvailableModels } from './components/un-add-model';
 import { UsedModel } from './components/used-model';
-import { GatewayProviderPanel } from './components/gateway-provider-panel';
 import { useSubmitBedrock } from './hooks';
 import BedrockModal from './modal/bedrock-modal';
 import ProviderModal, { IViewModeOkPayload } from './modal/provider-modal';

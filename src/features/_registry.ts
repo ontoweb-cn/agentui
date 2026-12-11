@@ -86,7 +86,10 @@ export function collectApps(): AppPluginCard[] {
     .sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
 }
 
-export function collectI18nLazy(): Record<string, () => Promise<{ default: any }>> {
+export function collectI18nLazy(): Record<
+  string,
+  () => Promise<{ default: any }>
+> {
   const map: Record<string, () => Promise<{ default: any }>> = {};
   for (const m of enabledModules) {
     if (!m.i18n) continue;

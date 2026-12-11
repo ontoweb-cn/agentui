@@ -24,9 +24,7 @@ export const LLMLabel = ({ value }: IProps) => {
       />
       <span className="font-medium truncate">{modelName}</span>
       {instanceName && (
-        <span className="text-slate-400 truncate shrink-0">
-          {instanceName}
-        </span>
+        <span className="text-slate-400 truncate shrink-0">{instanceName}</span>
       )}
     </div>
   );

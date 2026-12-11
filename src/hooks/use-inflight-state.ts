@@ -279,10 +279,7 @@ function findTailStart(messages: IMessage[]): number {
   return 0;
 }
 
-function dedupeAndAppend(
-  base: IMessage[],
-  tail: IMessage[],
-): IMessage[] {
+function dedupeAndAppend(base: IMessage[], tail: IMessage[]): IMessage[] {
   const baseIds = new Set(base.map((m) => m.id).filter(Boolean));
   const dedupedTail = tail.filter((m) => !m.id || !baseIds.has(m.id));
   return [...base, ...dedupedTail];

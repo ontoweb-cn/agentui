@@ -1,6 +1,12 @@
 import { ThemeEnum } from '@/constants/common';
 import { emitHostEvent } from '@/plugins/host-global';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 
 import { ThemeProvider, useSkin, useTheme } from '../theme-provider';
 
@@ -23,9 +29,7 @@ function Probe() {
       <button onClick={() => setTheme(ThemeEnum.System)}>to-system</button>
       <button onClick={() => previewSkin('graphite')}>preview-graphite</button>
       <button onClick={() => previewSkin('default')}>preview-default</button>
-      <button onClick={() => previewSkin('not-a-skin')}>
-        preview-invalid
-      </button>
+      <button onClick={() => previewSkin('not-a-skin')}>preview-invalid</button>
       <button onClick={() => previewSkin(null)}>preview-end</button>
     </div>
   );

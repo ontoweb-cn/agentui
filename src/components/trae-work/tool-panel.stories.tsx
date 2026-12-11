@@ -1,9 +1,9 @@
 // spec-013 P0-7: ToolPanel Storybook 故事
 // 覆盖:Default/Expanded/WithBadge/Loading/Empty/Disabled/WithActions/Controlled
 
+import { Button } from '@/components/ui/button';
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 import { fn } from 'storybook/test';
-import { Button } from '@/components/ui/button';
 
 import { ToolPanel } from './tool-panel';
 
@@ -124,7 +124,11 @@ export const WithActions: Story = {
   args: {
     defaultExpanded: true,
     title: '带操作按钮的面板',
-    actions: <Button size="sm" variant="ghost">刷新</Button>,
+    actions: (
+      <Button size="sm" variant="ghost">
+        刷新
+      </Button>
+    ),
   },
 };
 

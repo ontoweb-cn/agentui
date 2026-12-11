@@ -1,6 +1,6 @@
 import { JSONSchema } from '@/components/jsonjoy-builder';
-import { AgentStructuredOutputField } from '@agentui/canvas-plugin/constant';
 import { useSetModalState } from '@/hooks/common-hooks';
+import { AgentStructuredOutputField } from '@agentui/canvas-plugin/constant';
 import { useCallback } from 'react';
 import { initialAgentValues } from '../../constant';
 import useGraphStore from '../../store';

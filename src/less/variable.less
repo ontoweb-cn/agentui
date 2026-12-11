@@ -6,13 +6,13 @@
 
 :root {
   // ---- 品牌色 ----
-  --trae-green: #11C566;
+  --trae-green: #11c566;
   --trae-green-dim: #0e9e52;
-  --trae-green-bright: #32F08C;
-  --trae-green-glow: rgba(17, 197, 102, .5);
-  --trae-green-soft: rgba(17, 197, 102, .12);
-  --trae-green-tint: rgba(17, 197, 102, .06);
-  --trae-green-border: rgba(20, 178, 104, .28);
+  --trae-green-bright: #32f08c;
+  --trae-green-glow: rgba(17, 197, 102, 0.5);
+  --trae-green-soft: rgba(17, 197, 102, 0.12);
+  --trae-green-tint: rgba(17, 197, 102, 0.06);
+  --trae-green-border: rgba(20, 178, 104, 0.28);
   // AgentUI 补充:错误态语义色(RGB 三元组,便于 Tailwind 透明度修饰)
   --trae-error: 239 68 68;
   // 错误态文本色(浅色背景 #dc2626 4.83:1;深色主题覆盖为亮红)
@@ -25,16 +25,22 @@
   --trae-ink-2: #f4f5f6;
   --trae-grey: #3a403c;
   --trae-grey-2: #5e655f;
-  --trae-line: rgba(0, 0, 0, .18);
-  --trae-line-strong: rgba(0, 0, 0, .30);
+  --trae-line: rgba(0, 0, 0, 0.18);
+  --trae-line-strong: rgba(0, 0, 0, 0.3);
   --trae-card-bg: transparent;
-  --trae-card-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, .022), rgba(255, 255, 255, .004));
-  --trae-nav-bg: rgba(255, 255, 255, .72);
+  --trae-card-bg-hover: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.022),
+    rgba(255, 255, 255, 0.004)
+  );
+  --trae-nav-bg: rgba(255, 255, 255, 0.72);
   --trae-surface: #ffffff;
 
   // ---- 字体 ----
-  --trae-font-body: 'Inter', -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-  --trae-font-display: 'Outfit', 'Instrument Sans', -apple-system, "Microsoft YaHei", sans-serif;
+  --trae-font-body:
+    'Inter', -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --trae-font-display:
+    'Outfit', 'Instrument Sans', -apple-system, 'Microsoft YaHei', sans-serif;
   --trae-font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
   // ---- 字号 ----
@@ -66,11 +72,11 @@
   --trae-leading-display: 1.02;
 
   // ---- 字间距 ----
-  --trae-tracking-tight: -.02em;
+  --trae-tracking-tight: -0.02em;
   --trae-tracking-normal: 0;
-  --trae-tracking-wide: .02em;
-  --trae-tracking-wider: .04em;
-  --trae-tracking-widest: .32em;
+  --trae-tracking-wide: 0.02em;
+  --trae-tracking-wider: 0.04em;
+  --trae-tracking-widest: 0.32em;
 
   // ---- 圆角 ----
   --trae-radius-xs: 3px;
@@ -85,10 +91,10 @@
   // ---- 阴影 ----
   --trae-shadow-none: 0 0 0 rgba(50, 240, 140, 0);
   --trae-shadow-glow-sm: 0 0 14px var(--trae-green);
-  --trae-shadow-glow-md: 0 0 16px rgba(17, 197, 102, .5);
-  --trae-shadow-cta-hover: 0 10px 30px rgba(50, 240, 140, .28);
-  --trae-shadow-elev-1: 0 4px 12px rgba(0, 0, 0, .06);
-  --trae-shadow-elev-2: 0 8px 24px rgba(0, 0, 0, .08);
+  --trae-shadow-glow-md: 0 0 16px rgba(17, 197, 102, 0.5);
+  --trae-shadow-cta-hover: 0 10px 30px rgba(50, 240, 140, 0.28);
+  --trae-shadow-elev-1: 0 4px 12px rgba(0, 0, 0, 0.06);
+  --trae-shadow-elev-2: 0 8px 24px rgba(0, 0, 0, 0.08);
 
   // ---- 间距 ----
   --trae-space-1: 4px;
@@ -104,10 +110,10 @@
   --trae-space-20: 80px;
 
   // ---- 过渡 ----
-  --trae-transition-fast: .2s;
-  --trae-transition-base: .25s;
-  --trae-transition-slow: .3s;
-  --trae-transition-x-slow: .35s;
+  --trae-transition-fast: 0.2s;
+  --trae-transition-base: 0.25s;
+  --trae-transition-slow: 0.3s;
+  --trae-transition-x-slow: 0.35s;
 
   // ---- 模糊 ----
   --trae-blur-nav: blur(14px);
@@ -119,14 +125,18 @@
 
 .dark {
   --trae-ink: #ffffff;
-  --trae-ink-2: #1a1d1c;      // AgentUI 补充覆盖(Light 为 #f4f5f6 次背景,Dark 需为深色)
-  --trae-grey: #c8ccc9;       // AgentUI 微调(文档原值 #fff)
-  --trae-grey-2: #9aa09c;     // AgentUI 微调(文档原值 #fff)
-  --trae-line: rgba(255, 255, 255, .18);
-  --trae-line-strong: rgba(255, 255, 255, .30);
-  --trae-nav-bg: rgba(13, 15, 14, .72);
+  --trae-ink-2: #1a1d1c; // AgentUI 补充覆盖(Light 为 #f4f5f6 次背景,Dark 需为深色)
+  --trae-grey: #c8ccc9; // AgentUI 微调(文档原值 #fff)
+  --trae-grey-2: #9aa09c; // AgentUI 微调(文档原值 #fff)
+  --trae-line: rgba(255, 255, 255, 0.18);
+  --trae-line-strong: rgba(255, 255, 255, 0.3);
+  --trae-nav-bg: rgba(13, 15, 14, 0.72);
   --trae-surface: #1a1d1c;
-  --trae-card-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, .022), rgba(255, 255, 255, .004));
+  --trae-card-bg-hover: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.022),
+    rgba(255, 255, 255, 0.004)
+  );
   // 深色背景错误文本用亮红(#f87171 6.53:1)
   --trae-error-text: 248 113 113;
 }
@@ -139,17 +149,37 @@
 @fontWeight600: 600;
 @fontWeight700: 700;
 
-@grayBackground: rgba(247, 248, 250, 0.1);   // @deprecated → var(--trae-card-bg-hover)
-@gray2: rgba(29, 25, 41, 1);                  // @deprecated → var(--trae-ink)
-@gray3: rgba(52, 48, 62, 1);                  // @deprecated → var(--trae-grey)
-@gray8: rgba(165, 163, 169, 1);               // @deprecated → var(--trae-grey-2)
-@gray11: rgba(232, 232, 234, 1);              // @deprecated → var(--trae-ink-2)
-@purple: rgba(127, 86, 217, 1);               // @deprecated → var(--trae-green)
-@selectedBackgroundColor: rgba(239, 248, 255, 1); // @deprecated → var(--trae-green-tint)
-@blurBackground: rgba(22, 119, 255, 0.5);     // @deprecated → var(--trae-green-glow)
-@blurBackgroundHover: rgba(22, 119, 255, 0.2); // @deprecated → var(--trae-green-soft)
+@grayBackground: rgba(
+  247,
+  248,
+  250,
+  0.1
+); // @deprecated → var(--trae-card-bg-hover)
+@gray2: rgba(29, 25, 41, 1); // @deprecated → var(--trae-ink)
+@gray3: rgba(52, 48, 62, 1); // @deprecated → var(--trae-grey)
+@gray8: rgba(165, 163, 169, 1); // @deprecated → var(--trae-grey-2)
+@gray11: rgba(232, 232, 234, 1); // @deprecated → var(--trae-ink-2)
+@purple: rgba(127, 86, 217, 1); // @deprecated → var(--trae-green)
+@selectedBackgroundColor: rgba(
+  239,
+  248,
+  255,
+  1
+); // @deprecated → var(--trae-green-tint)
+@blurBackground: rgba(
+  22,
+  119,
+  255,
+  0.5
+); // @deprecated → var(--trae-green-glow)
+@blurBackgroundHover: rgba(
+  22,
+  119,
+  255,
+  0.2
+); // @deprecated → var(--trae-green-soft)
 
-@fontSize12: 12px;  // @deprecated → var(--trae-text-xs)
-@fontSize14: 14px;  // @deprecated → var(--trae-text-base)
-@fontSize16: 16px;  // @deprecated → var(--trae-text-xl)
-@fontSize18: 18px;  // @deprecated → (无直接映射, 用 1.125rem)
+@fontSize12: 12px; // @deprecated → var(--trae-text-xs)
+@fontSize14: 14px; // @deprecated → var(--trae-text-base)
+@fontSize16: 16px; // @deprecated → var(--trae-text-xl)
+@fontSize18: 18px; // @deprecated → (无直接映射, 用 1.125rem)

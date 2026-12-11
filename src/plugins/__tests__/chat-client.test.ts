@@ -19,7 +19,9 @@ const okResponse = (frames: string[]) => {
   return { ok: true, status: 200, body } as unknown as Response;
 };
 
-const stubFetch = (impl: (url: string, init?: RequestInit) => Promise<Response>) => {
+const stubFetch = (
+  impl: (url: string, init?: RequestInit) => Promise<Response>,
+) => {
   const fn = jest.fn(impl);
   (globalThis as { fetch?: unknown }).fetch = fn;
   return () => {
@@ -115,7 +117,9 @@ describe('AgentUI.chat 客户端(chat SDK P1)', () => {
     const controller = new AbortController();
     const restoreFetch = stubFetch(async (_url, init) => {
       const encoder = new TextEncoder();
-      let streamController: ReadableStreamDefaultController<Uint8Array> | undefined;
+      let streamController:
+        | ReadableStreamDefaultController<Uint8Array>
+        | undefined;
       // 内部 controller abort(由外部 signal 透传触发)时关闭流,pending read 结束
       init?.signal?.addEventListener('abort', () => streamController?.close(), {
         once: true,
@@ -152,11 +156,15 @@ describe('AgentUI.chat 客户端(chat SDK P1)', () => {
     const controller = new AbortController();
     const restoreFetch = stubFetch(async (_url, init) => {
       return new Promise<Response>((_resolve, reject) => {
-        init?.signal?.addEventListener('abort', () => {
-          const err = new Error('This operation was aborted');
-          err.name = 'AbortError';
-          reject(err);
-        }, { once: true });
+        init?.signal?.addEventListener(
+          'abort',
+          () => {
+            const err = new Error('This operation was aborted');
+            err.name = 'AbortError';
+            reject(err);
+          },
+          { once: true },
+        );
       });
     });
     try {
@@ -202,8 +210,13 @@ describe('AgentUI.chat 客户端(chat SDK P1)', () => {
   });
 
   it('completions:HTTP 错误(403 未声明能力)→ reject 且消息含状态码', async () => {
-    const restoreFetch = stubFetch(async () =>
-      ({ ok: false, status: 403, text: async () => '未声明 chat 能力' }) as unknown as Response,
+    const restoreFetch = stubFetch(
+      async () =>
+        ({
+          ok: false,
+          status: 403,
+          text: async () => '未声明 chat 能力',
+        }) as unknown as Response,
     );
     try {
       const chat = createChatApi();
@@ -233,14 +246,20 @@ describe('AgentUI.chat 客户端(chat SDK P1)', () => {
           json: async () => ({ id: 'gw-1', title: 'plugin:my-app:demo' }),
         } as unknown as Response;
       }
-      return { ok: false, status: 500, text: async () => '' } as unknown as Response;
+      return {
+        ok: false,
+        status: 500,
+        text: async () => '',
+      } as unknown as Response;
     });
     try {
       const chat = createChatApi();
       const session = await chat.createSession('my-app', 'demo');
       expect(session).toEqual({ id: 'gw-1', title: 'plugin:my-app:demo' });
       expect(calls[0]?.init?.method).toBe('POST');
-      expect(JSON.parse(String(calls[0]?.init?.body))).toEqual({ title: 'demo' });
+      expect(JSON.parse(String(calls[0]?.init?.body))).toEqual({
+        title: 'demo',
+      });
 
       await expect(chat.createSession('my-app')).rejects.toThrow('HTTP 500');
     } finally {
@@ -252,8 +271,15 @@ describe('AgentUI.chat 客户端(chat SDK P1)', () => {
     const calls: Array<{ url: string; init?: RequestInit }> = [];
     const restoreFetch = stubFetch(async (url, init) => {
       calls.push({ url, init });
-      if (String(init?.method) === 'POST' && String(url).includes('/approval')) {
-        return { ok: true, status: 200, json: async () => ({ resolved: 1 }) } as unknown as Response;
+      if (
+        String(init?.method) === 'POST' &&
+        String(url).includes('/approval')
+      ) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ resolved: 1 }),
+        } as unknown as Response;
       }
       if (String(url).includes('/clarify')) {
         return {
@@ -277,15 +303,23 @@ describe('AgentUI.chat 客户端(chat SDK P1)', () => {
       const history = await chat.history('my-app', 's1');
       expect(history.messages).toHaveLength(1);
 
-      expect(calls[0]?.url).toBe('/api/bff/plugins/my-app/chat/runs/run-1/approval');
+      expect(calls[0]?.url).toBe(
+        '/api/bff/plugins/my-app/chat/runs/run-1/approval',
+      );
       expect(calls[0]?.init?.method).toBe('POST');
-      expect(JSON.parse(String(calls[0]?.init?.body))).toEqual({ choice: 'once' });
-      expect(calls[1]?.url).toBe('/api/bff/plugins/my-app/chat/sessions/s1/clarify');
+      expect(JSON.parse(String(calls[0]?.init?.body))).toEqual({
+        choice: 'once',
+      });
+      expect(calls[1]?.url).toBe(
+        '/api/bff/plugins/my-app/chat/sessions/s1/clarify',
+      );
       expect(JSON.parse(String(calls[1]?.init?.body))).toEqual({
         clarify_id: 'cl-1',
         answer: '选 A',
       });
-      expect(calls[2]?.url).toBe('/api/bff/plugins/my-app/chat/sessions/s1/history');
+      expect(calls[2]?.url).toBe(
+        '/api/bff/plugins/my-app/chat/sessions/s1/history',
+      );
       expect(calls[2]?.init?.method).toBeUndefined();
     } finally {
       restoreFetch();

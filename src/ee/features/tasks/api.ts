@@ -171,7 +171,10 @@ export class TgcTaskApiError extends Error {
   }
 }
 
-async function requestTgcTask<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function requestTgcTask<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
   // 评审 P2-F5：统一走共用请求层（65s 预算/调用方取消/ABORTED 区分/信封缺 data 报错）。
   return requestEnvelope<T>(
     `${TGC_TASK_API_BASE}${path}`,

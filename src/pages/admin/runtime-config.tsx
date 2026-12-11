@@ -6,12 +6,7 @@ import { LucidePencil, LucideRefreshCw } from 'lucide-react';
 
 import { TableEmpty } from '@/components/table-skeleton';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -20,8 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { SearchInput } from '@/components/ui/input';
-import { Input } from '@/components/ui/input';
+import { Input, SearchInput } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
   Table,
@@ -154,7 +148,9 @@ const AdminRuntimeConfig = () => {
             <TableBody>
               {variables.map((item) => (
                 <TableRow key={item.name}>
-                  <TableCell className="font-mono text-xs">{item.name}</TableCell>
+                  <TableCell className="font-mono text-xs">
+                    {item.name}
+                  </TableCell>
                   <TableCell>{item.data_type}</TableCell>
                   <TableCell className="font-mono text-xs break-all">
                     {item.value}
@@ -173,9 +169,7 @@ const AdminRuntimeConfig = () => {
               ))}
             </TableBody>
           </Table>
-          {variables.length === 0 && (
-            <TableEmpty columnsLength={4} />
-          )}
+          {variables.length === 0 && <TableEmpty columnsLength={4} />}
         </CardContent>
       </Card>
 
@@ -194,7 +188,9 @@ const AdminRuntimeConfig = () => {
             <TableBody>
               {(environmentsQuery.data ?? []).map((item) => (
                 <TableRow key={item.env}>
-                  <TableCell className="font-mono text-xs">{item.env}</TableCell>
+                  <TableCell className="font-mono text-xs">
+                    {item.env}
+                  </TableCell>
                   <TableCell className="font-mono text-xs">
                     {item.value ?? '(未设置)'}
                   </TableCell>
@@ -227,7 +223,9 @@ const AdminRuntimeConfig = () => {
               {(configsQuery.data ?? []).map((item) => (
                 <TableRow key={item.id}>
                   <TableCell>{item.id}</TableCell>
-                  <TableCell className="font-mono text-xs">{item.name}</TableCell>
+                  <TableCell className="font-mono text-xs">
+                    {item.name}
+                  </TableCell>
                   <TableCell className="font-mono text-xs">
                     {item.host}:{item.port}
                   </TableCell>

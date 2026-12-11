@@ -7,10 +7,10 @@
 
 import type { ComponentType } from 'react';
 
-import { GroupPage } from './group-page';
-import { getPortalGroup } from './nav-groups';
 import AppsPage from './apps';
 import DictsPage from './dicts';
+import { GroupPage } from './group-page';
+import { getPortalGroup } from './nav-groups';
 import SmtpSettingsPage from './smtp-settings';
 
 const PANES: Record<string, ComponentType> = {

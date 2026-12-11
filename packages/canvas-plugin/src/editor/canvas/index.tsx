@@ -38,12 +38,12 @@ import { useMoveNote } from '../hooks/use-move-note';
 import { usePlaceholderManager } from '../hooks/use-placeholder-manager';
 import { useDropdownManager } from './context';
 
-import { AgentBackground } from '@agentui/canvas-plugin/editor/canvas/background';
 import {
   ChatSheetContext,
   type TimelineRenderProps,
 } from '@/components/next-message-item/chat-sheet-context';
 import Spotlight from '@/components/spotlight';
+import { AgentBackground } from '@agentui/canvas-plugin/editor/canvas/background';
 import { useNodeLoading } from '../hooks/use-node-loading';
 import {
   useHideFormSheetOnNodeDeletion,

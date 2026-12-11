@@ -11,13 +11,13 @@
 
 import { EventSourceParserStream } from 'eventsource-parser/stream';
 
+import { bffPath } from '@/utils/bff-base';
 import type {
   AgentUIChatApi,
   ChatCompletionsRequest,
   ChatFrame,
   ChatStreamOptions,
 } from './types';
-import { bffPath } from '@/utils/bff-base';
 
 function chatUrl(pluginId: string, path: string): string {
   return bffPath(`/plugins/${encodeURIComponent(pluginId)}/chat/${path}`);

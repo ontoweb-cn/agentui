@@ -69,9 +69,7 @@ export function buildLoadChartData(
       time: toTimestampMillis(timestamp),
     };
     for (const { key } of LOAD_SERIES) {
-      const point = history[key].find(
-        (item) => item.timestamp === timestamp,
-      );
+      const point = history[key].find((item) => item.timestamp === timestamp);
       if (point) row[key] = point.value;
     }
     return row;
@@ -81,9 +79,7 @@ export function buildLoadChartData(
 export function resolveLoadYMax(data: LoadChartPoint[]): number {
   const max = Math.max(
     0,
-    ...data.flatMap((row) =>
-      LOAD_SERIES.map(({ key }) => row[key] ?? 0),
-    ),
+    ...data.flatMap((row) => LOAD_SERIES.map(({ key }) => row[key] ?? 0)),
   );
   if (max <= 20) return 20;
   if (max <= 50) return 50;

@@ -48,7 +48,11 @@ export function FileIcon({
   return (
     <span className={cn('size-4', className)}>
       <IconFont
-        name={isFolder ? 'file-sub' : FileIconMap[getExtension(name) as keyof typeof FileIconMap]}
+        name={
+          isFolder
+            ? 'file-sub'
+            : FileIconMap[getExtension(name) as keyof typeof FileIconMap]
+        }
       ></IconFont>
     </span>
   );

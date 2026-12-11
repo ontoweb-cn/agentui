@@ -42,7 +42,8 @@ export function CatalogModelDetailSheet({
   });
   const detail = detailQuery.data ?? model;
   const specEntries = useMemo(
-    () => Object.entries(detail?.spec ?? {}).sort(([a], [b]) => a.localeCompare(b)),
+    () =>
+      Object.entries(detail?.spec ?? {}).sort(([a], [b]) => a.localeCompare(b)),
     [detail?.spec],
   );
   const endpoint = `${window.location.origin}/api/bff/aistack/v1/chat/completions`;
@@ -73,8 +74,7 @@ export function CatalogModelDetailSheet({
             {detail ? <ModelCenterStatusBadge status={detail.status} /> : null}
           </div>
           <SheetDescription className="line-clamp-2">
-            {detail?.description ||
-              t('models.center.common.noDescription')}
+            {detail?.description || t('models.center.common.noDescription')}
           </SheetDescription>
         </SheetHeader>
 

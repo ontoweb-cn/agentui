@@ -8,7 +8,7 @@
  * - 超长内容截断（>8000 字符）
  * - undefined/null 不渲染
  */
-import { render, screen, fireEvent } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { ProviderErrorDetails } from '../provider-error-details';
 
 // mock i18next
@@ -52,7 +52,9 @@ describe('ProviderErrorDetails', () => {
     err.name = 'CustomError';
     render(<ProviderErrorDetails details={err} />);
     fireEvent.click(screen.getByText('error.providerDetails'));
-    expect(screen.getByText(/CustomError: something failed/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/CustomError: something failed/),
+    ).toBeInTheDocument();
   });
 
   it('循环引用对象替换为 [Circular]', () => {
@@ -85,9 +87,7 @@ describe('ProviderErrorDetails', () => {
   });
 
   it('使用 <details> 标签支持原生折叠', () => {
-    const { container } = render(
-      <ProviderErrorDetails details="error" />,
-    );
+    const { container } = render(<ProviderErrorDetails details="error" />);
     expect(container.querySelector('details')).toBeInTheDocument();
     expect(container.querySelector('summary')).toBeInTheDocument();
   });

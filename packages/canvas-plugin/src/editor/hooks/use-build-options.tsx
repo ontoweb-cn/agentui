@@ -13,7 +13,9 @@ export function useBuildNodeOutputOptions(nodeId?: string) {
       nodes,
       edges,
       nodeId,
-      Icon: ({ name }: any) => <OperatorIcon name={name as Operator}></OperatorIcon>,
+      Icon: ({ name }: any) => (
+        <OperatorIcon name={name as Operator}></OperatorIcon>
+      ),
     } as any);
   }, [edges, nodeId, nodes]);
 }

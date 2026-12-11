@@ -111,8 +111,8 @@ export default function ProjectDetailPage() {
         } catch (err) {
           if (seq !== loadSeqRef.current) return;
           setMembers(null);
-          setDegradeNotice(
-            (prev) => `${prev}成员列表加载失败：${errorMessage(err)}；`.trim(),
+          setDegradeNotice((prev) =>
+            `${prev}成员列表加载失败：${errorMessage(err)}；`.trim(),
           );
         }
       } else {
@@ -133,33 +133,46 @@ export default function ProjectDetailPage() {
         } catch (err) {
           if (seq !== loadSeqRef.current) return;
           setPersons([]);
-          setPersonsWarning(`人员列表不可读，无法按姓名选择（${errorMessage(err)}）`);
+          setPersonsWarning(
+            `人员列表不可读，无法按姓名选择（${errorMessage(err)}）`,
+          );
         }
 
         const failures: string[] = [];
         const linked: LinkedApp[] = [];
         try {
           const appsResult = await api.apps();
-          const registries = (Array.isArray(appsResult.data) ? appsResult.data : []).filter(
-            (app) => app.status === 'active',
-          );
+          const registries = (
+            Array.isArray(appsResult.data) ? appsResult.data : []
+          ).filter((app) => app.status === 'active');
           for (const registry of registries) {
             try {
               const [linkResult, permResult, grantResult] = await Promise.all([
                 api.appProjectLinks(registry.app_code),
                 api.appPermissions(registry.app_code),
-                api.appGrants(registry.app_code, { project_id: String(projectId) }),
+                api.appGrants(registry.app_code, {
+                  project_id: String(projectId),
+                }),
               ]);
               if (seq !== loadSeqRef.current) return;
-              const link = (Array.isArray(linkResult.data) ? linkResult.data : []).find(
-                (item) => item.project_id === projectId && item.status === 'active',
+              const link = (
+                Array.isArray(linkResult.data) ? linkResult.data : []
+              ).find(
+                (item) =>
+                  item.project_id === projectId && item.status === 'active',
               );
               if (!link) continue;
               linked.push({
                 registry,
                 link,
-                roles: (Array.isArray(permResult.data) ? permResult.data : []).filter(
-                  (p) => p.kind === 'project' && p.status === 'active' && p.assignable,
+                roles: (Array.isArray(permResult.data)
+                  ? permResult.data
+                  : []
+                ).filter(
+                  (p) =>
+                    p.kind === 'project' &&
+                    p.status === 'active' &&
+                    p.assignable,
                 ),
                 grants: Array.isArray(grantResult.data) ? grantResult.data : [],
               });
@@ -292,17 +305,25 @@ export default function ProjectDetailPage() {
   if (error || !project) {
     return (
       <div className="flex flex-col gap-4">
-        <ErrorState message={error ?? '项目不存在'} onRetry={() => void load()} />
+        <ErrorState
+          message={error ?? '项目不存在'}
+          onRetry={() => void load()}
+        />
       </div>
     );
   }
 
-  const activeMembers = (members ?? []).filter((member) => member.Status === 'active');
+  const activeMembers = (members ?? []).filter(
+    (member) => member.Status === 'active',
+  );
 
   return (
     <div className="flex flex-col gap-4">
       <p className="flex items-center gap-1 text-sm text-text-secondary">
-        <Link className="text-accent-primary hover:underline" to={PROJECTS_BASE}>
+        <Link
+          className="text-accent-primary hover:underline"
+          to={PROJECTS_BASE}
+        >
           项目管理
         </Link>
         <span>/</span>
@@ -315,7 +336,9 @@ export default function ProjectDetailPage() {
         description={`${
           project.category_code === 'TEACHING' ? '教学' : '科研'
         }${project.course_code ? ` · ${project.course_code}` : ''}${
-          project.start_date ? ` · ${project.start_date} ~ ${project.end_date || '—'}` : ''
+          project.start_date
+            ? ` · ${project.start_date} ~ ${project.end_date || '—'}`
+            : ''
         }`}
         actions={
           <>
@@ -342,7 +365,11 @@ export default function ProjectDetailPage() {
           className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-button bg-bg-card px-3 py-2 text-sm text-text-secondary"
         >
           <span>{degradeNotice}</span>
-          <Button variant="ghost" size="sm" onClick={() => setDegradeNotice('')}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setDegradeNotice('')}
+          >
             知道了
           </Button>
         </div>
@@ -406,7 +433,10 @@ export default function ProjectDetailPage() {
             </Table>
           ) : (
             <div className="p-4">
-              <EmptyState title="暂无成员" description="通过「添加成员」或邀请链接加入。" />
+              <EmptyState
+                title="暂无成员"
+                description="通过「添加成员」或邀请链接加入。"
+              />
             </div>
           )}
         </Panel>
@@ -415,7 +445,9 @@ export default function ProjectDetailPage() {
       {linkedApps !== null ? (
         <Panel title="应用角色（按已映射应用）">
           <p className="text-sm text-text-secondary">
-            {'成员的应用角色优先级：直授 > 默认值 seed；选择「默认」即撤销直授。撤销/换档经同步任务收敛到应用侧。'}
+            {
+              '成员的应用角色优先级：直授 > 默认值 seed；选择「默认」即撤销直授。撤销/换档经同步任务收敛到应用侧。'
+            }
           </p>
           {personsWarning ? (
             <p className="mt-2 rounded-md bg-bg-secondary px-3 py-2 text-sm text-text-secondary">
@@ -476,14 +508,21 @@ export default function ProjectDetailPage() {
                                 >
                                   <option value="">默认（无直授）</option>
                                   {app.roles.map((role) => (
-                                    <option key={role.perm_code} value={role.perm_code}>
+                                    <option
+                                      key={role.perm_code}
+                                      value={role.perm_code}
+                                    >
                                       {role.display_name}（{role.perm_code}）
                                       {role.owner_only ? ' · 仅负责人' : ''}
                                     </option>
                                   ))}
                                   {grant &&
-                                  !app.roles.some((r) => r.perm_code === grant.app_role) ? (
-                                    <option value={grant.app_role}>{grant.app_role}</option>
+                                  !app.roles.some(
+                                    (r) => r.perm_code === grant.app_role,
+                                  ) ? (
+                                    <option value={grant.app_role}>
+                                      {grant.app_role}
+                                    </option>
                                   ) : null}
                                 </select>
                               </TableCell>
@@ -518,7 +557,12 @@ export default function ProjectDetailPage() {
               >
                 取消
               </Button>
-              <Button type="button" size="sm" loading={busy} onClick={() => void addMember()}>
+              <Button
+                type="button"
+                size="sm"
+                loading={busy}
+                onClick={() => void addMember()}
+              >
                 {busy ? '添加中…' : '添加'}
               </Button>
             </>
@@ -555,9 +599,12 @@ export default function ProjectDetailPage() {
                 <option value="MEMBER">成员（MEMBER）</option>
               </select>
             </Field>
-            {addError ? <p className="text-sm text-state-error">{addError}</p> : null}
+            {addError ? (
+              <p className="text-sm text-state-error">{addError}</p>
+            ) : null}
             <p className="text-xs text-text-secondary">
-              添加后按已映射应用的默认值 seed 进入应用；如需指定档位，在「应用角色」表中直授。
+              添加后按已映射应用的默认值 seed
+              进入应用；如需指定档位，在「应用角色」表中直授。
             </p>
           </div>
         </AppModal>

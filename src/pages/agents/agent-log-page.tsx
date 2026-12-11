@@ -20,6 +20,7 @@ import {
 } from '@/interfaces/database/agent';
 import { IReferenceObject } from '@/interfaces/database/chat';
 import { formatDate } from '@/utils/date';
+import { useFetchDataOnMount } from '@agentui/canvas-plugin/editor/hooks/use-fetch-data';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
@@ -32,7 +33,6 @@ import {
   TableHeader,
   TableRow,
 } from '../../components/ui/table';
-import { useFetchDataOnMount } from '@agentui/canvas-plugin/editor/hooks/use-fetch-data';
 import { AgentLogDetailModal } from './agent-log-detail-modal';
 import { useExportAgentLogToCSV } from './hooks/use-export-agent-log';
 const getStartOfToday = (): Date => {
@@ -358,7 +358,9 @@ const AgentLogPage: React.FC = () => {
                       <TableCell key={column.dataIndex}>
                         {column.render
                           ? column.render(
-                              item[column.dataIndex as keyof IAgentLogResponse] as string,
+                              item[
+                                column.dataIndex as keyof IAgentLogResponse
+                              ] as string,
                               item,
                             )
                           : (item[

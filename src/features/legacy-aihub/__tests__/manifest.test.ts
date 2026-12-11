@@ -49,7 +49,10 @@ describe('legacy-aihub 旧链接 302', () => {
 
   it('任务中心落到开发专区、模型微调落到 models 模块', async () => {
     expect(
-      await resolve(`${Routes.AihubDevCenter}/tasks`, `${BASE}/aihub/dev/tasks`),
+      await resolve(
+        `${Routes.AihubDevCenter}/tasks`,
+        `${BASE}/aihub/dev/tasks`,
+      ),
     ).toBe(Routes.DevTasks);
     expect(
       await resolve(
@@ -108,9 +111,9 @@ describe('legacy-aihub 旧链接 302', () => {
   });
 
   it('应用中心与组件中心', async () => {
-    expect(
-      await resolve(Routes.AihubAppsCenter, `${BASE}/aihub/apps`),
-    ).toBe(Routes.SystemApps);
+    expect(await resolve(Routes.AihubAppsCenter, `${BASE}/aihub/apps`)).toBe(
+      Routes.SystemApps,
+    );
     expect(
       await resolve(`${Routes.AihubAppsCenter}/*`, `${BASE}/aihub/apps/x`),
     ).toBe(Routes.SystemApps);

@@ -9,10 +9,10 @@ import { MessageType } from '@/constants/chat';
 import { useUploadAgentFileWithProgress } from '@/hooks/use-agent-request';
 import { cn } from '@/lib/utils';
 import i18n, { changeLanguageAsync } from '@/locales/config';
+import { buildMessageUuidWithRole } from '@/utils/chat';
 import DebugContent from '@agentui/canvas-plugin/editor/debug-content';
 import { useCacheChatLog } from '@agentui/canvas-plugin/editor/hooks/use-cache-chat-log';
 import { useAwaitComponentData } from '@agentui/canvas-plugin/editor/hooks/use-chat-logic';
-import { buildMessageUuidWithRole } from '@/utils/chat';
 import { isEmpty } from 'lodash';
 import React, { forwardRef, useCallback } from 'react';
 import {

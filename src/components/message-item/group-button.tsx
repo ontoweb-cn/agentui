@@ -18,8 +18,8 @@ import {
   LucideVolume2,
 } from 'lucide-react';
 import { useCallback, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { CopyToClipboard as Clipboard } from 'react-copy-to-clipboard';
+import { useTranslation } from 'react-i18next';
 import FeedbackDialog from '../feedback-dialog';
 import { PromptDialog } from '../prompt-dialog';
 import { Button } from '../ui/button';
@@ -193,11 +193,7 @@ export const UserGroupButton = ({
       <Clipboard text={content} onCopy={handleCopy}>
         <Tooltip open={copied ? true : undefined}>
           <TooltipTrigger asChild>
-            <Button
-              variant="transparent"
-              size="icon-xs"
-              className="border-0"
-            >
+            <Button variant="transparent" size="icon-xs" className="border-0">
               {copied ? <LucideCheck /> : <LucideCopy />}
             </Button>
           </TooltipTrigger>

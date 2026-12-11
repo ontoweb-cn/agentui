@@ -40,11 +40,11 @@ import {
   operateTgcTask,
   parseRowCapabilities,
   TgcTaskApiError,
+  type TaskCapabilityKey,
   type TgcTask,
   type TgcTaskDetail,
-  type TgcTaskSource,
   type TgcTaskEvent,
-  type TaskCapabilityKey,
+  type TgcTaskSource,
 } from './api';
 import { TaskStatsPanel } from './stats-panel';
 
@@ -116,7 +116,10 @@ function FilterSelect({
 }) {
   const { t } = useTranslation();
   return (
-    <Select value={value || ALL} onValueChange={(v) => onChange(v === ALL ? '' : v)}>
+    <Select
+      value={value || ALL}
+      onValueChange={(v) => onChange(v === ALL ? '' : v)}
+    >
       <SelectTrigger className="h-8 w-[9.5rem]" data-testid={testId}>
         <SelectValue />
       </SelectTrigger>
@@ -188,8 +191,12 @@ export default function TgcTaskCenterPage() {
         if (seq !== seqRef.current) return;
         setItems((prev) => (cursor ? [...prev, ...res.items] : res.items));
         setRowCaps(() => {
-          const next: Record<string, Partial<Record<TaskCapabilityKey, boolean>>> = {};
-          for (const item of res.items) next[item.taskUid] = parseRowCapabilities(item);
+          const next: Record<
+            string,
+            Partial<Record<TaskCapabilityKey, boolean>>
+          > = {};
+          for (const item of res.items)
+            next[item.taskUid] = parseRowCapabilities(item);
           return next;
         });
         setNextCursor(res.nextCursor ?? '');
@@ -215,31 +222,40 @@ export default function TgcTaskCenterPage() {
     return () => abortRef.current?.abort();
   }, [load]);
 
-  const openDetail = useCallback(async (uid: string): Promise<TgcTaskDetail | null> => {
-    // 评审 P3 整改：详情请求加序号守卫——快速连点不同任务时只渲染最新一次结果，
-    // 防止慢响应覆盖新详情（与 load 的 seq 模式一致）；操作后回填仍取本次返回值。
-    const seq = ++detailSeqRef.current;
-    setDetail(null);
-    setEvents([]);
-    try {
-      const [d, ev] = await Promise.all([getTgcTask(uid), getTgcTaskEvents(uid)]);
-      if (seq === detailSeqRef.current) {
-        setDetail(d);
-        setEvents(ev.items ?? []);
+  const openDetail = useCallback(
+    async (uid: string): Promise<TgcTaskDetail | null> => {
+      // 评审 P3 整改：详情请求加序号守卫——快速连点不同任务时只渲染最新一次结果，
+      // 防止慢响应覆盖新详情（与 load 的 seq 模式一致）；操作后回填仍取本次返回值。
+      const seq = ++detailSeqRef.current;
+      setDetail(null);
+      setEvents([]);
+      try {
+        const [d, ev] = await Promise.all([
+          getTgcTask(uid),
+          getTgcTaskEvents(uid),
+        ]);
+        if (seq === detailSeqRef.current) {
+          setDetail(d);
+          setEvents(ev.items ?? []);
+        }
+        return d;
+      } catch (e) {
+        if (seq === detailSeqRef.current) {
+          setError((e as TgcTaskApiError).message || String(e));
+        }
+        return null;
       }
-      return d;
-    } catch (e) {
-      if (seq === detailSeqRef.current) {
-        setError((e as TgcTaskApiError).message || String(e));
-      }
-      return null;
-    }
-  }, []);
+    },
+    [],
+  );
 
   const runOp = useCallback(
     async (uid: string, op: TaskCapabilityKey) => {
       // 破坏性操作先确认（评审 P2-F3，镜像 d896888 移植）。
-      if (op === 'cancel' && !window.confirm(t('models.tasks.confirm.cancel'))) {
+      if (
+        op === 'cancel' &&
+        !window.confirm(t('models.tasks.confirm.cancel'))
+      ) {
         return;
       }
       setOpBusy(`${uid}:${op}`);
@@ -263,7 +279,10 @@ export default function TgcTaskCenterPage() {
           const d = await openDetail(uid);
           if (d) {
             // 详情是最新权威数据：回填该行能力快照，置灰态随操作结果更新
-            setRowCaps((prev) => ({ ...prev, [uid]: parseRowCapabilities(d.task) }));
+            setRowCaps((prev) => ({
+              ...prev,
+              [uid]: parseRowCapabilities(d.task),
+            }));
           }
           // 评审 P3：详情刷新失败时**保留旧快照**——严格置灰语义（显式 true 才可点）
           // 下，宁「误灰」（不可点）勿「误点」（点了必 403）；下次列表加载自然修正。
@@ -284,7 +303,9 @@ export default function TgcTaskCenterPage() {
     <div className="flex flex-col gap-4 p-4 md:p-6">
       <header className="flex flex-col gap-1">
         <h2 className="text-lg font-medium">{t('models.tasks.title')}</h2>
-        <p className="text-sm text-text-secondary">{t('models.tasks.subtitle')}</p>
+        <p className="text-sm text-text-secondary">
+          {t('models.tasks.subtitle')}
+        </p>
       </header>
 
       {/* 统计仅管理员可用：后端 403 时组件自行隐藏 */}
@@ -298,10 +319,30 @@ export default function TgcTaskCenterPage() {
           onChange={(e) => setKeyword(e.target.value)}
           data-testid="tgc-task-keyword"
         />
-        <FilterSelect value={status} options={STATUS_OPTIONS} onChange={setStatus} testId="tgc-task-status" />
-        <FilterSelect value={source} options={SOURCE_OPTIONS} onChange={setSource} testId="tgc-task-source" />
-        <FilterSelect value={domain} options={DOMAIN_OPTIONS} onChange={setDomain} testId="tgc-task-domain" />
-        <Button variant="outline" size="sm" onClick={() => void load()} data-testid="tgc-task-refresh">
+        <FilterSelect
+          value={status}
+          options={STATUS_OPTIONS}
+          onChange={setStatus}
+          testId="tgc-task-status"
+        />
+        <FilterSelect
+          value={source}
+          options={SOURCE_OPTIONS}
+          onChange={setSource}
+          testId="tgc-task-source"
+        />
+        <FilterSelect
+          value={domain}
+          options={DOMAIN_OPTIONS}
+          onChange={setDomain}
+          testId="tgc-task-domain"
+        />
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void load()}
+          data-testid="tgc-task-refresh"
+        >
           {t('models.tasks.refresh')}
         </Button>
       </div>
@@ -314,12 +355,20 @@ export default function TgcTaskCenterPage() {
           {sources.map((s) => {
             const disabled = s.enabled === false;
             const label = disabled
-              ? t('models.tasks.sourceState.disabled', { defaultValue: '未启用' })
+              ? t('models.tasks.sourceState.disabled', {
+                  defaultValue: '未启用',
+                })
               : s.degraded
-                ? t('models.tasks.sourceState.degraded', { defaultValue: '降级' })
+                ? t('models.tasks.sourceState.degraded', {
+                    defaultValue: '降级',
+                  })
                 : s.healthy
-                  ? t('models.tasks.sourceState.healthy', { defaultValue: '正常' })
-                  : t('models.tasks.sourceState.unknown', { defaultValue: '未知' });
+                  ? t('models.tasks.sourceState.healthy', {
+                      defaultValue: '正常',
+                    })
+                  : t('models.tasks.sourceState.unknown', {
+                      defaultValue: '未知',
+                    });
             return (
               <span
                 key={s.name}
@@ -344,7 +393,9 @@ export default function TgcTaskCenterPage() {
       {warnings.length > 0 && (
         <div className="rounded-md border border-state-warning/40 bg-state-warning/5 px-3 py-2 text-sm text-state-warning">
           {warnings.map((w) => (
-            <div key={w}>{t(`models.tasks.warning.${w}`, { defaultValue: w })}</div>
+            <div key={w}>
+              {t(`models.tasks.warning.${w}`, { defaultValue: w })}
+            </div>
           ))}
         </div>
       )}
@@ -360,33 +411,66 @@ export default function TgcTaskCenterPage() {
           <TableHeader>
             <TableRow>
               <TableHead>{t('models.tasks.col.title')}</TableHead>
-              <TableHead className="hidden md:table-cell w-24">{t('models.tasks.col.source')}</TableHead>
-              <TableHead className="hidden md:table-cell w-28">{t('models.tasks.col.type')}</TableHead>
-              <TableHead className="w-24">{t('models.tasks.col.status')}</TableHead>
-              <TableHead className="hidden md:table-cell w-24">{t('models.tasks.col.progress')}</TableHead>
-              <TableHead className="hidden md:table-cell w-40">{t('models.tasks.col.createdAt')}</TableHead>
-              <TableHead className="w-44">{t('models.tasks.col.actions')}</TableHead>
+              <TableHead className="hidden md:table-cell w-24">
+                {t('models.tasks.col.source')}
+              </TableHead>
+              <TableHead className="hidden md:table-cell w-28">
+                {t('models.tasks.col.type')}
+              </TableHead>
+              <TableHead className="w-24">
+                {t('models.tasks.col.status')}
+              </TableHead>
+              <TableHead className="hidden md:table-cell w-24">
+                {t('models.tasks.col.progress')}
+              </TableHead>
+              <TableHead className="hidden md:table-cell w-40">
+                {t('models.tasks.col.createdAt')}
+              </TableHead>
+              <TableHead className="w-44">
+                {t('models.tasks.col.actions')}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {items.map((task) => (
-              <TableRow key={task.taskUid} data-testid={`tgc-task-row-${task.taskUid}`}>
-                <TableCell className="max-w-[28rem] truncate" title={task.title}>
+              <TableRow
+                key={task.taskUid}
+                data-testid={`tgc-task-row-${task.taskUid}`}
+              >
+                <TableCell
+                  className="max-w-[28rem] truncate"
+                  title={task.title}
+                >
                   {task.title || task.taskUid}
                 </TableCell>
                 <TableCell className="hidden md:table-cell">
                   <Badge variant="secondary">{task.source}</Badge>
                 </TableCell>
-                <TableCell className="hidden md:table-cell truncate text-text-secondary" title={task.bizType}>
+                <TableCell
+                  className="hidden md:table-cell truncate text-text-secondary"
+                  title={task.bizType}
+                >
                   {task.bizType}
                 </TableCell>
                 <TableCell>
-                  <span className={cn('rounded-md px-1.5 py-0.5 text-xs', statusClass(task.displayStatus || task.status))}>
-                    {t(`models.tasks.status.${task.status}`, { defaultValue: task.status })}
+                  <span
+                    className={cn(
+                      'rounded-md px-1.5 py-0.5 text-xs',
+                      statusClass(task.displayStatus || task.status),
+                    )}
+                  >
+                    {t(`models.tasks.status.${task.status}`, {
+                      defaultValue: task.status,
+                    })}
                   </span>
                 </TableCell>
-                <TableCell className="hidden md:table-cell">{task.progress ?? '—'}{task.progress != null ? '%' : ''}</TableCell>
-                <TableCell className="hidden md:table-cell text-text-secondary">{formatTime(task.createdAt)}</TableCell>
+                <TableCell className="hidden md:table-cell">
+                  {task.progress ?? '—'}
+                  {task.progress != null ? '%' : ''}
+                </TableCell>
+                <TableCell className="hidden md:table-cell text-text-secondary">
+                  {formatTime(task.createdAt)}
+                </TableCell>
                 <TableCell>
                   <div className="flex gap-1">
                     <Button
@@ -457,9 +541,12 @@ export default function TgcTaskCenterPage() {
         >
           <header className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h3 className="truncate text-base font-medium">{detail.task.title}</h3>
+              <h3 className="truncate text-base font-medium">
+                {detail.task.title}
+              </h3>
               <p className="text-xs text-text-secondary">
-                {detail.task.source} · {detail.task.bizType} · {detail.task.taskUid}
+                {detail.task.source} · {detail.task.bizType} ·{' '}
+                {detail.task.taskUid}
               </p>
             </div>
             <Button variant="ghost" size="sm" onClick={() => setDetail(null)}>
@@ -482,7 +569,9 @@ export default function TgcTaskCenterPage() {
                   key={op.key}
                   variant="outline"
                   size="sm"
-                  disabled={!enabled || opBusy === `${detail.task.taskUid}:${op.key}`}
+                  disabled={
+                    !enabled || opBusy === `${detail.task.taskUid}:${op.key}`
+                  }
                   title={!enabled ? detail.denyReasons?.[op.key] : undefined}
                   onClick={() => void runOp(detail.task.taskUid, op.key)}
                   data-testid={`tgc-task-op-${op.key}`}
@@ -498,14 +587,22 @@ export default function TgcTaskCenterPage() {
               {t('models.tasks.events')}
             </p>
             {events.length === 0 ? (
-              <p className="text-xs text-text-secondary">{t('models.tasks.eventsEmpty')}</p>
+              <p className="text-xs text-text-secondary">
+                {t('models.tasks.eventsEmpty')}
+              </p>
             ) : (
               <ul className="flex flex-col gap-1 text-xs">
                 {events.map((ev) => (
                   <li key={ev.id} className="flex gap-2">
-                    <span className="shrink-0 text-text-secondary">{formatTime(ev.ts)}</span>
-                    <span className="shrink-0 text-text-secondary">[{ev.level}]</span>
-                    <span className="min-w-0 break-words">{ev.message || ev.event}</span>
+                    <span className="shrink-0 text-text-secondary">
+                      {formatTime(ev.ts)}
+                    </span>
+                    <span className="shrink-0 text-text-secondary">
+                      [{ev.level}]
+                    </span>
+                    <span className="min-w-0 break-words">
+                      {ev.message || ev.event}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -517,4 +614,7 @@ export default function TgcTaskCenterPage() {
   );
 }
 
-export { statusClass as __statusClassForTest, formatTime as __formatTimeForTest };
+export {
+  formatTime as __formatTimeForTest,
+  statusClass as __statusClassForTest,
+};

@@ -17,7 +17,12 @@ import { Routes } from '@/constants/routes';
 import { HubLayout, type HubMenuItem } from '@/layouts/components/hub-layout';
 import type { Me } from '@/services/uid/api';
 import { UidScope } from './components/uid-scope';
-import { isEntryVisible, PORTAL_GROUPS, visibleTabs, type PortalGroup } from './nav-groups';
+import {
+  isEntryVisible,
+  PORTAL_GROUPS,
+  visibleTabs,
+  type PortalGroup,
+} from './nav-groups';
 
 interface NavItem {
   to: string;
@@ -47,12 +52,14 @@ const NAV_ITEMS: NavItem[] = [
   // 管理菜单三分组（门户 D5 后续）：应用/字典/SMTP → 系统设置，
   // 角色/组织/人员/班级 → 机构与人员，同步/对账/审计 → 运行维护；
   // 组内 TAB 与权限门控见 nav-groups.ts（语义与分组前逐项一致）。
-  ...PORTAL_GROUPS.map((group): NavItem => ({
-    to: group.to,
-    labelKey: group.labelKey,
-    icon: group.icon,
-    group,
-  })),
+  ...PORTAL_GROUPS.map(
+    (group): NavItem => ({
+      to: group.to,
+      labelKey: group.labelKey,
+      icon: group.icon,
+      group,
+    }),
+  ),
   // 我的成员/我的邀请/个人资料已并入「我的工作台」TAB（门户工作台重构 R3），
   // 旧路径由路由层薄重定向到 /uid/my?tab=x，书签无损。
   {
@@ -93,7 +100,9 @@ export default function PortalLayout() {
           <HubLayout
             testIdPrefix="portal"
             title={t('header.portal')}
-            icon={<LucideLayoutDashboard className="size-5 shrink-0 stroke-[1.5]" />}
+            icon={
+              <LucideLayoutDashboard className="size-5 shrink-0 stroke-[1.5]" />
+            }
             items={items}
           >
             <Outlet context={me} />

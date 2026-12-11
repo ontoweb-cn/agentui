@@ -141,7 +141,8 @@ const StringEditor: React.FC<TypeEditorProps> = ({
           <Label
             htmlFor={minLengthId}
             className={
-              (!!minMaxError || !!minLengthError) && 'text-destructive' || undefined
+              ((!!minMaxError || !!minLengthError) && 'text-destructive') ||
+              undefined
             }
           >
             {t.stringMinimumLengthLabel}
@@ -167,7 +168,8 @@ const StringEditor: React.FC<TypeEditorProps> = ({
           <Label
             htmlFor={maxLengthId}
             className={
-              (!!minMaxError || !!maxLengthError) && 'text-destructive' || undefined
+              ((!!minMaxError || !!maxLengthError) && 'text-destructive') ||
+              undefined
             }
           >
             {t.stringMaximumLengthLabel}
@@ -200,7 +202,7 @@ const StringEditor: React.FC<TypeEditorProps> = ({
       <div className="space-y-2">
         <Label
           htmlFor={patternId}
-          className={!!patternError && 'text-destructive' || undefined}
+          className={(!!patternError && 'text-destructive') || undefined}
         >
           {t.stringPatternLabel}
         </Label>
@@ -220,7 +222,7 @@ const StringEditor: React.FC<TypeEditorProps> = ({
       <div className="space-y-2">
         <Label
           htmlFor={formatId}
-          className={!!formatError && 'text-destructive' || undefined}
+          className={(!!formatError && 'text-destructive') || undefined}
         >
           {t.stringFormatLabel}
         </Label>

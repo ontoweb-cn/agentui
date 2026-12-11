@@ -22,7 +22,9 @@ function redirectLocation(rest: string, search = ''): string | null {
   const path = rest ? `${Routes.Data}/${rest}` : Routes.Data;
   const response = loader({
     // jsdom 环境没有全局 Request，loader 只消费 url 字段
-    request: { url: `https://example.test${path}${search}` } as unknown as Request,
+    request: {
+      url: `https://example.test${path}${search}`,
+    } as unknown as Request,
     params: { '*': rest },
   });
   return response.headers.get('Location');

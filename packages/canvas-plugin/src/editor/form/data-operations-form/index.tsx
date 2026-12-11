@@ -1,5 +1,5 @@
-import { SelectWithSearch } from '@/components/originui/select-with-search';
 import { IntellectFormItem } from '@/components/intellect-form';
+import { SelectWithSearch } from '@/components/originui/select-with-search';
 import { Form } from '@/components/ui/form';
 import { Separator } from '@/components/ui/separator';
 import { buildOptions } from '@/utils/form';

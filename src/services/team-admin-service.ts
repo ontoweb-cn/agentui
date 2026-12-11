@@ -74,8 +74,7 @@ interface ApiResponse<T> {
 // ---------------------------------------------------------------------------
 
 /** 列出所有 Team。 GET /api/bff/admin/teams */
-export const listTeams = () =>
-  request.get<ApiResponse<Team[]>>(api.adminTeams);
+export const listTeams = () => request.get<ApiResponse<Team[]>>(api.adminTeams);
 
 /** 创建 Team(created_by 自动从 session 注入)。 POST /api/bff/admin/teams */
 export const createTeam = (form: CreateTeamForm) =>

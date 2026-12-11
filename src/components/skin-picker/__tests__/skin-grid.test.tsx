@@ -3,14 +3,26 @@ import type { SkinDefinition } from '@/skins';
 import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 
-import { SkinGrid } from '../skin-grid';
 import { resolveThumbPalette } from '../skin-card';
+import { SkinGrid } from '../skin-grid';
 
 // preview 用 token 引用而非色值字面量:与 check-color-tokens 的 ratchet 约定一致
 const skins: SkinDefinition[] = [
-  { id: 'default', name: 'Default', preview: ['var(--bg-base)', 'var(--accent-primary)'] },
-  { id: 'ocean', name: 'Ocean', preview: ['var(--bg-base)', 'var(--text-primary)'] },
-  { id: 'graphite', name: 'Graphite', preview: ['var(--bg-card)', 'var(--text-secondary)'] },
+  {
+    id: 'default',
+    name: 'Default',
+    preview: ['var(--bg-base)', 'var(--accent-primary)'],
+  },
+  {
+    id: 'ocean',
+    name: 'Ocean',
+    preview: ['var(--bg-base)', 'var(--text-primary)'],
+  },
+  {
+    id: 'graphite',
+    name: 'Graphite',
+    preview: ['var(--bg-card)', 'var(--text-secondary)'],
+  },
   {
     id: 'night',
     name: 'Night',

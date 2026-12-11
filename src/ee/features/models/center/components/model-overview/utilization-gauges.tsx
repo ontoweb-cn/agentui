@@ -23,13 +23,7 @@ const GAUGES: Array<{
   },
 ];
 
-function UtilizationGauge({
-  value,
-  title,
-}: {
-  value: number;
-  title: string;
-}) {
+function UtilizationGauge({ value, title }: { value: number; title: string }) {
   const clamped = Math.max(0, Math.min(100, value));
   return (
     <article className="min-w-0" data-testid={`utilization-${title}`}>

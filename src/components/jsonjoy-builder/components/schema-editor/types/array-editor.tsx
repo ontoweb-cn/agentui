@@ -109,7 +109,10 @@ const ArrayEditor: React.FC<TypeEditorProps> = ({
         <div className="space-y-2">
           <Label
             htmlFor={minItemsId}
-            className={(!!minMaxError || !!minItemsError) && 'text-destructive' || undefined}
+            className={
+              ((!!minMaxError || !!minItemsError) && 'text-destructive') ||
+              undefined
+            }
           >
             {t.arrayMinimumLabel}
           </Label>
@@ -132,7 +135,10 @@ const ArrayEditor: React.FC<TypeEditorProps> = ({
         <div className="space-y-2">
           <Label
             htmlFor={maxItemsId}
-            className={(!!minMaxError || !!maxItemsError) && 'text-destructive' || undefined}
+            className={
+              ((!!minMaxError || !!maxItemsError) && 'text-destructive') ||
+              undefined
+            }
           >
             {t.arrayMaximumLabel}
           </Label>

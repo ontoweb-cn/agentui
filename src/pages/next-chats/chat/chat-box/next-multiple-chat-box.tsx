@@ -173,7 +173,7 @@ const ChatCard = forwardRef(function ChatCard(
   const lastMessage = derivedMessages[derivedMessages.length - 1];
   const streamToolCount =
     lastMessage?.role === MessageType.Assistant
-      ? lastMessage.toolCalls?.length ?? 0
+      ? (lastMessage.toolCalls?.length ?? 0)
       : 0;
 
   return (

@@ -83,8 +83,6 @@ export function isSlashCommandVisible(value: string): boolean {
   if (!parsed) return false;
   const firstLine = value.split('\n')[0].trim();
   return (
-    parsed.commandName.length > 0 ||
-    parsed.arg.length > 0 ||
-    firstLine === '/'
+    parsed.commandName.length > 0 || parsed.arg.length > 0 || firstLine === '/'
   );
 }

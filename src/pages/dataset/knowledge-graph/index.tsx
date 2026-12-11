@@ -1,5 +1,5 @@
-import { DesktopHint } from '@/components/desktop-hint';
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog';
+import { DesktopHint } from '@/components/desktop-hint';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useFetchKnowledgeGraph } from '@/hooks/use-knowledge-request';

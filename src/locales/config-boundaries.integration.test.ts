@@ -10,23 +10,23 @@
 // - mapBrowserLanguage 边界输入(纯空格、超长字符串、特殊字符)
 
 import dayjs from 'dayjs';
-import 'dayjs/locale/zh-cn';
-import 'dayjs/locale/zh-tw';
-import 'dayjs/locale/pt-br';
-import 'dayjs/locale/ja';
 import 'dayjs/locale/ar';
-import 'dayjs/locale/ko';
 import 'dayjs/locale/de';
 import 'dayjs/locale/fr';
+import 'dayjs/locale/ja';
+import 'dayjs/locale/ko';
+import 'dayjs/locale/pt-br';
+import 'dayjs/locale/zh-cn';
+import 'dayjs/locale/zh-tw';
 
 import { LanguageAbbreviation } from '@/constants/common';
-import {
-  mapBrowserLanguage,
-  updateDocumentLocale,
-  changeLanguageAsync,
-  RTL_LANGUAGES,
-} from './config';
 import storage from '@/utils/authorization-util';
+import {
+  changeLanguageAsync,
+  mapBrowserLanguage,
+  RTL_LANGUAGES,
+  updateDocumentLocale,
+} from './config';
 
 // ── Helpers ────────────────────────────────────────────────────────────
 
@@ -47,14 +47,24 @@ describe('i18n 边界 - 中文区域变体映射', () => {
   beforeEach(() => resetDocument());
 
   it('zh-HK → zh-Hant(繁体中文)', () => {
-    expect(mapBrowserLanguage('zh-HK')).toBe(LanguageAbbreviation.ZhTraditional);
-    expect(mapBrowserLanguage('zh-hk')).toBe(LanguageAbbreviation.ZhTraditional);
-    expect(mapBrowserLanguage('ZH-HK')).toBe(LanguageAbbreviation.ZhTraditional);
+    expect(mapBrowserLanguage('zh-HK')).toBe(
+      LanguageAbbreviation.ZhTraditional,
+    );
+    expect(mapBrowserLanguage('zh-hk')).toBe(
+      LanguageAbbreviation.ZhTraditional,
+    );
+    expect(mapBrowserLanguage('ZH-HK')).toBe(
+      LanguageAbbreviation.ZhTraditional,
+    );
   });
 
   it('zh-MO → zh-Hant(繁体中文)', () => {
-    expect(mapBrowserLanguage('zh-MO')).toBe(LanguageAbbreviation.ZhTraditional);
-    expect(mapBrowserLanguage('zh-mo')).toBe(LanguageAbbreviation.ZhTraditional);
+    expect(mapBrowserLanguage('zh-MO')).toBe(
+      LanguageAbbreviation.ZhTraditional,
+    );
+    expect(mapBrowserLanguage('zh-mo')).toBe(
+      LanguageAbbreviation.ZhTraditional,
+    );
   });
 
   it('zh-SG → zh-Hans(简体中文)', () => {
@@ -68,8 +78,12 @@ describe('i18n 边界 - 中文区域变体映射', () => {
   });
 
   it('zh-Hant → zh-Hant(繁体中文,BCP-47 规范)', () => {
-    expect(mapBrowserLanguage('zh-Hant')).toBe(LanguageAbbreviation.ZhTraditional);
-    expect(mapBrowserLanguage('zh-hant')).toBe(LanguageAbbreviation.ZhTraditional);
+    expect(mapBrowserLanguage('zh-Hant')).toBe(
+      LanguageAbbreviation.ZhTraditional,
+    );
+    expect(mapBrowserLanguage('zh-hant')).toBe(
+      LanguageAbbreviation.ZhTraditional,
+    );
   });
 
   it('zh(无区域后缀)→ zh-Hans(简体中文)', () => {

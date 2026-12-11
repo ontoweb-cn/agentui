@@ -38,7 +38,12 @@ export function ProfileTab() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex justify-end">
-        <Button variant="outline" size="sm" disabled={loading} onClick={() => void logout()}>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={loading}
+          onClick={() => void logout()}
+        >
           {t('portal.profile.logout')}
         </Button>
       </div>
@@ -59,7 +64,10 @@ export function ProfileTab() {
       >
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <DetailItem label="姓名" value={me.person.name || '—'} />
-          <DetailItem label="人员类型" value={personTypeLabel(me.person.person_type)} />
+          <DetailItem
+            label="人员类型"
+            value={personTypeLabel(me.person.person_type)}
+          />
           <DetailItem label="人员编号" value={personNo} />
           <DetailItem label="组织编码" value={me.org_code || '—'} />
           <DetailItem label="工号" value={me.person.staff_no || '—'} />
@@ -111,13 +119,20 @@ export function ProfileTab() {
             ))}
           </ul>
         ) : (
-          <EmptyState title="无数据范围" description="当前账号未分配任何部门范围。" />
+          <EmptyState
+            title="无数据范围"
+            description="当前账号未分配任何部门范围。"
+          />
         )}
       </Panel>
 
       <Panel
         title="权限点"
-        extra={<span className="text-xs text-text-tertiary">{permissions.length} 项</span>}
+        extra={
+          <span className="text-xs text-text-tertiary">
+            {permissions.length} 项
+          </span>
+        }
       >
         {permissions.length > 0 ? (
           <ul className="flex flex-wrap gap-2">
@@ -131,7 +146,10 @@ export function ProfileTab() {
             ))}
           </ul>
         ) : (
-          <EmptyState title="无权限点" description="当前账号尚未分配任何业务权限。" />
+          <EmptyState
+            title="无权限点"
+            description="当前账号尚未分配任何业务权限。"
+          />
         )}
       </Panel>
     </div>

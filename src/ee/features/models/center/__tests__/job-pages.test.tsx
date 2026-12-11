@@ -109,8 +109,12 @@ describe('模型微调与评估页面', () => {
 
     renderPage(<ModelJobPage kind="evaluation" />);
 
-    expect(await screen.findByText('Correct Evaluation Task')).toBeInTheDocument();
-    expect(screen.queryByText('Wrong Fine-tuning Task')).not.toBeInTheDocument();
+    expect(
+      await screen.findByText('Correct Evaluation Task'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Wrong Fine-tuning Task'),
+    ).not.toBeInTheDocument();
   });
 
   it('展示任务来源健康和同步警告', async () => {
@@ -134,7 +138,9 @@ describe('模型微调与评估页面', () => {
 
     const sourceStatus = await screen.findByTestId('job-source-status');
     expect(within(sourceStatus).getByText(/aidevops/)).toBeInTheDocument();
-    expect(within(sourceStatus).getByText(/sourceDegraded/)).toBeInTheDocument();
+    expect(
+      within(sourceStatus).getByText(/sourceDegraded/),
+    ).toBeInTheDocument();
     expect(screen.getByText('ANNOTATION_PAGING_EXCLUDED')).toBeInTheDocument();
   });
 

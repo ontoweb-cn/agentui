@@ -343,10 +343,7 @@ const SkillDetail: React.FC<SkillDetailProps> = ({
                     </div>
                     <div className="flex items-center gap-1">
                       {index === 0 && (
-                        <Badge
-                          variant="secondary"
-                          className="text-xs h-4 px-1"
-                        >
+                        <Badge variant="secondary" className="text-xs h-4 px-1">
                           {t('skills.latest')}
                         </Badge>
                       )}

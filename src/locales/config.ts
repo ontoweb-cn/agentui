@@ -1,4 +1,5 @@
 import { LanguageAbbreviation } from '@/constants/common';
+import translation_en_private from '@/ee/locales/en-private';
 import { emitHostEvent } from '@/plugins/host-global';
 import storage from '@/utils/authorization-util';
 import dayjs from 'dayjs';
@@ -7,7 +8,6 @@ import LanguageDetector from 'i18next-browser-languagedetector';
 import { merge, upperFirst } from 'lodash';
 import { initReactI18next } from 'react-i18next';
 import translation_en from './en';
-import translation_en_private from '@/ee/locales/en-private';
 
 // 语言选择优先级:localStorage(用户已选)> 浏览器 navigator.language(手动映射)>
 // VITE_DEFAULT_LANGUAGE_CODE(默认 'en')。
@@ -184,7 +184,8 @@ export const loadLanguageAsync = async (lng: string): Promise<void> => {
   }
 
   // T3.4:合并 ee 私有 overlay(zh/en)。deep=true 以合并 admin 等嵌套对象。
-  const eePrivateImport = eePrivateImports[lng] ?? eePrivateImports[lng.split('-')[0]];
+  const eePrivateImport =
+    eePrivateImports[lng] ?? eePrivateImports[lng.split('-')[0]];
   if (eePrivateImport) {
     try {
       const eeModule = await eePrivateImport();
@@ -224,13 +225,7 @@ export const loadLanguageAsync = async (lng: string): Promise<void> => {
         try {
           const featureModule = await loader();
           const featureData = featureModule.default ?? {};
-          i18n.addResourceBundle(
-            lng,
-            'translation',
-            featureData,
-            true,
-            true,
-          );
+          i18n.addResourceBundle(lng, 'translation', featureData, true, true);
         } catch (error) {
           console.error(`Failed to load feature i18n ${key}:`, error);
         }

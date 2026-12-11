@@ -137,7 +137,9 @@ export function SimilaritySliderFormField({
                   step={0.01}
                   {...field}
                   value={getVectorWeight(field.value)}
-                  onChange={(value) => field.onChange(getStoredWeight(value as number))}
+                  onChange={(value) =>
+                    field.onChange(getStoredWeight(value as number))
+                  }
                 ></NumberInput>
               </FormControl>
             </div>

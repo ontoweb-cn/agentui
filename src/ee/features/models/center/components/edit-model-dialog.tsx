@@ -205,9 +205,7 @@ export function EditModelDialog({
             <Input
               value={form.sourceRef ?? ''}
               onChange={(event) => update('sourceRef', event.target.value)}
-              placeholder={t(
-                'models.center.create.sourceRefPlaceholder',
-              )}
+              placeholder={t('models.center.create.sourceRefPlaceholder')}
             />
           </label>
 

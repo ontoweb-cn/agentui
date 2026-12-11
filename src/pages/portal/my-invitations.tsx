@@ -8,5 +8,7 @@ import { Navigate } from 'react-router';
 import { Routes } from '@/constants/routes';
 
 export default function MyInvitationsPage() {
-  return <Navigate to={`${Routes.PortalMyWorkspace}?tab=invitations`} replace />;
+  return (
+    <Navigate to={`${Routes.PortalMyWorkspace}?tab=invitations`} replace />
+  );
 }

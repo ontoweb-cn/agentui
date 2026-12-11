@@ -76,10 +76,11 @@ export const probeAppOwner = (
 
 /** 设置服务凭证（只写进程内存）。clear=true 时回退环境变量。 */
 export const setAppOwnerToken = (token: string, clear = false) =>
-  tgcRequest<{ tokenConfigured: boolean; tokenSource: SettingSource; warning?: string }>(
-    `${BASE}/token`,
-    json(clear ? { clear: true } : { token }),
-  );
+  tgcRequest<{
+    tokenConfigured: boolean;
+    tokenSource: SettingSource;
+    warning?: string;
+  }>(`${BASE}/token`, json(clear ? { clear: true } : { token }));
 
 export type AppOwnerErrorCode =
   | 'PROBE_UNREACHABLE'
@@ -89,10 +90,13 @@ export type AppOwnerErrorCode =
   | 'INVALID_PARAMS';
 
 /** 从后端错误响应里取业务错误码（下次探测提示用）。 */
-export function readAppOwnerErrorCode(error: unknown): AppOwnerErrorCode | undefined {
+export function readAppOwnerErrorCode(
+  error: unknown,
+): AppOwnerErrorCode | undefined {
   const code =
     (error as { code?: unknown })?.code ??
-    (error as { response?: { data?: { code?: unknown } } })?.response?.data?.code;
+    (error as { response?: { data?: { code?: unknown } } })?.response?.data
+      ?.code;
   switch (code) {
     case 'PROBE_UNREACHABLE':
     case 'PROBE_NOT_MATCHED':
@@ -105,8 +109,12 @@ export function readAppOwnerErrorCode(error: unknown): AppOwnerErrorCode | undef
   }
 }
 
-export function readAppOwnerErrorMessage(error: unknown, fallback: string): string {
-  const data = (error as { response?: { data?: { message?: unknown } } })?.response?.data;
+export function readAppOwnerErrorMessage(
+  error: unknown,
+  fallback: string,
+): string {
+  const data = (error as { response?: { data?: { message?: unknown } } })
+    ?.response?.data;
   if (typeof data?.message === 'string' && data.message) return data.message;
   const message = (error as { message?: unknown })?.message;
   return typeof message === 'string' && message ? message : fallback;

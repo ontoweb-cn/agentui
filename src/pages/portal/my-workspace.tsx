@@ -20,7 +20,13 @@ import { OverviewTab } from './my-workspace/overview-tab';
 import { ProfileTab } from './my-workspace/profile-tab';
 import { ProjectsTab } from './my-workspace/projects-tab';
 
-const TAB_KEYS = ['overview', 'projects', 'members', 'invitations', 'profile'] as const;
+const TAB_KEYS = [
+  'overview',
+  'projects',
+  'members',
+  'invitations',
+  'profile',
+] as const;
 
 type TabKey = (typeof TAB_KEYS)[number];
 
@@ -47,7 +53,9 @@ export default function MyWorkspacePage() {
 
   const setTab = (next: TabKey) => {
     // overview 为默认态：清参数保持地址干净；其余 TAB 写 ?tab=
-    setSearchParams(next === 'overview' ? {} : { tab: next }, { replace: true });
+    setSearchParams(next === 'overview' ? {} : { tab: next }, {
+      replace: true,
+    });
   };
 
   // 顶部刷新：失效全部工作台 TAB 查询（概览计数 + 各 TAB 列表）。
@@ -63,11 +71,7 @@ export default function MyWorkspacePage() {
         title={`你好，${me.person.name || me.person.person_no || '用户'}`}
         description={t('portal.myWorkspace.description')}
         actions={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={refreshAll}
-          >
+          <Button variant="outline" size="sm" onClick={refreshAll}>
             {t('portal.myWorkspace.refresh')}
           </Button>
         }

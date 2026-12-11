@@ -1,7 +1,7 @@
 // spec-013 P0-7: TaskCard Jest 单元测试
 // 覆盖:5 种状态渲染/点击/删除/重试回调/compact/selected/进度条/键盘交互/时间格式化
 
-import { render, screen, fireEvent } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { TaskCard } from './task-card';
 import type { TaskCardProps } from './types';
@@ -29,28 +29,63 @@ describe('TaskCard', () => {
     expect(screen.getByText('测试任务')).toBeInTheDocument();
     expect(screen.getByText('Running')).toBeInTheDocument();
     expect(screen.getByText('调用工具: kb-retrieve')).toBeInTheDocument();
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50');
+    expect(screen.getByRole('progressbar')).toHaveAttribute(
+      'aria-valuenow',
+      '50',
+    );
   });
 
   it('completed 状态:渲染完成色圆点 + 完成标签', () => {
-    render(<TaskCard {...makeProps({ status: 'completed', currentStep: undefined, progress: undefined })} />);
+    render(
+      <TaskCard
+        {...makeProps({
+          status: 'completed',
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
+    );
     expect(screen.getByText('Completed')).toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 
   it('failed 状态:渲染失败标签 + 重试按钮', () => {
-    render(<TaskCard {...makeProps({ status: 'failed', currentStep: undefined, progress: undefined })} />);
+    render(
+      <TaskCard
+        {...makeProps({
+          status: 'failed',
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
+    );
     expect(screen.getByText('Failed')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
   });
 
   it('cancelled 状态:渲染取消标签', () => {
-    render(<TaskCard {...makeProps({ status: 'cancelled', currentStep: undefined, progress: undefined })} />);
+    render(
+      <TaskCard
+        {...makeProps({
+          status: 'cancelled',
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
+    );
     expect(screen.getByText('Cancelled')).toBeInTheDocument();
   });
 
   it('pending 状态:渲染待处理标签', () => {
-    render(<TaskCard {...makeProps({ status: 'pending', currentStep: undefined, progress: undefined })} />);
+    render(
+      <TaskCard
+        {...makeProps({
+          status: 'pending',
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
+    );
     expect(screen.getByText('Pending')).toBeInTheDocument();
   });
 
@@ -71,7 +106,17 @@ describe('TaskCard', () => {
   it('点击删除按钮触发 onDelete 回调,不触发 onClick', () => {
     const onClick = jest.fn();
     const onDelete = jest.fn();
-    render(<TaskCard {...makeProps({ status: 'failed', onClick, onDelete, currentStep: undefined, progress: undefined })} />);
+    render(
+      <TaskCard
+        {...makeProps({
+          status: 'failed',
+          onClick,
+          onDelete,
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(onDelete).toHaveBeenCalledWith('task-1');
     expect(onClick).not.toHaveBeenCalled();
@@ -80,7 +125,17 @@ describe('TaskCard', () => {
   it('点击重试按钮触发 onRetry 回调,不触发 onClick', () => {
     const onClick = jest.fn();
     const onRetry = jest.fn();
-    render(<TaskCard {...makeProps({ status: 'failed', onClick, onRetry, currentStep: undefined, progress: undefined })} />);
+    render(
+      <TaskCard
+        {...makeProps({
+          status: 'failed',
+          onClick,
+          onRetry,
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(onRetry).toHaveBeenCalledWith('task-1');
     expect(onClick).not.toHaveBeenCalled();
@@ -126,13 +181,35 @@ describe('TaskCard', () => {
   });
 
   it('failed 状态无 onRetry 时不渲染重试按钮', () => {
-    render(<TaskCard {...makeProps({ status: 'failed', onRetry: undefined, currentStep: undefined, progress: undefined })} />);
-    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    render(
+      <TaskCard
+        {...makeProps({
+          status: 'failed',
+          onRetry: undefined,
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Retry' }),
+    ).not.toBeInTheDocument();
   });
 
   it('无 onDelete 时不渲染删除按钮', () => {
-    render(<TaskCard {...makeProps({ status: 'failed', onDelete: undefined, currentStep: undefined, progress: undefined })} />);
-    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+    render(
+      <TaskCard
+        {...makeProps({
+          status: 'failed',
+          onDelete: undefined,
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Delete' }),
+    ).not.toBeInTheDocument();
   });
 
   it('compact 模式:不渲染描述/状态标签/时间/操作按钮,渲染右侧箭头', () => {
@@ -140,7 +217,9 @@ describe('TaskCard', () => {
     expect(screen.queryByText('这是一个测试任务描述')).not.toBeInTheDocument();
     expect(screen.queryByText('Running')).not.toBeInTheDocument();
     expect(screen.queryByText('07-30 10:05')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Delete' }),
+    ).not.toBeInTheDocument();
   });
 
   it('selected 状态:渲染时不报错且 data-testid 存在', () => {
@@ -159,9 +238,7 @@ describe('TaskCard', () => {
   it('selected 状态:左侧边框为 2px 品牌绿', () => {
     render(<TaskCard {...makeProps({ selected: true })} />);
     const card = screen.getByTestId('task-card-task-1');
-    expect(card.style.borderInlineStart).toBe(
-      '2px solid var(--trae-green)',
-    );
+    expect(card.style.borderInlineStart).toBe('2px solid var(--trae-green)');
   });
 
   it('running 状态有 progress 时渲染进度条', () => {
@@ -193,12 +270,18 @@ describe('TaskCard', () => {
   });
 
   it('running 状态无 currentStep 时不渲染步骤文本', () => {
-    render(<TaskCard {...makeProps({ status: 'running', currentStep: undefined })} />);
+    render(
+      <TaskCard
+        {...makeProps({ status: 'running', currentStep: undefined })}
+      />,
+    );
     expect(screen.queryByText('调用工具: kb-retrieve')).not.toBeInTheDocument();
   });
 
   it('compact 模式下无 description 不渲染描述', () => {
-    render(<TaskCard {...makeProps({ compact: true, description: undefined })} />);
+    render(
+      <TaskCard {...makeProps({ compact: true, description: undefined })} />,
+    );
     expect(screen.queryByText('这是一个测试任务描述')).not.toBeInTheDocument();
   });
 
@@ -228,13 +311,27 @@ describe('TaskCard', () => {
 
   it('updatedAt 优先于 createdAt 用于显示', () => {
     // 使用本地时间(无 Z 后缀)避免跨时区问题
-    render(<TaskCard {...makeProps({ createdAt: '2026-07-01T10:00:00', updatedAt: '2026-07-30T10:05:00' })} />);
+    render(
+      <TaskCard
+        {...makeProps({
+          createdAt: '2026-07-01T10:00:00',
+          updatedAt: '2026-07-30T10:05:00',
+        })}
+      />,
+    );
     expect(screen.getByText('07-30 10:05')).toBeInTheDocument();
     expect(screen.queryByText('07-01 10:00')).not.toBeInTheDocument();
   });
 
   it('无 updatedAt 时使用 createdAt', () => {
-    render(<TaskCard {...makeProps({ updatedAt: undefined, createdAt: '2026-07-15T08:30:00' })} />);
+    render(
+      <TaskCard
+        {...makeProps({
+          updatedAt: undefined,
+          createdAt: '2026-07-15T08:30:00',
+        })}
+      />,
+    );
     expect(screen.getByText('07-15 08:30')).toBeInTheDocument();
   });
 
@@ -246,15 +343,35 @@ describe('TaskCard', () => {
   });
 
   it('data-status 属性正确反映状态', () => {
-    const { rerender } = render(<TaskCard {...makeProps({ status: 'running' })} />);
-    expect(screen.getByTestId('task-card-task-1')).toHaveAttribute('data-status', 'running');
+    const { rerender } = render(
+      <TaskCard {...makeProps({ status: 'running' })} />,
+    );
+    expect(screen.getByTestId('task-card-task-1')).toHaveAttribute(
+      'data-status',
+      'running',
+    );
 
-    rerender(<TaskCard {...makeProps({ status: 'completed', currentStep: undefined, progress: undefined })} />);
-    expect(screen.getByTestId('task-card-task-1')).toHaveAttribute('data-status', 'completed');
+    rerender(
+      <TaskCard
+        {...makeProps({
+          status: 'completed',
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
+    );
+    expect(screen.getByTestId('task-card-task-1')).toHaveAttribute(
+      'data-status',
+      'completed',
+    );
   });
 
   it('无效 ISO 时间字符串原样显示', () => {
-    render(<TaskCard {...makeProps({ updatedAt: 'invalid-date', createdAt: 'invalid-date' })} />);
+    render(
+      <TaskCard
+        {...makeProps({ updatedAt: 'invalid-date', createdAt: 'invalid-date' })}
+      />,
+    );
     expect(screen.getByText('invalid-date')).toBeInTheDocument();
   });
 
@@ -290,7 +407,11 @@ describe('TaskCard', () => {
   });
 
   it('无 onClick 时 aria-label 未设置', () => {
-    render(<TaskCard {...makeProps({ onClick: undefined, title: '不可点击任务' })} />);
+    render(
+      <TaskCard
+        {...makeProps({ onClick: undefined, title: '不可点击任务' })}
+      />,
+    );
     const card = screen.getByTestId('task-card-task-1');
     expect(card).not.toHaveAttribute('aria-label');
   });

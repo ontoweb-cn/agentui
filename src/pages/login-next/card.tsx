@@ -73,7 +73,9 @@ const FlipCard3D = (props: IProps) => {
             <div
               ref={frontRef}
               className={`absolute inset-0 flex items-center justify-center backface-hidden rotate-y-0 ${isFlipped ? 'pointer-events-none' : ''}`}
-              {...(!isFlipped ? { 'data-testid': 'auth-card-active' } : { 'aria-hidden': true })}
+              {...(!isFlipped
+                ? { 'data-testid': 'auth-card-active' }
+                : { 'aria-hidden': true })}
             >
               <FlipFaceContext.Provider value="front">
                 {(!isFlipped || isAnimating) && children}
@@ -84,7 +86,9 @@ const FlipCard3D = (props: IProps) => {
             <div
               ref={backRef}
               className={`absolute inset-0 flex items-center justify-center backface-hidden rotate-y-180 ${isFlipped ? '' : 'pointer-events-none'}`}
-              {...(isFlipped ? { 'data-testid': 'auth-card-active' } : { 'aria-hidden': true })}
+              {...(isFlipped
+                ? { 'data-testid': 'auth-card-active' }
+                : { 'aria-hidden': true })}
             >
               <FlipFaceContext.Provider value="back">
                 {(isFlipped || isAnimating) && children}

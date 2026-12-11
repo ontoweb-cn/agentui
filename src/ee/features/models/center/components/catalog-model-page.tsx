@@ -5,10 +5,7 @@ import { LucideRefreshCw } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  listCatalogModels,
-  type CatalogModelRecord,
-} from '../catalog-api';
+import { listCatalogModels, type CatalogModelRecord } from '../catalog-api';
 import { modelCenterKeys } from '../query-keys';
 import { CatalogModelDetailSheet } from './catalog-model-detail-sheet';
 import { ModelCard } from './model-card';
@@ -56,9 +53,7 @@ export function CatalogModelPage() {
       <ModelCenterSectionState
         kind="disabled"
         title={t('models.center.featureDisabled.aihubTitle')}
-        description={t(
-          'models.center.featureDisabled.aihubDescription',
-        )}
+        description={t('models.center.featureDisabled.aihubDescription')}
       />
     );
   }
@@ -117,9 +112,7 @@ export function CatalogModelPage() {
         <ModelCenterSectionState
           kind="empty"
           title={t('models.center.management.catalogEmpty')}
-          description={t(
-            'models.center.management.catalogEmptyDescription',
-          )}
+          description={t('models.center.management.catalogEmptyDescription')}
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

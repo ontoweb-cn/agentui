@@ -76,7 +76,11 @@ describe('DatasetPublish', () => {
       new Error('INVALID_STORAGE_URI'),
     );
     render(
-      <DatasetPublish fields={fields} domains={domains} onPublished={jest.fn()} />,
+      <DatasetPublish
+        fields={fields}
+        domains={domains}
+        onPublished={jest.fn()}
+      />,
     );
     fireEvent.click(screen.getByTestId('aihub-dataset-publish-open'));
     fireEvent.change(screen.getByTestId('aihub-dataset-name'), {

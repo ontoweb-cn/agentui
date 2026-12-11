@@ -24,10 +24,10 @@
  * - 本组件读取 item.pendingApproval 字段
  */
 import { PendingApproval } from '@/interfaces/database/chat';
-import { CheckCircle2, ChevronRight, Shield, Loader2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { CheckCircle2, ChevronRight, Loader2, Shield } from 'lucide-react';
 import { memo, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { cn } from '@/lib/utils';
 
 const ARGS_TRUNCATE_LIMIT = 800;
 // P2-S4 修复:arguments 输入长度预校验上限(10KB)。
@@ -37,7 +37,9 @@ const ARGS_INPUT_MAX_LENGTH = 10 * 1024;
 
 function truncate(text: string, limit: number): string {
   if (text.length <= limit) return text;
-  return text.slice(0, limit) + `\n... (truncated, ${text.length - limit} chars)`;
+  return (
+    text.slice(0, limit) + `\n... (truncated, ${text.length - limit} chars)`
+  );
 }
 
 /**
@@ -70,7 +72,9 @@ interface ApprovalCardProps {
    * 提交审批回调(来自 use-send-chat-message.ts submitApproval)。
    * 返回 true 提交成功,false 提交失败(网络错误/上游错误)。
    */
-  onSubmit: (choice: 'once' | 'session' | 'always' | 'deny') => Promise<boolean>;
+  onSubmit: (
+    choice: 'once' | 'session' | 'always' | 'deny',
+  ) => Promise<boolean>;
 }
 
 function ApprovalCardImpl({ approval, onSubmit }: ApprovalCardProps) {
@@ -168,14 +172,14 @@ function ApprovalCardImpl({ approval, onSubmit }: ApprovalCardProps) {
         />
         <span className="font-mono">{approval.toolName}</span>
         <span className="ml-1 text-muted-foreground">
-                {isSubmitted
-                  ? t('approval.submitted', {
-                      choice: choiceLabel(submittedChoice!),
-                      // P2-Q9 修复:choice 已是翻译后文本,关闭 escapeValue 避免被 i18next 二次解析
-                      escapeValue: false,
-                    })
-                  : t('approval.pending')}
-              </span>
+          {isSubmitted
+            ? t('approval.submitted', {
+                choice: choiceLabel(submittedChoice!),
+                // P2-Q9 修复:choice 已是翻译后文本,关闭 escapeValue 避免被 i18next 二次解析
+                escapeValue: false,
+              })
+            : t('approval.pending')}
+        </span>
       </button>
 
       {/* 展开时显示 arguments JSON */}

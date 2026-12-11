@@ -6,7 +6,11 @@
  *
  * Route B（工作台类交互）:对应 TRAE/Intellect webui 的 `Activity: N tools` 折叠行。
  */
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import { ToolCallRecord } from '@/interfaces/database/chat';
 import { cn } from '@/lib/utils';
 import { formatDuration } from '@/utils/format-duration';
@@ -65,10 +69,7 @@ export function ActivityTree({
   const status = useMemo(() => getActivityStatus(records), [records]);
   const totalDuration = useMemo(
     () =>
-      records.reduce(
-        (total, record) => total + (record.durationMs ?? 0),
-        0,
-      ),
+      records.reduce((total, record) => total + (record.durationMs ?? 0), 0),
     [records],
   );
 
@@ -142,7 +143,10 @@ export function ActivityTree({
         </button>
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <div className="space-y-1 border-t border-border-button p-1" data-testid="activity-content">
+        <div
+          className="space-y-1 border-t border-border-button p-1"
+          data-testid="activity-content"
+        >
           {visibleRecords.map((record) => (
             <ToolCallCard key={record.toolCallId} record={record} />
           ))}

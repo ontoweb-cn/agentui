@@ -185,8 +185,13 @@ export const useFetchDocumentList = (
             : {}),
         },
         {
-          suffix: (extra.suffix?.length ? extra.suffix : (filterValue.type as string[])) ?? [],
-          run_status: (extra.run_status?.length ? extra.run_status : (run as string[])) ?? [],
+          suffix:
+            (extra.suffix?.length
+              ? extra.suffix
+              : (filterValue.type as string[])) ?? [],
+          run_status:
+            (extra.run_status?.length ? extra.run_status : (run as string[])) ??
+            [],
           return_empty_metadata: returnEmptyMetadata,
           metadata: filterValue.metadata as Record<string, string[]>,
         },

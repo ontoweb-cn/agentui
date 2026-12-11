@@ -41,7 +41,9 @@ import GrowthRecordsPage from '../index';
 const listMock = listGrowthRecords as jest.MockedFunction<
   typeof listGrowthRecords
 >;
-const detailMock = getGrowthRecord as jest.MockedFunction<typeof getGrowthRecord>;
+const detailMock = getGrowthRecord as jest.MockedFunction<
+  typeof getGrowthRecord
+>;
 const createMock = createGrowthRecord as jest.MockedFunction<
   typeof createGrowthRecord
 >;
@@ -78,7 +80,9 @@ describe('成长记录页', () => {
     expect(await screen.findByText('v1.2.0')).toBeInTheDocument();
     expect(screen.getByText('e2e-admin')).toBeInTheDocument();
     expect(screen.getByText('e2e-成长记录正文')).toBeInTheDocument();
-    expect(screen.getByText('setting.growthRecords.colVersion')).toBeInTheDocument();
+    expect(
+      screen.getByText('setting.growthRecords.colVersion'),
+    ).toBeInTheDocument();
   });
 
   it('详情抽屉展示快照分组并按需显示缺失占位', async () => {
@@ -89,7 +93,9 @@ describe('成长记录页', () => {
 
     await waitFor(() => expect(detailMock).toHaveBeenCalledWith(3));
     const drawer = await screen.findByTestId('growth-record-detail');
-    expect(drawer).toHaveTextContent('setting.growthRecords.sectionAgentConfig');
+    expect(drawer).toHaveTextContent(
+      'setting.growthRecords.sectionAgentConfig',
+    );
     expect(drawer).toHaveTextContent('qwen');
     expect(drawer).toHaveTextContent('badword');
     expect(drawer).toHaveTextContent('setting.growthRecords.sectionApps');
@@ -114,7 +120,10 @@ describe('成长记录页', () => {
     await screen.findByText('v1.2.0');
 
     await userEvent.click(screen.getByTestId('growth-records-add'));
-    await userEvent.type(screen.getByTestId('growth-record-appid-input'), 'e2e-app-2');
+    await userEvent.type(
+      screen.getByTestId('growth-record-appid-input'),
+      'e2e-app-2',
+    );
     fireEvent.change(screen.getByTestId('growth-record-snapshot-input'), {
       target: { value: '{not-json' },
     });

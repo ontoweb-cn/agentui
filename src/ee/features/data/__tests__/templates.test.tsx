@@ -113,7 +113,9 @@ describe('AgentTemplatesPanel（开发/智能体/模板）', () => {
 
     fireEvent.click(screen.getByTestId('dev-agent-template-t1'));
 
-    expect(screen.getByTestId('dev-agent-template-preview')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('dev-agent-template-preview'),
+    ).toBeInTheDocument();
     expect(
       within(screen.getByTestId('dev-agent-template-preview')).getByText(
         '处理客服问题',

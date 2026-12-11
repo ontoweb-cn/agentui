@@ -125,8 +125,8 @@ jest.mock('../audit-logs', () => ({
     ),
 }));
 
-import OrgPeoplePage from '../org-people';
 import OperationsPage from '../operations';
+import OrgPeoplePage from '../org-people';
 import SettingsPage from '../settings';
 
 function renderAt(entry: string, element: React.ReactElement, path: string) {
@@ -156,11 +156,17 @@ describe('系统设置分组页（门户 D5 后续）', () => {
   it('管理员默认 TAB=应用管理（首个可见 TAB），三个 TAB 齐', () => {
     renderAt('/uid/settings', <SettingsPage />, '/uid/settings');
 
-    expect(screen.getByTestId('portal-group-tabs-settings')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('portal-group-tabs-settings'),
+    ).toBeInTheDocument();
     for (const key of ['apps', 'dicts', 'smtp']) {
       expect(screen.getByTestId(tabId('settings', key))).toBeInTheDocument();
     }
-    expect(screen.getByTestId(tabId('settings', 'apps')).getAttribute('aria-selected')).toBe('true');
+    expect(
+      screen
+        .getByTestId(tabId('settings', 'apps'))
+        .getAttribute('aria-selected'),
+    ).toBe('true');
     expect(screen.getByTestId('pane-apps')).toBeInTheDocument();
     expect(screen.queryByTestId('pane-dicts')).not.toBeInTheDocument();
   });
@@ -169,7 +175,11 @@ describe('系统设置分组页（门户 D5 后续）', () => {
     renderAt('/uid/settings?tab=smtp', <SettingsPage />, '/uid/settings');
 
     expect(screen.getByTestId('pane-smtp')).toBeInTheDocument();
-    expect(screen.getByTestId(tabId('settings', 'smtp')).getAttribute('aria-selected')).toBe('true');
+    expect(
+      screen
+        .getByTestId(tabId('settings', 'smtp'))
+        .getAttribute('aria-selected'),
+    ).toBe('true');
   });
 
   it('非法 ?tab= 回落首个可见 TAB', () => {
@@ -184,17 +194,29 @@ describe('系统设置分组页（门户 D5 后续）', () => {
     fireEvent.click(screen.getByTestId(tabId('settings', 'dicts')));
 
     expect(screen.getByTestId('pane-dicts')).toBeInTheDocument();
-    expect(screen.getByTestId(tabId('settings', 'dicts')).getAttribute('aria-selected')).toBe('true');
+    expect(
+      screen
+        .getByTestId(tabId('settings', 'dicts'))
+        .getAttribute('aria-selected'),
+    ).toBe('true');
     expect(screen.queryByTestId('pane-apps')).not.toBeInTheDocument();
   });
 
   it('仅 dict:read 用户：apps/smtp TAB 隐藏，默认 dicts；深链 apps 回落 dicts', () => {
     mockMeValue = { ...mockAdmin, permissions: ['dict:read'], scopes: [] };
 
-    const { unmount } = renderAt('/uid/settings', <SettingsPage />, '/uid/settings');
+    const { unmount } = renderAt(
+      '/uid/settings',
+      <SettingsPage />,
+      '/uid/settings',
+    );
     expect(screen.getByTestId('pane-dicts')).toBeInTheDocument();
-    expect(screen.queryByTestId(tabId('settings', 'apps'))).not.toBeInTheDocument();
-    expect(screen.queryByTestId(tabId('settings', 'smtp'))).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId(tabId('settings', 'apps')),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId(tabId('settings', 'smtp')),
+    ).not.toBeInTheDocument();
     unmount();
 
     renderAt('/uid/settings?tab=apps', <SettingsPage />, '/uid/settings');
@@ -210,7 +232,9 @@ describe('系统设置分组页（门户 D5 后续）', () => {
     expect(
       screen.getByText('当前账号没有该分组的任何功能权限。'),
     ).toBeInTheDocument();
-    expect(screen.queryByTestId('portal-group-tabs-settings')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('portal-group-tabs-settings'),
+    ).not.toBeInTheDocument();
   });
 
   it('←/→ 键盘在可见 TAB 间循环（CR-9 同款）', () => {
@@ -258,6 +282,8 @@ describe('运行维护分组页（门户 D5 后续）', () => {
     renderAt('/uid/ops', <OperationsPage />, '/uid/ops');
     expect(screen.getByTestId('pane-reconcile')).toBeInTheDocument();
     expect(screen.queryByTestId(tabId('ops', 'jobs'))).not.toBeInTheDocument();
-    expect(screen.queryByTestId(tabId('ops', 'auditLogs'))).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId(tabId('ops', 'auditLogs')),
+    ).not.toBeInTheDocument();
   });
 });

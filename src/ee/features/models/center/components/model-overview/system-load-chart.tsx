@@ -81,9 +81,7 @@ export function SystemLoadChart({
             <Tooltip
               labelFormatter={(value) => formatChartTime(Number(value))}
               formatter={(value, name) => {
-                const series = LOAD_SERIES.find(
-                  (item) => item.key === name,
-                );
+                const series = LOAD_SERIES.find((item) => item.key === name);
                 return [
                   `${Number(value).toFixed(1)}%`,
                   series ? label(series.labelKey) : String(name),

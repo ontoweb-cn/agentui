@@ -31,7 +31,11 @@ export default function FileShares() {
   const { data, isPending, isError } = useQuery({
     queryKey: ['admin/listFileShares', queryTenant, page],
     queryFn: () =>
-      listFileShares({ tenant_id: queryTenant || undefined, page, page_size: PAGE_SIZE }),
+      listFileShares({
+        tenant_id: queryTenant || undefined,
+        page,
+        page_size: PAGE_SIZE,
+      }),
   });
 
   const total = data?.total ?? 0;
@@ -91,9 +95,7 @@ export default function FileShares() {
           )}
           {!isPending && (data?.items ?? []).length === 0 && (
             <TableRow>
-              <TableCell colSpan={6}>
-                {t('admin.fileShares.empty')}
-              </TableCell>
+              <TableCell colSpan={6}>{t('admin.fileShares.empty')}</TableCell>
             </TableRow>
           )}
           {(data?.items ?? []).map((share: AdminFileShare) => (
@@ -126,9 +128,7 @@ export default function FileShares() {
         >
           {t('admin.fileShares.prev')}
         </Button>
-        <span>
-          {t('admin.fileShares.pageOf', { page, total: totalPages })}
-        </span>
+        <span>{t('admin.fileShares.pageOf', { page, total: totalPages })}</span>
         <Button
           variant="outline"
           size="sm"

@@ -1,9 +1,9 @@
 import { useFetchAppConf } from '@/hooks/logic-hooks';
+import { brandLogo } from '@/utils/brand';
 import { RefreshCcw } from 'lucide-react';
 import { PropsWithChildren } from 'react';
 import { IntellectAvatar } from './intellect-avatar';
 import { Button } from './ui/button';
-import { brandLogo } from '@/utils/brand';
 
 type EmbedContainerProps = {
   title: string;

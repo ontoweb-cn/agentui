@@ -27,11 +27,7 @@ import {
 } from '@/services/uid/api';
 import { hasPermission } from '@/services/uid/format';
 import { Field, PageHeader, Panel } from './components/page';
-import {
-  ErrorState,
-  ForbiddenState,
-  LoadingState,
-} from './components/state';
+import { ErrorState, ForbiddenState, LoadingState } from './components/state';
 import { useMe } from './hooks';
 
 interface FormState {
@@ -70,7 +66,8 @@ export default function PersonCreatePage() {
   const me = useMe();
   const navigate = useNavigate();
   const canWrite = hasPermission(me.permissions, 'person:write');
-  const canWritePII = hasPermission(me.permissions, 'person:pii:write') && me.pii.write;
+  const canWritePII =
+    hasPermission(me.permissions, 'person:pii:write') && me.pii.write;
   const isOrgScope = me.scopes.some((scope) => scope.all);
 
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
@@ -101,7 +98,9 @@ export default function PersonCreatePage() {
   }, [canWrite]);
 
   const accountNo =
-    form.person_type === 'STUDENT' ? form.student_no.trim() : form.staff_no.trim();
+    form.person_type === 'STUDENT'
+      ? form.student_no.trim()
+      : form.staff_no.trim();
 
   // 账号可用性实时预检（仅在有账号模式下）。
   useEffect(() => {
@@ -152,7 +151,9 @@ export default function PersonCreatePage() {
       return;
     }
     if (!form.no_account && !accountNo) {
-      setFormError(form.person_type === 'STUDENT' ? '请填写学号' : '请填写工号');
+      setFormError(
+        form.person_type === 'STUDENT' ? '请填写学号' : '请填写工号',
+      );
       return;
     }
     if (preview && !preview.available) {
@@ -169,7 +170,9 @@ export default function PersonCreatePage() {
         student_no: form.student_no.trim() || undefined,
         title_code: form.title_code.trim() || undefined,
         email: form.email.trim() || undefined,
-        department_id: form.department_id ? Number(form.department_id) : undefined,
+        department_id: form.department_id
+          ? Number(form.department_id)
+          : undefined,
         position_code: form.position_code.trim() || undefined,
         no_account: form.no_account,
       });
@@ -199,11 +202,7 @@ export default function PersonCreatePage() {
         title="新建人员"
         description="建立人员主档；有账号的人员会投递 IdP 建号任务，无账号仅建业务档案。"
         actions={
-          <Button
-            asLink
-            variant="outline"
-            to={PERSONS_LIST}
-          >
+          <Button asLink variant="outline" to={PERSONS_LIST}>
             ← 返回人员列表
           </Button>
         }
@@ -277,7 +276,9 @@ export default function PersonCreatePage() {
               <Checkbox
                 id="person-no-account"
                 checked={form.no_account}
-                onCheckedChange={(checked) => update('no_account', checked === true)}
+                onCheckedChange={(checked) =>
+                  update('no_account', checked === true)
+                }
               />
               <label
                 htmlFor="person-no-account"
@@ -310,7 +311,9 @@ export default function PersonCreatePage() {
             <Field label="职务代码">
               <Input
                 value={form.position_code}
-                onChange={(event) => update('position_code', event.target.value)}
+                onChange={(event) =>
+                  update('position_code', event.target.value)
+                }
                 placeholder="如 LECTURER"
               />
             </Field>
@@ -358,7 +361,10 @@ export default function PersonCreatePage() {
             ) : null}
 
             {formError ? (
-              <p role="alert" className="text-sm text-state-error sm:col-span-2">
+              <p
+                role="alert"
+                className="text-sm text-state-error sm:col-span-2"
+              >
                 {formError}
               </p>
             ) : null}

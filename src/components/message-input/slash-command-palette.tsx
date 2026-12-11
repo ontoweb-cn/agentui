@@ -196,9 +196,7 @@ export function SlashCommandPaletteImpl({
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         e.stopPropagation();
-        setSelectedIndex((i) =>
-          i === 0 ? matchedCommands.length - 1 : i - 1,
-        );
+        setSelectedIndex((i) => (i === 0 ? matchedCommands.length - 1 : i - 1));
       } else if (e.key === 'Enter') {
         // PS3: 面板可见时消费 Enter，避免 textarea 提交消息
         e.preventDefault();

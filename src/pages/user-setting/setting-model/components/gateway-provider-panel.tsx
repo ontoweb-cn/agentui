@@ -9,12 +9,16 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { IntellectTooltip } from '@/components/ui/tooltip';
-import {
-  gatewayAdmin,
-  type Provider,
-} from '@/services/gateway-admin';
 import { cn } from '@/lib/utils';
-import { CheckCircle, Key, Plus, RefreshCw, Trash2, XCircle } from 'lucide-react';
+import { gatewayAdmin, type Provider } from '@/services/gateway-admin';
+import {
+  CheckCircle,
+  Key,
+  Plus,
+  RefreshCw,
+  Trash2,
+  XCircle,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -24,7 +28,11 @@ export function GatewayProviderPanel() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
-  const [newProvider, setNewProvider] = useState({ id: '', base_url: '', default_model: '' });
+  const [newProvider, setNewProvider] = useState({
+    id: '',
+    base_url: '',
+    default_model: '',
+  });
   const [keyInputs, setKeyInputs] = useState<Record<string, string>>({});
   const [verifyStatus, setVerifyStatus] = useState<Record<string, string>>({});
 
@@ -75,7 +83,7 @@ export function GatewayProviderPanel() {
     if (!key) return;
     try {
       await gatewayAdmin.setKey(providerId, key);
-      setKeyInputs(prev => ({ ...prev, [providerId]: '' }));
+      setKeyInputs((prev) => ({ ...prev, [providerId]: '' }));
       await loadProviders(); // refresh to show updated key status
     } catch (e) {
       setError(String(e));
@@ -85,9 +93,9 @@ export function GatewayProviderPanel() {
   const handleVerify = async (providerId: string) => {
     try {
       const result = await gatewayAdmin.verifyConnection(providerId);
-      setVerifyStatus(prev => ({ ...prev, [providerId]: result.status }));
+      setVerifyStatus((prev) => ({ ...prev, [providerId]: result.status }));
     } catch {
-      setVerifyStatus(prev => ({ ...prev, [providerId]: 'unknown' }));
+      setVerifyStatus((prev) => ({ ...prev, [providerId]: 'unknown' }));
     }
   };
 
@@ -112,18 +120,25 @@ export function GatewayProviderPanel() {
           <Button variant="outline" size="sm" onClick={getKeyHealth}>
             {t('setting.keyHealth', 'Key Health')}
           </Button>
-          <Button variant="outline" size="sm" onClick={loadProviders} disabled={loading}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={loadProviders}
+            disabled={loading}
+          >
             <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setShowAddForm(!showAddForm)}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShowAddForm(!showAddForm)}
+          >
             <Plus className="h-4 w-4" />
           </Button>
         </div>
       </header>
 
-      {error && (
-        <p className="text-sm text-state-error mb-2">{error}</p>
-      )}
+      {error && <p className="text-sm text-state-error mb-2">{error}</p>}
 
       {/* Add Provider Form */}
       {showAddForm && (
@@ -131,16 +146,22 @@ export function GatewayProviderPanel() {
           <Input
             placeholder="Provider ID (e.g. openai)"
             value={newProvider.id}
-            onChange={e => setNewProvider(p => ({ ...p, id: e.target.value }))}
+            onChange={(e) =>
+              setNewProvider((p) => ({ ...p, id: e.target.value }))
+            }
             className="flex-1"
           />
           <Input
             placeholder="Base URL (optional)"
             value={newProvider.base_url}
-            onChange={e => setNewProvider(p => ({ ...p, base_url: e.target.value }))}
+            onChange={(e) =>
+              setNewProvider((p) => ({ ...p, base_url: e.target.value }))
+            }
             className="flex-1"
           />
-          <Button size="sm" onClick={handleAddProvider}>Add</Button>
+          <Button size="sm" onClick={handleAddProvider}>
+            Add
+          </Button>
         </div>
       )}
 
@@ -153,12 +174,14 @@ export function GatewayProviderPanel() {
         </p>
       ) : (
         <div className="space-y-3">
-          {providers.map(p => (
+          {providers.map((p) => (
             <div key={p.id} className="border rounded-md p-3">
               <div className="flex items-center justify-between mb-2">
                 <div>
                   <span className="font-medium">{p.display_name || p.id}</span>
-                  <span className="text-xs text-text-secondary ml-2">{p.base_url}</span>
+                  <span className="text-xs text-text-secondary ml-2">
+                    {p.base_url}
+                  </span>
                   <span className="text-xs ml-2">
                     {p.enabled ? (
                       <span className="text-state-success">enabled</span>
@@ -167,7 +190,11 @@ export function GatewayProviderPanel() {
                     )}
                   </span>
                 </div>
-                <Button variant="ghost" size="icon" onClick={() => handleDeleteProvider(p.id)}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => handleDeleteProvider(p.id)}
+                >
                   <Trash2 className="h-4 w-4 text-state-error" />
                 </Button>
               </div>
@@ -178,16 +205,29 @@ export function GatewayProviderPanel() {
                   type="password"
                   placeholder="API Key"
                   value={keyInputs[p.id] || ''}
-                  onChange={e => setKeyInputs(prev => ({ ...prev, [p.id]: e.target.value }))}
+                  onChange={(e) =>
+                    setKeyInputs((prev) => ({
+                      ...prev,
+                      [p.id]: e.target.value,
+                    }))
+                  }
                   className="flex-1"
                 />
                 <IntellectTooltip tooltip="Save API Key">
-                  <Button size="sm" variant="outline" onClick={() => handleSetKey(p.id)}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handleSetKey(p.id)}
+                  >
                     <Key className="h-4 w-4" />
                   </Button>
                 </IntellectTooltip>
                 <IntellectTooltip tooltip="Verify Connection">
-                  <Button size="sm" variant="outline" onClick={() => handleVerify(p.id)}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handleVerify(p.id)}
+                  >
                     {verifyStatus[p.id] === 'ok' ? (
                       <CheckCircle className="h-4 w-4 text-state-success" />
                     ) : verifyStatus[p.id] === 'auth_error' ? (

@@ -3,9 +3,9 @@
  * (base 91c702e)。agentui 取舍:similarity-slider mock 用 vector 口径;
  * prompt_config 基值补 use_kg(agentui 独有布尔位)。
  */
-import { renderHook } from '@testing-library/react';
 import { WebSearchProvider } from '@/constants/chat';
 import { removeUselessFieldsFromValues } from '@/utils/form';
+import { renderHook } from '@testing-library/react';
 import { hasWebSearchProvider } from '../web-search-api-key';
 import { useChatSettingSchema } from './use-chat-setting-schema';
 

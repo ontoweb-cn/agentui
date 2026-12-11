@@ -1,17 +1,13 @@
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog';
 import EmbedDialog from '@/components/embed-dialog';
 import { useShowEmbedModal } from '@/components/embed-dialog/use-show-embed-dialog';
-import { MoreButton } from '@/components/more-button';
-import { IntellectAvatar } from '@/components/intellect-avatar';
 import { useIsMobile } from '@/components/hooks/use-mobile';
+import { IntellectAvatar } from '@/components/intellect-avatar';
+import { MoreButton } from '@/components/more-button';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { SearchInput } from '@/components/ui/input';
-import {
-  Sheet,
-  SheetContent,
-  SheetTitle,
-} from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import {
   Tooltip,
   TooltipContent,
@@ -102,9 +98,7 @@ export function Sessions({
             returnFocusRef?.current?.focus();
           }}
         >
-          <SheetTitle className="sr-only">
-            {t('chat.conversations')}
-          </SheetTitle>
+          <SheetTitle className="sr-only">{t('chat.conversations')}</SheetTitle>
           <SessionPanel
             {...rest}
             onVisibleChange={onVisibleChange}
@@ -275,7 +269,9 @@ function SessionPanel({
             className="size-8"
           />
 
-          <span className="flex-1 truncate">{data.name || t('chat.newConversation')}</span>
+          <span className="flex-1 truncate">
+            {data.name || t('chat.newConversation')}
+          </span>
         </div>
 
         <Tooltip>
@@ -283,7 +279,7 @@ function SessionPanel({
             <Button
               onClick={showEmbedModal}
               size="icon-xs"
-              aria-label={"嵌入到网站"}
+              aria-label={'嵌入到网站'}
               data-testid="chat-detail-embed-open"
             >
               <LucideSend />

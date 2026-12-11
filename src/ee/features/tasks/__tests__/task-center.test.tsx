@@ -48,8 +48,12 @@ import TgcTaskCenterPage from '../index';
 
 const mockList = listTgcTasks as jest.MockedFunction<typeof listTgcTasks>;
 const mockDetail = getTgcTask as jest.MockedFunction<typeof getTgcTask>;
-const mockEvents = getTgcTaskEvents as jest.MockedFunction<typeof getTgcTaskEvents>;
-const mockOperate = operateTgcTask as jest.MockedFunction<typeof operateTgcTask>;
+const mockEvents = getTgcTaskEvents as jest.MockedFunction<
+  typeof getTgcTaskEvents
+>;
+const mockOperate = operateTgcTask as jest.MockedFunction<
+  typeof operateTgcTask
+>;
 const mockStats = getTgcTaskStats as jest.MockedFunction<
   typeof getTgcTaskStats
 >;
@@ -89,7 +93,12 @@ beforeEach(() => {
 
 describe('B6c 任务中心页', () => {
   it('渲染任务行并显示状态与进度', async () => {
-    mockList.mockResolvedValue({ items: [task], nextCursor: '', hasMore: false, warnings: [] });
+    mockList.mockResolvedValue({
+      items: [task],
+      nextCursor: '',
+      hasMore: false,
+      warnings: [],
+    });
     render(<TgcTaskCenterPage />);
     expect(await screen.findByText('知识抽取 #1')).toBeInTheDocument();
     expect(screen.getByText('40%')).toBeInTheDocument();
@@ -103,7 +112,10 @@ describe('B6c 任务中心页', () => {
   });
 
   it('warnings 透出后端降级提示', async () => {
-    mockList.mockResolvedValue({ ...emptyList(), warnings: ['ANNOTATION_PAGING_EXCLUDED'] });
+    mockList.mockResolvedValue({
+      ...emptyList(),
+      warnings: ['ANNOTATION_PAGING_EXCLUDED'],
+    });
     render(<TgcTaskCenterPage />);
     expect(
       await screen.findByText('ANNOTATION_PAGING_EXCLUDED'),
@@ -117,7 +129,12 @@ describe('B6c 任务中心页', () => {
   });
 
   it('详情按 capabilities 启用操作按钮', async () => {
-    mockList.mockResolvedValue({ items: [task], nextCursor: '', hasMore: false, warnings: [] });
+    mockList.mockResolvedValue({
+      items: [task],
+      nextCursor: '',
+      hasMore: false,
+      warnings: [],
+    });
     mockDetail.mockResolvedValue({
       task,
       capabilities: { cancel: true, pause: false, resume: false, retry: false },
@@ -125,15 +142,27 @@ describe('B6c 任务中心页', () => {
     });
     mockEvents.mockResolvedValue({ items: [], nextAfterId: 0 });
     render(<TgcTaskCenterPage />);
-    await userEvent.click(await screen.findByTestId('tgc-task-detail-kg:task:1'));
-    expect(await screen.findByTestId('tgc-task-detail-panel')).toBeInTheDocument();
+    await userEvent.click(
+      await screen.findByTestId('tgc-task-detail-kg:task:1'),
+    );
+    expect(
+      await screen.findByTestId('tgc-task-detail-panel'),
+    ).toBeInTheDocument();
     expect(screen.getByTestId('tgc-task-op-cancel')).toBeEnabled();
     expect(screen.getByTestId('tgc-task-op-pause')).toBeDisabled();
-    expect(screen.getByTestId('tgc-task-op-pause')).toHaveAttribute('title', '源不支持暂停');
+    expect(screen.getByTestId('tgc-task-op-pause')).toHaveAttribute(
+      'title',
+      '源不支持暂停',
+    );
   });
 
   it('点击操作后调用 operate 并局部更新状态（不重置分页，d896888）', async () => {
-    mockList.mockResolvedValue({ items: [task], nextCursor: '', hasMore: false, warnings: [] });
+    mockList.mockResolvedValue({
+      items: [task],
+      nextCursor: '',
+      hasMore: false,
+      warnings: [],
+    });
     mockOperate.mockResolvedValue({
       taskUid: task.taskUid,
       status: 'cancelled',
@@ -144,7 +173,9 @@ describe('B6c 任务中心页', () => {
     render(<TgcTaskCenterPage />);
     await screen.findByText('知识抽取 #1');
     await userEvent.click(screen.getByTestId('tgc-task-cancel-kg:task:1'));
-    await waitFor(() => expect(mockOperate).toHaveBeenCalledWith('kg:task:1', 'cancel'));
+    await waitFor(() =>
+      expect(mockOperate).toHaveBeenCalledWith('kg:task:1', 'cancel'),
+    );
     // 只在首次加载请求一次；操作后局部更新行状态，不整体重拉列表（评审 P2-F2）。
     await waitFor(() => expect(mockList).toHaveBeenCalledTimes(1));
     expect(await screen.findByText('cancelled')).toBeInTheDocument();
@@ -152,7 +183,12 @@ describe('B6c 任务中心页', () => {
 
   it('停止操作前弹出二次确认，取消确认则不发请求（d896888）', async () => {
     const confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(false);
-    mockList.mockResolvedValue({ items: [task], nextCursor: '', hasMore: false, warnings: [] });
+    mockList.mockResolvedValue({
+      items: [task],
+      nextCursor: '',
+      hasMore: false,
+      warnings: [],
+    });
     render(<TgcTaskCenterPage />);
     await screen.findByText('知识抽取 #1');
     await userEvent.click(screen.getByTestId('tgc-task-cancel-kg:task:1'));
@@ -162,8 +198,18 @@ describe('B6c 任务中心页', () => {
   });
 
   it('操作后详情刷新失败时保留旧行能力快照（宁误灰勿误点，评审 P3）', async () => {
-    const caps = JSON.stringify({ cancel: true, pause: false, resume: false, retry: false });
-    mockList.mockResolvedValue({ items: [{ ...task, capabilities: caps }], nextCursor: '', hasMore: false, warnings: [] });
+    const caps = JSON.stringify({
+      cancel: true,
+      pause: false,
+      resume: false,
+      retry: false,
+    });
+    mockList.mockResolvedValue({
+      items: [{ ...task, capabilities: caps }],
+      nextCursor: '',
+      hasMore: false,
+      warnings: [],
+    });
     mockOperate.mockResolvedValue({
       taskUid: task.taskUid,
       status: 'cancelled',
@@ -175,16 +221,27 @@ describe('B6c 任务中心页', () => {
     mockDetail
       .mockResolvedValueOnce({
         task: { ...task, capabilities: caps },
-        capabilities: { cancel: true, pause: false, resume: false, retry: false },
+        capabilities: {
+          cancel: true,
+          pause: false,
+          resume: false,
+          retry: false,
+        },
         denyReasons: {},
       })
       .mockRejectedValueOnce(new Error('detail boom'));
     mockEvents.mockResolvedValue({ items: [], nextAfterId: 0 });
     render(<TgcTaskCenterPage />);
-    await userEvent.click(await screen.findByTestId('tgc-task-detail-kg:task:1'));
-    expect(await screen.findByTestId('tgc-task-detail-panel')).toBeInTheDocument();
+    await userEvent.click(
+      await screen.findByTestId('tgc-task-detail-kg:task:1'),
+    );
+    expect(
+      await screen.findByTestId('tgc-task-detail-panel'),
+    ).toBeInTheDocument();
     await userEvent.click(screen.getByTestId('tgc-task-cancel-kg:task:1'));
-    await waitFor(() => expect(mockOperate).toHaveBeenCalledWith('kg:task:1', 'cancel'));
+    await waitFor(() =>
+      expect(mockOperate).toHaveBeenCalledWith('kg:task:1', 'cancel'),
+    );
     // 详情刷新失败 → 面板关闭并提示错误；行按钮的旧行能力快照保留（宁误灰勿误点）
     expect(await screen.findByText('detail boom')).toBeInTheDocument();
     expect(screen.getByTestId('tgc-task-cancel-kg:task:1')).toBeEnabled();
@@ -192,7 +249,12 @@ describe('B6c 任务中心页', () => {
 
   it('hasMore 时展示加载更多并追加结果', async () => {
     mockList
-      .mockResolvedValueOnce({ items: [task], nextCursor: 'c2', hasMore: true, warnings: [] })
+      .mockResolvedValueOnce({
+        items: [task],
+        nextCursor: 'c2',
+        hasMore: true,
+        warnings: [],
+      })
       .mockResolvedValueOnce({
         items: [{ ...task, taskUid: 'kg:task:2', title: '第二页任务' }],
         nextCursor: '',
@@ -217,7 +279,11 @@ describe('B6c 任务中心页', () => {
     render(<TgcTaskCenterPage />);
 
     expect(await screen.findByTestId('tgc-task-sources')).toBeInTheDocument();
-    expect(screen.getByTestId('tgc-task-source-state-aidevops')).toHaveTextContent('未启用');
-    expect(screen.getByTestId('tgc-task-source-state-ontoweb')).toHaveTextContent('正常');
+    expect(
+      screen.getByTestId('tgc-task-source-state-aidevops'),
+    ).toHaveTextContent('未启用');
+    expect(
+      screen.getByTestId('tgc-task-source-state-ontoweb'),
+    ).toHaveTextContent('正常');
   });
 });

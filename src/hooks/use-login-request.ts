@@ -1,7 +1,7 @@
 import message from '@/components/ui/message';
 import {
-  Authorization,
   AuthMode,
+  Authorization,
   BackendId,
   UserInfo,
 } from '@/constants/authorization';
@@ -93,7 +93,11 @@ export const useLogin = () => {
     mutateAsync,
   } = useMutation({
     mutationKey: ['login'],
-    mutationFn: async (params: { email?: string; login_name?: string; password: string }) => {
+    mutationFn: async (params: {
+      email?: string;
+      login_name?: string;
+      password: string;
+    }) => {
       // D-04: 登录必须显式携带租户；无明确租户时不发送 header，由 BFF 决定是否拒绝。
       const tenantId = resolveLoginTenant();
       const { data: res = {}, response } = await request.post(api.login, {
@@ -173,9 +177,15 @@ export const useRegister = () => {
       if (data?.code === 0) {
         // T005:企业版响应含 registration_pending,区分提示
         if (authMode === 'intellect-enterprise') {
-          const regData = data.data as { member_id?: string; registration_pending?: number };
+          const regData = data.data as {
+            member_id?: string;
+            registration_pending?: number;
+          };
           if (regData?.registration_pending === 1) {
-            message.success(t('message.registerPending') || 'Registration successful, pending admin approval');
+            message.success(
+              t('message.registerPending') ||
+                'Registration successful, pending admin approval',
+            );
           } else {
             message.success(t('message.registered'));
           }
@@ -243,7 +253,10 @@ export const useLogout = () => {
   return { data, loading, logout: mutateAsync };
 };
 
-export type AuthMode = 'intellect-community' | 'intellect-rag' | 'intellect-enterprise';
+export type AuthMode =
+  | 'intellect-community'
+  | 'intellect-rag'
+  | 'intellect-enterprise';
 
 /**
  * 获取当前 tenant 的认证模式(公开端点,无需登录)。
@@ -258,7 +271,9 @@ export const useAuthMode = () => {
     queryFn: async () => {
       // AU4:支持从 URL query param ?tenant=xxx 指定 tenantId(P5+ 多租户场景)。
       // P4 缺省 '0'(无 query param 时,localStorage 也无标记)。
-      const urlTenant = new URLSearchParams(window.location.search).get('tenant');
+      const urlTenant = new URLSearchParams(window.location.search).get(
+        'tenant',
+      );
       if (urlTenant) {
         localStorage.setItem(BackendId, urlTenant);
       }
@@ -282,7 +297,11 @@ export const useAuthMode = () => {
   return {
     authMode: (data?.authMode ?? 'intellect-community') as AuthMode,
     postLoginPath: data?.postLoginPath || '/',
-    sso: data?.sso ?? { enabled: false, autoRedirect: false, defaultProvider: '' },
+    sso: data?.sso ?? {
+      enabled: false,
+      autoRedirect: false,
+      defaultProvider: '',
+    },
     loading: isLoading,
   };
 };

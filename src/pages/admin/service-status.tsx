@@ -40,6 +40,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { SearchInput } from '@/components/ui/input';
+import { IntellectPagination } from '@/components/ui/intellect-pagination';
 import { Label } from '@/components/ui/label';
 import {
   Popover,
@@ -47,7 +48,6 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { IntellectPagination } from '@/components/ui/intellect-pagination';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Table,

@@ -1,5 +1,5 @@
-import { NextLLMSelect } from '@/components/llm-select/next';
 import { IntellectFormItem } from '@/components/intellect-form';
+import { NextLLMSelect } from '@/components/llm-select/next';
 import { Form } from '@/components/ui/form';
 import { NumberInput } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';

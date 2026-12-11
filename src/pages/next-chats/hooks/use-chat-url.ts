@@ -102,13 +102,7 @@ export function useCreateConversationBeforeSendMessage() {
         currentMessages,
       };
     },
-    [
-      conversationId,
-      isNew,
-      setConversation,
-      setConversationBoth,
-      chatId,
-    ],
+    [conversationId, isNew, setConversation, setConversationBoth, chatId],
   );
 
   return {

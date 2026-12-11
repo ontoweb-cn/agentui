@@ -9,7 +9,13 @@
  * - 新增权限点的编码从应用契约选择（方案 B，逻辑见 app-perm-contract.ts）。
  */
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Link, useParams } from 'react-router';
 
 import { Badge } from '@/components/ui/badge';
@@ -33,8 +39,8 @@ import {
   type AppContract,
   type AppGrantView,
   type AppPermission,
-  type AppRegistry,
   type AppReconcileReport,
+  type AppRegistry,
   type GrantInput,
   type Me,
   type Project,
@@ -43,6 +49,14 @@ import {
   type UnitAppLink,
 } from '@/services/uid/api';
 import { formatDateTime, hasPermission } from '@/services/uid/format';
+import {
+  contractCandidates,
+  formFromContract,
+  pairKey,
+  registeredStatuses,
+  validatePermForm,
+} from './app-perm-contract';
+import { AppStatusBadge, syncModeLabel } from './apps';
 import { AppModal } from './components/modal';
 import { Field, PageHeader, Panel } from './components/page';
 import {
@@ -52,14 +66,6 @@ import {
   LoadingState,
   StatusBadge,
 } from './components/state';
-import { AppStatusBadge, syncModeLabel } from './apps';
-import {
-  contractCandidates,
-  formFromContract,
-  pairKey,
-  registeredStatuses,
-  validatePermForm,
-} from './app-perm-contract';
 import { useMe } from './hooks';
 
 // 回列表落点：应用管理已并入「系统设置」TAB（门户 D5 后续）。
@@ -69,7 +75,14 @@ const APPS_BASE = `${Routes.PortalSettings}?tab=apps`;
 const SELECT_CLASS =
   'h-8 w-full rounded-md border-0.5 border-border-button bg-bg-input px-2 text-sm text-text-primary outline-hidden transition-colors focus-visible:ring-1 focus-visible:ring-accent-primary disabled:cursor-not-allowed disabled:opacity-50';
 
-type TabKey = 'overview' | 'perms' | 'roles' | 'plinks' | 'ulinks' | 'grants' | 'reconcile';
+type TabKey =
+  | 'overview'
+  | 'perms'
+  | 'roles'
+  | 'plinks'
+  | 'ulinks'
+  | 'grants'
+  | 'reconcile';
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: 'overview', label: '概览' },
@@ -160,7 +173,10 @@ export default function AppDetailPage() {
   if (error || !app) {
     return (
       <div className="flex flex-col gap-4">
-        <ErrorState message={error ?? '应用不存在'} onRetry={() => void load()} />
+        <ErrorState
+          message={error ?? '应用不存在'}
+          onRetry={() => void load()}
+        />
       </div>
     );
   }
@@ -172,7 +188,9 @@ export default function AppDetailPage() {
           应用管理
         </Link>
         <span>/</span>
-        <code className="rounded-md bg-bg-secondary px-1 text-xs">{app.app_code}</code>
+        <code className="rounded-md bg-bg-secondary px-1 text-xs">
+          {app.app_code}
+        </code>
       </p>
       <PageHeader
         title={app.display_name}
@@ -192,19 +210,35 @@ export default function AppDetailPage() {
           <OverviewTab app={app} />
         </TabsContent>
         <TabsContent value="perms">
-          <PermsTab appCode={app.app_code} active={app.status === 'active'} me={me} />
+          <PermsTab
+            appCode={app.app_code}
+            active={app.status === 'active'}
+            me={me}
+          />
         </TabsContent>
         <TabsContent value="roles">
           <BindingsTab appCode={app.app_code} />
         </TabsContent>
         <TabsContent value="plinks">
-          <ProjectLinksTab appCode={app.app_code} active={app.status === 'active'} me={me} />
+          <ProjectLinksTab
+            appCode={app.app_code}
+            active={app.status === 'active'}
+            me={me}
+          />
         </TabsContent>
         <TabsContent value="ulinks">
-          <UnitLinksTab appCode={app.app_code} active={app.status === 'active'} me={me} />
+          <UnitLinksTab
+            appCode={app.app_code}
+            active={app.status === 'active'}
+            me={me}
+          />
         </TabsContent>
         <TabsContent value="grants">
-          <GrantsTab appCode={app.app_code} active={app.status === 'active'} me={me} />
+          <GrantsTab
+            appCode={app.app_code}
+            active={app.status === 'active'}
+            me={me}
+          />
         </TabsContent>
         <TabsContent value="reconcile">
           <ReconcileTab appCode={app.app_code} me={me} />
@@ -239,7 +273,8 @@ function OverviewTab({ app }: { app: AppRegistry }) {
       <p className="mt-4 text-xs text-text-secondary">
         分发通道：平台档权限经 IdP 角色壳（
         <code className="rounded-md bg-bg-secondary px-1">user.app_roles</code>
-        ）随 userinfo/Token 下发；项目/团队档经 API 直连推送（origin=uid 行）；仅登记模式不自动分发。
+        ）随 userinfo/Token 下发；项目/团队档经 API 直连推送（origin=uid
+        行）；仅登记模式不自动分发。
       </p>
     </Panel>
   );
@@ -314,14 +349,16 @@ function PermsTab({
 
   const candidates = contractCandidates(contract);
   // 未登记契约的应用退回手填：agentui 没有移植批量导入，不像 uid-portal 那样直接停用入口。
-  const manualCode = !contractLoading && !contractError && candidates.length === 0;
+  const manualCode =
+    !contractLoading && !contractError && candidates.length === 0;
   const addPermDisabled = contractLoading || !!contractError;
   let addPermTitle: string | undefined;
   if (contractLoading) addPermTitle = '正在加载内置权限契约…';
   else if (contractError) addPermTitle = '内置权限契约加载失败，请刷新重试';
   const registered = registeredStatuses(perms);
   const selectedIndex = candidates.findIndex(
-    (permission) => permission.perm_code === form.perm_code && permission.kind === form.kind,
+    (permission) =>
+      permission.perm_code === form.perm_code && permission.kind === form.kind,
   );
 
   function selectContractPerm(value: string) {
@@ -337,7 +374,10 @@ function PermsTab({
 
   async function submit() {
     setFormError('');
-    const invalid = validatePermForm(form, { candidates, contractFailed: !!contractError });
+    const invalid = validatePermForm(form, {
+      candidates,
+      contractFailed: !!contractError,
+    });
     if (invalid) {
       setFormError(invalid);
       return;
@@ -393,7 +433,9 @@ function PermsTab({
           <Button
             size="sm"
             disabled={addPermDisabled}
-            aria-describedby={addPermDisabled ? 'perm-contract-hint' : undefined}
+            aria-describedby={
+              addPermDisabled ? 'perm-contract-hint' : undefined
+            }
             title={addPermTitle}
             onClick={() => {
               setForm(EMPTY_PERM);
@@ -408,17 +450,28 @@ function PermsTab({
       {contractLoading || contractError || manualCode ? (
         <div className="px-4 pb-3">
           {contractLoading ? (
-            <p id="perm-contract-hint" role="status" className="text-sm text-text-secondary">
+            <p
+              id="perm-contract-hint"
+              role="status"
+              className="text-sm text-text-secondary"
+            >
               正在加载内置权限契约…
             </p>
           ) : null}
           {!contractLoading && contractError ? (
-            <p id="perm-contract-hint" role="alert" className="text-sm text-state-error">
-              内置权限契约加载失败：{contractError}。新增权限点暂不可用，请刷新重试。
+            <p
+              id="perm-contract-hint"
+              role="alert"
+              className="text-sm text-state-error"
+            >
+              内置权限契约加载失败：{contractError}
+              。新增权限点暂不可用，请刷新重试。
             </p>
           ) : null}
           {manualCode ? (
-            <p className="text-sm text-text-secondary">该应用未登记权限契约，权限编码需手动填写。</p>
+            <p className="text-sm text-text-secondary">
+              该应用未登记权限契约，权限编码需手动填写。
+            </p>
           ) : null}
         </div>
       ) : null}
@@ -455,7 +508,9 @@ function PermsTab({
                       {p.perm_code}
                     </code>
                   </TableCell>
-                  <TableCell className="font-medium">{p.display_name}</TableCell>
+                  <TableCell className="font-medium">
+                    {p.display_name}
+                  </TableCell>
                   <TableCell className="text-text-secondary">
                     {KIND_LABEL[p.kind] ?? p.kind}
                   </TableCell>
@@ -490,7 +545,10 @@ function PermsTab({
           </Table>
         ) : (
           <div className="p-4">
-            <EmptyState title="目录为空" description="为该应用登记可分配的权限档位。" />
+            <EmptyState
+              title="目录为空"
+              description="为该应用登记可分配的权限档位。"
+            />
           </div>
         )
       ) : null}
@@ -561,7 +619,12 @@ function PermsTab({
               >
                 取消
               </Button>
-              <Button type="button" size="sm" loading={busy} onClick={() => void submit()}>
+              <Button
+                type="button"
+                size="sm"
+                loading={busy}
+                onClick={() => void submit()}
+              >
                 {busy ? '保存中…' : '保存'}
               </Button>
             </>
@@ -572,7 +635,9 @@ function PermsTab({
               <Field label="权限编码 *">
                 <Input
                   value={form.perm_code}
-                  onChange={(event) => setForm({ ...form, perm_code: event.target.value })}
+                  onChange={(event) =>
+                    setForm({ ...form, perm_code: event.target.value })
+                  }
                   placeholder="如 admin / project-dev"
                   disabled={busy}
                 />
@@ -587,13 +652,20 @@ function PermsTab({
                 >
                   <option value="">请选择权限编码</option>
                   {candidates.map((permission, index) => {
-                    const status = registered.get(pairKey(permission.perm_code, permission.kind));
+                    const status = registered.get(
+                      pairKey(permission.perm_code, permission.kind),
+                    );
                     let note = '';
                     if (status === 'active') note = ' · 已登记（保存将覆盖）';
-                    else if (status === 'revoked') note = ' · 已停用（保存将恢复）';
+                    else if (status === 'revoked')
+                      note = ' · 已停用（保存将恢复）';
                     return (
-                      <option key={pairKey(permission.perm_code, permission.kind)} value={String(index)}>
-                        {permission.perm_code}（{KIND_LABEL[permission.kind] ?? permission.kind}） ·{' '}
+                      <option
+                        key={pairKey(permission.perm_code, permission.kind)}
+                        value={String(index)}
+                      >
+                        {permission.perm_code}（
+                        {KIND_LABEL[permission.kind] ?? permission.kind}） ·{' '}
                         {permission.display_name}
                         {note}
                       </option>
@@ -615,7 +687,9 @@ function PermsTab({
               <select
                 className={SELECT_CLASS}
                 value={form.kind}
-                onChange={(event) => setForm({ ...form, kind: event.target.value })}
+                onChange={(event) =>
+                  setForm({ ...form, kind: event.target.value })
+                }
                 disabled={busy || !manualCode}
               >
                 <option value="platform">平台档（RBAC 单源，不可直授）</option>
@@ -651,7 +725,9 @@ function PermsTab({
               </Field>
             ) : null}
             {formError ? (
-              <p className="text-sm text-state-error sm:col-span-2">{formError}</p>
+              <p className="text-sm text-state-error sm:col-span-2">
+                {formError}
+              </p>
             ) : null}
           </div>
         </AppModal>
@@ -789,7 +865,8 @@ function ProjectLinksTab({
       setLinks(Array.isArray(linkResult.data) ? linkResult.data : []);
       setProjects(Array.isArray(projectResult.data) ? projectResult.data : []);
       setProjectsTruncated(
-        projectResult.total !== null && projectResult.total > (projectResult.data?.length ?? 0),
+        projectResult.total !== null &&
+          projectResult.total > (projectResult.data?.length ?? 0),
       );
     } catch (err) {
       setError(errorMessage(err));
@@ -817,7 +894,10 @@ function ProjectLinksTab({
     }
     setBusy(true);
     try {
-      await api.upsertAppProjectLink(appCode, { project_id: pid, app_project_name: name });
+      await api.upsertAppProjectLink(appCode, {
+        project_id: pid,
+        app_project_name: name,
+      });
       setOpen(false);
       await load();
     } catch (err) {
@@ -831,7 +911,8 @@ function ProjectLinksTab({
     <Panel className="overflow-hidden" bodyClassName="p-0">
       <div className="flex flex-wrap items-start justify-between gap-2 px-4 py-3">
         <p className="max-w-2xl text-sm text-text-secondary">
-          建立映射后，项目成员按直授与默认值 seed 收敛到应用侧（origin=uid 行）。
+          建立映射后，项目成员按直授与默认值 seed 收敛到应用侧（origin=uid
+          行）。
           {canWrite ? '' : '（需要 project:write 权限维护映射）'}
         </p>
         {active && canWrite ? (
@@ -917,7 +998,12 @@ function ProjectLinksTab({
               >
                 取消
               </Button>
-              <Button type="button" size="sm" loading={busy} onClick={() => void submit()}>
+              <Button
+                type="button"
+                size="sm"
+                loading={busy}
+                onClick={() => void submit()}
+              >
                 {busy ? '保存中…' : '保存'}
               </Button>
             </>
@@ -933,7 +1019,8 @@ function ProjectLinksTab({
                   const project = activeProjects.find(
                     (p) => String(p.id) === event.target.value,
                   );
-                  if (project) setName(`uid-prj-${project.project_code.toLowerCase()}`);
+                  if (project)
+                    setName(`uid-prj-${project.project_code.toLowerCase()}`);
                 }}
                 disabled={busy}
               >
@@ -947,7 +1034,8 @@ function ProjectLinksTab({
             </Field>
             {projectsTruncated ? (
               <p className="text-xs text-text-secondary sm:col-span-2">
-                项目数超过一页，仅显示前 {activeProjects.length} 个；请先缩小项目规模或用编码检索。
+                项目数超过一页，仅显示前 {activeProjects.length}{' '}
+                个；请先缩小项目规模或用编码检索。
               </p>
             ) : null}
             <Field label="应用侧项目名（DNS-1123）*" className="sm:col-span-2">
@@ -958,7 +1046,9 @@ function ProjectLinksTab({
               />
             </Field>
             {formError ? (
-              <p className="text-sm text-state-error sm:col-span-2">{formError}</p>
+              <p className="text-sm text-state-error sm:col-span-2">
+                {formError}
+              </p>
             ) : null}
           </div>
         </AppModal>
@@ -999,7 +1089,8 @@ function UnitLinksTab({
       setLinks(Array.isArray(linkResult.data) ? linkResult.data : []);
       setUnits(Array.isArray(unitResult.data) ? unitResult.data : []);
       setUnitsTruncated(
-        unitResult.total !== null && unitResult.total > (unitResult.data?.length ?? 0),
+        unitResult.total !== null &&
+          unitResult.total > (unitResult.data?.length ?? 0),
       );
     } catch (err) {
       setError(errorMessage(err));
@@ -1027,7 +1118,10 @@ function UnitLinksTab({
     }
     setBusy(true);
     try {
-      await api.upsertAppUnitLink(appCode, { unit_id: uid, app_unit_name: name });
+      await api.upsertAppUnitLink(appCode, {
+        unit_id: uid,
+        app_unit_name: name,
+      });
       setOpen(false);
       await load();
     } catch (err) {
@@ -1127,7 +1221,12 @@ function UnitLinksTab({
               >
                 取消
               </Button>
-              <Button type="button" size="sm" loading={busy} onClick={() => void submit()}>
+              <Button
+                type="button"
+                size="sm"
+                loading={busy}
+                onClick={() => void submit()}
+              >
                 {busy ? '保存中…' : '保存'}
               </Button>
             </>
@@ -1140,7 +1239,9 @@ function UnitLinksTab({
                 value={unitId}
                 onChange={(event) => {
                   setUnitId(event.target.value);
-                  const unit = activeUnits.find((u) => String(u.id) === event.target.value);
+                  const unit = activeUnits.find(
+                    (u) => String(u.id) === event.target.value,
+                  );
                   if (unit) setName(`uid-team-${unit.unit_code.toLowerCase()}`);
                 }}
                 disabled={busy}
@@ -1166,7 +1267,9 @@ function UnitLinksTab({
               />
             </Field>
             {formError ? (
-              <p className="text-sm text-state-error sm:col-span-2">{formError}</p>
+              <p className="text-sm text-state-error sm:col-span-2">
+                {formError}
+              </p>
             ) : null}
           </div>
         </AppModal>
@@ -1237,7 +1340,9 @@ function GrantsTab({
     if (!open) return;
     api
       .projects({ status: 'active', page: 1, page_size: 500 })
-      .then((result) => setProjects(Array.isArray(result.data) ? result.data : []))
+      .then((result) =>
+        setProjects(Array.isArray(result.data) ? result.data : []),
+      )
       .catch(() => setProjects([]));
     api
       .units({ include_inactive: 'false', page: 1, page_size: 500 })
@@ -1248,7 +1353,8 @@ function GrantsTab({
   const assignablePerms = perms.filter(
     (p) => p.status === 'active' && p.assignable && p.kind === form.scope_kind,
   );
-  const canWriteScope = form.scope_kind === 'project' ? canGrantProject : canGrantUnit;
+  const canWriteScope =
+    form.scope_kind === 'project' ? canGrantProject : canGrantUnit;
 
   async function searchPersons() {
     const needle = personQ.trim();
@@ -1257,7 +1363,9 @@ function GrantsTab({
       return;
     }
     if (!canSearchPersons) {
-      setFormError('缺少 person:read 权限，无法搜索人员；请改用应用角色选择器在项目成员页授权。');
+      setFormError(
+        '缺少 person:read 权限，无法搜索人员；请改用应用角色选择器在项目成员页授权。',
+      );
       return;
     }
     const seq = ++searchSeqRef.current;
@@ -1326,7 +1434,9 @@ function GrantsTab({
       <div className="flex flex-wrap items-start justify-between gap-2 px-4 py-3">
         <p className="max-w-2xl text-sm text-text-secondary">
           日常授权推荐在项目/团队成员页按成员操作；此处为管理员侧总览与兜底入口。
-          {canGrantProject || canGrantUnit ? '' : '（需要 project:write 或 unit:write 才能维护直授）'}
+          {canGrantProject || canGrantUnit
+            ? ''
+            : '（需要 project:write 或 unit:write 才能维护直授）'}
         </p>
         {active && (canGrantProject || canGrantUnit) ? (
           <Button
@@ -1374,7 +1484,10 @@ function GrantsTab({
             </TableHeader>
             <TableBody>
               {grants.map((grant) => {
-                const mayRevoke = grant.scope_kind === 'project' ? canGrantProject : canGrantUnit;
+                const mayRevoke =
+                  grant.scope_kind === 'project'
+                    ? canGrantProject
+                    : canGrantUnit;
                 return (
                   <TableRow key={grant.id}>
                     <TableCell className="font-medium">
@@ -1491,7 +1604,12 @@ function GrantsTab({
               >
                 取消
               </Button>
-              <Button type="button" size="sm" loading={busy} onClick={() => void submit()}>
+              <Button
+                type="button"
+                size="sm"
+                loading={busy}
+                onClick={() => void submit()}
+              >
                 {busy ? '授权中…' : '确认授权'}
               </Button>
             </>
@@ -1554,7 +1672,9 @@ function GrantsTab({
                               type="button"
                               variant="ghost"
                               size="sm"
-                              onClick={() => setForm({ ...form, person_id: p.id })}
+                              onClick={() =>
+                                setForm({ ...form, person_id: p.id })
+                              }
                             >
                               {form.person_id === p.id ? '已选择' : '选择'}
                             </Button>
@@ -1567,7 +1687,8 @@ function GrantsTab({
               </>
             ) : (
               <p className="rounded-md bg-bg-secondary px-3 py-2 text-sm text-text-secondary">
-                缺少 person:read 权限，无法在此搜索人员；请在项目成员页按成员直授。
+                缺少 person:read
+                权限，无法在此搜索人员；请在项目成员页按成员直授。
               </p>
             )}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1625,7 +1746,9 @@ function GrantsTab({
                     onChange={(event) =>
                       setForm({
                         ...form,
-                        unit_id: event.target.value ? Number(event.target.value) : undefined,
+                        unit_id: event.target.value
+                          ? Number(event.target.value)
+                          : undefined,
                       })
                     }
                     disabled={busy || !canWriteScope}
@@ -1643,19 +1766,24 @@ function GrantsTab({
                 <select
                   className={SELECT_CLASS}
                   value={form.app_role}
-                  onChange={(event) => setForm({ ...form, app_role: event.target.value })}
+                  onChange={(event) =>
+                    setForm({ ...form, app_role: event.target.value })
+                  }
                   disabled={busy}
                 >
                   <option value="">请选择</option>
                   {assignablePerms.map((p) => (
                     <option key={p.perm_code} value={p.perm_code}>
-                      {p.display_name}（{p.perm_code}）{p.owner_only ? ' · 仅负责人' : ''}
+                      {p.display_name}（{p.perm_code}）
+                      {p.owner_only ? ' · 仅负责人' : ''}
                     </option>
                   ))}
                 </select>
               </Field>
             </div>
-            {formError ? <p className="text-sm text-state-error">{formError}</p> : null}
+            {formError ? (
+              <p className="text-sm text-state-error">{formError}</p>
+            ) : null}
             <p className="text-xs text-text-secondary">
               直授优先于默认值 seed；成员关系前提与 owner 限定由后端校验。
             </p>
@@ -1685,15 +1813,17 @@ function ReconcileTab({ appCode, me }: { appCode: string; me: Me }) {
   }
 
   const driftTotal = report
-    ? report.grant_drifts.length + report.link_drifts.length + report.role_drifts.length
+    ? report.grant_drifts.length +
+      report.link_drifts.length +
+      report.role_drifts.length
     : 0;
 
   return (
     <Panel>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="max-w-3xl text-sm text-text-secondary">
-          三维对账：① 映射↔应用侧实际状态 ② IdP 角色壳成员 ③ 直授↔成员关系。只读报告；uid
-          来源差异自动重投收敛。
+          三维对账：① 映射↔应用侧实际状态 ② IdP 角色壳成员 ③
+          直授↔成员关系。只读报告；uid 来源差异自动重投收敛。
         </p>
         <Button
           size="sm"
@@ -1721,7 +1851,10 @@ function ReconcileTab({ appCode, me }: { appCode: string; me: Me }) {
         ) : (
           <ul className="mt-3 flex flex-col gap-1.5 text-sm text-text-primary">
             {report.grant_drifts.map((d, index) => (
-              <li key={`g-${index}`} className="flex flex-wrap items-center gap-1.5">
+              <li
+                key={`g-${index}`}
+                className="flex flex-wrap items-center gap-1.5"
+              >
                 <DriftBadge>直授</DriftBadge>
                 <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
                   {d.app_role}
@@ -1732,20 +1865,27 @@ function ReconcileTab({ appCode, me }: { appCode: string; me: Me }) {
               </li>
             ))}
             {report.link_drifts.map((d, index) => (
-              <li key={`l-${index}`} className="flex flex-wrap items-center gap-1.5">
+              <li
+                key={`l-${index}`}
+                className="flex flex-wrap items-center gap-1.5"
+              >
                 <DriftBadge>映射</DriftBadge>
                 <span>
                   {d.scope_kind === 'project' ? '项目' : '团队'}{' '}
                   <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
                     {d.app_object_name}
                   </code>{' '}
-                  {d.username} · 期望 {d.expected_role || '无'} / 实际 {d.actual_role || '无'}
+                  {d.username} · 期望 {d.expected_role || '无'} / 实际{' '}
+                  {d.actual_role || '无'}
                   （origin={d.actual_origin || '—'}）· {d.type}
                 </span>
               </li>
             ))}
             {report.role_drifts.map((d, index) => (
-              <li key={`r-${index}`} className="flex flex-wrap items-center gap-1.5">
+              <li
+                key={`r-${index}`}
+                className="flex flex-wrap items-center gap-1.5"
+              >
                 <DriftBadge>角色壳</DriftBadge>
                 <span>
                   <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
@@ -1758,7 +1898,9 @@ function ReconcileTab({ appCode, me }: { appCode: string; me: Me }) {
           </ul>
         )
       ) : (
-        <p className="mt-3 text-sm text-text-secondary">点击「运行对账」生成报告。</p>
+        <p className="mt-3 text-sm text-text-secondary">
+          点击「运行对账」生成报告。
+        </p>
       )}
     </Panel>
   );

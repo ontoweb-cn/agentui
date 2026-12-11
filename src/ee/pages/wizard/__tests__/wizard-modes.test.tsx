@@ -33,7 +33,11 @@ const ENTERPRISE_CAPS = {
   multiTenant: true,
   modelManagement: true,
 };
-const PLAIN_CAPS = { ...ENTERPRISE_CAPS, multiTenant: false, modelManagement: false };
+const PLAIN_CAPS = {
+  ...ENTERPRISE_CAPS,
+  multiTenant: false,
+  modelManagement: false,
+};
 
 const OPTIONS = [
   {
@@ -41,7 +45,8 @@ const OPTIONS = [
     type: 'intellect-enterprise',
     setupProfile: 'enterprise-sso',
     label: 'Intellect Enterprise (SSO)',
-    description: 'Unified authentication (SSO) sign-in; teams/projects with multi-tenancy',
+    description:
+      'Unified authentication (SSO) sign-in; teams/projects with multi-tenancy',
     defaultEndpoint: 'http://localhost:9091',
     capabilities: ENTERPRISE_CAPS,
     credentialKind: 'bearer-token',
@@ -148,15 +153,22 @@ describe('WizardPage 企业双卡形态(wizard-ent-sso-mode v1.4 / §14)', () =>
   beforeEach(() => {
     window.localStorage.clear();
     window.sessionStorage.clear();
-    mockFetchWizardBackendTypes.mockResolvedValue({ data: { options: OPTIONS } });
+    mockFetchWizardBackendTypes.mockResolvedValue({
+      data: { options: OPTIONS },
+    });
     mockFetchWizardStatus.mockResolvedValue({ data: STATUS_FIRST_INSTALL });
     mockProbeWizardBackend.mockReset();
   });
 
   beforeAll(() => {
     // radix ScrollArea 依赖 ResizeObserver,jsdom 未实现
-    const resizeObserver = { observe: jest.fn(), unobserve: jest.fn(), disconnect: jest.fn() };
-    (window as unknown as { ResizeObserver: unknown }).ResizeObserver = resizeObserver;
+    const resizeObserver = {
+      observe: jest.fn(),
+      unobserve: jest.fn(),
+      disconnect: jest.fn(),
+    };
+    (window as unknown as { ResizeObserver: unknown }).ResizeObserver =
+      resizeObserver;
     Element.prototype.scrollIntoView = jest.fn();
   });
 
@@ -164,10 +176,16 @@ describe('WizardPage 企业双卡形态(wizard-ent-sso-mode v1.4 / §14)', () =>
     renderWizard('/wizard?step=2');
     await screen.findByRole('radio', { name: /Intellect Enterprise \(SSO\)/ });
 
-    expect(screen.getByRole('radio', { name: /member password sign-in/ })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /Intellect Community/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('radio', { name: /member password sign-in/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('radio', { name: /Intellect Community/ }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /HERMES/ })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /AgentScope/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('radio', { name: /AgentScope/ }),
+    ).toBeInTheDocument();
     // §14:SSO 卡恢复
     expect(screen.getAllByRole('radio')).toHaveLength(5);
     expect(screen.getAllByText(/Default endpoint/)).toHaveLength(5);
@@ -187,7 +205,11 @@ describe('WizardPage 企业双卡形态(wizard-ent-sso-mode v1.4 / §14)', () =>
 
     // 非 SSO 卡不展示统一认证内容
     expect(screen.queryByLabelText('Public origin')).not.toBeInTheDocument();
-    expect(screen.queryByText('Callback URL (register it in the auth app ia-intellect-team under redirectUris)')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        'Callback URL (register it in the auth app ia-intellect-team under redirectUris)',
+      ),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText('Login channels')).not.toBeInTheDocument();
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   });
@@ -210,9 +232,13 @@ describe('WizardPage 企业双卡形态(wizard-ent-sso-mode v1.4 / §14)', () =>
     renderWizard('/wizard?step=2');
     await screen.findByRole('radio', { name: /member password sign-in/ });
 
-    fireEvent.click(screen.getByRole('radio', { name: /member password sign-in/ }));
+    fireEvent.click(
+      screen.getByRole('radio', { name: /member password sign-in/ }),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(await screen.findByLabelText('Intellect Tenant ID')).toBeInTheDocument();
+    expect(
+      await screen.findByLabelText('Intellect Tenant ID'),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     fireEvent.click(screen.getByRole('radio', { name: /Intellect Community/ }));
@@ -233,7 +259,10 @@ describe('WizardPage 企业双卡形态(wizard-ent-sso-mode v1.4 / §14)', () =>
 
     // §14:probe 需带 setupProfile 以走 BFF 的模式判定
     await screen.findByText('Backend is reachable');
-    const payload = mockProbeWizardBackend.mock.calls[0][0] as Record<string, unknown>;
+    const payload = mockProbeWizardBackend.mock.calls[0][0] as Record<
+      string,
+      unknown
+    >;
     expect(payload).toMatchObject({
       type: 'intellect-enterprise',
       setupProfile: 'enterprise-non-sso',

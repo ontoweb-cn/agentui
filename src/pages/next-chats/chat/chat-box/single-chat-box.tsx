@@ -9,11 +9,11 @@ import { MessageType } from '@/constants/chat';
 import { useFetchChat, useGetChatSearchParams } from '@/hooks/use-chat-request';
 import { useFetchUserInfo } from '@/hooks/use-user-setting-request';
 import { IClientConversation, IMessage } from '@/interfaces/database/chat';
-import { useQuery } from '@tanstack/react-query';
 import api from '@/utils/api';
+import { getAuthorization } from '@/utils/authorization-util';
 import { buildMessageUuidWithRole } from '@/utils/chat';
 import { getMessageCreatedAt } from '@/utils/message-time';
-import { getAuthorization } from '@/utils/authorization-util';
+import { useQuery } from '@tanstack/react-query';
 import { useDebounceEffect } from 'ahooks';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -103,7 +103,7 @@ export function SingleChatBox({
   const lastMessage = derivedMessages[derivedMessages.length - 1];
   const streamToolCount =
     lastMessage?.role === MessageType.Assistant
-      ? lastMessage.toolCalls?.length ?? 0
+      ? (lastMessage.toolCalls?.length ?? 0)
       : 0;
 
   // Route B: 手动停止标记;新一轮开始(sendLoading=true)时重置。

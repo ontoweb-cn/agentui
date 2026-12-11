@@ -200,7 +200,13 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export function listAnnotationTasks(
-  q: { status?: string; keyword?: string; limit?: number; cursor?: string; withTotal?: boolean } = {},
+  q: {
+    status?: string;
+    keyword?: string;
+    limit?: number;
+    cursor?: string;
+    withTotal?: boolean;
+  } = {},
   signal?: AbortSignal,
 ): Promise<AnnotationTaskPage> {
   const params = new URLSearchParams();
@@ -210,7 +216,10 @@ export function listAnnotationTasks(
   if (q.cursor) params.set('cursor', q.cursor);
   if (q.withTotal) params.set('withTotal', 'true');
   const qs = params.toString();
-  return request<AnnotationTaskPage>(`/api/v1/annotations/tasks${qs ? `?${qs}` : ''}`, { signal });
+  return request<AnnotationTaskPage>(
+    `/api/v1/annotations/tasks${qs ? `?${qs}` : ''}`,
+    { signal },
+  );
 }
 
 export function getAnnotationTask(
@@ -255,14 +264,20 @@ export function assignAnnotationTask(
   });
 }
 
-export function cancelAnnotationAssignment(id: number, userId: string): Promise<unknown> {
+export function cancelAnnotationAssignment(
+  id: number,
+  userId: string,
+): Promise<unknown> {
   return request(
     `/api/v1/annotations/tasks/${id}/assignments/${encodeURIComponent(userId)}`,
     { method: 'DELETE' },
   );
 }
 
-export function closeAnnotationAssignment(id: number, userId: string): Promise<unknown> {
+export function closeAnnotationAssignment(
+  id: number,
+  userId: string,
+): Promise<unknown> {
   return request(
     `/api/v1/annotations/tasks/${id}/assignments/${encodeURIComponent(userId)}/close`,
     { method: 'POST' },
@@ -285,14 +300,18 @@ export function listAnnotationItems(
   if (q.mine) params.set('mine', 'true');
   if (q.limit) params.set('limit', String(q.limit));
   const qs = params.toString();
-  return request(`/api/v1/annotations/tasks/${id}/items${qs ? `?${qs}` : ''}`, { signal });
+  return request(`/api/v1/annotations/tasks/${id}/items${qs ? `?${qs}` : ''}`, {
+    signal,
+  });
 }
 
 export function getMyAnnotationRecord(
   itemId: number,
   signal?: AbortSignal,
 ): Promise<{ record: AnnotationRecord | null }> {
-  return request(`/api/v1/annotations/items/${itemId}/records/mine`, { signal });
+  return request(`/api/v1/annotations/items/${itemId}/records/mine`, {
+    signal,
+  });
 }
 
 /**
@@ -317,11 +336,15 @@ export function saveMyAnnotationRecord(
   });
 }
 
-export function finishMyAnnotations(id: number): Promise<{ submitted: number }> {
+export function finishMyAnnotations(
+  id: number,
+): Promise<{ submitted: number }> {
   return request(`/api/v1/annotations/tasks/${id}/finish`, { method: 'POST' });
 }
 
-export function stopAnnotationTask(id: number): Promise<{ taskId: number; status: string }> {
+export function stopAnnotationTask(
+  id: number,
+): Promise<{ taskId: number; status: string }> {
   return request(`/api/v1/annotations/tasks/${id}/stop`, { method: 'POST' });
 }
 
@@ -334,7 +357,10 @@ export function listAnnotationRecords(
   if (q.annotatorId) params.set('annotatorId', q.annotatorId);
   if (q.limit) params.set('limit', String(q.limit));
   const qs = params.toString();
-  return request(`/api/v1/annotations/tasks/${id}/records${qs ? `?${qs}` : ''}`, { signal });
+  return request(
+    `/api/v1/annotations/tasks/${id}/records${qs ? `?${qs}` : ''}`,
+    { signal },
+  );
 }
 
 export function reviewAnnotationRecord(
@@ -360,10 +386,14 @@ export function reviewAnnotationBatch(
 }
 
 /** 导出下载：浏览器直接导航到带凭据的 BFF 路径（cookie + Authorization 由 fetch 前置校验后跳转）。 */
-export async function downloadAnnotationExport(id: number, format: 'jsonl' | 'csv'): Promise<void> {
+export async function downloadAnnotationExport(
+  id: number,
+  format: 'jsonl' | 'csv',
+): Promise<void> {
   const headers = new Headers();
   const token = readToken();
-  if (token) headers.set('Authorization', token.startsWith('Bearer ') ? token : token);
+  if (token)
+    headers.set('Authorization', token.startsWith('Bearer ') ? token : token);
   const response = await fetch(
     `${ANNOTATION_API_BASE}/api/v1/annotations/tasks/${id}/export?format=${format}`,
     { headers, credentials: 'include' },
@@ -376,12 +406,18 @@ export async function downloadAnnotationExport(id: number, format: 'jsonl' | 'cs
     } catch {
       // 非 JSON 响应保持默认文案
     }
-    throw new AnnotationApiError(message, String(response.status), response.status);
+    throw new AnnotationApiError(
+      message,
+      String(response.status),
+      response.status,
+    );
   }
   const blob = await response.blob();
   const disposition = response.headers.get('Content-Disposition') ?? '';
   const match = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
-  const filename = match ? decodeURIComponent(match[1]) : `annotation-${id}.${format}`;
+  const filename = match
+    ? decodeURIComponent(match[1])
+    : `annotation-${id}.${format}`;
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -393,7 +429,9 @@ export async function downloadAnnotationExport(id: number, format: 'jsonl' | 'cs
 }
 
 /** 解析条目快照里的题干（JSON {prompt}）。 */
-export function itemPrompt(item: Pick<AnnotationItem, 'contentSnapshot'>): string {
+export function itemPrompt(
+  item: Pick<AnnotationItem, 'contentSnapshot'>,
+): string {
   if (!item.contentSnapshot) return '';
   try {
     const v = JSON.parse(item.contentSnapshot) as { prompt?: string };

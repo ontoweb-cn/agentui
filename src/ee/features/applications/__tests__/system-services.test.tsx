@@ -20,11 +20,7 @@ jest.mock('@/services/system-services', () => ({
     'aistack',
     'aidevops',
   ],
-  SYSTEM_SERVICE_AUTH_MODES: [
-    'uid_assertion',
-    'casdoor_oidc',
-    'service_token',
-  ],
+  SYSTEM_SERVICE_AUTH_MODES: ['uid_assertion', 'casdoor_oidc', 'service_token'],
   fetchSystemServices: () => mockFetchSystemServices(),
   updateSystemService: (id: string, payload: unknown) =>
     mockUpdateSystemService(id, payload),
@@ -51,8 +47,8 @@ jest.mock('@/hooks/use-feature-flags', () => ({
     },
 }));
 
-import SystemServicesPage from '../pages/system-services';
 import type { SystemService } from '@/services/system-services';
+import SystemServicesPage from '../pages/system-services';
 
 function buildService(
   id: SystemService['id'],
@@ -79,7 +75,10 @@ function buildService(
   };
 }
 
-function buildList(canWrite: boolean, overrides: Partial<SystemService>[] = []) {
+function buildList(
+  canWrite: boolean,
+  overrides: Partial<SystemService>[] = [],
+) {
   const ids: SystemService['id'][] = [
     'team',
     'kb-app',
@@ -92,9 +91,7 @@ function buildList(canWrite: boolean, overrides: Partial<SystemService>[] = []) 
   return {
     canWrite,
     role: canWrite ? 'admin' : 'viewer',
-    services: ids.map((id, index) =>
-      buildService(id, overrides[index] ?? {}),
-    ),
+    services: ids.map((id, index) => buildService(id, overrides[index] ?? {})),
   };
 }
 
@@ -143,9 +140,21 @@ describe('SystemServicesPage', () => {
 
     renderPage();
 
-    expect(await screen.findByTestId('system-services-page')).toBeInTheDocument();
-    for (const id of ['team', 'kb-app', 'rag', 'dsl', 'mem', 'aistack', 'aidevops']) {
-      expect(screen.getByTestId(`system-service-card-${id}`)).toBeInTheDocument();
+    expect(
+      await screen.findByTestId('system-services-page'),
+    ).toBeInTheDocument();
+    for (const id of [
+      'team',
+      'kb-app',
+      'rag',
+      'dsl',
+      'mem',
+      'aistack',
+      'aidevops',
+    ]) {
+      expect(
+        screen.getByTestId(`system-service-card-${id}`),
+      ).toBeInTheDocument();
     }
     expect(
       screen.getByTestId('system-service-summary-base-url-team'),
@@ -251,9 +260,9 @@ describe('SystemServicesPage', () => {
     fireEvent.click(screen.getByTestId('system-service-save-dsl'));
 
     await waitFor(() => {
-      expect(
-        screen.getByTestId('system-service-error-dsl'),
-      ).toHaveTextContent('applications.services.error.invalidUrl');
+      expect(screen.getByTestId('system-service-error-dsl')).toHaveTextContent(
+        'applications.services.error.invalidUrl',
+      );
     });
     expect(mockUpdateSystemService).not.toHaveBeenCalled();
   });
@@ -273,9 +282,9 @@ describe('SystemServicesPage', () => {
     fireEvent.click(screen.getByTestId('system-service-save-rag'));
 
     await waitFor(() => {
-      expect(
-        screen.getByTestId('system-service-error-rag'),
-      ).toHaveTextContent('applications.services.error.audienceRequired');
+      expect(screen.getByTestId('system-service-error-rag')).toHaveTextContent(
+        'applications.services.error.audienceRequired',
+      );
     });
     expect(mockUpdateSystemService).not.toHaveBeenCalled();
   });

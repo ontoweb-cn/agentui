@@ -16,10 +16,7 @@ export function ModelsGate() {
 
   if (isLoading) {
     return (
-      <ModelsSectionState
-        kind="loading"
-        title={t('models.common.loading')}
-      />
+      <ModelsSectionState kind="loading" title={t('models.common.loading')} />
     );
   }
 

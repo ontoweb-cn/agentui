@@ -86,7 +86,10 @@ export default function InstallationsPage() {
           </Button>
         </div>
       ) : (query.data?.items.length ?? 0) === 0 ? (
-        <p className="text-sm text-text-secondary" data-testid="aihub-library-empty">
+        <p
+          className="text-sm text-text-secondary"
+          data-testid="aihub-library-empty"
+        >
           {t('aihub.library.empty')}
         </p>
       ) : (
@@ -139,7 +142,10 @@ export default function InstallationsPage() {
       )}
 
       {error && (
-        <p className="text-xs text-text-secondary" data-testid="aihub-library-error">
+        <p
+          className="text-xs text-text-secondary"
+          data-testid="aihub-library-error"
+        >
           {error}
         </p>
       )}

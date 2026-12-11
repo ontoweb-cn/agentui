@@ -1,8 +1,8 @@
-import { Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { statusLabel, statusTone } from '@/services/uid/format';
+import { Loader2 } from 'lucide-react';
 
 export function LoadingState({ label = '加载中…' }: { label?: string }) {
   return (
@@ -89,7 +89,11 @@ export function StatusBadge({
   return (
     <Badge
       variant="secondary"
-      className={cn('rounded-md border-transparent', TONE_CLASS[tone], className)}
+      className={cn(
+        'rounded-md border-transparent',
+        TONE_CLASS[tone],
+        className,
+      )}
     >
       {statusLabel(status)}
     </Badge>

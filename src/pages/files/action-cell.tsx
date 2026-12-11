@@ -127,7 +127,7 @@ export function ActionCell({
           <FolderPen />
         </Button>
       )}
-      {(isFolder || isKnowledgeBase) || (
+      {isFolder || isKnowledgeBase || (
         <Button
           variant="transparent"
           className="border-none hover:bg-bg-card text-text-primary"

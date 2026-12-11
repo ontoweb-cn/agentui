@@ -23,8 +23,7 @@ export const SYSTEM_SERVICE_AUTH_MODES = [
   'service_token',
 ] as const;
 
-export type SystemServiceAuthMode =
-  (typeof SYSTEM_SERVICE_AUTH_MODES)[number];
+export type SystemServiceAuthMode = (typeof SYSTEM_SERVICE_AUTH_MODES)[number];
 
 export type SystemServiceHealthStatus =
   | 'healthy'
@@ -181,10 +180,10 @@ export async function updateSystemService(
   id: SystemServiceId,
   payload: SystemServiceUpdatePayload,
 ): Promise<SystemService> {
-  const data = await requestJson<{ service: SystemService }>(
-    servicePath(id),
-    { method: 'PUT', body: JSON.stringify(payload) },
-  );
+  const data = await requestJson<{ service: SystemService }>(servicePath(id), {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
   return data.service;
 }
 

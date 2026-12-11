@@ -7,7 +7,10 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from '@/components/ui/pagination';
-import { IntellectSelect, IntellectSelectOptionType } from '@/components/ui/select';
+import {
+  IntellectSelect,
+  IntellectSelectOptionType,
+} from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';

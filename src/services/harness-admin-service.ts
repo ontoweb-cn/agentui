@@ -74,7 +74,10 @@ export interface HarnessBackendForm {
   ragBackendId?: string;
 }
 
-export interface HarnessBackendWithStatus extends Omit<HarnessBackendForm, 'id' | 'ragApiKey'> {
+export interface HarnessBackendWithStatus extends Omit<
+  HarnessBackendForm,
+  'id' | 'ragApiKey'
+> {
   id: string;
   ready: boolean;
 }
@@ -101,9 +104,7 @@ interface ApiResponse<T> {
  * GET /api/bff/admin/harness-backends
  */
 export const listHarnessBackends = () =>
-  request.get<ApiResponse<HarnessBackendWithStatus[]>>(
-    api.listHarnessBackends,
-  );
+  request.get<ApiResponse<HarnessBackendWithStatus[]>>(api.listHarnessBackends);
 
 /**
  * 新增后端配置。
@@ -120,7 +121,10 @@ export const createHarnessBackend = (form: HarnessBackendForm) =>
  * 编辑后端配置(id 只读,用路径参数)。
  * PUT /api/bff/admin/harness-backends/:id
  */
-export const updateHarnessBackend = (id: string, form: Omit<HarnessBackendForm, 'id'>) =>
+export const updateHarnessBackend = (
+  id: string,
+  form: Omit<HarnessBackendForm, 'id'>,
+) =>
   request.put<ApiResponse<HarnessBackendWithStatus>>(
     api.updateHarnessBackend(id),
     form,

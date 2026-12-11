@@ -55,7 +55,8 @@ export default function AnnotationAnnotate() {
   const readOnly =
     recordStatus === 'submitted' ||
     recordStatus === 'approved' ||
-    (task != null && (task.status === 'stopped' || task.status === 'completed'));
+    (task != null &&
+      (task.status === 'stopped' || task.status === 'completed'));
 
   const loadItems = useCallback(async () => {
     if (!Number.isFinite(taskId) || taskId <= 0) return;
@@ -126,12 +127,19 @@ export default function AnnotationAnnotate() {
       setError('');
       setInfo('');
       try {
-        const rec = await saveMyAnnotationRecord(activeId, { prompt, response }, submit);
+        const rec = await saveMyAnnotationRecord(
+          activeId,
+          { prompt, response },
+          submit,
+        );
         setRecordStatus(rec.status);
         if (submit && active && task) {
           try {
             const write = await writeAnnotationItemContent(
-              { datasetId: task.datasetId, datasetItemId: active.datasetItemId },
+              {
+                datasetId: task.datasetId,
+                datasetItemId: active.datasetItemId,
+              },
               prompt,
               response,
             );
@@ -158,16 +166,25 @@ export default function AnnotationAnnotate() {
   );
 
   return (
-    <div className="flex flex-col gap-4 p-4 md:p-6" data-testid="annotation-annotate">
+    <div
+      className="flex flex-col gap-4 p-4 md:p-6"
+      data-testid="annotation-annotate"
+    >
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col gap-1">
           <h2 className="text-lg font-medium">
             {task ? task.title : t('data.annotations.annotate.title')}
           </h2>
-          <p className="text-sm text-text-secondary">{t('data.annotations.annotate.subtitle')}</p>
+          <p className="text-sm text-text-secondary">
+            {t('data.annotations.annotate.subtitle')}
+          </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="ghost" size="sm" onClick={() => navigate('..', { relative: 'path' })}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate('..', { relative: 'path' })}
+          >
             {t('data.annotations.back')}
           </Button>
         </div>
@@ -179,7 +196,10 @@ export default function AnnotationAnnotate() {
         </div>
       )}
       {info && (
-        <div className="rounded-md border border-state-success/40 bg-state-success/5 px-3 py-2 text-sm text-state-success" data-testid="annotation-annotate-info">
+        <div
+          className="rounded-md border border-state-success/40 bg-state-success/5 px-3 py-2 text-sm text-state-success"
+          data-testid="annotation-annotate-info"
+        >
           {info}
         </div>
       )}
@@ -187,7 +207,10 @@ export default function AnnotationAnnotate() {
       <div className="grid gap-4 md:grid-cols-[18rem_1fr]">
         <aside className="flex max-h-[36rem] flex-col gap-1 overflow-auto rounded-lg border border-border-button p-2">
           {items.length === 0 && (
-            <p className="p-2 text-sm text-text-secondary" data-testid="annotation-my-items-empty">
+            <p
+              className="p-2 text-sm text-text-secondary"
+              data-testid="annotation-my-items-empty"
+            >
               {t('data.annotations.annotate.noItems')}
             </p>
           )}
@@ -199,7 +222,9 @@ export default function AnnotationAnnotate() {
               data-testid={`annotation-item-${it.id}`}
               className={cn(
                 'flex items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-sm',
-                it.id === activeId ? 'bg-bg-secondary' : 'hover:bg-bg-secondary',
+                it.id === activeId
+                  ? 'bg-bg-secondary'
+                  : 'hover:bg-bg-secondary',
               )}
             >
               <span className="truncate">
@@ -211,22 +236,31 @@ export default function AnnotationAnnotate() {
                   ITEM_STATUS_BADGE[it.status] ?? '',
                 )}
               >
-                {t(`data.annotations.itemStatus.${it.status}`, { defaultValue: it.status })}
+                {t(`data.annotations.itemStatus.${it.status}`, {
+                  defaultValue: it.status,
+                })}
               </span>
             </button>
           ))}
         </aside>
 
         <section className="flex flex-col gap-3 rounded-lg border border-border-button p-3">
-          {!active && <p className="text-sm text-text-secondary">{t('data.annotations.annotate.pick')}</p>}
+          {!active && (
+            <p className="text-sm text-text-secondary">
+              {t('data.annotations.annotate.pick')}
+            </p>
+          )}
           {active && (
             <>
               <div className="flex items-center gap-2">
                 <Badge variant="secondary">#{active.seq}</Badge>
-                <span className="text-xs text-text-secondary">{active.datasetItemId}</span>
+                <span className="text-xs text-text-secondary">
+                  {active.datasetItemId}
+                </span>
                 {recordStatus && (
                   <span className="text-xs text-text-secondary">
-                    {t('data.annotations.annotate.recordStatus')}: {recordStatus}
+                    {t('data.annotations.annotate.recordStatus')}:{' '}
+                    {recordStatus}
                   </span>
                 )}
               </div>
@@ -274,7 +308,11 @@ export default function AnnotationAnnotate() {
                   size="sm"
                   disabled={busy || readOnly}
                   onClick={() => {
-                    if (window.confirm(t('data.annotations.annotate.submitConfirm'))) {
+                    if (
+                      window.confirm(
+                        t('data.annotations.annotate.submitConfirm'),
+                      )
+                    ) {
                       void save(true);
                     }
                   }}

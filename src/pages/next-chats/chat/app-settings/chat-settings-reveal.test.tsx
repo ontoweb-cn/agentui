@@ -6,13 +6,8 @@
  * L-RP1-01)。展示型字段(rerank/相似度/TopN/跨语言/TOC/知识图谱/元数据过滤/
  * 动态变量/头像名描述/LLM 设置)mock 掉,表单原语与 WebSearchFormField 保持真实。
  */
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ChatSettings } from './chat-settings';
 
 const scrollIntoViewMock = jest.fn();
@@ -151,9 +146,7 @@ describe('ChatSettings invalid-submit reveal (T2.8)', () => {
       </TooltipProvider>,
     );
 
-    expect(
-      container.querySelector('[id$="-form-item-message"]'),
-    ).toBeNull();
+    expect(container.querySelector('[id$="-form-item-message"]')).toBeNull();
     expect(scrollIntoViewMock).not.toHaveBeenCalled();
   });
 

@@ -55,15 +55,15 @@ import {
   TableRow,
 } from '@/components/ui/table';
 
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
-import { z } from 'zod';
 import {
   archiveTeam,
   createTeam,
   listTeams,
   type Team,
 } from '@/services/team-admin-service';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
 import { createFuzzySearchFn } from './utils';
 
 // ---------------------------------------------------------------------------
@@ -90,13 +90,8 @@ const useTeamFormSchema = () => {
         slug: z
           .string()
           .min(1, t('admin.teams.slugRequired'))
-          .regex(
-            /^[a-z0-9]+(-[a-z0-9]+)*$/,
-            t('admin.teams.slugHint'),
-          ),
-        display_name: z
-          .string()
-          .min(1, t('admin.teams.displayNameRequired')),
+          .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, t('admin.teams.slugHint')),
+        display_name: z.string().min(1, t('admin.teams.displayNameRequired')),
       }),
     [t],
   );
@@ -245,7 +240,11 @@ const TeamsAdminPage = () => {
                   colSpan={columns.length}
                   className="text-center py-8"
                 >
-                  {isLoading ? t('common.loading') : <TableEmpty columnsLength={columns.length} />}
+                  {isLoading ? (
+                    t('common.loading')
+                  ) : (
+                    <TableEmpty columnsLength={columns.length} />
+                  )}
                 </TableCell>
               </TableRow>
             ) : (
@@ -344,7 +343,10 @@ const TeamsAdminPage = () => {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setArchiveModalOpen(false)}>
+            <Button
+              variant="outline"
+              onClick={() => setArchiveModalOpen(false)}
+            >
               {t('common.cancel')}
             </Button>
             <Button

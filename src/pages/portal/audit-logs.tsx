@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,8 +23,8 @@ import {
   type AuditLog,
 } from '@/services/uid/api';
 import { formatDateTime, hasPermission } from '@/services/uid/format';
-import { Field, PageHeader, Panel } from './components/page';
 import { AppModal } from './components/modal';
+import { Field, PageHeader, Panel } from './components/page';
 import {
   EmptyState,
   ErrorState,
@@ -128,7 +134,8 @@ export default function AuditLogsPage() {
     setPage(1);
   }
 
-  const hasMore = total !== null ? page * PAGE_SIZE < total : logs.length >= PAGE_SIZE;
+  const hasMore =
+    total !== null ? page * PAGE_SIZE < total : logs.length >= PAGE_SIZE;
 
   return (
     <div className="flex flex-col gap-4">
@@ -143,7 +150,9 @@ export default function AuditLogsPage() {
             <Field label="关键词" className="sm:col-span-2">
               <Input
                 value={form.q}
-                onChange={(event) => setForm({ ...form, q: event.target.value })}
+                onChange={(event) =>
+                  setForm({ ...form, q: event.target.value })
+                }
                 placeholder="摘要、对象 ID 或请求 ID"
               />
             </Field>
@@ -345,9 +354,7 @@ export default function AuditLogsPage() {
             </div>
             <div>
               <dt className="text-xs text-text-secondary">来源 IP</dt>
-              <dd className="mt-0.5 text-text-primary">
-                {selected.ip || '—'}
-              </dd>
+              <dd className="mt-0.5 text-text-primary">{selected.ip || '—'}</dd>
             </div>
             <div className="sm:col-span-2">
               <dt className="text-xs text-text-secondary">摘要</dt>

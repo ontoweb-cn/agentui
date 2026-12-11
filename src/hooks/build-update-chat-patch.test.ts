@@ -9,9 +9,7 @@ describe('buildUpdateChatPatch', () => {
   });
 
   it('includes empty dataset_ids so kb clear can be saved', () => {
-    expect(
-      buildUpdateChatPatch({ name: 'demo', dataset_ids: [] }),
-    ).toEqual({
+    expect(buildUpdateChatPatch({ name: 'demo', dataset_ids: [] })).toEqual({
       name: 'demo',
       title: 'demo',
       kb_ids: [],

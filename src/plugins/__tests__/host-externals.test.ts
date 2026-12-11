@@ -6,15 +6,15 @@
  * 快照更新 + CHANGELOG「Shared API」小节。
  */
 import {
-  AGENTUI_SHARED_GLOBAL_KEY,
-  buildAgentUISharedHost,
-  installAgentUISharedHost,
-} from '../host-externals';
-import {
   getSharedHost,
   SHARED_API_VERSION,
   SHARED_UI_MODULE_KEYS,
 } from '@agentui/plugin-sdk/host';
+import {
+  AGENTUI_SHARED_GLOBAL_KEY,
+  buildAgentUISharedHost,
+  installAgentUISharedHost,
+} from '../host-externals';
 
 describe('Tier B 共享面(__AGENTUI_SHARED__,canvas 档)', () => {
   it('SHARED_API_VERSION 三处同源(SDK 声明 = 安装值 = 快照锁定值)', () => {
@@ -89,9 +89,9 @@ describe('Tier B 共享面(__AGENTUI_SHARED__,canvas 档)', () => {
     // radix 原语单例(直接 import 的宿主组件共享根级 Provider context)
     expect(keysOf(shared.radixTooltip)).toContain('TooltipProvider');
     // i18nModule:i18n 槽位即其 default(S2 宿主 i18n = i18next 包默认实例)
-    expect(
-      (shared.i18nModule as Record<string, unknown>).default,
-    ).toBe(shared.i18n);
+    expect((shared.i18nModule as Record<string, unknown>).default).toBe(
+      shared.i18n,
+    );
     expect(keysOf(shared.i18nModule)).toContain('changeLanguageAsync');
     // 宿主根级主题 Provider context 单一来源
     expect(keysOf(shared.themeProvider)).toContain('ThemeProvider');

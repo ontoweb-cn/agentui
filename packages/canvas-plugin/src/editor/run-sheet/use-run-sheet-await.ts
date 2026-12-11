@@ -1,5 +1,5 @@
-import { BeginQuery } from '../interface';
 import { useCallback, useMemo, useState } from 'react';
+import { BeginQuery } from '../interface';
 
 /**
  * run-sheet 的 wait-for-user 适配 (plan §4.3 / p0p2-closeout B5-U3)。
@@ -61,7 +61,9 @@ function defaultNormalize(
   return next;
 }
 
-export function useRunSheetAwait(options: RunSheetAwaitOptions): RunSheetAwaitState {
+export function useRunSheetAwait(
+  options: RunSheetAwaitOptions,
+): RunSheetAwaitState {
   const { onSubmit, normalize = defaultNormalize } = options;
   const [inputs, setInputs] = useState<Record<string, BeginQuery>>({});
   const [tips, setTips] = useState('');

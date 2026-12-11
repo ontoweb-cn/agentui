@@ -24,7 +24,9 @@ describe('GlobalSearch', () => {
     expect(screen.getByTestId('global-search')).toBeInTheDocument();
 
     fireEvent.click(toggle);
-    expect(await screen.findByRole('textbox', { name: '全局搜索' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('textbox', { name: '全局搜索' }),
+    ).toBeInTheDocument();
     // 展开后显示 ⌘K 快捷键提示
     expect(screen.getByText('⌘K')).toBeInTheDocument();
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -36,7 +38,9 @@ describe('GlobalSearch', () => {
   it('默认占位符', async () => {
     render(<GlobalSearch />);
     await openSearch();
-    expect(screen.getByPlaceholderText('搜索任务、应用、数据集...')).toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText('搜索任务、应用、数据集...'),
+    ).toBeInTheDocument();
   });
 
   it('自定义占位符', async () => {
@@ -98,7 +102,9 @@ describe('GlobalSearch', () => {
 
     fireEvent.pointerDown(screen.getByRole('textbox', { name: '全局搜索' }));
 
-    expect(screen.getByRole('textbox', { name: '全局搜索' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('textbox', { name: '全局搜索' }),
+    ).toBeInTheDocument();
   });
 
   it('按 ⌘K 展开并聚焦搜索框', async () => {
@@ -126,7 +132,11 @@ describe('GlobalSearch', () => {
     await waitFor(() => expect(input).toHaveFocus());
 
     // 已聚焦时按 ⌘K,不应抛异常,焦点保持
-    const event = new KeyboardEvent('keydown', { key: 'k', metaKey: true, cancelable: true });
+    const event = new KeyboardEvent('keydown', {
+      key: 'k',
+      metaKey: true,
+      cancelable: true,
+    });
     const preventDefaultSpy = jest.spyOn(event, 'preventDefault');
     window.dispatchEvent(event);
 

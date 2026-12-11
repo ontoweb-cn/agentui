@@ -33,7 +33,13 @@ const meta = {
   argTypes: {
     status: {
       control: 'select',
-      options: ['running', 'completed', 'failed', 'cancelled', 'pending'] satisfies TaskStatus[],
+      options: [
+        'running',
+        'completed',
+        'failed',
+        'cancelled',
+        'pending',
+      ] satisfies TaskStatus[],
     },
   },
   args: {

@@ -4,8 +4,8 @@
  * 浏览器只访问 `/api/bff/aihub/*`，不直连 aihub。
  */
 
-import request from '@/utils/next-request';
 import { bffPath } from '@/utils/bff-base';
+import request from '@/utils/next-request';
 
 export interface AihubMeta {
   service: string;
@@ -305,7 +305,10 @@ export async function streamChat(params: {
   if (!response.ok) {
     let message = `HTTP ${response.status}`;
     try {
-      const body = (await response.json()) as { message?: string; error?: string };
+      const body = (await response.json()) as {
+        message?: string;
+        error?: string;
+      };
       message = body.message || body.error || message;
     } catch {
       // 上游返回非 JSON 时保留状态码
@@ -326,9 +329,7 @@ export async function streamChat(params: {
     const frames = buffer.split('\n\n');
     buffer = frames.pop() ?? '';
     for (const frame of frames) {
-      const line = frame
-        .split('\n')
-        .find((item) => item.startsWith('data:'));
+      const line = frame.split('\n').find((item) => item.startsWith('data:'));
       if (!line) continue;
       const payload = line.slice(5).trim();
       if (!payload || payload === '[DONE]') continue;

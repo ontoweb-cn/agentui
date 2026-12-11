@@ -80,21 +80,31 @@ export function ModelCard({
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
         <div className="min-w-0">
-          <dt className="text-text-secondary">{t('models.center.common.type')}</dt>
-          <dd className="truncate text-text-primary">{model.modelType || '-'}</dd>
+          <dt className="text-text-secondary">
+            {t('models.center.common.type')}
+          </dt>
+          <dd className="truncate text-text-primary">
+            {model.modelType || '-'}
+          </dd>
         </div>
         <div className="min-w-0">
-          <dt className="text-text-secondary">{t('models.center.common.context')}</dt>
+          <dt className="text-text-secondary">
+            {t('models.center.common.context')}
+          </dt>
           <dd className="truncate text-text-primary">
             {model.contextLength ? `${model.contextLength} tokens` : '-'}
           </dd>
         </div>
         <div className="min-w-0">
-          <dt className="text-text-secondary">{t('models.center.common.source')}</dt>
+          <dt className="text-text-secondary">
+            {t('models.center.common.source')}
+          </dt>
           <dd className="truncate text-text-primary">{model.source || '-'}</dd>
         </div>
         <div className="min-w-0">
-          <dt className="text-text-secondary">{t('models.center.common.updatedAt')}</dt>
+          <dt className="text-text-secondary">
+            {t('models.center.common.updatedAt')}
+          </dt>
           <dd className="truncate text-text-primary">
             {formatDate(model.updatedAt ?? model.createdAt)}
           </dd>

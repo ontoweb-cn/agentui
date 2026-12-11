@@ -15,9 +15,7 @@
 //   生效无需重启;探测门失败(422)提供「仍要保存(force)」显式旁路;
 // - 保存携带 revision 乐观锁,冲突(409)提示重新加载。
 
-import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
 import {
   LucideCircleAlert,
   LucideCircleCheck,
@@ -26,15 +24,12 @@ import {
   LucideSave,
   LucideServer,
 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -45,7 +40,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { useFeatureFlags, FeaturesQueryKey } from '@/hooks/use-feature-flags';
+import { FeaturesQueryKey, useFeatureFlags } from '@/hooks/use-feature-flags';
 import { useQueryClient as useRQClient } from '@tanstack/react-query';
 
 import {
@@ -63,7 +58,6 @@ import {
   type SystemServiceRuntimeDep,
   type SystemServiceUpdatePayload,
 } from '@/services/system-services';
-
 
 const QUERY_KEY = ['applications/system-services'] as const;
 
@@ -99,13 +93,10 @@ function validateDraft(draft: ServiceDraft): string | null {
   const baseUrl = draft.baseUrl.trim();
   if (!baseUrl) return 'applications.services.error.baseUrlRequired';
   if (!isHttpUrl(baseUrl)) return 'applications.services.error.invalidUrl';
-  if (!draft.audience.trim()) return 'applications.services.error.audienceRequired';
+  if (!draft.audience.trim())
+    return 'applications.services.error.audienceRequired';
   const timeout = Number(draft.timeoutMs);
-  if (
-    !Number.isInteger(timeout) ||
-    timeout < 1000 ||
-    timeout > 120000
-  ) {
+  if (!Number.isInteger(timeout) || timeout < 1000 || timeout > 120000) {
     return 'applications.services.error.timeoutInvalid';
   }
   const secretEnv = draft.secretEnv.trim();
@@ -118,7 +109,11 @@ function validateDraft(draft: ServiceDraft): string | null {
 function toPayload(
   draft: ServiceDraft,
   service: SystemService,
-  options: { secretValue?: string; runtimeParams?: Record<string, string>; force?: boolean },
+  options: {
+    secretValue?: string;
+    runtimeParams?: Record<string, string>;
+    force?: boolean;
+  },
 ): SystemServiceUpdatePayload {
   return {
     baseUrl: draft.baseUrl.trim(),
@@ -127,7 +122,9 @@ function toPayload(
     timeoutMs: Number(draft.timeoutMs),
     secretEnv: draft.secretEnv.trim(),
     revision: service.revision,
-    ...(options.secretValue !== undefined ? { secretValue: options.secretValue } : {}),
+    ...(options.secretValue !== undefined
+      ? { secretValue: options.secretValue }
+      : {}),
     ...(options.runtimeParams ? { runtimeParams: options.runtimeParams } : {}),
     ...(options.force ? { force: true } : {}),
   };
@@ -253,7 +250,9 @@ export default function SystemServicesPage() {
         ? { secretValue: secretDraft }
         : {}),
       // 保存非空密钥时随流开启能力总闸(env 显式时解析层自动忽略 UI 值)。
-      ...(isAistack && secretDraft ? { runtimeParams: { enabled: 'true' } } : {}),
+      ...(isAistack && secretDraft
+        ? { runtimeParams: { enabled: 'true' } }
+        : {}),
       force: options.force,
     });
   };
@@ -298,7 +297,9 @@ export default function SystemServicesPage() {
       // 启用前先把表单里的最新参数落盘,保证「启用即生效」
       await updateSystemService(
         service.id,
-        buildPayload(service, draft, { force: probeBlocked[service.id] === true }),
+        buildPayload(service, draft, {
+          force: probeBlocked[service.id] === true,
+        }),
       );
       return enableSystemService(service.id, probeBlocked[service.id] === true);
     },
@@ -332,7 +333,10 @@ export default function SystemServicesPage() {
     }) => {
       const invalid = validateDraft(draft);
       if (invalid) throw new Error(t(invalid));
-      return updateSystemService(service.id, buildPayload(service, draft, { force }));
+      return updateSystemService(
+        service.id,
+        buildPayload(service, draft, { force }),
+      );
     },
     onSuccess: (service) => {
       setError(service.id, null);
@@ -390,7 +394,10 @@ export default function SystemServicesPage() {
   if (isLoading) {
     return (
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
-        <p className="text-sm text-text-secondary" data-testid="system-services-loading">
+        <p
+          className="text-sm text-text-secondary"
+          data-testid="system-services-loading"
+        >
           {t('applications.services.loading')}
         </p>
       </div>
@@ -522,7 +529,9 @@ export default function SystemServicesPage() {
                         className="size-4 shrink-0 text-text-secondary"
                         aria-hidden
                       />
-                      <span>{t(`applications.services.items.${service.id}`)}</span>
+                      <span>
+                        {t(`applications.services.items.${service.id}`)}
+                      </span>
                     </CardTitle>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Badge
@@ -547,7 +556,9 @@ export default function SystemServicesPage() {
                       )}
                     </div>
                     <p className="text-xs text-text-secondary">
-                      {t(`applications.services.itemDescriptions.${service.id}`)}
+                      {t(
+                        `applications.services.itemDescriptions.${service.id}`,
+                      )}
                     </p>
                   </div>
 
@@ -656,7 +667,10 @@ export default function SystemServicesPage() {
                               <span className="min-w-0">
                                 <span className="font-mono">{dep.key}</span>
                                 {dep.source && (
-                                  <Badge variant="secondary" className="ms-1.5 text-xs">
+                                  <Badge
+                                    variant="secondary"
+                                    className="ms-1.5 text-xs"
+                                  >
                                     {t(
                                       `applications.services.sourceBadge.${dep.source}`,
                                     )}
@@ -677,7 +691,9 @@ export default function SystemServicesPage() {
                     ) : (
                       <p className="mt-1 text-xs text-text-secondary">
                         {hasBlockingDep
-                          ? t('applications.services.runtimeStatus.coarseMember')
+                          ? t(
+                              'applications.services.runtimeStatus.coarseMember',
+                            )
                           : t('applications.services.runtimeStatus.memberOk')}
                       </p>
                     )}
@@ -714,14 +730,18 @@ export default function SystemServicesPage() {
                       data-testid={`system-service-form-${service.id}`}
                     >
                       <div className="space-y-1.5">
-                        <Label htmlFor={`system-service-base-url-${service.id}`}>
+                        <Label
+                          htmlFor={`system-service-base-url-${service.id}`}
+                        >
                           {t('applications.services.baseUrl')}
                         </Label>
                         <Input
                           id={`system-service-base-url-${service.id}`}
                           data-testid={`system-service-base-url-${service.id}`}
                           value={draft.baseUrl}
-                          disabled={readOnly || valueSource.AISTACK_BASE_URL === 'env'}
+                          disabled={
+                            readOnly || valueSource.AISTACK_BASE_URL === 'env'
+                          }
                           placeholder="https://service.example.com"
                           onChange={(e) =>
                             updateDraft(service.id, {
@@ -733,7 +753,9 @@ export default function SystemServicesPage() {
 
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div className="space-y-1.5">
-                          <Label htmlFor={`system-service-auth-mode-${service.id}`}>
+                          <Label
+                            htmlFor={`system-service-auth-mode-${service.id}`}
+                          >
                             {t('applications.services.authMode')}
                           </Label>
                           <Select
@@ -754,9 +776,7 @@ export default function SystemServicesPage() {
                             <SelectContent>
                               {SYSTEM_SERVICE_AUTH_MODES.map((mode) => (
                                 <SelectItem key={mode} value={mode}>
-                                  {t(
-                                    `applications.services.authModes.${mode}`,
-                                  )}
+                                  {t(`applications.services.authModes.${mode}`)}
                                 </SelectItem>
                               ))}
                             </SelectContent>
@@ -764,7 +784,9 @@ export default function SystemServicesPage() {
                         </div>
 
                         <div className="space-y-1.5">
-                          <Label htmlFor={`system-service-audience-${service.id}`}>
+                          <Label
+                            htmlFor={`system-service-audience-${service.id}`}
+                          >
                             {t('applications.services.audience')}
                           </Label>
                           <Input
@@ -782,7 +804,9 @@ export default function SystemServicesPage() {
                         </div>
 
                         <div className="space-y-1.5">
-                          <Label htmlFor={`system-service-timeout-${service.id}`}>
+                          <Label
+                            htmlFor={`system-service-timeout-${service.id}`}
+                          >
                             {t('applications.services.timeout')}
                           </Label>
                           <Input
@@ -802,7 +826,9 @@ export default function SystemServicesPage() {
                         </div>
 
                         <div className="space-y-1.5">
-                          <Label htmlFor={`system-service-secret-env-${service.id}`}>
+                          <Label
+                            htmlFor={`system-service-secret-env-${service.id}`}
+                          >
                             {t('applications.services.secretEnv')}
                           </Label>
                           <Input
@@ -826,9 +852,14 @@ export default function SystemServicesPage() {
                       {/* 服务密钥(配置中心 P1):仅 aistack;只写不回显,写入 vault。 */}
                       {service.id === 'aistack' && (
                         <div className="space-y-1.5">
-                          <Label htmlFor={`system-service-secret-value-${service.id}`}>
+                          <Label
+                            htmlFor={`system-service-secret-value-${service.id}`}
+                          >
                             <span className="inline-flex items-center gap-1.5">
-                              <LucideKeyRound className="size-3.5" aria-hidden />
+                              <LucideKeyRound
+                                className="size-3.5"
+                                aria-hidden
+                              />
                               {t('applications.services.secretValue')}
                             </span>
                           </Label>
@@ -838,7 +869,10 @@ export default function SystemServicesPage() {
                               data-testid={`system-service-secret-value-${service.id}`}
                               type="password"
                               autoComplete="off"
-                              disabled={readOnly || valueSource.AISTACK_API_KEY === 'env'}
+                              disabled={
+                                readOnly ||
+                                valueSource.AISTACK_API_KEY === 'env'
+                              }
                               placeholder="sk-…"
                               value={secretDrafts[service.id] ?? ''}
                               onChange={(e) =>

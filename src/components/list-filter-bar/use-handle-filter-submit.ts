@@ -32,7 +32,10 @@ const mergeFilterValue = (
       const keyIds = filterValue[key] as string[];
       value[key] = ids.filter((id) => keyIds.includes(id));
     } else if (typeof filterValue[key] === 'object') {
-      value[key] = mergeFilterValue(filterValue[key] as FilterValue, ids) as any;
+      value[key] = mergeFilterValue(
+        filterValue[key] as FilterValue,
+        ids,
+      ) as any;
     }
   }
   return value;

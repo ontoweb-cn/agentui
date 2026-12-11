@@ -19,13 +19,21 @@ import {
 import { Routes } from '@/constants/routes';
 import { api, errorMessage } from '@/services/uid/api';
 import { hasPermission } from '@/services/uid/format';
-import { useMe } from '../hooks';
 import { Panel } from '../components/page';
-import { EmptyState, ErrorState, LoadingState, StatusBadge } from '../components/state';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  StatusBadge,
+} from '../components/state';
+import { useMe } from '../hooks';
 import { WORKSPACE_STALE_TIME_MS } from './tabs';
 
 /** role_code → 徽章：owner 视为「我管理」，其余一律「已加入」。 */
-function ownershipBadge(roleCode?: string): { label: string; managed: boolean } {
+function ownershipBadge(roleCode?: string): {
+  label: string;
+  managed: boolean;
+} {
   const role = (roleCode ?? '').toLowerCase();
   return role.includes('owner') || role.includes('manage')
     ? { label: '我管理', managed: true }
@@ -36,9 +44,11 @@ export function ProjectsTab() {
   const me = useMe();
   // 「查看详情」跳开发专区项目详情页，后端 requireAny(project:read|read:own|read:member)——
   // 无任一权限点的用户隐藏链接，避免点击后 403（基线核实结论，2026-12-10）。
-  const canViewDetail = ['project:read', 'project:read:own', 'project:read:member'].some(
-    (permission) => hasPermission(me.permissions, permission),
-  );
+  const canViewDetail = [
+    'project:read',
+    'project:read:own',
+    'project:read:member',
+  ].some((permission) => hasPermission(me.permissions, permission));
   const query = useQuery({
     queryKey: ['uid', 'me-memberships'],
     queryFn: async () => (await api.meMemberships()).data,
@@ -61,64 +71,68 @@ export function ProjectsTab() {
 
       {!query.isLoading && !query.error ? (
         <div data-testid="my-projects-list">
-        <Panel bodyClassName="p-0">
-          {items.length === 0 ? (
-            <EmptyState
-              title="尚未加入任何项目"
-              description="有新的项目邀请时会出现在「我的邀请」TAB，接受后项目会显示在这里。"
-            />
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>项目</TableHead>
-                  <TableHead>我的角色</TableHead>
-                  <TableHead>状态</TableHead>
-                  <TableHead>详情</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((item) => {
-                  const badge = ownershipBadge(item.role_code);
-                  return (
-                    <TableRow key={`${item.kind}-${item.id}`}>
-                      <TableCell>{item.name || `#${item.scope_id}`}</TableCell>
-                      <TableCell>
-                        <span
-                          className={
-                            badge.managed
-                              ? 'rounded-md bg-state-success/10 px-2 py-0.5 text-xs text-state-success'
-                              : 'rounded-md bg-bg-secondary px-2 py-0.5 text-xs text-text-secondary'
-                          }
-                          data-testid="my-project-role-badge"
-                        >
-                          {badge.label}
-                          {badge.managed && item.role_code ? `（${item.role_code}）` : ''}
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        <StatusBadge status={item.status} />
-                      </TableCell>
-                      <TableCell>
-                        {canViewDetail ? (
-                          <Link
-                            to={`${Routes.DevProjects}/${item.scope_id}`}
-                            className="text-accent-primary hover:underline"
+          <Panel bodyClassName="p-0">
+            {items.length === 0 ? (
+              <EmptyState
+                title="尚未加入任何项目"
+                description="有新的项目邀请时会出现在「我的邀请」TAB，接受后项目会显示在这里。"
+              />
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>项目</TableHead>
+                    <TableHead>我的角色</TableHead>
+                    <TableHead>状态</TableHead>
+                    <TableHead>详情</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {items.map((item) => {
+                    const badge = ownershipBadge(item.role_code);
+                    return (
+                      <TableRow key={`${item.kind}-${item.id}`}>
+                        <TableCell>
+                          {item.name || `#${item.scope_id}`}
+                        </TableCell>
+                        <TableCell>
+                          <span
+                            className={
+                              badge.managed
+                                ? 'rounded-md bg-state-success/10 px-2 py-0.5 text-xs text-state-success'
+                                : 'rounded-md bg-bg-secondary px-2 py-0.5 text-xs text-text-secondary'
+                            }
+                            data-testid="my-project-role-badge"
                           >
-                            查看详情
-                          </Link>
-                        ) : (
-                          <span className="text-text-tertiary">—</span>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          )}
-        </Panel>
-      </div>
+                            {badge.label}
+                            {badge.managed && item.role_code
+                              ? `（${item.role_code}）`
+                              : ''}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <StatusBadge status={item.status} />
+                        </TableCell>
+                        <TableCell>
+                          {canViewDetail ? (
+                            <Link
+                              to={`${Routes.DevProjects}/${item.scope_id}`}
+                              className="text-accent-primary hover:underline"
+                            >
+                              查看详情
+                            </Link>
+                          ) : (
+                            <span className="text-text-tertiary">—</span>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            )}
+          </Panel>
+        </div>
       ) : null}
     </div>
   );

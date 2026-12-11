@@ -202,7 +202,9 @@ export default function AccessLogsPage() {
           />
           <Select
             value={status}
-            onValueChange={(value) => setStatus(value as AccessLogStatus | 'all')}
+            onValueChange={(value) =>
+              setStatus(value as AccessLogStatus | 'all')
+            }
           >
             <SelectTrigger className="w-32" data-testid="access-logs-status">
               <SelectValue />
@@ -211,7 +213,9 @@ export default function AccessLogsPage() {
               <SelectItem value="all">
                 {t('setting.accessLogs.statusAll')}
               </SelectItem>
-              <SelectItem value="ok">{t('setting.accessLogs.statusOk')}</SelectItem>
+              <SelectItem value="ok">
+                {t('setting.accessLogs.statusOk')}
+              </SelectItem>
               <SelectItem value="error">
                 {t('setting.accessLogs.statusError')}
               </SelectItem>
@@ -323,7 +327,10 @@ export default function AccessLogsPage() {
                       {row.status}
                     </Badge>
                   </TableCell>
-                  <TableCell className="max-w-64 truncate" title={row.request ?? ''}>
+                  <TableCell
+                    className="max-w-64 truncate"
+                    title={row.request ?? ''}
+                  >
                     {row.request || '—'}
                   </TableCell>
                   <TableCell
@@ -384,7 +391,10 @@ export default function AccessLogsPage() {
               {detail?.componentId ?? t('setting.accessLogs.description')}
             </SheetDescription>
           </SheetHeader>
-          <div className="mt-4 flex flex-col gap-3" data-testid="access-log-detail">
+          <div
+            className="mt-4 flex flex-col gap-3"
+            data-testid="access-log-detail"
+          >
             {detailError && (
               <p role="alert" className="text-sm text-state-error">
                 {detailError}

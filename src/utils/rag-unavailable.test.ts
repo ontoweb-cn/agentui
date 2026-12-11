@@ -66,7 +66,10 @@ describe('isSilentRagUnavailableResponse', () => {
   });
 
   it('HTTP 503 但信封不匹配 → false', async () => {
-    const response = makeFakeResponse(503, { code: 503, message: 'other reason' });
+    const response = makeFakeResponse(503, {
+      code: 503,
+      message: 'other reason',
+    });
     expect(await isSilentRagUnavailableResponse(response)).toBe(false);
   });
 

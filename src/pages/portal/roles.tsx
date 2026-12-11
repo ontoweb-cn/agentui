@@ -10,7 +10,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
-import { Routes } from '@/constants/routes';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -30,6 +29,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { Routes } from '@/constants/routes';
 import {
   api,
   errorMessage,
@@ -74,7 +74,10 @@ const SYSTEM_ROLE_CODES = ['ORG_ADMIN', 'AUDITOR'];
 const CATALOG_TTL_MS = 30_000;
 const catalogCache = new Map<string, { at: number; data: unknown }>();
 
-async function cachedCatalog<T>(key: string, loader: () => Promise<T>): Promise<T> {
+async function cachedCatalog<T>(
+  key: string,
+  loader: () => Promise<T>,
+): Promise<T> {
   const hit = catalogCache.get(key);
   if (hit && Date.now() - hit.at < CATALOG_TTL_MS) return hit.data as T;
   const data = await loader();
@@ -276,25 +279,33 @@ export default function RolesPage() {
                     <TableCell>
                       <div className="flex flex-wrap items-center gap-1">
                         {role.is_system ? (
-                          <span className="text-xs text-text-secondary">系统角色</span>
-                        ) : (
-                          <span className="text-xs text-text-tertiary">业务角色</span>
-                        )}
-                        {appPermBadges(role.permissions).map(([code, count]) => (
-                          <span
-                            key={code}
-                            className="rounded-md bg-state-warning/10 px-1 text-xs text-state-warning"
-                            title={`应用权限：app/${code}:* ×${count}（经 IdP 角色壳分发平台档）`}
-                          >
-                            {code} ×{count}
+                          <span className="text-xs text-text-secondary">
+                            系统角色
                           </span>
-                        ))}
+                        ) : (
+                          <span className="text-xs text-text-tertiary">
+                            业务角色
+                          </span>
+                        )}
+                        {appPermBadges(role.permissions).map(
+                          ([code, count]) => (
+                            <span
+                              key={code}
+                              className="rounded-md bg-state-warning/10 px-1 text-xs text-state-warning"
+                              title={`应用权限：app/${code}:* ×${count}（经 IdP 角色壳分发平台档）`}
+                            >
+                              {code} ×{count}
+                            </span>
+                          ),
+                        )}
                       </div>
                     </TableCell>
                     <TableCell className="text-text-secondary">
                       {role.scope_all ? '全校' : '按分配'}
                     </TableCell>
-                    <TableCell title={`分配记录 ${role.assignment_count} 条（含离职/毕业人员）`}>
+                    <TableCell
+                      title={`分配记录 ${role.assignment_count} 条（含离职/毕业人员）`}
+                    >
                       {role.assigned_person_count}
                     </TableCell>
                     <TableCell>
@@ -325,7 +336,9 @@ export default function RolesPage() {
                           variant="ghost"
                           size="sm"
                           disabled={role.is_system}
-                          title={role.is_system ? '系统角色不可停用' : undefined}
+                          title={
+                            role.is_system ? '系统角色不可停用' : undefined
+                          }
                           onClick={() => {
                             void toggleRole(role, () => void load());
                           }}
@@ -391,7 +404,12 @@ interface RoleEditorProps {
   onCreated: (code: string) => void;
 }
 
-export function RoleEditor({ code, onClose, onSaved, onCreated }: RoleEditorProps) {
+export function RoleEditor({
+  code,
+  onClose,
+  onSaved,
+  onCreated,
+}: RoleEditorProps) {
   const me: Me = useMe();
   const isCreate = !code;
 
@@ -414,10 +432,7 @@ export function RoleEditor({ code, onClose, onSaved, onCreated }: RoleEditorProp
   const [isSystem, setIsSystem] = useState(false);
   const [scopeAll, setScopeAll] = useState(false);
 
-  const grantable = useMemo(
-    () => new Set(me.permissions),
-    [me.permissions],
-  );
+  const grantable = useMemo(() => new Set(me.permissions), [me.permissions]);
   const hasWildcard = me.permissions.includes('*');
 
   const load = useCallback(async () => {
@@ -433,7 +448,9 @@ export function RoleEditor({ code, onClose, onSaved, onCreated }: RoleEditorProp
       let warning = '';
       try {
         const appsRes = await cachedCatalog('apps', () => api.apps());
-        activeApps = (appsRes.data ?? []).filter((app) => app.status === 'active');
+        activeApps = (appsRes.data ?? []).filter(
+          (app) => app.status === 'active',
+        );
       } catch (err) {
         warning = `应用目录加载失败：${errorMessage(err)}（本地权限点仍可编辑）`;
       }
@@ -516,7 +533,11 @@ export function RoleEditor({ code, onClose, onSaved, onCreated }: RoleEditorProp
         (item) => item.group === group && allowed.has(item.code),
       );
       if (items.length > 0) {
-        groups.push({ key: group, title: group, items: items.map(localOption) });
+        groups.push({
+          key: group,
+          title: group,
+          items: items.map(localOption),
+        });
       }
     }
     const extra = catalog.filter((item) => !known.has(item));
@@ -524,7 +545,9 @@ export function RoleEditor({ code, onClose, onSaved, onCreated }: RoleEditorProp
       groups.push({
         key: '其他',
         title: '其他',
-        items: extra.map((code) => localOption({ code, label: code, group: '其他' })),
+        items: extra.map((code) =>
+          localOption({ code, label: code, group: '其他' }),
+        ),
       });
     }
     for (const { app, perms } of appGroups) {
@@ -624,7 +647,9 @@ export function RoleEditor({ code, onClose, onSaved, onCreated }: RoleEditorProp
     } catch (err) {
       if (isApiError(err) && err.status === 409) {
         setMessage(
-          code ? '角色已被他人修改，请刷新页面后重新编辑。' : '角色编码已存在，请更换编码。',
+          code
+            ? '角色已被他人修改，请刷新页面后重新编辑。'
+            : '角色编码已存在，请更换编码。',
         );
       } else {
         setMessage(errorMessage(err));
@@ -635,7 +660,9 @@ export function RoleEditor({ code, onClose, onSaved, onCreated }: RoleEditorProp
   }
 
   if (loading) {
-    return <LoadingState label={isCreate ? '正在加载权限目录…' : '正在加载角色…'} />;
+    return (
+      <LoadingState label={isCreate ? '正在加载权限目录…' : '正在加载角色…'} />
+    );
   }
 
   if (!isCreate && (error || !role)) {
@@ -661,7 +688,13 @@ export function RoleEditor({ code, onClose, onSaved, onCreated }: RoleEditorProp
               {isCreate ? '取消' : '关闭'}
             </Button>
             <Button size="sm" loading={busy} onClick={() => void save()}>
-              {busy ? (isCreate ? '创建中…' : '保存中…') : isCreate ? '创建' : '保存'}
+              {busy
+                ? isCreate
+                  ? '创建中…'
+                  : '保存中…'
+                : isCreate
+                  ? '创建'
+                  : '保存'}
             </Button>
           </>
         }
@@ -676,7 +709,9 @@ export function RoleEditor({ code, onClose, onSaved, onCreated }: RoleEditorProp
       <Panel title="基本信息">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label>
-            <span className="mb-1 block text-xs text-text-secondary">角色编码</span>
+            <span className="mb-1 block text-xs text-text-secondary">
+              角色编码
+            </span>
             {role ? (
               <code className="inline-block rounded-md bg-bg-secondary px-2 py-1 text-sm text-text-primary">
                 {role.code}
@@ -691,7 +726,9 @@ export function RoleEditor({ code, onClose, onSaved, onCreated }: RoleEditorProp
             )}
           </label>
           <label>
-            <span className="mb-1 block text-xs text-text-secondary">角色名称 *</span>
+            <span className="mb-1 block text-xs text-text-secondary">
+              角色名称 *
+            </span>
             <Input
               aria-label="角色名称"
               value={name}
@@ -701,25 +738,34 @@ export function RoleEditor({ code, onClose, onSaved, onCreated }: RoleEditorProp
           {role ? (
             <>
               <div>
-                <span className="mb-1 block text-xs text-text-secondary">类型</span>
+                <span className="mb-1 block text-xs text-text-secondary">
+                  类型
+                </span>
                 <p className="text-sm text-text-primary">
                   {role.is_system ? '系统角色' : '业务角色'}
                 </p>
               </div>
               <div>
-                <span className="mb-1 block text-xs text-text-secondary">数据范围</span>
+                <span className="mb-1 block text-xs text-text-secondary">
+                  数据范围
+                </span>
                 <p className="text-sm text-text-primary">
                   {role.scope_all ? '全校（分配时不可指定部门）' : '按分配部门'}
                 </p>
               </div>
               <div>
-                <span className="mb-1 block text-xs text-text-secondary">已分配人数</span>
+                <span className="mb-1 block text-xs text-text-secondary">
+                  已分配人数
+                </span>
                 <p className="text-sm text-text-primary">
-                  {role.assigned_person_count} 人 / {role.assignment_count} 条记录
+                  {role.assigned_person_count} 人 / {role.assignment_count}{' '}
+                  条记录
                 </p>
               </div>
               <div>
-                <span className="mb-1 block text-xs text-text-secondary">状态</span>
+                <span className="mb-1 block text-xs text-text-secondary">
+                  状态
+                </span>
                 <StatusBadge status={role.status} />
               </div>
             </>
@@ -743,12 +789,16 @@ export function RoleEditor({ code, onClose, onSaved, onCreated }: RoleEditorProp
                   disabled={!isSystem}
                   onCheckedChange={(checked) => setScopeAll(checked === true)}
                 />
-                <Label htmlFor="role-scope-all" className={isSystem ? '' : 'text-text-disabled'}>
+                <Label
+                  htmlFor="role-scope-all"
+                  className={isSystem ? '' : 'text-text-disabled'}
+                >
                   全校范围（仅系统角色）
                 </Label>
               </div>
               <p className="text-xs text-text-secondary sm:col-span-2">
-                系统角色编码仅允许 {SYSTEM_ROLE_CODES.join(' / ')}；创建后不可停用，类型与数据范围不可修改。
+                系统角色编码仅允许 {SYSTEM_ROLE_CODES.join(' / ')}
+                ；创建后不可停用，类型与数据范围不可修改。
               </p>
             </>
           )}
@@ -777,7 +827,9 @@ export function RoleEditor({ code, onClose, onSaved, onCreated }: RoleEditorProp
         <div className="flex flex-col gap-4">
           {permissionGroups.map((group) => (
             <div key={group.key}>
-              <h3 className="mb-2 text-sm font-medium text-text-primary">{group.title}</h3>
+              <h3 className="mb-2 text-sm font-medium text-text-primary">
+                {group.title}
+              </h3>
               {group.items.length > 0 ? (
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {group.items.map((item) => (
@@ -813,7 +865,9 @@ export function RoleEditor({ code, onClose, onSaved, onCreated }: RoleEditorProp
                           </span>
                         ) : null}
                         {item.note ? (
-                          <span className="block text-xs text-state-error">{item.note}</span>
+                          <span className="block text-xs text-state-error">
+                            {item.note}
+                          </span>
                         ) : null}
                       </span>
                     </label>
@@ -903,7 +957,9 @@ function RoleAssignmentsPanel({
       bodyClassName="p-0"
     >
       <div className="p-4 pb-0">
-        {error ? <ErrorState message={error} onRetry={() => void load()} /> : null}
+        {error ? (
+          <ErrorState message={error} onRetry={() => void load()} />
+        ) : null}
       </div>
       {rows.length > 0 ? (
         <>
@@ -922,7 +978,9 @@ function RoleAssignmentsPanel({
               {rows.map((row) => (
                 <TableRow key={row.id}>
                   <TableCell>
-                    <span className="font-medium">{row.person_name || row.person_no}</span>
+                    <span className="font-medium">
+                      {row.person_name || row.person_no}
+                    </span>
                     <span className="ml-1 text-xs text-text-tertiary">
                       {' '}
                       {row.person_no || '—'}
@@ -936,14 +994,21 @@ function RoleAssignmentsPanel({
                         {row.unit_name || '—'}
                         {row.unit_status && row.unit_status !== 'active' ? (
                           <span className="ml-1 text-xs text-state-error">
-                            部门{row.unit_status === 'disabled' ? '已停用' : row.unit_status}
+                            部门
+                            {row.unit_status === 'disabled'
+                              ? '已停用'
+                              : row.unit_status}
                           </span>
                         ) : null}
                       </span>
                     )}
                   </TableCell>
                   <TableCell className="text-text-secondary">
-                    {row.scope_all ? '—' : row.include_descendants ? '含下级' : '仅本部门'}
+                    {row.scope_all
+                      ? '—'
+                      : row.include_descendants
+                        ? '含下级'
+                        : '仅本部门'}
                   </TableCell>
                   <TableCell>
                     <StatusBadge status={row.person_status} />
@@ -992,11 +1057,12 @@ function RoleAssignmentsPanel({
         </>
       ) : (
         <div className="p-4">
-          <EmptyState title="尚未分配" description="该角色还没有分配给任何人员。" />
+          <EmptyState
+            title="尚未分配"
+            description="该角色还没有分配给任何人员。"
+          />
         </div>
       )}
     </Panel>
   );
 }
-
-

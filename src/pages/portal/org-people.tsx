@@ -9,9 +9,9 @@
 
 import type { ComponentType } from 'react';
 
+import ClassesPage from './classes';
 import { GroupPage } from './group-page';
 import { getPortalGroup } from './nav-groups';
-import ClassesPage from './classes';
 import PersonsPage from './persons';
 import RolesPage from './roles';
 import UnitsPage from './units';

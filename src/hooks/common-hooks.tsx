@@ -51,7 +51,9 @@ export function useDynamicSVGImport(
   name: string,
   options: UseDynamicSVGImportOptions = {},
 ) {
-  const ImportedIconRef = useRef<React.FC<React.SVGProps<SVGSVGElement>> | undefined>(undefined);
+  const ImportedIconRef = useRef<
+    React.FC<React.SVGProps<SVGSVGElement>> | undefined
+  >(undefined);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Error>();
 

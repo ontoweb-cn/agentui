@@ -1,7 +1,7 @@
-import type { JSX } from 'react';
 import { FilterCollection } from '@/components/list-filter-bar/interface';
 import SvgIcon from '@/components/svg-icon';
 import { useIsDarkTheme } from '@/components/theme-provider';
+import type { JSX } from 'react';
 
 import {
   Card,

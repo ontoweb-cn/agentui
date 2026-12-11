@@ -230,9 +230,7 @@ export default function DeploymentsPage() {
       await queryClient.invalidateQueries({
         queryKey: modelCenterKeys.deploymentLists(),
       });
-      toast.success(
-        t('models.center.service.deployments.instanceStopped'),
-      );
+      toast.success(t('models.center.service.deployments.instanceStopped'));
       setStopInstanceTarget(null);
     },
     onError: (error) => toast.error((error as Error).message),
@@ -281,9 +279,7 @@ export default function DeploymentsPage() {
       <ModelCenterSectionState
         kind="disabled"
         title={t('models.center.featureDisabled.aistackTitle')}
-        description={t(
-          'models.center.featureDisabled.aistackDescription',
-        )}
+        description={t('models.center.featureDisabled.aistackDescription')}
       />
     );
   }
@@ -317,9 +313,7 @@ export default function DeploymentsPage() {
               setKeyword(value);
               setPage(1);
             }}
-            searchPlaceholder={t(
-              'models.center.service.deployments.search',
-            )}
+            searchPlaceholder={t('models.center.service.deployments.search')}
             isFetching={modelsQuery.isFetching}
             onRefresh={() => void modelsQuery.refetch()}
           >
@@ -329,9 +323,7 @@ export default function DeploymentsPage() {
                 setClusterId(value);
                 setPage(1);
               }}
-              allLabel={t(
-                'models.center.service.deployments.allClusters',
-              )}
+              allLabel={t('models.center.service.deployments.allClusters')}
               options={clusters.map((value) => ({
                 value,
                 label: `#${value}`,
@@ -343,9 +335,7 @@ export default function DeploymentsPage() {
                 setCategory(value);
                 setPage(1);
               }}
-              allLabel={t(
-                'models.center.service.deployments.allCategories',
-              )}
+              allLabel={t('models.center.service.deployments.allCategories')}
               options={categories.map((value) => ({
                 value,
                 label: value,
@@ -507,10 +497,9 @@ export default function DeploymentsPage() {
       <ServiceConfirmDialog
         open={deleteTargets.length > 0}
         title={t('models.center.service.deployments.deleteTitle')}
-        description={t(
-          'models.center.service.deployments.deleteDescription',
-          { count: deleteTargets.length },
-        )}
+        description={t('models.center.service.deployments.deleteDescription', {
+          count: deleteTargets.length,
+        })}
         confirmLabel={t('models.center.common.delete')}
         busy={deleteMutation.isPending}
         onOpenChange={(open) => {
@@ -521,10 +510,9 @@ export default function DeploymentsPage() {
       <ServiceConfirmDialog
         open={Boolean(restartTarget)}
         title={t('models.center.service.deployments.restartTitle')}
-        description={t(
-          'models.center.service.deployments.restartDescription',
-          { name: restartTarget?.name ?? '' },
-        )}
+        description={t('models.center.service.deployments.restartDescription', {
+          name: restartTarget?.name ?? '',
+        })}
         confirmLabel={t('models.center.service.action.restart')}
         busy={restartMutation.isPending}
         onOpenChange={(open) => {
@@ -614,9 +602,7 @@ function DeploymentModelTable({
       <ModelCenterSectionState
         kind="empty"
         title={t('models.center.service.deployments.empty')}
-        description={t(
-          'models.center.service.deployments.emptyDescription',
-        )}
+        description={t('models.center.service.deployments.emptyDescription')}
       />
     );
   }
@@ -641,11 +627,19 @@ function DeploymentModelTable({
           <TableHead className="w-10" />
           <TableHead>{t('models.center.service.name')}</TableHead>
           <TableHead>{t('models.center.service.type')}</TableHead>
-          <TableHead className="hidden md:table-cell">{t('models.center.service.cluster')}</TableHead>
-          <TableHead className="hidden md:table-cell">{t('models.center.service.source')}</TableHead>
-          <TableHead className="hidden md:table-cell">{t('models.center.service.replicas')}</TableHead>
+          <TableHead className="hidden md:table-cell">
+            {t('models.center.service.cluster')}
+          </TableHead>
+          <TableHead className="hidden md:table-cell">
+            {t('models.center.service.source')}
+          </TableHead>
+          <TableHead className="hidden md:table-cell">
+            {t('models.center.service.replicas')}
+          </TableHead>
           <TableHead>{t('models.center.common.status')}</TableHead>
-          <TableHead className="hidden md:table-cell">{t('models.center.common.createdAt')}</TableHead>
+          <TableHead className="hidden md:table-cell">
+            {t('models.center.common.createdAt')}
+          </TableHead>
           <TableHead className="text-end">
             {t('models.center.service.actions')}
           </TableHead>
@@ -740,7 +734,9 @@ function FragmentRow({
             )}
           </div>
         </TableCell>
-        <TableCell className="hidden md:table-cell">{model.clusterId ? `#${model.clusterId}` : '-'}</TableCell>
+        <TableCell className="hidden md:table-cell">
+          {model.clusterId ? `#${model.clusterId}` : '-'}
+        </TableCell>
         <TableCell className="hidden md:table-cell">
           <span className="text-text-primary">{sourceLabel(model.source)}</span>
           {model.sourceRef ? (
@@ -801,9 +797,7 @@ function FragmentRow({
                 {model.backend || '-'}
               </ServiceDetailItem>
               <ServiceDetailItem
-                label={t(
-                  'models.center.service.deployments.backendVersion',
-                )}
+                label={t('models.center.service.deployments.backendVersion')}
               >
                 {model.backendVersion || '-'}
               </ServiceDetailItem>
@@ -818,28 +812,20 @@ function FragmentRow({
                 {model.sourceRef || '-'}
               </ServiceDetailItem>
               <ServiceDetailItem
-                label={t(
-                  'models.center.service.deployments.distributed',
-                )}
+                label={t('models.center.service.deployments.distributed')}
               >
                 {model.distributedInference || '-'}
               </ServiceDetailItem>
               <ServiceDetailItem
-                label={t(
-                  'models.center.service.deployments.environment',
-                )}
+                label={t('models.center.service.deployments.environment')}
               >
                 {model.envNames.length ? model.envNames.join(', ') : '-'}
               </ServiceDetailItem>
-              <ServiceDetailItem
-                label={t('models.center.common.updatedAt')}
-              >
+              <ServiceDetailItem label={t('models.center.common.updatedAt')}>
                 {formatServiceDate(model.updatedAt)}
               </ServiceDetailItem>
               <ServiceDetailItem
-                label={t(
-                  'models.center.service.deployments.stateMessage',
-                )}
+                label={t('models.center.service.deployments.stateMessage')}
               >
                 {model.stateMessage || '-'}
               </ServiceDetailItem>
@@ -875,14 +861,14 @@ function DeploymentInstanceTable({
       <TableHeader>
         <TableRow>
           <TableHead>{t('models.center.service.name')}</TableHead>
-          <TableHead>
-            {t('models.center.service.deployments.model')}
-          </TableHead>
+          <TableHead>{t('models.center.service.deployments.model')}</TableHead>
           <TableHead>{t('models.center.common.status')}</TableHead>
           <TableHead className="hidden md:table-cell">
             {t('models.center.service.deployments.worker')}
           </TableHead>
-          <TableHead className="hidden md:table-cell">{t('models.center.common.createdAt')}</TableHead>
+          <TableHead className="hidden md:table-cell">
+            {t('models.center.common.createdAt')}
+          </TableHead>
           <TableHead className="text-end">
             {t('models.center.service.actions')}
           </TableHead>
@@ -903,7 +889,9 @@ function DeploymentInstanceTable({
             <TableCell>
               <ServiceStateBadge state={instance.state ?? 'unknown'} />
             </TableCell>
-            <TableCell className="hidden md:table-cell">{instance.worker || '-'}</TableCell>
+            <TableCell className="hidden md:table-cell">
+              {instance.worker || '-'}
+            </TableCell>
             <TableCell className="hidden md:table-cell whitespace-nowrap text-text-secondary">
               {formatServiceDate(instance.createdAt)}
             </TableCell>
@@ -989,9 +977,7 @@ function DeploymentDialog({
           ? 'models.center.service.deployments.editTitle'
           : 'models.center.service.deployments.createTitle',
       )}
-      description={t(
-        'models.center.service.deployments.formDescription',
-      )}
+      description={t('models.center.service.deployments.formDescription')}
       busy={busy}
       error={error}
       submitLabel={t('models.center.service.save')}
@@ -1060,9 +1046,7 @@ function DeploymentDialog({
         </FormField>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
-        <FormField
-          label={t('models.center.service.deployments.backend')}
-        >
+        <FormField label={t('models.center.service.deployments.backend')}>
           <Input
             value={value.backend}
             onChange={(e) => update('backend', e.target.value)}
@@ -1085,9 +1069,7 @@ function DeploymentDialog({
             onChange={(e) => update('imageName', e.target.value)}
           />
         </FormField>
-        <FormField
-          label={t('models.center.service.routes.accessPolicy')}
-        >
+        <FormField label={t('models.center.service.routes.accessPolicy')}>
           <Select
             value={value.accessPolicy}
             onValueChange={(accessPolicy) =>
@@ -1111,9 +1093,7 @@ function DeploymentDialog({
         </FormField>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
-        <FormField
-          label={t('models.center.service.deployments.placement')}
-        >
+        <FormField label={t('models.center.service.deployments.placement')}>
           <Select
             value={value.placementStrategy}
             onValueChange={(placementStrategy) =>
@@ -1133,9 +1113,7 @@ function DeploymentDialog({
           </Select>
         </FormField>
         <FormField
-          label={t(
-            'models.center.service.deployments.revisionHistoryLimit',
-          )}
+          label={t('models.center.service.deployments.revisionHistoryLimit')}
         >
           <Input
             type="number"
@@ -1144,9 +1122,7 @@ function DeploymentDialog({
           />
         </FormField>
       </div>
-      <FormField
-        label={t('models.center.service.deployments.environment')}
-      >
+      <FormField label={t('models.center.service.deployments.environment')}>
         <Textarea
           rows={3}
           value={value.envText}
@@ -1156,9 +1132,7 @@ function DeploymentDialog({
       </FormField>
       <div className="grid gap-4 md:grid-cols-2">
         <FormField
-          label={t(
-            'models.center.service.deployments.backendParameters',
-          )}
+          label={t('models.center.service.deployments.backendParameters')}
         >
           <Textarea
             rows={3}
@@ -1167,9 +1141,7 @@ function DeploymentDialog({
             placeholder="--max-model-len=32768"
           />
         </FormField>
-        <FormField
-          label={t('models.center.service.deployments.runCommand')}
-        >
+        <FormField label={t('models.center.service.deployments.runCommand')}>
           <Textarea
             rows={3}
             value={value.runCommand}

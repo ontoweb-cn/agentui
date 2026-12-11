@@ -237,8 +237,11 @@ const routeConfigOptions = [
           },
           {
             path: `${Routes.PortalProjects}/:id`,
-            loader: ({ params }: { params: Record<string, string | undefined> }) =>
-              redirect(`${Routes.DevProjects}/${params.id}`),
+            loader: ({
+              params,
+            }: {
+              params: Record<string, string | undefined>;
+            }) => redirect(`${Routes.DevProjects}/${params.id}`),
           },
           {
             path: Routes.PortalPersonCreate,
@@ -429,11 +432,7 @@ const wrapRoutes = (
     if (children) {
       // 仅当本路由实际被 AuthWrapper 包裹(有 Component + shouldWrap)时,
       // 才告知子路由父已有守卫,避免子路由重复包裹
-      next.children = wrapRoutes(
-        children,
-        needAuth,
-        shouldWrap && !!Component,
-      );
+      next.children = wrapRoutes(children, needAuth, shouldWrap && !!Component);
     }
     return next;
   });
@@ -500,7 +499,10 @@ function mergeRootRoutes(routes: LazyRouteConfig[]): LazyRouteConfig[] {
   return result;
 }
 
-const mergedRouteInput = mergeRootRoutes([...routeConfigOptions, ...featureRoutes]);
+const mergedRouteInput = mergeRootRoutes([
+  ...routeConfigOptions,
+  ...featureRoutes,
+]);
 const routeConfig = wrapRoutes(mergedRouteInput);
 
 const routers = createBrowserRouter(routeConfig, {

@@ -40,15 +40,16 @@ import { listTgcTasks, type TgcTask } from '@/ee/features/tasks/api';
 
 const PAGE_SIZE = 20;
 
-const STATUS_OPTIONS: { value: '' | AnnotationTaskStatus; labelKey: string }[] = [
-  { value: '', labelKey: 'data.annotations.filter.allStatus' },
-  { value: 'draft', labelKey: 'data.annotations.status.draft' },
-  { value: 'assigned', labelKey: 'data.annotations.status.assigned' },
-  { value: 'annotating', labelKey: 'data.annotations.status.annotating' },
-  { value: 'reviewing', labelKey: 'data.annotations.status.reviewing' },
-  { value: 'completed', labelKey: 'data.annotations.status.completed' },
-  { value: 'stopped', labelKey: 'data.annotations.status.stopped' },
-];
+const STATUS_OPTIONS: { value: '' | AnnotationTaskStatus; labelKey: string }[] =
+  [
+    { value: '', labelKey: 'data.annotations.filter.allStatus' },
+    { value: 'draft', labelKey: 'data.annotations.status.draft' },
+    { value: 'assigned', labelKey: 'data.annotations.status.assigned' },
+    { value: 'annotating', labelKey: 'data.annotations.status.annotating' },
+    { value: 'reviewing', labelKey: 'data.annotations.status.reviewing' },
+    { value: 'completed', labelKey: 'data.annotations.status.completed' },
+    { value: 'stopped', labelKey: 'data.annotations.status.stopped' },
+  ];
 
 const STATUS_BADGE: Record<string, string> = {
   draft: 'bg-bg-secondary text-text-secondary',
@@ -96,7 +97,10 @@ export default function AnnotationTaskList({ lister }: Props) {
             })
           : status || keyword.trim()
             ? await searchAnnotationTasks(status, keyword.trim(), nextCursor)
-            : await listAnnotationTasks({ cursor: nextCursor, limit: PAGE_SIZE });
+            : await listAnnotationTasks({
+                cursor: nextCursor,
+                limit: PAGE_SIZE,
+              });
         setItems((prev) => (nextCursor ? [...prev, ...res.items] : res.items));
         setCursor(res.nextCursor ?? '');
         setHasMore(Boolean(res.hasMore));
@@ -125,14 +129,25 @@ export default function AnnotationTaskList({ lister }: Props) {
   const empty = !loading && items.length === 0 && !error;
 
   return (
-    <div className="flex flex-col gap-4 p-4 md:p-6" data-testid="annotation-qa-list">
+    <div
+      className="flex flex-col gap-4 p-4 md:p-6"
+      data-testid="annotation-qa-list"
+    >
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-medium">{t('data.annotations.qa.title')}</h2>
-          <p className="text-sm text-text-secondary">{t('data.annotations.qa.subtitle')}</p>
+          <h2 className="text-lg font-medium">
+            {t('data.annotations.qa.title')}
+          </h2>
+          <p className="text-sm text-text-secondary">
+            {t('data.annotations.qa.subtitle')}
+          </p>
         </div>
         {canCreate && (
-          <Button size="sm" onClick={() => navigate('new')} data-testid="annotation-new-task">
+          <Button
+            size="sm"
+            onClick={() => navigate('new')}
+            data-testid="annotation-new-task"
+          >
             {t('data.annotations.qa.new')}
           </Button>
         )}
@@ -146,8 +161,14 @@ export default function AnnotationTaskList({ lister }: Props) {
           onChange={(e) => setKeyword(e.target.value)}
           data-testid="annotation-keyword"
         />
-        <Select value={status || 'all'} onValueChange={(v) => setStatus(v === 'all' ? '' : v)}>
-          <SelectTrigger className="h-8 w-[9.5rem]" data-testid="annotation-status">
+        <Select
+          value={status || 'all'}
+          onValueChange={(v) => setStatus(v === 'all' ? '' : v)}
+        >
+          <SelectTrigger
+            className="h-8 w-[9.5rem]"
+            data-testid="annotation-status"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -197,28 +218,52 @@ export default function AnnotationTaskList({ lister }: Props) {
           <TableHeader>
             <TableRow>
               <TableHead>{t('data.annotations.col.title')}</TableHead>
-              <TableHead className="w-40">{t('data.annotations.col.dataset')}</TableHead>
-              <TableHead className="w-20">{t('data.annotations.col.mode')}</TableHead>
-              <TableHead className="w-20">{t('data.annotations.col.items')}</TableHead>
-              <TableHead className="w-24">{t('data.annotations.col.status')}</TableHead>
-              <TableHead className="w-40">{t('data.annotations.col.createdBy')}</TableHead>
-              <TableHead className="w-40">{t('data.annotations.col.createdAt')}</TableHead>
-              <TableHead className="w-24">{t('data.annotations.col.actions')}</TableHead>
+              <TableHead className="w-40">
+                {t('data.annotations.col.dataset')}
+              </TableHead>
+              <TableHead className="w-20">
+                {t('data.annotations.col.mode')}
+              </TableHead>
+              <TableHead className="w-20">
+                {t('data.annotations.col.items')}
+              </TableHead>
+              <TableHead className="w-24">
+                {t('data.annotations.col.status')}
+              </TableHead>
+              <TableHead className="w-40">
+                {t('data.annotations.col.createdBy')}
+              </TableHead>
+              <TableHead className="w-40">
+                {t('data.annotations.col.createdAt')}
+              </TableHead>
+              <TableHead className="w-24">
+                {t('data.annotations.col.actions')}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {items.map((task) => (
               <TableRow key={task.id} data-testid={`annotation-row-${task.id}`}>
-                <TableCell className="max-w-[24rem] truncate" title={task.title}>
+                <TableCell
+                  className="max-w-[24rem] truncate"
+                  title={task.title}
+                >
                   <Link to={`${task.id}`} className="hover:underline">
                     {task.title}
                   </Link>
                 </TableCell>
-                <TableCell className="truncate text-text-secondary" title={task.datasetId}>
+                <TableCell
+                  className="truncate text-text-secondary"
+                  title={task.datasetId}
+                >
                   {task.datasetId}
                 </TableCell>
-                <TableCell className="text-text-secondary">{task.mode}</TableCell>
-                <TableCell className="text-text-secondary">{task.itemCount}</TableCell>
+                <TableCell className="text-text-secondary">
+                  {task.mode}
+                </TableCell>
+                <TableCell className="text-text-secondary">
+                  {task.itemCount}
+                </TableCell>
                 <TableCell>
                   <span
                     className={cn(
@@ -226,13 +271,23 @@ export default function AnnotationTaskList({ lister }: Props) {
                       STATUS_BADGE[task.status] ?? STATUS_BADGE.draft,
                     )}
                   >
-                    {t(`data.annotations.status.${task.status}`, { defaultValue: task.status })}
+                    {t(`data.annotations.status.${task.status}`, {
+                      defaultValue: task.status,
+                    })}
                   </span>
                 </TableCell>
-                <TableCell className="truncate text-text-secondary">{task.createdBy}</TableCell>
-                <TableCell className="text-text-secondary">{formatTime(task.createdAt)}</TableCell>
+                <TableCell className="truncate text-text-secondary">
+                  {task.createdBy}
+                </TableCell>
+                <TableCell className="text-text-secondary">
+                  {formatTime(task.createdAt)}
+                </TableCell>
                 <TableCell>
-                  <Button variant="ghost" size="sm" onClick={() => navigate(`${task.id}`)}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => navigate(`${task.id}`)}
+                  >
                     {t('data.annotations.action.view')}
                   </Button>
                 </TableCell>

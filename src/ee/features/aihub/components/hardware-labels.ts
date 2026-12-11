@@ -31,8 +31,8 @@ export function sourceLabelKey(value?: string): string {
 export function hasHardwareLabel(hardware?: AssetHardware): boolean {
   return Boolean(
     hardware &&
-      ((hardware.arch && hardware.arch !== 'unknown') ||
-        (hardware.accelerator && hardware.accelerator !== 'unknown') ||
-        hardware.accelerator_model),
+    ((hardware.arch && hardware.arch !== 'unknown') ||
+      (hardware.accelerator && hardware.accelerator !== 'unknown') ||
+      hardware.accelerator_model),
   );
 }

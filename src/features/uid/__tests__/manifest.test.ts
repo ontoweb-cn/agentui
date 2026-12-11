@@ -24,11 +24,11 @@ function redirectLocation(rest: string, search = ''): string | null {
   );
   const route = rest ? splatRoute : exactRoute;
   const loader = route?.loader as unknown as LegacyLoader;
-  const path = rest
-    ? `${Routes.LegacyPortal}/${rest}`
-    : Routes.LegacyPortal;
+  const path = rest ? `${Routes.LegacyPortal}/${rest}` : Routes.LegacyPortal;
   const response = loader({
-    request: { url: `https://example.test${path}${search}` } as unknown as Request,
+    request: {
+      url: `https://example.test${path}${search}`,
+    } as unknown as Request,
     params: { '*': rest },
   });
   return response.headers.get('Location');

@@ -130,6 +130,9 @@ export function scopeSummary(scopes: MeScope[]): string {
   return `${scopes.length} 个部门范围`;
 }
 
-export function hasPermission(permissions: string[], permission: string): boolean {
+export function hasPermission(
+  permissions: string[],
+  permission: string,
+): boolean {
   return permissions.includes('*') || permissions.includes(permission);
 }

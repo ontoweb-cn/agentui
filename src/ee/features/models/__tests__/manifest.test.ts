@@ -1,10 +1,8 @@
-import manifest from '../manifest';
 import modelsEn from '../locales/en';
 import modelsZh from '../locales/zh';
+import manifest from '../manifest';
 
-function collectChildPaths(
-  node: (typeof manifest.routes)[number],
-): string[] {
+function collectChildPaths(node: (typeof manifest.routes)[number]): string[] {
   return [
     ...(typeof node.path === 'string' ? [node.path] : []),
     ...(node.children ?? []).flatMap(collectChildPaths),

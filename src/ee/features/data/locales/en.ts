@@ -31,7 +31,8 @@ export default {
       agents: 'Agents',
       agentsDescription: 'Browse and manage agents, open chats and sessions',
       ml: 'Deep learning',
-      mlDescription: 'Fine-tuning and evaluation jobs: create, run and inspect metrics',
+      mlDescription:
+        'Fine-tuning and evaluation jobs: create, run and inspect metrics',
       kg: 'Knowledge graph',
       kgDescription: 'Graph building, data ingestion and entity relations',
       data: 'Data',

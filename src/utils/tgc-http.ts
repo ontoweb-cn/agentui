@@ -17,7 +17,11 @@ export interface ApiEnvelope {
 }
 
 /** 把服务端/传输错误转成各域自己的错误类。 */
-export type ApiErrorFactory = (message: string, code: string, status: number) => Error;
+export type ApiErrorFactory = (
+  message: string,
+  code: string,
+  status: number,
+) => Error;
 
 /** 从宿主会话中取令牌（BFF 主用 Cookie，这里只是兼容既有约定）。 */
 function readAuthToken(): string | null {

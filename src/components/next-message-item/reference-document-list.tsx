@@ -41,9 +41,11 @@ export function ReferenceDocumentList({ list }: { list: Docagg[] }) {
           visible={visible}
           hideModal={hideModal}
           documentId={selectedDocument.doc_id}
-          chunk={{
-            document_name: selectedDocument.doc_name,
-          } as any}
+          chunk={
+            {
+              document_name: selectedDocument.doc_name,
+            } as any
+          }
         ></PdfDrawer>
       )}
     </section>

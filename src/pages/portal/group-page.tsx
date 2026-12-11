@@ -32,7 +32,9 @@ export function GroupPage({
   const tabs = visibleTabs(group, me);
   const raw = searchParams.get('tab');
   // 深链校验基于「可见 TAB」白名单：无权限或非法值一律回落默认（首个可见 TAB）。
-  const tab = tabs.some((item) => item.key === raw) ? (raw as string) : tabs[0]?.key;
+  const tab = tabs.some((item) => item.key === raw)
+    ? (raw as string)
+    : tabs[0]?.key;
 
   if (!tab) {
     // 深链直达但当前账号无该分组任何权限：与各页面无权限兜底同款。
@@ -41,7 +43,9 @@ export function GroupPage({
 
   const setTab = (next: string) => {
     // 首个可见 TAB 为默认态：清参数保持地址干净；其余 TAB 写 ?tab=。
-    setSearchParams(next === tabs[0].key ? {} : { tab: next }, { replace: true });
+    setSearchParams(next === tabs[0].key ? {} : { tab: next }, {
+      replace: true,
+    });
   };
 
   const Pane = panes[tab];

@@ -61,10 +61,16 @@ describe('模型 Playground', () => {
       />,
     );
 
-    expect(screen.getByText('models.center.playground.title')).toBeInTheDocument();
+    expect(
+      screen.getByText('models.center.playground.title'),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Qwen Test/)).toBeInTheDocument();
-    expect(screen.getByText('models.center.playground.parameters')).toBeInTheDocument();
-    expect(screen.getByText('models.center.playground.empty')).toBeInTheDocument();
+    expect(
+      screen.getByText('models.center.playground.parameters'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('models.center.playground.empty'),
+    ).toBeInTheDocument();
   });
 
   it('解析非流式 JSON 响应并显示助手消息', async () => {
@@ -84,14 +90,10 @@ describe('模型 Playground', () => {
     );
 
     await userEvent.type(
-      screen.getByPlaceholderText(
-        'models.center.playground.inputPlaceholder',
-      ),
+      screen.getByPlaceholderText('models.center.playground.inputPlaceholder'),
       'hello',
     );
-    await userEvent.click(
-      screen.getByText('models.center.playground.send'),
-    );
+    await userEvent.click(screen.getByText('models.center.playground.send'));
 
     expect(await screen.findByText('Hello from model')).toBeInTheDocument();
     const init = fetchMock.mock.calls[0][1] as RequestInit;
@@ -101,12 +103,14 @@ describe('模型 Playground', () => {
   });
 
   it('解析 SSE delta 并拼接回复', async () => {
-    global.fetch = jest.fn().mockResolvedValue(
-      responseWithChunks([
-        'data: {"choices":[{"delta":{"content":"Hello "}}]}\n\n',
-        'data: {"choices":[{"delta":{"content":"stream"}}]}\n\n',
-      ]),
-    );
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(
+        responseWithChunks([
+          'data: {"choices":[{"delta":{"content":"Hello "}}]}\n\n',
+          'data: {"choices":[{"delta":{"content":"stream"}}]}\n\n',
+        ]),
+      );
 
     render(
       <ModelPlaygroundSheet
@@ -117,14 +121,10 @@ describe('模型 Playground', () => {
     );
 
     await userEvent.type(
-      screen.getByPlaceholderText(
-        'models.center.playground.inputPlaceholder',
-      ),
+      screen.getByPlaceholderText('models.center.playground.inputPlaceholder'),
       'hello',
     );
-    await userEvent.click(
-      screen.getByText('models.center.playground.send'),
-    );
+    await userEvent.click(screen.getByText('models.center.playground.send'));
 
     await waitFor(() =>
       expect(screen.getByText('Hello stream')).toBeInTheDocument(),
@@ -132,13 +132,15 @@ describe('模型 Playground', () => {
   });
 
   it('支持 reasoning 字段并在流结束后移除生成占位', async () => {
-    global.fetch = jest.fn().mockResolvedValue(
-      responseWithChunks([
-        'data: {"choices":[{"delta":{"reasoning":"Thinking "}}]}\n\n',
-        'data: {"choices":[{"delta":{"reasoning":"Process"}}]}\n\n',
-        'data: {"choices":[{"delta":{},"finish_reason":"length"}]}\n\n',
-      ]),
-    );
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(
+        responseWithChunks([
+          'data: {"choices":[{"delta":{"reasoning":"Thinking "}}]}\n\n',
+          'data: {"choices":[{"delta":{"reasoning":"Process"}}]}\n\n',
+          'data: {"choices":[{"delta":{},"finish_reason":"length"}]}\n\n',
+        ]),
+      );
 
     render(
       <ModelPlaygroundSheet
@@ -149,14 +151,10 @@ describe('模型 Playground', () => {
     );
 
     await userEvent.type(
-      screen.getByPlaceholderText(
-        'models.center.playground.inputPlaceholder',
-      ),
+      screen.getByPlaceholderText('models.center.playground.inputPlaceholder'),
       'hello',
     );
-    await userEvent.click(
-      screen.getByText('models.center.playground.send'),
-    );
+    await userEvent.click(screen.getByText('models.center.playground.send'));
 
     expect(await screen.findByText('Thinking Process')).toBeInTheDocument();
     expect(
@@ -170,12 +168,14 @@ describe('模型 Playground', () => {
   });
 
   it('同时展示 reasoning 和最终回答', async () => {
-    global.fetch = jest.fn().mockResolvedValue(
-      responseWithChunks([
-        'data: {"choices":[{"delta":{"reasoning":"Thinking"}}]}\n\n',
-        'data: {"choices":[{"delta":{"content":"Final answer"}}]}\n\n',
-      ]),
-    );
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(
+        responseWithChunks([
+          'data: {"choices":[{"delta":{"reasoning":"Thinking"}}]}\n\n',
+          'data: {"choices":[{"delta":{"content":"Final answer"}}]}\n\n',
+        ]),
+      );
 
     render(
       <ModelPlaygroundSheet
@@ -186,14 +186,10 @@ describe('模型 Playground', () => {
     );
 
     await userEvent.type(
-      screen.getByPlaceholderText(
-        'models.center.playground.inputPlaceholder',
-      ),
+      screen.getByPlaceholderText('models.center.playground.inputPlaceholder'),
       'hello',
     );
-    await userEvent.click(
-      screen.getByText('models.center.playground.send'),
-    );
+    await userEvent.click(screen.getByText('models.center.playground.send'));
 
     expect(await screen.findByText('Thinking')).toBeInTheDocument();
     expect(screen.getByText('Final answer')).toBeInTheDocument();

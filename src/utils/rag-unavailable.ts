@@ -12,11 +12,16 @@ const RAG_UNAVAILABLE_ERROR = 'RAG_UNAVAILABLE';
 const RAG_UNAVAILABLE_MESSAGE = 'no canvas backend bound';
 
 /** 响应信封是否为"RAG 后端未绑定"的 503。 */
-export function isRagUnavailableEnvelope(data: {
-  code?: number;
-  error?: string;
-  message?: string;
-} | undefined | null): boolean {
+export function isRagUnavailableEnvelope(
+  data:
+    | {
+        code?: number;
+        error?: string;
+        message?: string;
+      }
+    | undefined
+    | null,
+): boolean {
   if (data?.code !== 503) return false;
   // 优先匹配稳定机器标记;message 文案匹配仅作兜底(历史兼容)
   return (

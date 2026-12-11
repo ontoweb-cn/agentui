@@ -1,8 +1,6 @@
 import { AuthMode, BackendId, UserInfo } from '@/constants/authorization';
 import api from '@/utils/api';
-import authorizationUtil, {
-  redirectToLogin,
-} from '@/utils/authorization-util';
+import authorizationUtil, { redirectToLogin } from '@/utils/authorization-util';
 
 /**
  * 企业版（intellect-enterprise）会话口径统一入口（B3）。

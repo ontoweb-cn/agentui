@@ -1,14 +1,14 @@
 import { Collapse } from '@/components/collapse';
 import { CopyToClipboardWithText } from '@/components/copy-to-clipboard';
+import { IntellectFormItem } from '@/components/intellect-form';
 import NumberInput from '@/components/originui/number-input';
 import { SelectWithSearch } from '@/components/originui/select-with-search';
-import { IntellectFormItem } from '@/components/intellect-form';
 import { Label } from '@/components/ui/label';
 import { MultiSelect } from '@/components/ui/multi-select';
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
-import { useBuildWebhookUrl } from '@agentui/canvas-plugin/editor/hooks/use-build-webhook-url';
 import { buildOptions } from '@/utils/form';
+import { useBuildWebhookUrl } from '@agentui/canvas-plugin/editor/hooks/use-build-webhook-url';
 import { upperFirst } from 'lodash';
 import { useCallback } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';

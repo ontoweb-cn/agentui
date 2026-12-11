@@ -1,9 +1,9 @@
+import { DesktopHint } from '@/components/desktop-hint';
 import EmbedDialog, {
   defaultWidgetSettings,
   type WidgetSettings,
 } from '@/components/embed-dialog';
 import { useShowEmbedModal } from '@/components/embed-dialog/use-show-embed-dialog';
-import { DesktopHint } from '@/components/desktop-hint';
 import { PageHeader } from '@/components/page-header';
 import {
   Breadcrumb,

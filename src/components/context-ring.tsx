@@ -15,7 +15,11 @@
  * - 颜色阈值：<50% 默认 / 50-75% 黄色 / >75% 红色
  * - tooltip 显示详细 token 数、context length
  */
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -50,10 +54,7 @@ function ContextRingImpl({
     return Math.min(100, (promptTokens / contextLength) * 100);
   }, [promptTokens, contextLength]);
 
-  const dashOffset = useMemo(
-    () => CIRCUMFERENCE * (1 - pct / 100),
-    [pct],
-  );
+  const dashOffset = useMemo(() => CIRCUMFERENCE * (1 - pct / 100), [pct]);
 
   const colorClass = getColorClass(pct);
 

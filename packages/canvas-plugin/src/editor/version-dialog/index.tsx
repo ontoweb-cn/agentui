@@ -1,4 +1,3 @@
-import { AgentBackground } from '@agentui/canvas-plugin/editor/canvas/background';
 import Spotlight from '@/components/spotlight';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -20,6 +19,7 @@ import { IModalProps } from '@/interfaces/common';
 import { cn } from '@/lib/utils';
 import { formatDate } from '@/utils/date';
 import { downloadJsonFile } from '@/utils/file-util';
+import { AgentBackground } from '@agentui/canvas-plugin/editor/canvas/background';
 import { ConnectionMode, ReactFlow, ReactFlowProvider } from '@xyflow/react';
 import { ArrowDownToLine } from 'lucide-react';
 import { ReactNode, useCallback, useEffect, useState } from 'react';
@@ -107,7 +107,9 @@ export function VersionDialog({
                           {agent?.title}
                         </span>
                         {agent?.release && (
-                          <IntellectTooltip tooltip={t('flow.productionTooltip')}>
+                          <IntellectTooltip
+                            tooltip={t('flow.productionTooltip')}
+                          >
                             <Button className="bg-accent-primary-5 ml-3">
                               <Dot></Dot>
                               <span className="text-accent-primary pl-2 rounded-md">

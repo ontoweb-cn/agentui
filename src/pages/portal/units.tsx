@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -275,9 +281,7 @@ export default function UnitsPage() {
           short_name: editForm.short_name.trim(),
           idp_projection: editForm.idp_projection,
           parent_id:
-            editForm.parent_id === ''
-              ? undefined
-              : Number(editForm.parent_id),
+            editForm.parent_id === '' ? undefined : Number(editForm.parent_id),
         },
         editEtag ?? undefined,
       );
@@ -377,7 +381,9 @@ export default function UnitsPage() {
             <Switch
               id="units-include-inactive"
               checked={includeInactive}
-              onCheckedChange={(checked) => setIncludeInactive(checked === true)}
+              onCheckedChange={(checked) =>
+                setIncludeInactive(checked === true)
+              }
             />
             <label
               htmlFor="units-include-inactive"
@@ -392,10 +398,7 @@ export default function UnitsPage() {
       {loading ? <LoadingState label="正在加载组织树…" /> : null}
       {!loading && error ? (
         error.status === 403 ? (
-          <ForbiddenState
-            message="无权限查看组织架构"
-            detail={error.message}
-          />
+          <ForbiddenState message="无权限查看组织架构" detail={error.message} />
         ) : (
           <ErrorState message={error.message} onRetry={() => void load()} />
         )
@@ -433,9 +436,7 @@ export default function UnitsPage() {
                             <Button
                               variant="ghost"
                               size="xs"
-                              onClick={() =>
-                                void openLifecycle('merge', node)
-                              }
+                              onClick={() => void openLifecycle('merge', node)}
                             >
                               撤并
                             </Button>
@@ -460,7 +461,9 @@ export default function UnitsPage() {
             <EmptyState
               title="未找到组织单元"
               description={
-                q ? '请调整搜索关键词后重试。' : '当前数据范围内没有可展示的部门。'
+                q
+                  ? '请调整搜索关键词后重试。'
+                  : '当前数据范围内没有可展示的部门。'
               }
             />
           )}
@@ -524,7 +527,10 @@ export default function UnitsPage() {
               <Input
                 value={createForm.unit_code}
                 onChange={(event) =>
-                  setCreateForm({ ...createForm, unit_code: event.target.value })
+                  setCreateForm({
+                    ...createForm,
+                    unit_code: event.target.value,
+                  })
                 }
                 placeholder="如 CS"
                 required
@@ -697,8 +703,7 @@ export default function UnitsPage() {
               </label>
             </div>
             <p className="text-xs text-text-secondary">
-              编码不可修改；调整上级会级联子树路径。保存时使用 ETag
-              做并发校验。
+              编码不可修改；调整上级会级联子树路径。保存时使用 ETag 做并发校验。
             </p>
             {formError ? (
               <p className="text-xs text-state-error">{formError}</p>
@@ -745,9 +750,7 @@ export default function UnitsPage() {
           }
         >
           <div className="flex flex-col gap-3">
-            {impactLoading ? (
-              <LoadingState label="正在计算影响范围…" />
-            ) : null}
+            {impactLoading ? <LoadingState label="正在计算影响范围…" /> : null}
             {!impactLoading && impact ? (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div>

@@ -8,17 +8,17 @@
  * `constants/chat.ts` 枚举 + 本 catalog + zh/en locale。
  */
 import anysearchLogo from '@/assets/anysearch.webp';
-import braveLogo from '@/assets/svg/brave.svg';
 import exaLogo from '@/assets/exa.png';
 import firecrawlLogo from '@/assets/firecrawl.png';
 import keirolabsLogo from '@/assets/keirolabs.png';
 import linkupLogo from '@/assets/linkup.png';
-import parallelLogo from '@/assets/svg/parallel.svg';
-import perplexityLogo from '@/assets/svg/perplexity.svg';
 import queritLogo from '@/assets/querit.png';
 import search1apiLogo from '@/assets/search1api.png';
 import searchapiLogo from '@/assets/searchapi.png';
 import serplyLogo from '@/assets/serply.png';
+import braveLogo from '@/assets/svg/brave.svg';
+import parallelLogo from '@/assets/svg/parallel.svg';
+import perplexityLogo from '@/assets/svg/perplexity.svg';
 import tavilyLogo from '@/assets/svg/tavily.svg';
 import youcomLogo from '@/assets/svg/youcom.svg';
 import { WebSearchProvider } from '@/constants/chat';

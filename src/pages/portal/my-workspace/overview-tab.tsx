@@ -12,7 +12,11 @@ import { ErrorState, LoadingState } from '../components/state';
 import type { TabKey } from './tabs';
 import { WORKSPACE_STALE_TIME_MS } from './tabs';
 
-export function OverviewTab({ onOpenTab }: { onOpenTab: (tab: TabKey) => void }) {
+export function OverviewTab({
+  onOpenTab,
+}: {
+  onOpenTab: (tab: TabKey) => void;
+}) {
   const { t } = useTranslation();
   const query = useQuery({
     queryKey: ['uid', 'me-summary'],
@@ -63,7 +67,9 @@ export function OverviewTab({ onOpenTab }: { onOpenTab: (tab: TabKey) => void })
               onClick={() => onOpenTab(card.tab)}
               className="rounded-lg border border-border-button bg-bg-card p-4 text-left transition-colors hover:border-accent-primary"
             >
-              <span className="text-xs text-text-secondary">{t(card.labelKey)}</span>
+              <span className="text-xs text-text-secondary">
+                {t(card.labelKey)}
+              </span>
               <strong className="mt-1 block text-2xl font-semibold text-text-primary">
                 {summary[card.key] ?? 0}
               </strong>

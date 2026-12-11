@@ -1,4 +1,5 @@
 import { Collapse } from '@/components/collapse';
+import { IntellectFormItem } from '@/components/intellect-form';
 import {
   LargeModelFilterFormSchema,
   LargeModelFormField,
@@ -6,7 +7,6 @@ import {
 import { LlmSettingSchema } from '@/components/llm-setting-items/next';
 import { MessageHistoryWindowSizeFormField } from '@/components/message-history-window-size-item';
 import { SelectWithSearch } from '@/components/originui/select-with-search';
-import { IntellectFormItem } from '@/components/intellect-form';
 import { Button } from '@/components/ui/button';
 import {
   Form,

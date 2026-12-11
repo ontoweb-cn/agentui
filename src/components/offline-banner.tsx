@@ -15,7 +15,11 @@
  *   此时本横幅不显示，但实际网络不可达。SSE/HTTP 错误仍由各业务模块处理。
  */
 import { Button } from '@/components/ui/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { WifiOff } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -27,7 +31,9 @@ export function OfflineBanner() {
   const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
   const [probing, setProbing] = useState(false);
-  const probeTimer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  const probeTimer = useRef<ReturnType<typeof setInterval> | undefined>(
+    undefined,
+  );
 
   const updateOnlineStatus = useCallback(() => {
     setVisible(!navigator.onLine);
@@ -44,7 +50,11 @@ export function OfflineBanner() {
     const timeoutId = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
     try {
       // 用 GET 探测 /health（BFF 仅注册 GET，HEAD 会返回 404）
-      await fetch('/health', { method: 'GET', cache: 'no-store', signal: controller.signal });
+      await fetch('/health', {
+        method: 'GET',
+        cache: 'no-store',
+        signal: controller.signal,
+      });
       // fetch 成功说明网络恢复（navigator.onLine 可能滞后）
       setVisible(false);
       // 注：不派发原生 'online' 事件，避免污染其他模块（如 React Query）的 online 状态感知。

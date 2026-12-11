@@ -1,7 +1,6 @@
 import { FileUploadProps } from '@/components/file-upload';
 import message from '@/components/ui/message';
-import { ChatSearchParams, SharedFrom } from '@/constants/chat';
-import { MessageType } from '@/constants/chat';
+import { ChatSearchParams, MessageType, SharedFrom } from '@/constants/chat';
 import {
   IClientConversation,
   IConversation,
@@ -14,10 +13,10 @@ import {
   IFeedbackRequestBody,
 } from '@/interfaces/request/chat';
 import { useGetSharedChatSearchParams } from '@/pages/next-chats/hooks/use-send-shared-message';
-import chatService from '@/services/next-chat-service';
 import gatewayChatService, {
   GATEWAY_CHAT_AGENT_ID,
 } from '@/services/gateway-chat-service';
+import chatService from '@/services/next-chat-service';
 import api from '@/utils/api';
 import { buildMessageListWithUuid } from '@/utils/chat';
 import { getMessageCreatedAt } from '@/utils/message-time';
@@ -28,12 +27,12 @@ import { useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router';
 import { buildUpdateChatPatch } from './build-update-chat-patch';
-import { mapGatewaySessionToDialog } from './map-gateway-session-to-dialog';
 import {
   useGetPaginationWithRouter,
   useHandleSearchChange,
 } from './logic-hooks';
 import { useHandleSearchStrChange } from './logic-hooks/use-change-search';
+import { mapGatewaySessionToDialog } from './map-gateway-session-to-dialog';
 
 export const enum ChatApiAction {
   FetchChatList = 'fetchChatList',
@@ -100,17 +99,17 @@ export const useFetchChatList = () => {
       let chats: IDialog[] = sessionList
         .filter((s) => !s.title?.startsWith('plugin:'))
         .map((s) => {
-        const dialog = mapGatewaySessionToDialog(s);
-        // 前端侧临时方案:优先使用 localStorage 中保存的用户自定义 name,
-        // 避免列表显示被 Gateway 自动生成的 title 覆盖。
-        const storedName = dialog.id
-          ? localStorage.getItem(`chat_app_name_${dialog.id}`)
-          : null;
-        if (storedName) {
-          dialog.name = storedName;
-        }
-        return dialog;
-      });
+          const dialog = mapGatewaySessionToDialog(s);
+          // 前端侧临时方案:优先使用 localStorage 中保存的用户自定义 name,
+          // 避免列表显示被 Gateway 自动生成的 title 覆盖。
+          const storedName = dialog.id
+            ? localStorage.getItem(`chat_app_name_${dialog.id}`)
+            : null;
+          if (storedName) {
+            dialog.name = storedName;
+          }
+          return dialog;
+        });
 
       // 客户端关键词过滤(Gateway 不支持服务端搜索)
       if (debouncedSearchString) {
@@ -205,10 +204,7 @@ export const useCreateChat = () => {
         // 而 Gateway session 模型当前没有"用户自定义 name"字段与"title"分离。
         // 此处保存原始 name,供 useFetchChat 读取,避免被 Gateway 自动生成的 title 覆盖。
         // 待 Gateway 端完善相关字段后,移除此 localStorage 兜底,改为同步到 Gateway。
-        localStorage.setItem(
-          `chat_app_name_${session.id}`,
-          params.name,
-        );
+        localStorage.setItem(`chat_app_name_${session.id}`, params.name);
         queryClient.invalidateQueries({
           exact: false,
           queryKey: [ChatApiAction.FetchChatList],
@@ -494,7 +490,10 @@ export function useFetchSessionManually() {
       const rawMsgs: any[] = resp?.messages ?? [];
 
       // 1. 收集 tool 消息结果,按 tool_call_id 索引,供后续合并到 assistant 消息
-      const toolResultByCallId = new Map<string, { content: unknown; toolName: string }>();
+      const toolResultByCallId = new Map<
+        string,
+        { content: unknown; toolName: string }
+      >();
       for (const m of rawMsgs) {
         if (m.role === 'tool' && m.tool_call_id) {
           let parsed: unknown = m.content;
@@ -527,7 +526,11 @@ export function useFetchSessionManually() {
           // 映射 assistant 的 tool_calls 为 ToolCallRecord[]
           // clarify 工具调用特殊处理:构建 pendingClarify 而非 ToolCallRecord,
           // 使历史会话中的 clarify 请求也能渲染为可交互的 ClarifyCard。
-          if (m.role === 'assistant' && Array.isArray(m.tool_calls) && m.tool_calls.length > 0) {
+          if (
+            m.role === 'assistant' &&
+            Array.isArray(m.tool_calls) &&
+            m.tool_calls.length > 0
+          ) {
             const timestamp = Number(m.timestamp ?? 0);
             const toolCalls: any[] = [];
             let pendingClarify: any = null;
@@ -733,7 +736,9 @@ export const useDeleteMessage = () => {
     mutationKey: [ChatApiAction.DeleteMessage],
     mutationFn: async (_messageId: string) => {
       // Gateway 不支持删除单条消息,返回失败。
-      message.warning(t('message.not_supported', { defaultValue: 'Operation not supported' }));
+      message.warning(
+        t('message.not_supported', { defaultValue: 'Operation not supported' }),
+      );
       return -1;
     },
   });

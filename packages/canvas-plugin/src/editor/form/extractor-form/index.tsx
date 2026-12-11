@@ -1,11 +1,11 @@
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog';
+import { IntellectFormItem } from '@/components/intellect-form';
 import { LargeModelFormField } from '@/components/large-model-form-field';
 import { LlmSettingSchema } from '@/components/llm-setting-items/next';
 import { SelectWithSearch } from '@/components/originui/select-with-search';
-import { IntellectFormItem } from '@/components/intellect-form';
 import { Form } from '@/components/ui/form';
-import { PromptEditor } from '@agentui/canvas-plugin/editor/form/components/prompt-editor';
 import { buildOptions } from '@/utils/form';
+import { PromptEditor } from '@agentui/canvas-plugin/editor/form/components/prompt-editor';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { memo } from 'react';
 import { useForm } from 'react-hook-form';

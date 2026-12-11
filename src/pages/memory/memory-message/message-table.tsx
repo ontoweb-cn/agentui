@@ -5,8 +5,8 @@ import {
 import { EmptyType } from '@/components/empty/constant';
 import Empty from '@/components/empty/empty';
 import { Button } from '@/components/ui/button';
-import { Modal } from '@/components/ui/modal/modal';
 import { IntellectPagination } from '@/components/ui/intellect-pagination';
+import { Modal } from '@/components/ui/modal/modal';
 import { Switch } from '@/components/ui/switch';
 import {
   Table,

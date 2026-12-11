@@ -1,6 +1,6 @@
+import { IntellectFormItem } from '@/components/intellect-form';
 import { KeyInput } from '@/components/key-input';
 import { SelectWithSearch } from '@/components/originui/select-with-search';
-import { IntellectFormItem } from '@/components/intellect-form';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
@@ -69,7 +69,10 @@ export function DynamicRequest({
                     <KeyInput></KeyInput>
                   </IntellectFormItem>
                   <Separator className="w-2" />
-                  <IntellectFormItem name={operatorFieldAlias} className="flex-1">
+                  <IntellectFormItem
+                    name={operatorFieldAlias}
+                    className="flex-1"
+                  >
                     {(field) => (
                       <SelectWithSearch
                         value={field.value}

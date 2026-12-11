@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SelectWithSearch } from './originui/select-with-search';
 import { IntellectFormItem } from './intellect-form';
+import { SelectWithSearch } from './originui/select-with-search';
 
 type TopSelectProps = {
   value?: number;

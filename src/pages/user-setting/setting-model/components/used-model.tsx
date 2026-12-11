@@ -386,7 +386,10 @@ function ModelListItem({
         <Button
           size="icon"
           variant="ghost"
-          className={cn('h-6 w-6 hidden', 'group-hover:flex pointer-coarse:flex')}
+          className={cn(
+            'h-6 w-6 hidden',
+            'group-hover:flex pointer-coarse:flex',
+          )}
           onClick={(e: any) => {
             e.stopPropagation();
             setEditOpen(true);

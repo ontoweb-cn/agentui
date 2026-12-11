@@ -81,7 +81,11 @@ describe('listFileShares', () => {
       },
     });
 
-    const ret = await listFileShares({ tenant_id: 't1', page: 2, page_size: 50 });
+    const ret = await listFileShares({
+      tenant_id: 't1',
+      page: 2,
+      page_size: 50,
+    });
 
     expect(mockGet).toHaveBeenCalledWith('/api/v1/admin/files/shares', {
       params: { tenant_id: 't1', page: 2, page_size: 50 },

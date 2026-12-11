@@ -1,8 +1,8 @@
 import { Button } from '@/components/ui/button';
 import { useQuery } from '@tanstack/react-query';
 import { LucideArrowLeft, LucideRefreshCw } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { useNavigate, useParams } from 'react-router';
 
 import { getResource } from '../api/client';
 import { ModelsPageFrame } from '../components/page-frame';

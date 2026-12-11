@@ -5,7 +5,10 @@ import {
 } from '@/components/ui/popover';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Operator } from '@agentui/canvas-plugin/editor/constant';
-import { AgentFormContext, AgentInstanceContext } from '@agentui/canvas-plugin/editor/context';
+import {
+  AgentFormContext,
+  AgentInstanceContext,
+} from '@agentui/canvas-plugin/editor/context';
 import useGraphStore from '@agentui/canvas-plugin/editor/store';
 import { Position } from '@xyflow/react';
 import { t } from 'i18next';

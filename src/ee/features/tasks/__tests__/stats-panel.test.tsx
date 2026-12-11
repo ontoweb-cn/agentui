@@ -44,7 +44,9 @@ describe('任务统计面板', () => {
   it('默认按 24h 拉取并按来源/按域渲染', async () => {
     render(<TaskStatsPanel />);
 
-    expect(await screen.findByTestId('task-stats-row-aidevops')).toBeInTheDocument();
+    expect(
+      await screen.findByTestId('task-stats-row-aidevops'),
+    ).toBeInTheDocument();
     expect(statsMock).toHaveBeenCalledWith('24h');
     expect(screen.getByText('models.tasks.stats.bySource')).toBeInTheDocument();
     expect(screen.getByText('models.tasks.stats.byDomain')).toBeInTheDocument();

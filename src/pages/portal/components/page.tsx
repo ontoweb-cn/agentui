@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import type { ReactNode } from 'react';
 
 export function PageHeader({
   title,
@@ -18,7 +18,9 @@ export function PageHeader({
           <p className="mt-1 text-sm text-text-secondary">{description}</p>
         ) : null}
       </div>
-      {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+      {actions ? (
+        <div className="flex shrink-0 items-center gap-2">{actions}</div>
+      ) : null}
     </header>
   );
 }
@@ -46,7 +48,9 @@ export function Panel({
       {title || extra ? (
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border-button px-4 py-3">
           <div className="text-sm font-medium text-text-primary">{title}</div>
-          {extra ? <div className="flex items-center gap-2">{extra}</div> : null}
+          {extra ? (
+            <div className="flex items-center gap-2">{extra}</div>
+          ) : null}
         </header>
       ) : null}
       <div className={cn('p-4', bodyClassName)}>{children}</div>

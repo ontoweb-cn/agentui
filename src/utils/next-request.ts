@@ -71,8 +71,9 @@ const errorHandler = (error: {
     });
   } else if (response?.status) {
     // 评审修复(双 toast):优先展示服务端 detail,mutation 层不再重复 message.error。
-    const errorText = resolveHttpErrorDescription(error, (status) =>
-      RetcodeMessage[status as ResultCode],
+    const errorText = resolveHttpErrorDescription(
+      error,
+      (status) => RetcodeMessage[status as ResultCode],
     );
     const status = response.status;
     const url = response.config?.url;
@@ -191,10 +192,7 @@ request.interceptors.response.use(
 
     // RAG 后端未绑定的 503:刻意的能力状态信号,静默(不弹全局 toast)。
     // 前端已按 capability 门控跳过大部分调用,此处仅兜底长尾请求。
-    if (
-      status === 503 &&
-      isRagUnavailableEnvelope(error?.response?.data)
-    ) {
+    if (status === 503 && isRagUnavailableEnvelope(error?.response?.data)) {
       return Promise.reject(error);
     }
 

@@ -10,26 +10,26 @@ import {
   collectRoutes,
   registerRuntimeModules,
 } from '@/features/_registry';
+import { toast } from 'sonner';
 
 jest.mock('sonner', () => ({
   toast: { info: jest.fn() },
 }));
-import { toast } from 'sonner';
 
 import {
   getPluginRegistration,
   installAgentUIHostGlobal,
 } from '../host-global';
 import {
-  rejectReason,
   compatibilityReason,
   initRuntimePlugins,
-  resetPluginListWatchForTests,
+  rejectReason,
   resetInitForTests,
-  startPluginListWatch,
-  toModuleDefinition,
-  toHostModuleDefinition,
+  resetPluginListWatchForTests,
   RUNTIME_PLUGIN_IDS_KEY,
+  startPluginListWatch,
+  toHostModuleDefinition,
+  toModuleDefinition,
 } from '../runtime';
 import type { AgentUIHostGlobal, PluginAppMetadata } from '../types';
 
@@ -139,12 +139,16 @@ describe('compatibilityReason(兼容性校验:卡片保留+明确原因)', () =>
     // 宿主 React 19 起:^18 存量插件放行(双 root 自带 React,结构安全),
     // ^19 本身兼容;仅其余大版本(^17/^20…)仍要求与宿主一致。
     expect(compatibilityReason({ ...meta, peer: { react: '^18' } })).toBeNull();
-    expect(compatibilityReason({ ...meta, peer: { react: '^18.2' } })).toBeNull();
+    expect(
+      compatibilityReason({ ...meta, peer: { react: '^18.2' } }),
+    ).toBeNull();
     expect(compatibilityReason({ ...meta, peer: { react: '^19' } })).toBeNull();
     const reason = compatibilityReason({ ...meta, peer: { react: '^17' } });
     expect(reason).toContain('peer.react');
     expect(reason).toContain('^17');
-    expect(compatibilityReason({ ...meta, peer: { react: '>=17' } })).toBeNull();
+    expect(
+      compatibilityReason({ ...meta, peer: { react: '>=17' } }),
+    ).toBeNull();
   });
 
   it('apiVersion 区间不满足 → 原因含声明与宿主 API 版本;缺省/满足区间放行', () => {
@@ -188,9 +192,9 @@ describe('toModuleDefinition', () => {
   it('并入 registry 后 collectApps/collectRoutes 可见', () => {
     registerRuntimeModules([toModuleDefinition(meta)]);
     expect(collectApps().some((a) => a.id === 'cognitive-wargame')).toBe(true);
-    expect(
-      collectRoutes().some((r) => r.path === '/cognitive-wargame/*'),
-    ).toBe(true);
+    expect(collectRoutes().some((r) => r.path === '/cognitive-wargame/*')).toBe(
+      true,
+    );
   });
 });
 
@@ -208,9 +212,9 @@ describe('Tier B host 插件(canvas-stage4 spec §9.2)', () => {
   it('rejectReason:host 插件缺 routes 或路由越出挂载前缀 → 拒绝', () => {
     expect(rejectReason(hostMeta)).toBeNull();
     expect(rejectReason({ ...hostMeta, routes: [] })).toContain('routes');
-    expect(
-      rejectReason({ ...hostMeta, routes: ['/other/:id'] }),
-    ).toContain('越出挂载前缀');
+    expect(rejectReason({ ...hostMeta, routes: ['/other/:id'] })).toContain(
+      '越出挂载前缀',
+    );
     expect(rejectReason({ ...hostMeta, routes: ['/agent/../etc'] })).toContain(
       '越出挂载前缀',
     );
@@ -242,7 +246,10 @@ describe('Tier B host 插件(canvas-stage4 spec §9.2)', () => {
   });
 
   it('toHostModuleDefinition 不兼容 → 回退 Tier A 原因页形态(path/* + 卡片标注)', () => {
-    const reason = compatibilityReason({ ...hostMeta, sharedVersion: '^2.0.0' })!;
+    const reason = compatibilityReason({
+      ...hostMeta,
+      sharedVersion: '^2.0.0',
+    })!;
     const def = toHostModuleDefinition(hostMeta, reason);
     expect(def.routes.map((r) => r.path)).toEqual(['/agent/*']);
     expect(def.app?.incompatibleReason).toContain('sharedVersion');

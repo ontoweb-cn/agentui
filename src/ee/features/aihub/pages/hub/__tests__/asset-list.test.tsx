@@ -213,7 +213,9 @@ describe('AIHub asset list + workspace', () => {
       'aria-hidden',
       'false',
     );
-    expect(screen.getByTestId('aihub-asset-workspace-close')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('aihub-asset-workspace-close'),
+    ).toBeInTheDocument();
     expect(
       within(screen.getByTestId('aihub-asset-workspace')).getByText(
         'A classic vision model',
@@ -233,7 +235,9 @@ describe('AIHub asset list + workspace', () => {
   it('深链直接打开详情，并按 URL 还原筛选与分页', async () => {
     renderAt('/hub/models/m1?field=cv&page=2');
 
-    expect(await screen.findByTestId('aihub-asset-workspace-close')).toBeInTheDocument();
+    expect(
+      await screen.findByTestId('aihub-asset-workspace-close'),
+    ).toBeInTheDocument();
     expect(screen.getByTestId('location')).toHaveTextContent(
       '/hub/models/m1?field=cv&page=2',
     );
@@ -270,9 +274,7 @@ describe('AIHub asset list + workspace', () => {
     fireEvent.click(button);
 
     await waitFor(() => expect(mockToggleFavorite).toHaveBeenCalledWith('m1'));
-    await waitFor(() =>
-      expect(button).toHaveAttribute('aria-pressed', 'true'),
-    );
+    await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'true'));
   });
 
   it('未配置收藏（favorited 缺失）时不渲染收藏按钮', async () => {
@@ -307,7 +309,9 @@ describe('AIHub asset list + workspace', () => {
       'government',
       'general',
     ]) {
-      expect(screen.getByTestId(`aihub-filter-domain-${key}`)).toBeInTheDocument();
+      expect(
+        screen.getByTestId(`aihub-filter-domain-${key}`),
+      ).toBeInTheDocument();
     }
     expect(screen.getAllByTestId('aihub-filter-domain-all')).toHaveLength(1);
     expect(screen.getAllByTestId('aihub-filter-field-all')).toHaveLength(1);

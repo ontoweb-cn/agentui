@@ -9,8 +9,8 @@ import {
   vectorSimilarityWeightSchema,
 } from '@/components/similarity-slider';
 import { topnSchema } from '@/components/top-n-item';
-import { useTranslate } from '@/hooks/common-hooks';
 import { WebSearchProvider } from '@/constants/chat';
+import { useTranslate } from '@/hooks/common-hooks';
 import { useMemo } from 'react';
 import { z, ZodIssueCode } from 'zod';
 import { missingWebSearchApiKeyField } from '../web-search-api-key';
@@ -93,7 +93,7 @@ export function buildChatSettingFormSchema(
       // G12：关联对话流 id（可选）。作为表单顶层字段承载；
       // 不放进 prompt_config —— 该对象有独立 schema，未声明键会被 strip。
       relatedFlowId: z.string().optional(),
-    dataset_ids: z.array(z.string()).min(0, {
+      dataset_ids: z.array(z.string()).min(0, {
         message: t('knowledgeBasesMessage'),
       }),
       prompt_config: promptConfigSchema,
@@ -142,7 +142,9 @@ export function useChatSettingSchema(
   configuredProviders: Iterable<string> = [],
 ) {
   const { t } = useTranslate('chat');
-  const configuredKey = Array.from(new Set(configuredProviders)).sort().join(',');
+  const configuredKey = Array.from(new Set(configuredProviders))
+    .sort()
+    .join(',');
 
   return useMemo(
     () =>

@@ -1,5 +1,5 @@
-import request from '@/utils/next-request';
 import { bffPath } from '@/utils/bff-base';
+import request from '@/utils/next-request';
 
 const bffPlatform = bffPath('/platform');
 

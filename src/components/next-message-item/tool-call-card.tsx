@@ -16,16 +16,18 @@
  * 数据源：useSendAgentMessageWithSse 的 toolCallsRef（StreamToolStart/Progress/Complete/Error 事件累积）
  */
 import { ToolCallRecord } from '@/interfaces/database/chat';
+import { cn } from '@/lib/utils';
 import { CheckCircle2, ChevronRight, Loader2, XCircle } from 'lucide-react';
 import { memo, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { cn } from '@/lib/utils';
 
 const RESULT_TRUNCATE_LIMIT = 800;
 
 function truncate(text: string, limit: number): string {
   if (text.length <= limit) return text;
-  return text.slice(0, limit) + `\n... (truncated, ${text.length - limit} chars)`;
+  return (
+    text.slice(0, limit) + `\n... (truncated, ${text.length - limit} chars)`
+  );
 }
 
 function safeStringify(value: unknown): string {

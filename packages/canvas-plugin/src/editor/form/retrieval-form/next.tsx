@@ -1,11 +1,11 @@
 import { Collapse } from '@/components/collapse';
 import { CrossLanguageFormField } from '@/components/cross-language-form-field';
+import { IntellectFormItem } from '@/components/intellect-form';
 import { MemoriesFormField } from '@/components/memories-form-field';
 import {
   MetadataFilter,
   MetadataFilterSchema,
 } from '@/components/metadata-filter';
-import { IntellectFormItem } from '@/components/intellect-form';
 import { RerankFormFields } from '@/components/rerank';
 import { SimilaritySliderFormField } from '@/components/similarity-slider';
 import { TOCEnhanceFormField } from '@/components/toc-enhance-form-field';
@@ -34,8 +34,8 @@ import { z } from 'zod';
 import { RetrievalFrom, initialRetrievalValues } from '../../constant';
 import { useWatchFormChange } from '../../hooks/use-watch-form-change';
 import { INextOperatorForm } from '../../interface';
-import { AgentKnowledgeBaseFormField } from '../components/knowledge-base-form-field';
 import { FormWrapper } from '../components/form-wrapper';
+import { AgentKnowledgeBaseFormField } from '../components/knowledge-base-form-field';
 import { Output } from '../components/output';
 import { PromptEditor } from '../components/prompt-editor';
 import { UserIdFormField } from '../components/user-id-form-field';

@@ -1,8 +1,8 @@
-import { IntellectPagination } from '@/components/ui/intellect-pagination';
-import { SearchInput } from '@/components/ui/input';
 import { TaskCard } from '@/components/trae-work';
-import { useFetchChatList } from '@/hooks/use-chat-request';
+import { SearchInput } from '@/components/ui/input';
+import { IntellectPagination } from '@/components/ui/intellect-pagination';
 import { useNavigatePage } from '@/hooks/logic-hooks/navigate-hooks';
+import { useFetchChatList } from '@/hooks/use-chat-request';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -27,13 +27,8 @@ const GROUP_LABEL_KEY: Record<SessionTaskGroupKey, string> = {
 export default function TaskList() {
   const { t } = useTranslation();
   const { navigateToChat } = useNavigatePage();
-  const {
-    data,
-    loading,
-    searchString,
-    handleInputChange,
-    pagination,
-  } = useFetchChatList();
+  const { data, loading, searchString, handleInputChange, pagination } =
+    useFetchChatList();
 
   const tasks = useMemo(
     () => data.chats.map((chat) => mapSessionToTask(chat)),

@@ -9,8 +9,7 @@ export default {
     },
     landing: {
       title: '系统专区',
-      description:
-        '选择一个专区开始。模型专区按部署能力显示；集群专区建设中。',
+      description: '选择一个专区开始。模型专区按部署能力显示；集群专区建设中。',
       modelsDescription: '模型服务、资源与运维管理',
       clusterDescription: '集群资源与运维能力（建设中）',
       appsDescription: '应用与系统服务配置',
@@ -80,7 +79,8 @@ export default {
         aistackEnabledOff: 'aistack 能力总闸未开:模型专区与代理不可用',
         baseUrlMissing: '服务地址未配置',
         aistackApiKeyMissing: '服务密钥未配置:模型专区菜单隐藏',
-        uidMissing: '统一身份(uid)未配置:模型专区入口仍会隐藏(需 UID 四要素,当前仅支持部署侧配置)',
+        uidMissing:
+          '统一身份(uid)未配置:模型专区入口仍会隐藏(需 UID 四要素,当前仅支持部署侧配置)',
       },
       updatedAt: '更新时间',
       save: '保存',

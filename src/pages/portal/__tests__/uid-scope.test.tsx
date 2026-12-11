@@ -258,7 +258,8 @@ describe('PortalLayout', () => {
       .closest('ul');
     const menuIds = menuList
       ? [...menuList.querySelectorAll('[data-testid^="portal-submenu-"]')].map(
-          (el) => el.getAttribute('data-testid')?.replace('portal-submenu-', ''),
+          (el) =>
+            el.getAttribute('data-testid')?.replace('portal-submenu-', ''),
         )
       : [];
     expect(menuIds.slice(0, 2)).toEqual(['dashboard', 'my']);
@@ -269,7 +270,16 @@ describe('PortalLayout', () => {
       ).not.toBeInTheDocument();
     }
     // 需管理权限点的入口按 permissions 过滤；三个分组项亦全部隐藏（分组可见=任一子 TAB 可见）
-    for (const id of ['units', 'roles', 'apps', 'persons', 'jobs', 'settings', 'org', 'ops']) {
+    for (const id of [
+      'units',
+      'roles',
+      'apps',
+      'persons',
+      'jobs',
+      'settings',
+      'org',
+      'ops',
+    ]) {
       expect(
         screen.queryByTestId(`portal-submenu-${id}`),
       ).not.toBeInTheDocument();
@@ -286,10 +296,18 @@ describe('PortalLayout', () => {
       .closest('ul');
     const menuIds = menuList
       ? [...menuList.querySelectorAll('[data-testid^="portal-submenu-"]')].map(
-          (el) => el.getAttribute('data-testid')?.replace('portal-submenu-', ''),
+          (el) =>
+            el.getAttribute('data-testid')?.replace('portal-submenu-', ''),
         )
       : [];
-    expect(menuIds).toEqual(['dashboard', 'my', 'settings', 'org', 'ops', 'imports']);
+    expect(menuIds).toEqual([
+      'dashboard',
+      'my',
+      'settings',
+      'org',
+      'ops',
+      'imports',
+    ]);
   });
 
   it('分组项可见性=任一子 TAB 可见：仅 dict:read 只见系统设置组', async () => {
@@ -302,16 +320,13 @@ describe('PortalLayout', () => {
       .closest('ul');
     const menuIds = menuList
       ? [...menuList.querySelectorAll('[data-testid^="portal-submenu-"]')].map(
-          (el) => el.getAttribute('data-testid')?.replace('portal-submenu-', ''),
+          (el) =>
+            el.getAttribute('data-testid')?.replace('portal-submenu-', ''),
         )
       : [];
     expect(menuIds).toEqual(['dashboard', 'my', 'settings']);
-    expect(
-      screen.queryByTestId('portal-submenu-org'),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByTestId('portal-submenu-ops'),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId('portal-submenu-org')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('portal-submenu-ops')).not.toBeInTheDocument();
   });
 
   it('能力未开启时整页阻断，页面不发请求', () => {

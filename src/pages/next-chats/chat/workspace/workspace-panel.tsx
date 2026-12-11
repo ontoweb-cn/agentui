@@ -1,6 +1,6 @@
 import { DocumentDownloadButton } from '@/components/document-download-button';
-import { UploadedMessageFiles } from '@/components/next-message-item/uploaded-message-files';
 import { ReferenceDocumentList } from '@/components/next-message-item/reference-document-list';
+import { UploadedMessageFiles } from '@/components/next-message-item/uploaded-message-files';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {

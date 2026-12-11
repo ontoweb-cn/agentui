@@ -7,11 +7,11 @@
 // "能力查询依赖被门控接口"的循环依赖,能力永不加载。故 tenantId 取
 // localStorage 的 BackendId(缺省 '0'),userId 走 /auth/me(bffAuth 安全通道)。
 
+import { BackendId } from '@/constants/authorization';
+import type { CapabilitiesResponse } from '@/services/harness-admin-service';
+import { fetchHarnessCapabilities } from '@/services/harness-admin-service';
 import { useQuery } from '@tanstack/react-query';
 import { useFetchUserInfo } from './use-user-setting-request';
-import { fetchHarnessCapabilities } from '@/services/harness-admin-service';
-import type { CapabilitiesResponse } from '@/services/harness-admin-service';
-import { BackendId } from '@/constants/authorization';
 
 export const HarnessCapabilitiesQueryKey = 'harness-capabilities';
 
@@ -24,7 +24,7 @@ export type CapabilityName = keyof CapabilitiesResponse['capabilities'];
  * - userId 未就绪(未登录/会话探测中)时 enabled=false,不发请求
  * - tenantId 变化时自动重新查询
  * - BFF 侧保证:租户解析不到 intellect-rag 后端时,RAG 依赖能力显式为 false
- */export function useHarnessCapabilities(): {
+ */ export function useHarnessCapabilities(): {
   data?: CapabilitiesResponse;
   isLoading: boolean;
   error?: Error;

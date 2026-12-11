@@ -1,8 +1,4 @@
-import {
-  ModelsApiError,
-  listResource,
-  normalizePage,
-} from '../api/client';
+import { ModelsApiError, listResource, normalizePage } from '../api/client';
 
 const fetchMock = jest.fn();
 
@@ -43,9 +39,7 @@ describe('models API client', () => {
   });
 
   it('sends paging and search parameters through the BFF proxy', async () => {
-    fetchMock.mockResolvedValue(
-      jsonResponse({ items: [{ id: 1 }], total: 1 }),
-    );
+    fetchMock.mockResolvedValue(jsonResponse({ items: [{ id: 1 }], total: 1 }));
 
     await listResource('/v2/models', {
       page: 2,
@@ -78,10 +72,11 @@ describe('models API client', () => {
       ),
     );
 
-    await expect(listResource('/v2/models', { page: 1, pageSize: 20 }))
-      .rejects.toMatchObject<Partial<ModelsApiError>>({
-        status: 403,
-        code: 'AISTACK_WRITE_DISABLED',
-      });
+    await expect(
+      listResource('/v2/models', { page: 1, pageSize: 20 }),
+    ).rejects.toMatchObject<Partial<ModelsApiError>>({
+      status: 403,
+      code: 'AISTACK_WRITE_DISABLED',
+    });
   });
 });

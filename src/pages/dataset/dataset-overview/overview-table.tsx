@@ -1,6 +1,7 @@
 import { EmptyType } from '@/components/empty/constant';
 import Empty from '@/components/empty/empty';
 import FileStatusBadge from '@/components/file-status-badge';
+import { useIsMobile } from '@/components/hooks/use-mobile';
 import { FileIcon, IconFontFill } from '@/components/icon-font';
 import { IntellectAvatar } from '@/components/intellect-avatar';
 import { Button } from '@/components/ui/button';
@@ -13,7 +14,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useIsMobile } from '@/components/hooks/use-mobile';
 import {
   Tooltip,
   TooltipContent,

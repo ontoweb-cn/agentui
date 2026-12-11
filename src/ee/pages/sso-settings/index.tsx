@@ -33,8 +33,8 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
 import { Toaster } from '@/components/ui/sonner';
+import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 
 import {
@@ -47,7 +47,9 @@ import {
 } from '@/services/sso-admin-service';
 
 /** §14:单点登出三项(后端 GET/PUT 已支持,类型见 sso-admin-service) */
-type SsoAdminConfigForm = Required<Pick<SsoAdminConfig, 'oauthClientId' | 'idpIssuer' | 'idpLogoutUrl'>> &
+type SsoAdminConfigForm = Required<
+  Pick<SsoAdminConfig, 'oauthClientId' | 'idpIssuer' | 'idpLogoutUrl'>
+> &
   SsoAdminConfig;
 
 function SourceBadge({ source }: { source: 'runtime' | 'env' | 'unset' }) {
@@ -198,7 +200,9 @@ function AdminSsoSettings() {
     },
     onSuccess: (resp) => {
       toast.success(
-        t('admin.ssoSettings.saved', { defaultValue: '统一认证配置已保存并即时生效' }),
+        t('admin.ssoSettings.saved', {
+          defaultValue: '统一认证配置已保存并即时生效',
+        }),
       );
       (resp?.warnings ?? []).forEach((w) => toast.warning(w));
       queryClient.invalidateQueries({ queryKey: ['admin/sso-config'] });
@@ -228,8 +232,7 @@ function AdminSsoSettings() {
     retry: false,
   });
 
-  const isHttp =
-    form.publicOrigin.trim().toLowerCase().startsWith('http://');
+  const isHttp = form.publicOrigin.trim().toLowerCase().startsWith('http://');
   // §12 R-5 三态:unset/invalid 都要黄字(set 才算就绪)
   const secretStatus = data?.stateSecretStatus ?? 'unset';
   // §12 R-3:后端未绑定 → 启用开关禁用(stores 缺失/undefined 时不禁用,兼容)
@@ -254,7 +257,8 @@ function AdminSsoSettings() {
       </h1>
       <p className="text-sm text-text-secondary mb-6">
         {t('admin.ssoSettings.subtitle', {
-          defaultValue: '统一认证(SSO)登录的运行时配置;保存后即时生效,无需重启。',
+          defaultValue:
+            '统一认证(SSO)登录的运行时配置;保存后即时生效,无需重启。',
         })}
       </p>
 
@@ -383,7 +387,9 @@ function AdminSsoSettings() {
               }
             >
               {secretStatus === 'set'
-                ? t('admin.ssoSettings.stateSecretSet', { defaultValue: '已设置' })
+                ? t('admin.ssoSettings.stateSecretSet', {
+                    defaultValue: '已设置',
+                  })
                 : secretStatus === 'invalid'
                   ? t('admin.ssoSettings.stateSecretInvalid', {
                       defaultValue: '已设置但长度不足 32 字符',
@@ -428,15 +434,19 @@ function AdminSsoSettings() {
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0 space-y-0.5">
               <Label htmlFor="sso-admin-enable">
-                {t('admin.ssoSettings.enable', { defaultValue: '启用统一认证登录' })}
+                {t('admin.ssoSettings.enable', {
+                  defaultValue: '启用统一认证登录',
+                })}
               </Label>
               <p className="text-xs text-text-secondary">
                 {boundBackendMissing
                   ? t('admin.ssoSettings.enableDisabledHint', {
-                      defaultValue: '默认租户未绑定企业后端,无法启用;请先完成企业版首装。',
+                      defaultValue:
+                        '默认租户未绑定企业后端,无法启用;请先完成企业版首装。',
                     })
                   : t('admin.ssoSettings.enableHint', {
-                      defaultValue: '登录页展示 SSO 渠道按钮;仅企业版租户生效。',
+                      defaultValue:
+                        '登录页展示 SSO 渠道按钮;仅企业版租户生效。',
                     })}
               </p>
             </div>
@@ -455,14 +465,18 @@ function AdminSsoSettings() {
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <Label htmlFor="sso-admin-origin">
-                {t('admin.ssoSettings.publicOrigin', { defaultValue: '公开来源地址' })}
+                {t('admin.ssoSettings.publicOrigin', {
+                  defaultValue: '公开来源地址',
+                })}
               </Label>
               {data && <SourceBadge source={data.sources.publicOrigin} />}
             </div>
             <Input
               id="sso-admin-origin"
               value={form.publicOrigin}
-              onChange={(e) => setForm((p) => ({ ...p, publicOrigin: e.target.value }))}
+              onChange={(e) =>
+                setForm((p) => ({ ...p, publicOrigin: e.target.value }))
+              }
               placeholder="https://your-domain.example.com"
             />
             {isHttp && (
@@ -479,7 +493,9 @@ function AdminSsoSettings() {
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <Label htmlFor="sso-admin-providers">
-                {t('admin.ssoSettings.providers', { defaultValue: '渠道白名单' })}
+                {t('admin.ssoSettings.providers', {
+                  defaultValue: '渠道白名单',
+                })}
               </Label>
               {data && <SourceBadge source={data.sources.providers} />}
             </div>
@@ -528,7 +544,11 @@ function AdminSsoSettings() {
                 ))}
                 {providersQuery.data.misconfigured.map((id) => (
                   <div key={id} className="flex items-center gap-2 min-w-0">
-                    <Checkbox disabled checked={false} id={`sso-admin-channel-${id}`} />
+                    <Checkbox
+                      disabled
+                      checked={false}
+                      id={`sso-admin-channel-${id}`}
+                    />
                     <span className="min-w-0 flex-1 truncate text-sm text-text-secondary">
                       {id}
                     </span>
@@ -556,7 +576,10 @@ function AdminSsoSettings() {
                   .split(',')
                   .map((p) => p.trim())
                   .filter(Boolean);
-                setForm((p) => ({ ...p, providers: list.length > 0 ? list : null }));
+                setForm((p) => ({
+                  ...p,
+                  providers: list.length > 0 ? list : null,
+                }));
               }}
               placeholder="intellect-auth, another-channel"
             />
@@ -572,11 +595,14 @@ function AdminSsoSettings() {
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0 space-y-0.5">
               <Label htmlFor="sso-admin-relogin">
-                {t('admin.ssoSettings.silentRelogin', { defaultValue: '静默重登' })}
+                {t('admin.ssoSettings.silentRelogin', {
+                  defaultValue: '静默重登',
+                })}
               </Label>
               <p className="text-xs text-text-secondary">
                 {t('admin.ssoSettings.silentReloginHint', {
-                  defaultValue: '会话过期后自动尝试免密恢复;主动登出后不自动重登。',
+                  defaultValue:
+                    '会话过期后自动尝试免密恢复;主动登出后不自动重登。',
                 })}
               </p>
             </div>
@@ -585,7 +611,9 @@ function AdminSsoSettings() {
               <Switch
                 id="sso-admin-relogin"
                 checked={form.silentRelogin}
-                onCheckedChange={(v) => setForm((p) => ({ ...p, silentRelogin: v }))}
+                onCheckedChange={(v) =>
+                  setForm((p) => ({ ...p, silentRelogin: v }))
+                }
               />
             </div>
           </div>
@@ -622,7 +650,9 @@ function AdminSsoSettings() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="sso-admin-idp-issuer">
-                {t('admin.ssoSettings.idpIssuer', { defaultValue: 'IdP Issuer' })}
+                {t('admin.ssoSettings.idpIssuer', {
+                  defaultValue: 'IdP Issuer',
+                })}
               </Label>
               <Input
                 id="sso-admin-idp-issuer"

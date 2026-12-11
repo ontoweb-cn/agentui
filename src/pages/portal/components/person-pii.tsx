@@ -79,7 +79,12 @@ export function PersonPIIField({
           {revealed ?? maskEmail(email)}
         </span>
         {canRead && revealed === null ? (
-          <Button variant="outline" size="sm" onClick={handleReveal} disabled={loading}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleReveal}
+            disabled={loading}
+          >
             {loading ? '查询中…' : '查看明文'}
           </Button>
         ) : null}

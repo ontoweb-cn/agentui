@@ -186,9 +186,7 @@ export function CreateModelDialog({
             <Input
               value={form.sourceRef}
               onChange={(event) => update('sourceRef', event.target.value)}
-              placeholder={t(
-                'models.center.create.sourceRefPlaceholder',
-              )}
+              placeholder={t('models.center.create.sourceRefPlaceholder')}
             />
           </label>
           <label className="grid gap-1.5 text-sm">

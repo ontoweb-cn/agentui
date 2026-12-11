@@ -5,8 +5,8 @@
  * 门户等宿主集成能力由 `/api/bff/features` 返回，缺省 false。
  */
 
-import request from '@/utils/next-request';
 import { bffPath } from '@/utils/bff-base';
+import request from '@/utils/next-request';
 
 export interface Features {
   /**

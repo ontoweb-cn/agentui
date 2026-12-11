@@ -1,6 +1,13 @@
 import { cn } from '@/lib/utils';
 
-const SUCCESS = ['ready', 'running', 'healthy', 'active', 'succeeded', 'online'];
+const SUCCESS = [
+  'ready',
+  'running',
+  'healthy',
+  'active',
+  'succeeded',
+  'online',
+];
 const WARNING = ['pending', 'starting', 'queued', 'degraded', 'unknown'];
 const DANGER = ['failed', 'error', 'unhealthy', 'stopped'];
 

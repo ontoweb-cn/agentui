@@ -94,8 +94,7 @@ export default function Agents() {
     () =>
       groupByDate(
         agentList,
-        (agent) =>
-          toEpochMs(agent.update_date) ?? toEpochMs(agent.update_time),
+        (agent) => toEpochMs(agent.update_date) ?? toEpochMs(agent.update_time),
       ),
     [agentList],
   );

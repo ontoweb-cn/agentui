@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/lib/utils';
 
-import type { MarketAsset } from '../api';
 import { bffPath } from '@/utils/bff-base';
+import type { MarketAsset } from '../api';
 
 /** 相对路径图片经 BFF 静态代理；绝对 URL 直接使用。 */
 export function buildAssetImageSrc(asset: MarketAsset): string {

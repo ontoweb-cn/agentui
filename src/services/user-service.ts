@@ -1,5 +1,5 @@
-import api from '@/utils/api';
 import { BackendId } from '@/constants/authorization';
+import api from '@/utils/api';
 import registerServer from '@/utils/register-server';
 import request, { post } from '@/utils/request';
 

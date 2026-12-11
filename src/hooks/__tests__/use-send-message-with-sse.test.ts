@@ -10,7 +10,9 @@ jest.mock('@/components/ui/message', () => ({
 const originalFetch = global.fetch;
 
 function mockFetch(response: Record<string, unknown>) {
-  global.fetch = jest.fn().mockResolvedValue(response) as unknown as typeof fetch;
+  global.fetch = jest
+    .fn()
+    .mockResolvedValue(response) as unknown as typeof fetch;
 }
 
 describe('useSendMessageWithSse', () => {

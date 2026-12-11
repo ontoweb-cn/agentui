@@ -6,8 +6,8 @@
 // 401/会话语义由 shared 派发 UNAUTHORIZED_EVENT,门户布局监听后引导重新登录。
 // 门户侧对应适配层:intellect-uid web/src/api.ts(同源 + X-Backend-Id)。
 
-import { createUIDClient, createResources } from './shared';
 import { bffPath } from '@/utils/bff-base';
+import { createResources, createUIDClient } from './shared';
 
 export * from './shared';
 

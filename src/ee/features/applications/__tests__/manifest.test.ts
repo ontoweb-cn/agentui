@@ -16,7 +16,9 @@ function redirectLocation(path: string, search = ''): string | null {
   const loader = route?.loader as unknown as LegacyLoader;
   const response = loader({
     // jsdom 环境没有全局 Request，loader 只消费 url 字段
-    request: { url: `https://example.test${path}${search}` } as unknown as Request,
+    request: {
+      url: `https://example.test${path}${search}`,
+    } as unknown as Request,
   });
   return response.headers.get('Location');
 }

@@ -1,7 +1,8 @@
 export default {
   aihub: {
     loading: '加载中…',
-    subtitle: '组织级 AI 资产统一入口，选择左侧资源类型浏览，点击卡片在右侧查看详情。',
+    subtitle:
+      '组织级 AI 资产统一入口，选择左侧资源类型浏览，点击卡片在右侧查看详情。',
     disabled: {
       title: 'AIHub 能力未启用',
       description:

@@ -1,7 +1,7 @@
 // spec-013 P0-7: TaskProgress Jest 单元测试
 // 覆盖:节点渲染/状态/嵌套/展开折叠(受控/非受控)/时间戳/autoScroll/showTimestamp
 
-import { render, screen, fireEvent } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { TaskProgress } from './task-progress';
 import type { ProgressNode } from './types';
@@ -64,31 +64,45 @@ describe('TaskProgress', () => {
 
   it('completed 状态:圆点填充完成色', () => {
     render(<TaskProgress nodes={[makeNode({ status: 'completed' })]} />);
-    const node = screen.getByTestId('task-progress').querySelector('[data-node-id="n1"]');
+    const node = screen
+      .getByTestId('task-progress')
+      .querySelector('[data-node-id="n1"]');
     expect(node).toHaveAttribute('data-node-status', 'completed');
   });
 
   it('running 状态:渲染 spinner', () => {
-    render(<TaskProgress nodes={[makeNode({ status: 'running', endedAt: undefined })]} />);
-    const node = screen.getByTestId('task-progress').querySelector('[data-node-id="n1"]');
+    render(
+      <TaskProgress
+        nodes={[makeNode({ status: 'running', endedAt: undefined })]}
+      />,
+    );
+    const node = screen
+      .getByTestId('task-progress')
+      .querySelector('[data-node-id="n1"]');
     expect(node).toHaveAttribute('data-node-status', 'running');
   });
 
   it('failed 状态:渲染 AlertCircle 图标', () => {
     render(<TaskProgress nodes={[makeNode({ status: 'failed' })]} />);
-    const node = screen.getByTestId('task-progress').querySelector('[data-node-id="n1"]');
+    const node = screen
+      .getByTestId('task-progress')
+      .querySelector('[data-node-id="n1"]');
     expect(node).toHaveAttribute('data-node-status', 'failed');
   });
 
   it('skipped 状态:渲染灰色圆点', () => {
     render(<TaskProgress nodes={[makeNode({ status: 'skipped' })]} />);
-    const node = screen.getByTestId('task-progress').querySelector('[data-node-id="n1"]');
+    const node = screen
+      .getByTestId('task-progress')
+      .querySelector('[data-node-id="n1"]');
     expect(node).toHaveAttribute('data-node-status', 'skipped');
   });
 
   it('data-node-type 属性正确反映节点类型', () => {
     render(<TaskProgress nodes={[makeNode({ type: 'thinking' })]} />);
-    const node = screen.getByTestId('task-progress').querySelector('[data-node-id="n1"]');
+    const node = screen
+      .getByTestId('task-progress')
+      .querySelector('[data-node-id="n1"]');
     expect(node).toHaveAttribute('data-node-type', 'thinking');
   });
 
@@ -99,8 +113,12 @@ describe('TaskProgress', () => {
 
   it('无 content 的节点不渲染展开按钮(不可交互)', () => {
     render(<TaskProgress nodes={[makeNode({ content: undefined })]} />);
-    expect(screen.queryByRole('button', { name: 'Expand' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Collapse' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Expand' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Collapse' }),
+    ).not.toBeInTheDocument();
   });
 
   it('有子节点的节点渲染展开按钮(可交互)', () => {
@@ -114,20 +132,26 @@ describe('TaskProgress', () => {
 
   it('点击展开按钮切换展开状态(非受控)', () => {
     const onExpandedChange = jest.fn();
-    render(<TaskProgress nodes={[makeNode()]} onExpandedChange={onExpandedChange} />);
+    render(
+      <TaskProgress nodes={[makeNode()]} onExpandedChange={onExpandedChange} />,
+    );
     // 初始折叠
     expect(screen.getByRole('button', { name: 'Expand' })).toBeInTheDocument();
     // 点击展开
     fireEvent.click(screen.getByRole('button', { name: 'Expand' }));
     expect(onExpandedChange).toHaveBeenCalledWith(['n1']);
     // 展开后按钮文字变为"折叠"
-    expect(screen.getByRole('button', { name: 'Collapse' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Collapse' }),
+    ).toBeInTheDocument();
   });
 
   it('点击展开按钮再次点击折叠(非受控)', () => {
     render(<TaskProgress nodes={[makeNode()]} defaultExpanded={['n1']} />);
     // 初始展开
-    expect(screen.getByRole('button', { name: 'Collapse' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Collapse' }),
+    ).toBeInTheDocument();
     // 点击折叠
     fireEvent.click(screen.getByRole('button', { name: 'Collapse' }));
     expect(screen.getByRole('button', { name: 'Expand' })).toBeInTheDocument();
@@ -135,26 +159,42 @@ describe('TaskProgress', () => {
 
   it('defaultExpanded 设置初始展开状态', () => {
     render(<TaskProgress nodes={[makeNode()]} defaultExpanded={['n1']} />);
-    expect(screen.getByRole('button', { name: 'Collapse' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Collapse' }),
+    ).toBeInTheDocument();
   });
 
   it('受控模式:expanded prop 控制展开状态', () => {
     const onExpandedChange = jest.fn();
     const { rerender } = render(
-      <TaskProgress nodes={[makeNode()]} expanded={[]} onExpandedChange={onExpandedChange} />,
+      <TaskProgress
+        nodes={[makeNode()]}
+        expanded={[]}
+        onExpandedChange={onExpandedChange}
+      />,
     );
     expect(screen.getByRole('button', { name: 'Expand' })).toBeInTheDocument();
 
     rerender(
-      <TaskProgress nodes={[makeNode()]} expanded={['n1']} onExpandedChange={onExpandedChange} />,
+      <TaskProgress
+        nodes={[makeNode()]}
+        expanded={['n1']}
+        onExpandedChange={onExpandedChange}
+      />,
     );
-    expect(screen.getByRole('button', { name: 'Collapse' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Collapse' }),
+    ).toBeInTheDocument();
   });
 
   it('受控模式:点击触发 onExpandedChange 但不内部更新', () => {
     const onExpandedChange = jest.fn();
     render(
-      <TaskProgress nodes={[makeNode()]} expanded={[]} onExpandedChange={onExpandedChange} />,
+      <TaskProgress
+        nodes={[makeNode()]}
+        expanded={[]}
+        onExpandedChange={onExpandedChange}
+      />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Expand' }));
     expect(onExpandedChange).toHaveBeenCalledWith(['n1']);
@@ -178,22 +218,41 @@ describe('TaskProgress', () => {
   });
 
   it('startedAt 和 endedAt 都存在时显示 "HH:mm → HH:mm"', () => {
-    render(<TaskProgress nodes={[makeNode({ startedAt: '2026-07-30T10:00:00', endedAt: '2026-07-30T10:30:45' })]} />);
+    render(
+      <TaskProgress
+        nodes={[
+          makeNode({
+            startedAt: '2026-07-30T10:00:00',
+            endedAt: '2026-07-30T10:30:45',
+          }),
+        ]}
+      />,
+    );
     expect(screen.getByText('10:00 → 10:30')).toBeInTheDocument();
   });
 
   it('无 startedAt 时不渲染时间戳', () => {
-    render(<TaskProgress nodes={[makeNode({ startedAt: undefined, endedAt: undefined })]} />);
+    render(
+      <TaskProgress
+        nodes={[makeNode({ startedAt: undefined, endedAt: undefined })]}
+      />,
+    );
     expect(screen.queryByText('10:00')).not.toBeInTheDocument();
   });
 
   it('无效 startedAt 字符串原样显示', () => {
-    render(<TaskProgress nodes={[makeNode({ startedAt: 'invalid-time', endedAt: undefined })]} />);
+    render(
+      <TaskProgress
+        nodes={[makeNode({ startedAt: 'invalid-time', endedAt: undefined })]}
+      />,
+    );
     expect(screen.getByText('invalid-time')).toBeInTheDocument();
   });
 
   it('time 元素 dateTime 属性正确设置', () => {
-    render(<TaskProgress nodes={[makeNode({ startedAt: '2026-07-30T10:00:00' })]} />);
+    render(
+      <TaskProgress nodes={[makeNode({ startedAt: '2026-07-30T10:00:00' })]} />,
+    );
     const timeEl = screen.getByText('10:00 → 10:00');
     expect(timeEl.tagName).toBe('TIME');
     expect(timeEl).toHaveAttribute('dateTime', '2026-07-30T10:00:00');
@@ -228,21 +287,32 @@ describe('TaskProgress', () => {
   });
 
   it('failed 状态标题应用红色样式', () => {
-    render(<TaskProgress nodes={[makeNode({ status: 'failed', title: '失败任务' })]} />);
+    render(
+      <TaskProgress
+        nodes={[makeNode({ status: 'failed', title: '失败任务' })]}
+      />,
+    );
     const titleEl = screen.getByText('失败任务');
     // 失败状态使用 text-trae-error-text 语义 Token(浅色背景可读)
     expect(titleEl.className).toContain('text-trae-error-text');
   });
 
   it('非 failed 状态标题应用 text-trae-ink 类', () => {
-    render(<TaskProgress nodes={[makeNode({ status: 'completed', title: '完成任务' })]} />);
+    render(
+      <TaskProgress
+        nodes={[makeNode({ status: 'completed', title: '完成任务' })]}
+      />,
+    );
     const titleEl = screen.getByText('完成任务');
     expect(titleEl.className).toContain('text-trae-ink');
   });
 
   it('autoScroll=true 时调用 scrollIntoView', () => {
     render(<TaskProgress nodes={[makeNode()]} autoScroll={true} />);
-    expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: 'smooth', block: 'nearest' });
+    expect(scrollIntoViewMock).toHaveBeenCalledWith({
+      behavior: 'smooth',
+      block: 'nearest',
+    });
   });
 
   it('autoScroll=false 时不调用 scrollIntoView', () => {
@@ -261,8 +331,14 @@ describe('TaskProgress', () => {
   });
 
   it('content 为 null 时节点不可交互', () => {
-    render(<TaskProgress nodes={[makeNode({ content: null as unknown as string })]} />);
-    expect(screen.queryByRole('button', { name: 'Expand' })).not.toBeInTheDocument();
+    render(
+      <TaskProgress
+        nodes={[makeNode({ content: null as unknown as string })]}
+      />,
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Expand' }),
+    ).not.toBeInTheDocument();
   });
 
   it('content 为空字符串时节点仍可交互', () => {
@@ -272,13 +348,19 @@ describe('TaskProgress', () => {
   });
 
   it('children 为空数组时节点不可交互(仅 content 判断)', () => {
-    render(<TaskProgress nodes={[makeNode({ content: undefined, children: [] })]} />);
-    expect(screen.queryByRole('button', { name: 'Expand' })).not.toBeInTheDocument();
+    render(
+      <TaskProgress nodes={[makeNode({ content: undefined, children: [] })]} />,
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Expand' }),
+    ).not.toBeInTheDocument();
   });
 
   it('节点 ID 设置在 data-node-id 属性上', () => {
     render(<TaskProgress nodes={[makeNode({ id: 'custom-id' })]} />);
-    const node = screen.getByTestId('task-progress').querySelector('[data-node-id="custom-id"]');
+    const node = screen
+      .getByTestId('task-progress')
+      .querySelector('[data-node-id="custom-id"]');
     expect(node).not.toBeNull();
   });
 
@@ -302,7 +384,11 @@ describe('TaskProgress', () => {
 
   // spec-013 P1-A2: 节点 aria-label 测试
   it('节点 aria-label 包含标题和状态', () => {
-    render(<TaskProgress nodes={[makeNode({ title: '检索文档', status: 'completed' })]} />);
+    render(
+      <TaskProgress
+        nodes={[makeNode({ title: '检索文档', status: 'completed' })]}
+      />,
+    );
     const node = screen.getByRole('listitem');
     expect(node).toHaveAttribute('aria-label', '检索文档 - Completed');
   });
@@ -315,11 +401,21 @@ describe('TaskProgress', () => {
         title: '父节点',
         children: [
           makeNode({ id: 'child-1', title: '子节点 1', content: undefined }),
-          makeNode({ id: 'child-2', title: '子节点 2(最新)', content: undefined }),
+          makeNode({
+            id: 'child-2',
+            title: '子节点 2(最新)',
+            content: undefined,
+          }),
         ],
       }),
     ];
-    render(<TaskProgress nodes={nodes} defaultExpanded={['parent']} autoScroll={false} />);
+    render(
+      <TaskProgress
+        nodes={nodes}
+        defaultExpanded={['parent']}
+        autoScroll={false}
+      />,
+    );
     // 最新节点应为 child-2(最右下叶子),展开父节点后应渲染
     expect(screen.getByText('子节点 2(最新)')).toBeInTheDocument();
   });
@@ -334,7 +430,11 @@ describe('TaskProgress', () => {
             id: 'l2',
             title: '第 2 层',
             children: [
-              makeNode({ id: 'l3-leaf', title: '第 3 层叶子(最新)', content: undefined }),
+              makeNode({
+                id: 'l3-leaf',
+                title: '第 3 层叶子(最新)',
+                content: undefined,
+              }),
             ],
           }),
         ],
@@ -352,14 +452,27 @@ describe('TaskProgress', () => {
         title: '父节点',
         children: [
           makeNode({ id: 'child-1', title: '子节点 1', content: undefined }),
-          makeNode({ id: 'child-2', title: '子节点 2(最新)', content: undefined }),
+          makeNode({
+            id: 'child-2',
+            title: '子节点 2(最新)',
+            content: undefined,
+          }),
         ],
       }),
     ];
-    render(<TaskProgress nodes={nodes} defaultExpanded={['parent']} autoScroll={true} />);
+    render(
+      <TaskProgress
+        nodes={nodes}
+        defaultExpanded={['parent']}
+        autoScroll={true}
+      />,
+    );
     // 修复前:子节点 isLatest 硬编码 false,latestNodeRef 不指向子节点,不会触发 scrollIntoView
     // 修复后:child-2 是最右下叶子,应被标记为 latest 并触发 scrollIntoView
-    expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: 'smooth', block: 'nearest' });
+    expect(scrollIntoViewMock).toHaveBeenCalledWith({
+      behavior: 'smooth',
+      block: 'nearest',
+    });
   });
 
   // spec-013 评审 Q-3: 多层嵌套 autoScroll 测试(3 层深度)
@@ -373,15 +486,28 @@ describe('TaskProgress', () => {
             id: 'l2',
             title: '第 2 层',
             children: [
-              makeNode({ id: 'l3-leaf', title: '第 3 层叶子(最新)', content: undefined }),
+              makeNode({
+                id: 'l3-leaf',
+                title: '第 3 层叶子(最新)',
+                content: undefined,
+              }),
             ],
           }),
         ],
       }),
     ];
-    render(<TaskProgress nodes={nodes} defaultExpanded={['l1', 'l2']} autoScroll={true} />);
+    render(
+      <TaskProgress
+        nodes={nodes}
+        defaultExpanded={['l1', 'l2']}
+        autoScroll={true}
+      />,
+    );
     // 修复前:l3-leaf 是嵌套子节点,isLatest 硬编码 false,不会触发 scrollIntoView
     // 修复后:l3-leaf 是最深右下叶子,应被标记为 latest 并触发 scrollIntoView
-    expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: 'smooth', block: 'nearest' });
+    expect(scrollIntoViewMock).toHaveBeenCalledWith({
+      behavior: 'smooth',
+      block: 'nearest',
+    });
   });
 });

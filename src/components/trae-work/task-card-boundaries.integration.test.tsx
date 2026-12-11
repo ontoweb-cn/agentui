@@ -11,7 +11,7 @@
 // - onRetry 仅 failed 状态显示
 // - 空标题 / 长标题截断
 
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import i18n from 'i18next';
 import { I18nextProvider } from 'react-i18next';
 import { TaskCard } from './task-card';
@@ -77,11 +77,19 @@ describe('TaskCard 边界 - cancelled / pending 状态', () => {
   it('cancelled 状态:无 retry 按钮,有 delete 按钮', () => {
     const instance = createI18nInstance();
     renderWithI18n(
-      <TaskCard {...makeProps({ status: 'cancelled', currentStep: undefined, progress: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          status: 'cancelled',
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
       instance,
     );
     // cancelled 不显示 retry(只有 failed 才显示)
-    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Retry' }),
+    ).not.toBeInTheDocument();
     // delete 按钮仍然显示(onDelete 存在时)
     expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
     // 状态标签显示 Cancelled
@@ -91,10 +99,18 @@ describe('TaskCard 边界 - cancelled / pending 状态', () => {
   it('pending 状态:无 retry 按钮,有 delete 按钮', () => {
     const instance = createI18nInstance();
     renderWithI18n(
-      <TaskCard {...makeProps({ status: 'pending', currentStep: undefined, progress: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          status: 'pending',
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
       instance,
     );
-    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Retry' }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
     expect(screen.getByText('Pending')).toBeInTheDocument();
   });
@@ -102,10 +118,18 @@ describe('TaskCard 边界 - cancelled / pending 状态', () => {
   it('completed 状态:无 retry 按钮', () => {
     const instance = createI18nInstance();
     renderWithI18n(
-      <TaskCard {...makeProps({ status: 'completed', currentStep: undefined, progress: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          status: 'completed',
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
       instance,
     );
-    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Retry' }),
+    ).not.toBeInTheDocument();
     expect(screen.getByText('Completed')).toBeInTheDocument();
   });
 
@@ -115,14 +139,22 @@ describe('TaskCard 边界 - cancelled / pending 状态', () => {
       <TaskCard {...makeProps({ status: 'running' })} />,
       instance,
     );
-    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Retry' }),
+    ).not.toBeInTheDocument();
     expect(screen.getByText('Running')).toBeInTheDocument();
   });
 
   it('failed 状态:同时显示 retry 和 delete 按钮', () => {
     const instance = createI18nInstance();
     renderWithI18n(
-      <TaskCard {...makeProps({ status: 'failed', currentStep: undefined, progress: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          status: 'failed',
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
       instance,
     );
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
@@ -133,10 +165,19 @@ describe('TaskCard 边界 - cancelled / pending 状态', () => {
   it('failed 状态无 onRetry:不显示 retry 按钮', () => {
     const instance = createI18nInstance();
     renderWithI18n(
-      <TaskCard {...makeProps({ status: 'failed', onRetry: undefined, currentStep: undefined, progress: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          status: 'failed',
+          onRetry: undefined,
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
       instance,
     );
-    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Retry' }),
+    ).not.toBeInTheDocument();
     // delete 仍显示
     expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
   });
@@ -144,12 +185,21 @@ describe('TaskCard 边界 - cancelled / pending 状态', () => {
   it('无 onDelete:不显示 delete 按钮', () => {
     const instance = createI18nInstance();
     renderWithI18n(
-      <TaskCard {...makeProps({ status: 'failed', onDelete: undefined, currentStep: undefined, progress: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          status: 'failed',
+          onDelete: undefined,
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
       instance,
     );
     // retry 仍显示(failed + onRetry)
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Delete' }),
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -222,7 +272,13 @@ describe('TaskCard 边界 - progress 边界值', () => {
   it('非 running 状态:不显示进度条(即使 progress 有值)', () => {
     const instance = createI18nInstance();
     renderWithI18n(
-      <TaskCard {...makeProps({ status: 'completed', progress: 50, currentStep: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          status: 'completed',
+          progress: 50,
+          currentStep: undefined,
+        })}
+      />,
       instance,
     );
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
@@ -234,14 +290,20 @@ describe('TaskCard 边界 - progress 边界值', () => {
       <TaskCard {...makeProps({ status: 'running', progress: 1 })} />,
       instance,
     );
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
+    expect(screen.getByRole('progressbar')).toHaveAttribute(
+      'aria-valuenow',
+      '1',
+    );
 
     rerender(
       <I18nextProvider i18n={instance}>
         <TaskCard {...makeProps({ status: 'running', progress: 99 })} />
       </I18nextProvider>,
     );
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '99');
+    expect(screen.getByRole('progressbar')).toHaveAttribute(
+      'aria-valuenow',
+      '99',
+    );
   });
 });
 
@@ -355,7 +417,13 @@ describe('TaskCard 边界 - 无 onClick 时的可访问性', () => {
   it('无 onClick:无 role=button,无 tabIndex', () => {
     const instance = createI18nInstance();
     renderWithI18n(
-      <TaskCard {...makeProps({ onClick: undefined, currentStep: undefined, progress: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          onClick: undefined,
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
       instance,
     );
     const card = screen.getByTestId('task-card-task-boundary');
@@ -367,7 +435,13 @@ describe('TaskCard 边界 - 无 onClick 时的可访问性', () => {
   it('有 onClick:有 role=button,有 tabIndex=0,有 aria-label', () => {
     const instance = createI18nInstance();
     renderWithI18n(
-      <TaskCard {...makeProps({ onClick: jest.fn(), currentStep: undefined, progress: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          onClick: jest.fn(),
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
       instance,
     );
     const card = screen.getByTestId('task-card-task-boundary');
@@ -380,7 +454,13 @@ describe('TaskCard 边界 - 无 onClick 时的可访问性', () => {
     const onClick = jest.fn();
     const instance = createI18nInstance();
     renderWithI18n(
-      <TaskCard {...makeProps({ onClick: undefined, currentStep: undefined, progress: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          onClick: undefined,
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
       instance,
     );
     const card = screen.getByTestId('task-card-task-boundary');
@@ -393,7 +473,13 @@ describe('TaskCard 边界 - 无 onClick 时的可访问性', () => {
     const onClick = jest.fn();
     const instance = createI18nInstance();
     renderWithI18n(
-      <TaskCard {...makeProps({ onClick: undefined, currentStep: undefined, progress: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          onClick: undefined,
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
       instance,
     );
     const card = screen.getByTestId('task-card-task-boundary');
@@ -412,10 +498,7 @@ describe('TaskCard 边界 - 键盘交互', () => {
   it('Space 键触发 onClick(与 Enter 一致)', () => {
     const onClick = jest.fn();
     const instance = createI18nInstance();
-    renderWithI18n(
-      <TaskCard {...makeProps({ onClick })} />,
-      instance,
-    );
+    renderWithI18n(<TaskCard {...makeProps({ onClick })} />, instance);
     const card = screen.getByTestId('task-card-task-boundary');
     fireEvent.keyDown(card, { key: ' ' });
     expect(onClick).toHaveBeenCalledWith('task-boundary');
@@ -424,10 +507,7 @@ describe('TaskCard 边界 - 键盘交互', () => {
   it('Enter 键触发 onClick', () => {
     const onClick = jest.fn();
     const instance = createI18nInstance();
-    renderWithI18n(
-      <TaskCard {...makeProps({ onClick })} />,
-      instance,
-    );
+    renderWithI18n(<TaskCard {...makeProps({ onClick })} />, instance);
     const card = screen.getByTestId('task-card-task-boundary');
     fireEvent.keyDown(card, { key: 'Enter' });
     expect(onClick).toHaveBeenCalledWith('task-boundary');
@@ -436,10 +516,7 @@ describe('TaskCard 边界 - 键盘交互', () => {
   it('其他键(Tab/Escape)不触发 onClick', () => {
     const onClick = jest.fn();
     const instance = createI18nInstance();
-    renderWithI18n(
-      <TaskCard {...makeProps({ onClick })} />,
-      instance,
-    );
+    renderWithI18n(<TaskCard {...makeProps({ onClick })} />, instance);
     const card = screen.getByTestId('task-card-task-boundary');
     fireEvent.keyDown(card, { key: 'Tab' });
     fireEvent.keyDown(card, { key: 'Escape' });
@@ -450,10 +527,7 @@ describe('TaskCard 边界 - 键盘交互', () => {
   it('Enter 键触发 onClick 时阻止默认行为(preventDefault)', () => {
     const onClick = jest.fn();
     const instance = createI18nInstance();
-    renderWithI18n(
-      <TaskCard {...makeProps({ onClick })} />,
-      instance,
-    );
+    renderWithI18n(<TaskCard {...makeProps({ onClick })} />, instance);
     const card = screen.getByTestId('task-card-task-boundary');
     const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true });
     const preventDefaultSpy = jest.spyOn(event, 'preventDefault');
@@ -465,10 +539,7 @@ describe('TaskCard 边界 - 键盘交互', () => {
   it('Space 键触发 onClick 时阻止默认行为', () => {
     const onClick = jest.fn();
     const instance = createI18nInstance();
-    renderWithI18n(
-      <TaskCard {...makeProps({ onClick })} />,
-      instance,
-    );
+    renderWithI18n(<TaskCard {...makeProps({ onClick })} />, instance);
     const card = screen.getByTestId('task-card-task-boundary');
     const event = new KeyboardEvent('keydown', { key: ' ', bubbles: true });
     const preventDefaultSpy = jest.spyOn(event, 'preventDefault');
@@ -487,7 +558,9 @@ describe('TaskCard 边界 - currentStep 显示条件', () => {
   it('running 状态:显示 currentStep', () => {
     const instance = createI18nInstance();
     renderWithI18n(
-      <TaskCard {...makeProps({ status: 'running', currentStep: '正在执行步骤 3' })} />,
+      <TaskCard
+        {...makeProps({ status: 'running', currentStep: '正在执行步骤 3' })}
+      />,
       instance,
     );
     expect(screen.getByText('正在执行步骤 3')).toBeInTheDocument();
@@ -496,7 +569,13 @@ describe('TaskCard 边界 - currentStep 显示条件', () => {
   it('completed 状态:不显示 currentStep(即使有值)', () => {
     const instance = createI18nInstance();
     renderWithI18n(
-      <TaskCard {...makeProps({ status: 'completed', currentStep: '不应显示', progress: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          status: 'completed',
+          currentStep: '不应显示',
+          progress: undefined,
+        })}
+      />,
       instance,
     );
     expect(screen.queryByText('不应显示')).not.toBeInTheDocument();
@@ -505,7 +584,13 @@ describe('TaskCard 边界 - currentStep 显示条件', () => {
   it('failed 状态:不显示 currentStep', () => {
     const instance = createI18nInstance();
     renderWithI18n(
-      <TaskCard {...makeProps({ status: 'failed', currentStep: '不应显示', progress: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          status: 'failed',
+          currentStep: '不应显示',
+          progress: undefined,
+        })}
+      />,
       instance,
     );
     expect(screen.queryByText('不应显示')).not.toBeInTheDocument();
@@ -514,7 +599,13 @@ describe('TaskCard 边界 - currentStep 显示条件', () => {
   it('cancelled 状态:不显示 currentStep', () => {
     const instance = createI18nInstance();
     renderWithI18n(
-      <TaskCard {...makeProps({ status: 'cancelled', currentStep: '不应显示', progress: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          status: 'cancelled',
+          currentStep: '不应显示',
+          progress: undefined,
+        })}
+      />,
       instance,
     );
     expect(screen.queryByText('不应显示')).not.toBeInTheDocument();
@@ -523,7 +614,13 @@ describe('TaskCard 边界 - currentStep 显示条件', () => {
   it('running 状态但 currentStep 为空:不显示空段落', () => {
     const instance = createI18nInstance();
     renderWithI18n(
-      <TaskCard {...makeProps({ status: 'running', currentStep: undefined, progress: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          status: 'running',
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
       instance,
     );
     // currentStep 未传入,不渲染对应的 <p> 元素
@@ -543,7 +640,14 @@ describe('TaskCard 边界 - description 显示条件', () => {
   it('非 compact 模式:显示 description', () => {
     const instance = createI18nInstance();
     renderWithI18n(
-      <TaskCard {...makeProps({ description: '详细描述内容', compact: false, currentStep: undefined, progress: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          description: '详细描述内容',
+          compact: false,
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
       instance,
     );
     expect(screen.getByText('详细描述内容')).toBeInTheDocument();
@@ -552,7 +656,9 @@ describe('TaskCard 边界 - description 显示条件', () => {
   it('compact 模式:不显示 description', () => {
     const instance = createI18nInstance();
     renderWithI18n(
-      <TaskCard {...makeProps({ description: '详细描述内容', compact: true })} />,
+      <TaskCard
+        {...makeProps({ description: '详细描述内容', compact: true })}
+      />,
       instance,
     );
     expect(screen.queryByText('详细描述内容')).not.toBeInTheDocument();
@@ -561,7 +667,13 @@ describe('TaskCard 边界 - description 显示条件', () => {
   it('description 为空:不显示描述段落', () => {
     const instance = createI18nInstance();
     renderWithI18n(
-      <TaskCard {...makeProps({ description: undefined, currentStep: undefined, progress: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          description: undefined,
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
       instance,
     );
     // 无描述时不应有额外段落
@@ -583,7 +695,13 @@ describe('TaskCard 边界 - selected 样式', () => {
     // 与 selected=false 产生不同样式输出,证明组件根据 selected 应用不同样式。
     const instance = createI18nInstance();
     const { unmount } = renderWithI18n(
-      <TaskCard {...makeProps({ selected: true, currentStep: undefined, progress: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          selected: true,
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
       instance,
     );
     const trueCard = screen.getByTestId('task-card-task-boundary');
@@ -591,7 +709,13 @@ describe('TaskCard 边界 - selected 样式', () => {
     unmount();
 
     renderWithI18n(
-      <TaskCard {...makeProps({ selected: false, currentStep: undefined, progress: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          selected: false,
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
       instance,
     );
     const falseCard = screen.getByTestId('task-card-task-boundary');
@@ -605,7 +729,13 @@ describe('TaskCard 边界 - selected 样式', () => {
   it('selected=false:不覆盖 class 的默认左边框', () => {
     const instance = createI18nInstance();
     renderWithI18n(
-      <TaskCard {...makeProps({ selected: false, currentStep: undefined, progress: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          selected: false,
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
       instance,
     );
     const card = screen.getByTestId('task-card-task-boundary');
@@ -618,7 +748,13 @@ describe('TaskCard 边界 - selected 样式', () => {
   it('selected 默认值 false:不覆盖 class 的默认左边框', () => {
     const instance = createI18nInstance();
     renderWithI18n(
-      <TaskCard {...makeProps({ selected: undefined, currentStep: undefined, progress: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          selected: undefined,
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
       instance,
     );
     const card = screen.getByTestId('task-card-task-boundary');
@@ -639,7 +775,13 @@ describe('TaskCard 边界 - 标题处理', () => {
     const instance = createI18nInstance();
     const longTitle = '这是一个非常非常非常非常非常长的任务标题'.repeat(5);
     renderWithI18n(
-      <TaskCard {...makeProps({ title: longTitle, currentStep: undefined, progress: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          title: longTitle,
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
       instance,
     );
     const titleEl = screen.getByText(longTitle);
@@ -651,10 +793,18 @@ describe('TaskCard 边界 - 标题处理', () => {
   it('空标题:渲染空 <h4> 元素', () => {
     const instance = createI18nInstance();
     renderWithI18n(
-      <TaskCard {...makeProps({ title: '', currentStep: undefined, progress: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          title: '',
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
       instance,
     );
-    const heading = screen.getByTestId('task-card-task-boundary').querySelector('h4');
+    const heading = screen
+      .getByTestId('task-card-task-boundary')
+      .querySelector('h4');
     expect(heading).toBeInTheDocument();
     expect(heading?.textContent).toBe('');
   });
@@ -663,7 +813,13 @@ describe('TaskCard 边界 - 标题处理', () => {
     const instance = createI18nInstance();
     const specialTitle = '<script>alert("xss")</script> & "quotes"';
     renderWithI18n(
-      <TaskCard {...makeProps({ title: specialTitle, currentStep: undefined, progress: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          title: specialTitle,
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
       instance,
     );
     // React 自动转义,不会执行脚本
@@ -684,7 +840,15 @@ describe('TaskCard 边界 - 事件冒泡', () => {
     const onDelete = jest.fn();
     const instance = createI18nInstance();
     renderWithI18n(
-      <TaskCard {...makeProps({ onClick, onDelete, status: 'failed', currentStep: undefined, progress: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          onClick,
+          onDelete,
+          status: 'failed',
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
       instance,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
@@ -697,7 +861,15 @@ describe('TaskCard 边界 - 事件冒泡', () => {
     const onRetry = jest.fn();
     const instance = createI18nInstance();
     renderWithI18n(
-      <TaskCard {...makeProps({ onClick, onRetry, status: 'failed', currentStep: undefined, progress: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          onClick,
+          onRetry,
+          status: 'failed',
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
       instance,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
@@ -708,10 +880,7 @@ describe('TaskCard 边界 - 事件冒泡', () => {
   it('点击卡片本身:触发 onClick', () => {
     const onClick = jest.fn();
     const instance = createI18nInstance();
-    renderWithI18n(
-      <TaskCard {...makeProps({ onClick })} />,
-      instance,
-    );
+    renderWithI18n(<TaskCard {...makeProps({ onClick })} />, instance);
     fireEvent.click(screen.getByTestId('task-card-task-boundary'));
     expect(onClick).toHaveBeenCalledWith('task-boundary');
   });
@@ -727,7 +896,13 @@ describe('TaskCard 边界 - data 属性', () => {
   it('data-testid 格式为 task-card-{id}', () => {
     const instance = createI18nInstance();
     renderWithI18n(
-      <TaskCard {...makeProps({ id: 'custom-id-123', currentStep: undefined, progress: undefined })} />,
+      <TaskCard
+        {...makeProps({
+          id: 'custom-id-123',
+          currentStep: undefined,
+          progress: undefined,
+        })}
+      />,
       instance,
     );
     expect(screen.getByTestId('task-card-custom-id-123')).toBeInTheDocument();
@@ -745,7 +920,14 @@ describe('TaskCard 边界 - data 属性', () => {
     for (const status of statuses) {
       cleanup();
       renderWithI18n(
-        <TaskCard {...makeProps({ status, id: `card-${status}`, currentStep: undefined, progress: undefined })} />,
+        <TaskCard
+          {...makeProps({
+            status,
+            id: `card-${status}`,
+            currentStep: undefined,
+            progress: undefined,
+          })}
+        />,
         instance,
       );
       const card = screen.getByTestId(`task-card-card-${status}`);

@@ -6,7 +6,6 @@
  *
  */
 
-import type { JSX } from 'react';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import {
   LexicalTypeaheadMenuPlugin,
@@ -22,11 +21,12 @@ import {
   COMMAND_PRIORITY_CRITICAL,
   TextNode,
 } from 'lexical';
+import type { JSX } from 'react';
 import React, {
   createContext,
   ForwardedRef,
-  ForwardRefExoticComponent,
   forwardRef,
+  ForwardRefExoticComponent,
   HTMLAttributes,
   ReactElement,
   ReactNode,
@@ -42,8 +42,8 @@ import * as ReactDOM from 'react-dom';
 import { resolvePromptVariableOption } from './utils';
 import { $createVariableNode } from './variable-node';
 
-import { JsonSchemaDataType } from '@/constants/agent';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { JsonSchemaDataType } from '@/constants/agent';
 import { cn } from '@/lib/utils';
 import {
   flip,
@@ -53,7 +53,7 @@ import {
   useFloating,
 } from '@floating-ui/react';
 import { LucideChevronRight } from 'lucide-react';
-import { PromptIdentity, ProgrammaticTag, VariableRegex } from './constant';
+import { ProgrammaticTag, PromptIdentity, VariableRegex } from './constant';
 
 import './index.css';
 

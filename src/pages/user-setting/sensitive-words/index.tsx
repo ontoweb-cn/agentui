@@ -134,7 +134,8 @@ export default function SensitiveWordsPage() {
     void load();
   }, [load]);
 
-  const allSelected = items.length > 0 && items.every((row) => selected.has(row.id));
+  const allSelected =
+    items.length > 0 && items.every((row) => selected.has(row.id));
 
   const toggleAll = (checked: boolean) => {
     setSelected(checked ? new Set(items.map((row) => row.id)) : new Set());
@@ -290,7 +291,10 @@ export default function SensitiveWordsPage() {
             value={enabledFilter}
             onValueChange={(value) => setEnabledFilter(value as EnabledFilter)}
           >
-            <SelectTrigger className="w-32" data-testid="sensitive-words-enabled">
+            <SelectTrigger
+              className="w-32"
+              data-testid="sensitive-words-enabled"
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -452,7 +456,9 @@ export default function SensitiveWordsPage() {
                       aria-pressed={row.enabled}
                       onClick={() => void handleToggleEnabled(row)}
                       className={
-                        row.enabled ? 'text-state-success' : 'text-text-secondary'
+                        row.enabled
+                          ? 'text-state-success'
+                          : 'text-text-secondary'
                       }
                       data-testid={`sensitive-word-toggle-${row.id}`}
                     >
@@ -515,7 +521,9 @@ export default function SensitiveWordsPage() {
                   onChange={(event) =>
                     setDraftRows((prev) =>
                       prev.map((item, i) =>
-                        i === index ? { ...item, word: event.target.value } : item,
+                        i === index
+                          ? { ...item, word: event.target.value }
+                          : item,
                       ),
                     )
                   }

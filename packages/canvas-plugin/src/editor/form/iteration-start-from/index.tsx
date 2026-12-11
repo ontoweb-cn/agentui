@@ -1,4 +1,7 @@
-import { Output, OutputType } from '@agentui/canvas-plugin/editor/form/components/output';
+import {
+  Output,
+  OutputType,
+} from '@agentui/canvas-plugin/editor/form/components/output';
 import { memo } from 'react';
 import { initialIterationStartValues } from '../../constant';
 

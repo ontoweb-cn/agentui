@@ -4,9 +4,12 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { Operator } from '@agentui/canvas-plugin/constant';
 import { IModalProps } from '@/interfaces/common';
-import { AgentInstanceContext, HandleContext } from '@agentui/canvas-plugin/editor/context';
+import { Operator } from '@agentui/canvas-plugin/constant';
+import {
+  AgentInstanceContext,
+  HandleContext,
+} from '@agentui/canvas-plugin/editor/context';
 import OperatorIcon from '@agentui/canvas-plugin/editor/operator-icon';
 import { Position } from '@xyflow/react';
 import { lowerFirst } from 'lodash';

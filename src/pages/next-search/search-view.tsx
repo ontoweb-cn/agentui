@@ -23,9 +23,9 @@ import PdfDrawer from './document-preview-modal';
 import ExpandableContent from './expandable-content';
 import { ISearchReturnProps } from './hooks';
 import './index.less';
+import { IntellectLogo } from './intellect-logo';
 import MarkdownContent from './markdown-content';
 import MindMapSheet from './mindmap-sheet';
-import { IntellectLogo } from './intellect-logo';
 import RetrievalDocuments from './retrieval-documents';
 
 const formatMetadataValue = (value: unknown) => {
@@ -223,23 +223,24 @@ export default function SearchingView({
                             </HighLightMarkdown>
                           </div>
                           {(chunk as any).document_metadata &&
-                            Object.keys((chunk as any).document_metadata).length > 0 && (
+                            Object.keys((chunk as any).document_metadata)
+                              .length > 0 && (
                               <div className="flex flex-wrap gap-2 mt-2">
-                                {Object.entries((chunk as any).document_metadata).map(
-                                  ([key, value]) => (
-                                    <div
-                                      key={key}
-                                      className="text-xs border border-border-default rounded-md px-2 py-1"
-                                    >
-                                      <span className="text-text-secondary">
-                                        {key}:
-                                      </span>{' '}
-                                      <span className="text-text-primary">
-                                        {formatMetadataValue(value)}
-                                      </span>
-                                    </div>
-                                  ),
-                                )}
+                                {Object.entries(
+                                  (chunk as any).document_metadata,
+                                ).map(([key, value]) => (
+                                  <div
+                                    key={key}
+                                    className="text-xs border border-border-default rounded-md px-2 py-1"
+                                  >
+                                    <span className="text-text-secondary">
+                                      {key}:
+                                    </span>{' '}
+                                    <span className="text-text-primary">
+                                      {formatMetadataValue(value)}
+                                    </span>
+                                  </div>
+                                ))}
                               </div>
                             )}
                           <div

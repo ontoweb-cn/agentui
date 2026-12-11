@@ -62,9 +62,7 @@ export function ModelOverviewPage({
       <ModelCenterSectionState
         kind="disabled"
         title={t('models.center.featureDisabled.aistackTitle')}
-        description={t(
-          'models.center.featureDisabled.aistackDescription',
-        )}
+        description={t('models.center.featureDisabled.aistackDescription')}
       />
     );
   }
@@ -162,9 +160,7 @@ export function ModelOverviewPage({
         ) : usageQuery.isError ? (
           <ModelCenterSectionState
             kind="error"
-            title={t(
-              'models.center.management.overview.usageLoadFailed',
-            )}
+            title={t('models.center.management.overview.usageLoadFailed')}
             description={(usageQuery.error as Error | null)?.message}
             action={
               <Button
@@ -182,24 +178,14 @@ export function ModelOverviewPage({
               summary={usageQuery.data}
               title={t('models.center.management.overview.modelUsage')}
               otherLabel={t('models.center.management.overview.other')}
-              unknownLabel={t(
-                'models.center.management.overview.unknownModel',
-              )}
-              emptyLabel={t(
-                'models.center.management.overview.emptyUsage',
-              )}
+              unknownLabel={t('models.center.management.overview.unknownModel')}
+              emptyLabel={t('models.center.management.overview.emptyUsage')}
             />
             <UserTokenRanking
               summary={usageQuery.data}
-              title={t(
-                'models.center.management.overview.userTokenTop10',
-              )}
-              emptyLabel={t(
-                'models.center.management.overview.emptyUsage',
-              )}
-              unknownLabel={t(
-                'models.center.management.overview.unknownUser',
-              )}
+              title={t('models.center.management.overview.userTokenTop10')}
+              emptyLabel={t('models.center.management.overview.emptyUsage')}
+              unknownLabel={t('models.center.management.overview.unknownUser')}
             />
           </div>
         )}

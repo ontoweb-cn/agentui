@@ -2269,7 +2269,11 @@ export const getDataSourceFieldsWithExtras = (
   );
 
   if (sharedCheckboxFieldIndex < 0) {
-    return [...sharedFields, ...extraFields, ...modeFields] as FormFieldConfig[];
+    return [
+      ...sharedFields,
+      ...extraFields,
+      ...modeFields,
+    ] as FormFieldConfig[];
   }
 
   return [

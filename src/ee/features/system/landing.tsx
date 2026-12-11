@@ -20,7 +20,9 @@ export default function SystemLanding() {
 
   return (
     <div className="p-6" data-testid="system-landing">
-      <h2 className="text-base font-medium">{t('applications.landing.title')}</h2>
+      <h2 className="text-base font-medium">
+        {t('applications.landing.title')}
+      </h2>
       <p className="mt-2 max-w-xl text-sm text-text-secondary">
         {t('applications.landing.description')}
       </p>

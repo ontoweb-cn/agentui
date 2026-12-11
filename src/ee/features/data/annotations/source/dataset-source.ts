@@ -1,5 +1,9 @@
-import { getDataset, listDatasetItems, saveDatasetItem } from '../../datasets/aidevops-api';
 import kbService from '@/services/knowledge-service';
+import {
+  getDataset,
+  listDatasetItems,
+  saveDatasetItem,
+} from '../../datasets/aidevops-api';
 
 export interface ParsedDatasetItemRef {
   source: 'aidevops' | 'knowledge';
@@ -21,7 +25,10 @@ function decodePart(value: string): string {
   }
 }
 
-export function encodeAidevopsDatasetId(datasetId: string, version: string): string {
+export function encodeAidevopsDatasetId(
+  datasetId: string,
+  version: string,
+): string {
   return `aidevops:${encodePart(datasetId)}~${encodePart(version)}`;
 }
 
@@ -45,12 +52,17 @@ export function encodeKnowledgeItemRef(input: {
   documentId: string;
   chunkId: string;
 }): string {
-  return ['kb', encodePart(input.datasetId), encodePart(input.documentId), encodePart(input.chunkId)].join(
-    '|',
-  );
+  return [
+    'kb',
+    encodePart(input.datasetId),
+    encodePart(input.documentId),
+    encodePart(input.chunkId),
+  ].join('|');
 }
 
-export function parseDatasetItemRef(value: string): ParsedDatasetItemRef | null {
+export function parseDatasetItemRef(
+  value: string,
+): ParsedDatasetItemRef | null {
   const parts = value.split('|');
   if (parts.length === 5 && parts[0] === 'dv') {
     return {
@@ -84,10 +96,18 @@ export function parseDatasetItemRef(value: string): ParsedDatasetItemRef | null 
   return null;
 }
 
-export function parseDatasetId(value: string): { source: 'aidevops' | 'knowledge'; id: string; version: string } {
+export function parseDatasetId(value: string): {
+  source: 'aidevops' | 'knowledge';
+  id: string;
+  version: string;
+} {
   if (value.startsWith('aidevops:')) {
     const [id, version = ''] = value.slice('aidevops:'.length).split('~');
-    return { source: 'aidevops', id: decodePart(id), version: decodePart(version) };
+    return {
+      source: 'aidevops',
+      id: decodePart(id),
+      version: decodePart(version),
+    };
   }
   if (value.startsWith('kb:')) {
     return { source: 'knowledge', id: value.slice(3), version: '' };
@@ -99,7 +119,12 @@ export async function loadAnnotationItemContent(item: {
   datasetId: string;
   datasetItemId: string;
   contentSnapshot?: string | null;
-}): Promise<{ prompt: string; response: string; supported: boolean; reason?: string }> {
+}): Promise<{
+  prompt: string;
+  response: string;
+  supported: boolean;
+  reason?: string;
+}> {
   const parsed = parseDatasetItemRef(item.datasetItemId);
   if (!parsed) {
     return {
@@ -118,7 +143,11 @@ export async function loadAnnotationItemContent(item: {
       document_id: documentId,
       chunk_id: chunkId,
     });
-    const content = String(response.data?.data?.content_with_weight ?? response.data?.data?.content ?? '');
+    const content = String(
+      response.data?.data?.content_with_weight ??
+        response.data?.data?.content ??
+        '',
+    );
     const index = content.search(/[\t\n]/);
     return {
       prompt: index < 0 ? content.trim() : content.slice(0, index).trim(),

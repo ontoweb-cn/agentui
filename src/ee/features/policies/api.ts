@@ -125,15 +125,18 @@ export const setSensitiveWordEnabled = (id: number, enabled: boolean) =>
 export const importSensitiveWords = (file: File) => {
   const form = new FormData();
   form.append('file', file);
-  return tgcRequest<{ affected: number }>(
-    `${BASE}/sensitive-words/import`,
-    { method: 'POST', body: form },
-  );
+  return tgcRequest<{ affected: number }>(`${BASE}/sensitive-words/import`, {
+    method: 'POST',
+    body: form,
+  });
 };
 
 /** 下载 CSV：先校验响应再落盘，4xx 时页面内提示而不是跳走。 */
 export const downloadSensitiveWordsTemplate = () =>
-  tgcDownload(`${BASE}/sensitive-words/template`, 'sensitive-words-template.csv');
+  tgcDownload(
+    `${BASE}/sensitive-words/template`,
+    'sensitive-words-template.csv',
+  );
 
 export const downloadSensitiveWordsExport = () =>
   tgcDownload(`${BASE}/sensitive-words/export`, 'sensitive-words.csv');

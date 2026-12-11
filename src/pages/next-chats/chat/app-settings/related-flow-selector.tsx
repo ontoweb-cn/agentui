@@ -42,7 +42,10 @@ export const RELATED_FLOW_EXT_KEY = 'relatedFlowId';
  * - 传入空串表示清除关联：保留其他 ext 字段，只删 `relatedFlowId`。
  * - 原 `ext` 非法 JSON 时按空对象处理（不因历史脏数据阻塞保存）。
  */
-export function encodeRelatedFlow(ext: string | null | undefined, flowId: string): string {
+export function encodeRelatedFlow(
+  ext: string | null | undefined,
+  flowId: string,
+): string {
   let obj: Record<string, unknown> = {};
   if (ext) {
     try {
@@ -68,7 +71,8 @@ export function decodeRelatedFlow(ext: string | null | undefined): string {
   if (!ext) return '';
   try {
     const parsed = JSON.parse(ext);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return '';
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
+      return '';
     const v = (parsed as Record<string, unknown>)[RELATED_FLOW_EXT_KEY];
     return typeof v === 'string' ? v : '';
   } catch {
@@ -158,7 +162,10 @@ export function RelatedFlowSelector({
             {selected?.title ?? value}
           </Badge>
         ) : (
-          <span className="text-xs text-text-secondary" data-testid={`${testIdPrefix}-none`}>
+          <span
+            className="text-xs text-text-secondary"
+            data-testid={`${testIdPrefix}-none`}
+          >
             {t('relatedFlow.none', { defaultValue: '未关联' })}
           </span>
         )}
@@ -189,20 +196,28 @@ export function RelatedFlowSelector({
         <div className="flex flex-col gap-2 rounded-lg border border-border-button bg-bg-card p-3">
           <SearchInput
             className="w-56"
-            placeholder={t('relatedFlow.search', { defaultValue: '搜索对话流' })}
+            placeholder={t('relatedFlow.search', {
+              defaultValue: '搜索对话流',
+            })}
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             data-testid={`${testIdPrefix}-search`}
           />
 
           {error && (
-            <p className="text-xs text-state-error" data-testid={`${testIdPrefix}-error`}>
+            <p
+              className="text-xs text-state-error"
+              data-testid={`${testIdPrefix}-error`}
+            >
               {error}
             </p>
           )}
 
           {!error && !loading && filtered.length === 0 && (
-            <p className="py-6 text-center text-xs text-text-secondary" data-testid={`${testIdPrefix}-empty`}>
+            <p
+              className="py-6 text-center text-xs text-text-secondary"
+              data-testid={`${testIdPrefix}-empty`}
+            >
               {t('relatedFlow.empty', {
                 defaultValue: '暂无可用对话流，请先创建一个对话型应用',
               })}
@@ -232,7 +247,9 @@ export function RelatedFlowSelector({
                     data-testid={`${testIdPrefix}-card-${c.id}`}
                     aria-pressed={active}
                   >
-                    <span className="w-full truncate text-sm font-medium">{c.title}</span>
+                    <span className="w-full truncate text-sm font-medium">
+                      {c.title}
+                    </span>
                     {c.description && (
                       <span className="line-clamp-2 text-xs text-text-secondary">
                         {c.description}
@@ -256,7 +273,12 @@ export function RelatedFlowSelector({
               defaultValue: '将替换已关联的对话流，确认继续？',
             })}
           </span>
-          <Button size="sm" variant="outline" onClick={confirmReplace} data-testid={`${testIdPrefix}-confirm-ok`}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={confirmReplace}
+            data-testid={`${testIdPrefix}-confirm-ok`}
+          >
             {t('relatedFlow.confirm', { defaultValue: '确认' })}
           </Button>
           <Button
@@ -275,7 +297,12 @@ export function RelatedFlowSelector({
 
 /** 对话型应用过滤：只保留 agent_canvas 类别（对话流候选）。 */
 export function toFlowCandidates(
-  rows: { id: string; title: string; description?: string | null; update_date?: string | null }[],
+  rows: {
+    id: string;
+    title: string;
+    description?: string | null;
+    update_date?: string | null;
+  }[],
 ): FlowCandidate[] {
   return rows
     .filter((r) => Boolean(r.id) && Boolean(r.title))

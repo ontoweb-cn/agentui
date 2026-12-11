@@ -38,8 +38,8 @@ import { login } from '@/services/admin-service';
 import ThemeSwitch from '../../components/theme-switch';
 import { BgSvg } from '../login-next/bg';
 
-import { CurrentUserInfoContext } from './layouts/root-layout';
 import { brandAppName, brandLogo } from '@/utils/brand';
+import { CurrentUserInfoContext } from './layouts/root-layout';
 
 function AdminLogin() {
   const navigate = useNavigate();

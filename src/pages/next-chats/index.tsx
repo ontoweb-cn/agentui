@@ -21,8 +21,14 @@ const GROUP_LABEL_KEY = {
 } as const;
 
 export default function ChatList() {
-  const { data, setPagination, pagination, handleInputChange, searchString, loading } =
-    useFetchChatList();
+  const {
+    data,
+    setPagination,
+    pagination,
+    handleInputChange,
+    searchString,
+    loading,
+  } = useFetchChatList();
   const { t } = useTranslation();
   const {
     initialChatName,

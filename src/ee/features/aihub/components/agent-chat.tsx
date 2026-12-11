@@ -99,7 +99,10 @@ export function AgentChat({
       data-testid="aihub-agent-chat"
     >
       <div className="flex items-center gap-2">
-        <label className="text-xs text-text-secondary" htmlFor="aihub-chat-model">
+        <label
+          className="text-xs text-text-secondary"
+          htmlFor="aihub-chat-model"
+        >
           {t('aihub.chat.modelLabel')}
         </label>
         <select
@@ -170,7 +173,10 @@ export function AgentChat({
           </div>
         ))}
         {error && (
-          <p className="text-xs text-text-secondary" data-testid="aihub-chat-error">
+          <p
+            className="text-xs text-text-secondary"
+            data-testid="aihub-chat-error"
+          >
             {t('aihub.chat.error', { message: error })}
           </p>
         )}

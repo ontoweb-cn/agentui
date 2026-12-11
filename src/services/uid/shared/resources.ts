@@ -566,563 +566,778 @@ export function createResources(c: UIDClient) {
   // 契约清单按客户端实例单飞缓存：静态部署级数据，多组件共享一次请求；
   // 失败时清空，下一次挂载可重试；页面刷新会重新拉取。
   let appContractsCache: Promise<ApiResult<AppContract[]>> | null = null;
-const api = {
-  me(): Promise<ApiResult<Me>> {
-    return c.requestJSON<Me>('/api/me');
-  },
-
-  /** 门户工作台计数（本人数据，普通用户可访问）。 */
-  meSummary(): Promise<ApiResult<MeSummary>> {
-    return c.requestJSON<MeSummary>('/api/me/summary');
-  },
-
-  /** 本人 active 的团队/部门与项目成员关系。 */
-  meMemberships(): Promise<ApiResult<MeMembership[]>> {
-    return c.requestJSON<MeMembership[]>('/api/me/memberships');
-  },
-
-  /** 发给本人的 open 邀请（不含 token）。 */
-  meInvitations(): Promise<ApiResult<MeInvitation[]>> {
-    return c.requestJSON<MeInvitation[]>('/api/me/invitations');
-  },
-
-  dashboardSummary(): Promise<ApiResult<DashboardSummary>> {
-    return c.requestJSON<DashboardSummary>('/api/dashboard/summary');
-  },
-
-  units(params?: QueryParams): Promise<ApiResult<Unit[]>> {
-    return c.requestJSON<Unit[]>('/api/units', { params });
-  },
-
-  unit(id: number): Promise<ApiResult<Unit>> {
-    return c.requestJSON<Unit>(`/api/units/${encodeURIComponent(String(id))}`);
-  },
-
-  createUnit(body: CreateUnitBody): Promise<ApiResult<Unit>> {
-    return c.requestJSON<Unit>('/api/units', { method: 'POST', body });
-  },
-
-  updateUnit(id: number, body: UpdateUnitBody, ifMatch?: string): Promise<ApiResult<Unit>> {
-    return c.requestJSON<Unit>(`/api/units/${encodeURIComponent(String(id))}`, {
-      method: 'PUT',
-      body,
-      ifMatch,
-    });
-  },
-  getSmtpSettings(): Promise<ApiResult<SmtpSettings>> {
-    return c.requestJSON<SmtpSettings>('/api/settings/smtp');
-  },
-  updateSmtpSettings(body: SmtpSettingsBody): Promise<ApiResult<SmtpSettings>> {
-    return c.requestJSON<SmtpSettings>('/api/settings/smtp', { method: 'PUT', body });
-  },
-  testSmtpSettings(to: string): Promise<ApiResult<{ status: string }>> {
-    return c.requestJSON<{ status: string }>('/api/settings/smtp/test', { method: 'POST', body: { to } });
-  },
-  getSmtpStats(): Promise<ApiResult<SmtpStats>> {
-    return c.requestJSON<SmtpStats>('/api/settings/smtp/stats');
-  },
-  getSmtpPreview(kind: string): Promise<ApiResult<SmtpPreview>> {
-    return c.requestJSON<SmtpPreview>(`/api/settings/smtp/preview?kind=${encodeURIComponent(kind)}`);
-  },
-  getNotifyTemplate(kind: string, locale: string): Promise<ApiResult<NotifyTemplate>> {
-    return c.requestJSON<NotifyTemplate>(
-      `/api/settings/notify-templates?kind=${encodeURIComponent(kind)}&locale=${encodeURIComponent(locale)}`,
-    );
-  },
-  saveNotifyTemplate(body: NotifyTemplateBody): Promise<ApiResult<NotifyTemplate>> {
-    return c.requestJSON<NotifyTemplate>('/api/settings/notify-templates', { method: 'PUT', body });
-  },
-  resetNotifyTemplate(kind: string, locale: string): Promise<ApiResult<NotifyTemplate>> {
-    return c.requestJSON<NotifyTemplate>(
-      `/api/settings/notify-templates?kind=${encodeURIComponent(kind)}&locale=${encodeURIComponent(locale)}`,
-      { method: 'DELETE' },
-    );
-  },
-  previewNotifyTemplate(body: NotifyTemplateBody): Promise<ApiResult<SmtpPreview>> {
-    return c.requestJSON<SmtpPreview>('/api/settings/notify-templates/preview', { method: 'POST', body });
-  },
-
-  unitImpact(id: number): Promise<ApiResult<UnitImpact>> {
-    return c.requestJSON<UnitImpact>(`/api/units/${encodeURIComponent(String(id))}/impact`);
-  },
-
-  disableUnit(id: number): Promise<ApiResult<null>> {
-    return c.requestJSON<null>(`/api/units/${encodeURIComponent(String(id))}/disable`, {
-      method: 'POST',
-    });
-  },
-
-  mergeUnit(id: number, toUnitID: number): Promise<ApiResult<null>> {
-    return c.requestJSON<null>(`/api/units/${encodeURIComponent(String(id))}/merge`, {
-      method: 'POST',
-      body: { to_unit_id: toUnitID },
-    });
-  },
-
-  dissolveUnit(id: number): Promise<ApiResult<null>> {
-    return c.requestJSON<null>(`/api/units/${encodeURIComponent(String(id))}/dissolve`, {
-      method: 'POST',
-    });
-  },
-
-  accountPreview(type: string, no: string): Promise<ApiResult<AccountPreview>> {
-    return c.requestJSON<AccountPreview>('/api/persons/account-preview', {
-      params: { type, no },
-    });
-  },
-
-  persons(params?: QueryParams): Promise<ApiResult<Person[]>> {
-    return c.requestJSON<Person[]>('/api/persons', { params });
-  },
-
-  person(id: number): Promise<ApiResult<Person>> {
-    return c.requestJSON<Person>(`/api/persons/${encodeURIComponent(String(id))}`);
-  },
-
-  createPerson(body: CreatePersonBody): Promise<ApiResult<Person>> {
-    return c.requestJSON<Person>('/api/persons', { method: 'POST', body });
-  },
-
-  updatePerson(id: number, body: UpdatePersonBody, ifMatch?: string): Promise<ApiResult<Person>> {
-    return c.requestJSON<Person>(`/api/persons/${encodeURIComponent(String(id))}`, {
-      method: 'PUT',
-      body,
-      ifMatch,
-    });
-  },
-
-  transferPerson(id: number, body: TransferBody): Promise<ApiResult<null>> {
-    return c.requestJSON<null>(`/api/persons/${encodeURIComponent(String(id))}/transfer`, {
-      method: 'POST',
-      body,
-    });
-  },
-
-  resetPersonPassword(id: number): Promise<ApiResult<PasswordResetResult>> {
-    return c.requestJSON<PasswordResetResult>(
-      `/api/persons/${encodeURIComponent(String(id))}/password-reset`,
-      { method: 'POST' },
-    );
-  },
-
-  updatePersonRelation(
-    personID: number,
-    relationID: number,
-    body: { status?: string; end_date?: string; position_code?: string },
-  ): Promise<ApiResult<null>> {
-    return c.requestJSON<null>(
-      `/api/persons/${encodeURIComponent(String(personID))}/units/${encodeURIComponent(String(relationID))}`,
-      { method: 'PUT', body },
-    );
-  },
-
-  async personHistory(id: number): Promise<ApiResult<PersonChange[]>> {
-    const result = await c.requestJSON<RawPersonChange[]>(
-      `/api/persons/${encodeURIComponent(String(id))}/history`,
-    );
-    const data = Array.isArray(result.data) ? result.data.map(normalizePersonChange) : [];
-    return { ...result, data };
-  },
-
-  personPII(id: number): Promise<ApiResult<PersonPII>> {
-    return c.requestJSON<PersonPII>(`/api/persons/${encodeURIComponent(String(id))}/pii`);
-  },
-
-  personRelations(id: number): Promise<ApiResult<PersonRelation[]>> {
-    return c.requestJSON<PersonRelation[]>(
-      `/api/persons/${encodeURIComponent(String(id))}/relations`,
-    );
-  },
-
-  projects(params?: QueryParams): Promise<ApiResult<Project[]>> {
-    return c.requestJSON<Project[]>('/api/projects', { params });
-  },
-
-  project(id: number): Promise<ApiResult<Project>> {
-    return c.requestJSON<Project>(`/api/projects/${encodeURIComponent(String(id))}`);
-  },
-
-  createProject(body: CreateProjectBody): Promise<ApiResult<Project>> {
-    return c.requestJSON<Project>('/api/projects', { method: 'POST', body });
-  },
-
-  publishProject(id: number): Promise<ApiResult<null>> {
-    return c.requestJSON<null>(`/api/projects/${encodeURIComponent(String(id))}/publish`, {
-      method: 'POST',
-    });
-  },
-
-  classes(params?: QueryParams): Promise<ApiResult<ClassUnit[]>> {
-    return c.requestJSON<ClassUnit[]>('/api/classes', { params });
-  },
-
-  class(id: number): Promise<ApiResult<ClassUnit>> {
-    return c.requestJSON<ClassUnit>(`/api/classes/${encodeURIComponent(String(id))}`);
-  },
-
-  createClass(body: CreateClassBody): Promise<ApiResult<ClassUnit>> {
-    return c.requestJSON<ClassUnit>('/api/classes', { method: 'POST', body });
-  },
-
-  updateClass(id: number, body: UpdateClassBody, ifMatch?: string): Promise<ApiResult<ClassUnit>> {
-    return c.requestJSON<ClassUnit>(`/api/classes/${encodeURIComponent(String(id))}`, {
-      method: 'PUT',
-      body,
-      ifMatch,
-    });
-  },
-
-  dicts(params?: QueryParams): Promise<ApiResult<DictItem[]>> {
-    return c.requestJSON<DictItem[]>('/api/dicts', { params });
-  },
-
-  upsertDict(body: UpsertDictBody): Promise<ApiResult<DictItem>> {
-    return c.requestJSON<DictItem>('/api/dicts', { method: 'POST', body });
-  },
-
-  setDictEnabled(id: number, enabled: boolean): Promise<ApiResult<null>> {
-    return c.requestJSON<null>(`/api/dicts/${encodeURIComponent(String(id))}/enable`, {
-      method: 'POST',
-      body: { is_enabled: enabled },
-    });
-  },
-
-  invitations(params?: QueryParams): Promise<ApiResult<Invitation[]>> {
-    return c.requestJSON<Invitation[]>('/api/invitations', { params });
-  },
-
-  createInvitation(body: CreateInvitationBody): Promise<ApiResult<CreateInvitationResult>> {
-    return c.requestJSON<CreateInvitationResult>('/api/invitations', { method: 'POST', body });
-  },
-
-  revokeInvitation(id: number): Promise<ApiResult<Invitation>> {
-    return c.requestJSON<Invitation>('/api/invitations', {
-      method: 'DELETE',
-      params: { id },
-    });
-  },
-
-  jobs(params?: QueryParams): Promise<ApiResult<JobsView>> {
-    return c.requestJSON<JobsView>('/api/jobs', { params });
-  },
-
-  /** 失败明细为文本/CSV；走 fetch 下载，以便携带租户头（链接无法自定义请求头）。 */
-  downloadJobFailures(id: number, format: 'csv' | 'text' = 'csv'): Promise<void> {
-    const path = c.buildURL(`/api/jobs/${encodeURIComponent(String(id))}/failures`, {
-      format,
-    });
-    return c.downloadFile(path, `job-${id}-failures.${format === 'csv' ? 'csv' : 'txt'}`);
-  },
-
-  outbox(params?: QueryParams): Promise<ApiResult<JobItem[]>> {
-    return c.requestJSON<JobItem[]>('/api/outbox', { params });
-  },
-
-  retryOutbox(id: number): Promise<ApiResult<null>> {
-    return c.requestJSON<null>(`/api/outbox/${encodeURIComponent(String(id))}/retry`, {
-      method: 'POST',
-    });
-  },
-
-  reconcileSnapshot(): Promise<ApiResult<ReconcileSnapshot>> {
-    return c.requestJSON<ReconcileSnapshot>('/api/reconcile');
-  },
-
-  reconcileRun(): Promise<ApiResult<SyncLog[]>> {
-    return c.requestJSON<SyncLog[]>('/api/reconcile/run', { method: 'POST' });
-  },
-
-  reconcileStatus(): Promise<ApiResult<ReconcileStatus>> {
-    return c.requestJSON<ReconcileStatus>('/api/reconcile/status');
-  },
-
-  repairDiff(id: number): Promise<ApiResult<unknown>> {
-    return c.requestJSON<unknown>(`/api/reconcile/diffs/${encodeURIComponent(String(id))}/repair`, {
-      method: 'POST',
-    });
-  },
-
-  ignoreDiff(id: number, reason: string): Promise<ApiResult<null>> {
-    return c.requestJSON<null>(`/api/reconcile/diffs/${encodeURIComponent(String(id))}/ignore`, {
-      method: 'POST',
-      body: { reason },
-    });
-  },
-
-  auditLogs(params?: QueryParams): Promise<ApiResult<AuditLog[]>> {
-    return c.requestJSON<AuditLog[]>('/api/audit-logs', { params });
-  },
-
-  importPreview(kind: string, csv: string): Promise<ApiResult<ImportPreview>> {
-    return c.requestJSON<ImportPreview>('/api/imports/preview', {
-      method: 'POST',
-      body: { kind, csv },
-    });
-  },
-
-  importCommit(kind: string, csv: string, skipNotify = false): Promise<ApiResult<ImportJob>> {
-    return c.requestJSON<ImportJob>('/api/imports/commit', {
-      method: 'POST',
-      body: { kind, csv, skip_notify: skipNotify },
-    });
-  },
-
-  getImport(id: string): Promise<ApiResult<ImportJob>> {
-    return c.requestJSON<ImportJob>(`/api/imports/${encodeURIComponent(id)}`);
-  },
-
-  createExport(kind: string, pii: boolean): Promise<ApiResult<ExportJob>> {
-    return c.requestJSON<ExportJob>('/api/exports', { method: 'POST', body: { kind, pii } });
-  },
-
-  getExport(id: string): Promise<ApiResult<ExportJob>> {
-    return c.requestJSON<ExportJob>(`/api/exports/${encodeURIComponent(id)}`);
-  },
-
-  approveExport(id: string): Promise<ApiResult<ExportJob>> {
-    return c.requestJSON<ExportJob>(`/api/exports/${encodeURIComponent(id)}/approve`, {
-      method: 'POST',
-    });
-  },
-
-  rejectExport(id: string): Promise<ApiResult<ExportJob>> {
-    return c.requestJSON<ExportJob>(`/api/exports/${encodeURIComponent(id)}/reject`, {
-      method: 'POST',
-    });
-  },
-
-  downloadExport(id: string): Promise<void> {
-    return c.downloadFile(
-      `/api/exports/${encodeURIComponent(id)}/download`,
-      `export-${id}.csv`,
-    );
-  },
-
-  roles(): Promise<ApiResult<RoleSummary[]>> {
-    return c.requestJSON<RoleSummary[]>('/api/roles');
-  },
-
-  role(code: string): Promise<ApiResult<RoleSummary>> {
-    return c.requestJSON<RoleSummary>(`/api/roles/${encodeURIComponent(code)}`);
-  },
-
-  upsertRole(body: RoleInput, ifMatch?: string): Promise<ApiResult<RoleSummary>> {
-    return c.requestJSON<RoleSummary>('/api/roles', { method: 'POST', body, ifMatch });
-  },
-
-  setRoleEnabled(code: string, enabled: boolean): Promise<ApiResult<null>> {
-    return c.requestJSON<null>(
-      `/api/roles/${encodeURIComponent(code)}/${enabled ? 'enable' : 'disable'}`,
-      { method: 'POST' },
-    );
-  },
-
-  roleAssignmentsByRole(
-    code: string,
-    params?: QueryParams,
-  ): Promise<ApiResult<RoleAssignmentDetail[]>> {
-    return c.requestJSON<RoleAssignmentDetail[]>(
-      `/api/roles/${encodeURIComponent(code)}/assignments`,
-      { params },
-    );
-  },
-
-  rolePermissions(): Promise<ApiResult<{ local: string[] }>> {
-    return c.requestJSON<{ local: string[] }>('/api/role-permissions');
-  },
-
-  roleAssignments(personID: number): Promise<ApiResult<RoleAssignment[]>> {
-    return c.requestJSON<RoleAssignment[]>('/api/role-assignments', {
-      params: { person_id: personID },
-    });
-  },
-
-  assignRole(body: RoleAssignment): Promise<ApiResult<null>> {
-    return c.requestJSON<null>('/api/role-assignments', { method: 'POST', body });
-  },
-
-  revokeRoleAssignment(personID: number, roleCode: string, unitID?: number): Promise<ApiResult<null>> {
-    return c.requestJSON<null>('/api/role-assignments', {
-      method: 'DELETE',
-      params: {
-        person_id: personID,
-        role_code: roleCode,
-        ...(unitID ? { unit_id: unitID } : {}),
-      },
-    });
-  },
-
-  apps(): Promise<ApiResult<AppSummary[]>> {
-    return c.requestJSON<AppSummary[]>('/api/apps');
-  },
-
-  /** 内置应用目录契约清单（B+：下拉/注册预填/批量导入模板的只读权威源）。 */
-  appContracts(): Promise<ApiResult<AppContract[]>> {
-    if (appContractsCache) return appContractsCache;
-    appContractsCache = c
-      .requestJSON<AppContract[]>('/api/app-contracts')
-      .then((result) => ({
-        ...result,
-        // 空 seed/权限在旧产物里可能是 null；在边界归一为数组，assignable 归一布尔。
-        data: (result.data ?? []).map((contract) => ({
-          ...contract,
-          permissions: (contract.permissions ?? []).map((permission) => ({
-            ...permission,
-            assignable: permission.assignable ?? true,
-          })),
-          seeds: contract.seeds ?? [],
-        })),
-      }))
-      .catch((err) => {
-        appContractsCache = null;
-        throw err;
+  const api = {
+    me(): Promise<ApiResult<Me>> {
+      return c.requestJSON<Me>('/api/me');
+    },
+
+    /** 门户工作台计数（本人数据，普通用户可访问）。 */
+    meSummary(): Promise<ApiResult<MeSummary>> {
+      return c.requestJSON<MeSummary>('/api/me/summary');
+    },
+
+    /** 本人 active 的团队/部门与项目成员关系。 */
+    meMemberships(): Promise<ApiResult<MeMembership[]>> {
+      return c.requestJSON<MeMembership[]>('/api/me/memberships');
+    },
+
+    /** 发给本人的 open 邀请（不含 token）。 */
+    meInvitations(): Promise<ApiResult<MeInvitation[]>> {
+      return c.requestJSON<MeInvitation[]>('/api/me/invitations');
+    },
+
+    dashboardSummary(): Promise<ApiResult<DashboardSummary>> {
+      return c.requestJSON<DashboardSummary>('/api/dashboard/summary');
+    },
+
+    units(params?: QueryParams): Promise<ApiResult<Unit[]>> {
+      return c.requestJSON<Unit[]>('/api/units', { params });
+    },
+
+    unit(id: number): Promise<ApiResult<Unit>> {
+      return c.requestJSON<Unit>(
+        `/api/units/${encodeURIComponent(String(id))}`,
+      );
+    },
+
+    createUnit(body: CreateUnitBody): Promise<ApiResult<Unit>> {
+      return c.requestJSON<Unit>('/api/units', { method: 'POST', body });
+    },
+
+    updateUnit(
+      id: number,
+      body: UpdateUnitBody,
+      ifMatch?: string,
+    ): Promise<ApiResult<Unit>> {
+      return c.requestJSON<Unit>(
+        `/api/units/${encodeURIComponent(String(id))}`,
+        {
+          method: 'PUT',
+          body,
+          ifMatch,
+        },
+      );
+    },
+    getSmtpSettings(): Promise<ApiResult<SmtpSettings>> {
+      return c.requestJSON<SmtpSettings>('/api/settings/smtp');
+    },
+    updateSmtpSettings(
+      body: SmtpSettingsBody,
+    ): Promise<ApiResult<SmtpSettings>> {
+      return c.requestJSON<SmtpSettings>('/api/settings/smtp', {
+        method: 'PUT',
+        body,
       });
-    return appContractsCache;
-  },
+    },
+    testSmtpSettings(to: string): Promise<ApiResult<{ status: string }>> {
+      return c.requestJSON<{ status: string }>('/api/settings/smtp/test', {
+        method: 'POST',
+        body: { to },
+      });
+    },
+    getSmtpStats(): Promise<ApiResult<SmtpStats>> {
+      return c.requestJSON<SmtpStats>('/api/settings/smtp/stats');
+    },
+    getSmtpPreview(kind: string): Promise<ApiResult<SmtpPreview>> {
+      return c.requestJSON<SmtpPreview>(
+        `/api/settings/smtp/preview?kind=${encodeURIComponent(kind)}`,
+      );
+    },
+    getNotifyTemplate(
+      kind: string,
+      locale: string,
+    ): Promise<ApiResult<NotifyTemplate>> {
+      return c.requestJSON<NotifyTemplate>(
+        `/api/settings/notify-templates?kind=${encodeURIComponent(kind)}&locale=${encodeURIComponent(locale)}`,
+      );
+    },
+    saveNotifyTemplate(
+      body: NotifyTemplateBody,
+    ): Promise<ApiResult<NotifyTemplate>> {
+      return c.requestJSON<NotifyTemplate>('/api/settings/notify-templates', {
+        method: 'PUT',
+        body,
+      });
+    },
+    resetNotifyTemplate(
+      kind: string,
+      locale: string,
+    ): Promise<ApiResult<NotifyTemplate>> {
+      return c.requestJSON<NotifyTemplate>(
+        `/api/settings/notify-templates?kind=${encodeURIComponent(kind)}&locale=${encodeURIComponent(locale)}`,
+        { method: 'DELETE' },
+      );
+    },
+    previewNotifyTemplate(
+      body: NotifyTemplateBody,
+    ): Promise<ApiResult<SmtpPreview>> {
+      return c.requestJSON<SmtpPreview>(
+        '/api/settings/notify-templates/preview',
+        { method: 'POST', body },
+      );
+    },
 
-  app(appCode: string): Promise<ApiResult<AppRegistry>> {
-    return c.requestJSON<AppRegistry>(`/api/apps/${encodeURIComponent(appCode)}`);
-  },
+    unitImpact(id: number): Promise<ApiResult<UnitImpact>> {
+      return c.requestJSON<UnitImpact>(
+        `/api/units/${encodeURIComponent(String(id))}/impact`,
+      );
+    },
 
-  appPermissions(appCode: string): Promise<ApiResult<AppPermission[]>> {
-    return c.requestJSON<AppPermission[]>(
-      `/api/apps/${encodeURIComponent(appCode)}/permissions`,
-    );
-  },
+    disableUnit(id: number): Promise<ApiResult<null>> {
+      return c.requestJSON<null>(
+        `/api/units/${encodeURIComponent(String(id))}/disable`,
+        {
+          method: 'POST',
+        },
+      );
+    },
 
-  // ---------- 应用管理页（方案 §4.2.2） ----------
+    mergeUnit(id: number, toUnitID: number): Promise<ApiResult<null>> {
+      return c.requestJSON<null>(
+        `/api/units/${encodeURIComponent(String(id))}/merge`,
+        {
+          method: 'POST',
+          body: { to_unit_id: toUnitID },
+        },
+      );
+    },
 
-  idpApplications(): Promise<ApiResult<IdpApplication[]>> {
-    return c.requestJSON<IdpApplication[]>('/api/idp-applications');
-  },
+    dissolveUnit(id: number): Promise<ApiResult<null>> {
+      return c.requestJSON<null>(
+        `/api/units/${encodeURIComponent(String(id))}/dissolve`,
+        {
+          method: 'POST',
+        },
+      );
+    },
 
-  registerApp(body: AppRegisterInput): Promise<ApiResult<AppRegistry>> {
-    return c.requestJSON<AppRegistry>('/api/apps', { method: 'POST', body });
-  },
+    accountPreview(
+      type: string,
+      no: string,
+    ): Promise<ApiResult<AccountPreview>> {
+      return c.requestJSON<AccountPreview>('/api/persons/account-preview', {
+        params: { type, no },
+      });
+    },
 
-  /** 应用主档在线更新（S4/D-S4 选 a，R-2 闭环）：响应为更新后注册行全量；
-   *  幂等重放（同值）返回 200 且不追加审计。开启 scope_channel=api_push 时
-   *  服务端做租户握手（不匹配 400 ErrTenantBindingMismatch）。 */
-  patchApp(appCode: string, body: AppPatchInput): Promise<ApiResult<AppRegistry>> {
-    return c.requestJSON<AppRegistry>(`/api/apps/${encodeURIComponent(appCode)}`, {
-      method: 'PATCH',
-      body,
-    });
-  },
+    persons(params?: QueryParams): Promise<ApiResult<Person[]>> {
+      return c.requestJSON<Person[]>('/api/persons', { params });
+    },
 
-  deregisterApp(appCode: string): Promise<ApiResult<null>> {
-    return c.requestJSON<null>(`/api/apps/${encodeURIComponent(appCode)}/deregister`, {
-      method: 'POST',
-    });
-  },
+    person(id: number): Promise<ApiResult<Person>> {
+      return c.requestJSON<Person>(
+        `/api/persons/${encodeURIComponent(String(id))}`,
+      );
+    },
 
-  purgeApp(appCode: string): Promise<ApiResult<null>> {
-    return c.requestJSON<null>(`/api/apps/${encodeURIComponent(appCode)}/purge`, {
-      method: 'POST',
-    });
-  },
+    createPerson(body: CreatePersonBody): Promise<ApiResult<Person>> {
+      return c.requestJSON<Person>('/api/persons', { method: 'POST', body });
+    },
 
-  appBindings(appCode: string): Promise<ApiResult<AppBindings>> {
-    return c.requestJSON<AppBindings>(`/api/apps/${encodeURIComponent(appCode)}/bindings`);
-  },
+    updatePerson(
+      id: number,
+      body: UpdatePersonBody,
+      ifMatch?: string,
+    ): Promise<ApiResult<Person>> {
+      return c.requestJSON<Person>(
+        `/api/persons/${encodeURIComponent(String(id))}`,
+        {
+          method: 'PUT',
+          body,
+          ifMatch,
+        },
+      );
+    },
 
-  upsertAppPermission(appCode: string, body: AppPermInput): Promise<ApiResult<AppPermission>> {
-    return c.requestJSON<AppPermission>(`/api/apps/${encodeURIComponent(appCode)}/permissions`, {
-      method: 'POST',
-      body,
-    });
-  },
+    transferPerson(id: number, body: TransferBody): Promise<ApiResult<null>> {
+      return c.requestJSON<null>(
+        `/api/persons/${encodeURIComponent(String(id))}/transfer`,
+        {
+          method: 'POST',
+          body,
+        },
+      );
+    },
 
-  /** 批量导入目录行（整批单事务，任一行失败全量回滚；400 错误带 perms[i] 行号）。 */
-  importAppPermissions(appCode: string, perms: AppPermInput[]): Promise<ApiResult<AppPermImportResult>> {
-    return c.requestJSON<AppPermImportResult>(
-      `/api/apps/${encodeURIComponent(appCode)}/permissions/import`,
-      { method: 'POST', body: { perms } },
-    );
-  },
+    resetPersonPassword(id: number): Promise<ApiResult<PasswordResetResult>> {
+      return c.requestJSON<PasswordResetResult>(
+        `/api/persons/${encodeURIComponent(String(id))}/password-reset`,
+        { method: 'POST' },
+      );
+    },
 
-  /** 列出应用角色映射 seed（P10 兜底默认档）。 */
-  appRoleMap(appCode: string): Promise<ApiResult<AppRoleMap[]>> {
-    return c.requestJSON<AppRoleMap[]>(`/api/apps/${encodeURIComponent(appCode)}/role-map`);
-  },
+    updatePersonRelation(
+      personID: number,
+      relationID: number,
+      body: { status?: string; end_date?: string; position_code?: string },
+    ): Promise<ApiResult<null>> {
+      return c.requestJSON<null>(
+        `/api/persons/${encodeURIComponent(String(personID))}/units/${encodeURIComponent(String(relationID))}`,
+        { method: 'PUT', body },
+      );
+    },
 
-  /** 全量替换角色映射 seed（D1 替换语义：空数组=清空；响应为替换后现值）。 */
-  upsertAppRoleMap(appCode: string, seeds: AppRoleMapInput[]): Promise<ApiResult<AppRoleMap[]>> {
-    return c.requestJSON<AppRoleMap[]>(`/api/apps/${encodeURIComponent(appCode)}/role-map`, {
-      method: 'PUT',
-      body: { seeds },
-    });
-  },
+    async personHistory(id: number): Promise<ApiResult<PersonChange[]>> {
+      const result = await c.requestJSON<RawPersonChange[]>(
+        `/api/persons/${encodeURIComponent(String(id))}/history`,
+      );
+      const data = Array.isArray(result.data)
+        ? result.data.map(normalizePersonChange)
+        : [];
+      return { ...result, data };
+    },
 
-  /** 通道开启预检（只读、不落库；P1-P6 三态清单）。 */
-  appPreflight(appCode: string): Promise<ApiResult<AppPreflightReport>> {
-    return c.requestJSON<AppPreflightReport>(`/api/apps/${encodeURIComponent(appCode)}/preflight`);
-  },
+    personPII(id: number): Promise<ApiResult<PersonPII>> {
+      return c.requestJSON<PersonPII>(
+        `/api/persons/${encodeURIComponent(String(id))}/pii`,
+      );
+    },
 
-  appProjectLinks(appCode: string): Promise<ApiResult<ProjectAppLink[]>> {
-    return c.requestJSON<ProjectAppLink[]>(
-      `/api/apps/${encodeURIComponent(appCode)}/project-links`,
-    );
-  },
+    personRelations(id: number): Promise<ApiResult<PersonRelation[]>> {
+      return c.requestJSON<PersonRelation[]>(
+        `/api/persons/${encodeURIComponent(String(id))}/relations`,
+      );
+    },
 
-  upsertAppProjectLink(appCode: string, body: ProjectLinkInput): Promise<ApiResult<ProjectAppLink>> {
-    return c.requestJSON<ProjectAppLink>(`/api/apps/${encodeURIComponent(appCode)}/project-links`, {
-      method: 'POST',
-      body,
-    });
-  },
+    projects(params?: QueryParams): Promise<ApiResult<Project[]>> {
+      return c.requestJSON<Project[]>('/api/projects', { params });
+    },
 
-  appUnitLinks(appCode: string): Promise<ApiResult<UnitAppLink[]>> {
-    return c.requestJSON<UnitAppLink[]>(`/api/apps/${encodeURIComponent(appCode)}/unit-links`);
-  },
+    project(id: number): Promise<ApiResult<Project>> {
+      return c.requestJSON<Project>(
+        `/api/projects/${encodeURIComponent(String(id))}`,
+      );
+    },
 
-  upsertAppUnitLink(appCode: string, body: UnitLinkInput): Promise<ApiResult<UnitAppLink>> {
-    return c.requestJSON<UnitAppLink>(`/api/apps/${encodeURIComponent(appCode)}/unit-links`, {
-      method: 'POST',
-      body,
-    });
-  },
+    createProject(body: CreateProjectBody): Promise<ApiResult<Project>> {
+      return c.requestJSON<Project>('/api/projects', { method: 'POST', body });
+    },
 
-  appGrants(appCode: string, params?: QueryParams): Promise<ApiResult<AppGrant[]>> {
-    return c.requestJSON<AppGrant[]>(`/api/apps/${encodeURIComponent(appCode)}/grants`, { params });
-  },
+    publishProject(id: number): Promise<ApiResult<null>> {
+      return c.requestJSON<null>(
+        `/api/projects/${encodeURIComponent(String(id))}/publish`,
+        {
+          method: 'POST',
+        },
+      );
+    },
 
-  grantAppRole(appCode: string, body: GrantInput): Promise<ApiResult<AppGrant>> {
-    return c.requestJSON<AppGrant>(`/api/apps/${encodeURIComponent(appCode)}/grants`, {
-      method: 'POST',
-      body,
-    });
-  },
+    classes(params?: QueryParams): Promise<ApiResult<ClassUnit[]>> {
+      return c.requestJSON<ClassUnit[]>('/api/classes', { params });
+    },
 
-  revokeAppGrant(appCode: string, id: number): Promise<ApiResult<null>> {
-    return c.requestJSON<null>(`/api/apps/${encodeURIComponent(appCode)}/grants/${id}`, {
-      method: 'DELETE',
-    });
-  },
+    class(id: number): Promise<ApiResult<ClassUnit>> {
+      return c.requestJSON<ClassUnit>(
+        `/api/classes/${encodeURIComponent(String(id))}`,
+      );
+    },
 
-  reconcileApp(appCode: string): Promise<ApiResult<AppReconcileReport>> {
-    return c.requestJSON<AppReconcileReport>(`/api/apps/${encodeURIComponent(appCode)}/reconcile`, {
-      method: 'POST',
-    });
-  },
+    createClass(body: CreateClassBody): Promise<ApiResult<ClassUnit>> {
+      return c.requestJSON<ClassUnit>('/api/classes', { method: 'POST', body });
+    },
 
-  projectMembers(projectId: number): Promise<ApiResult<ProjectMember[]>> {
-    return c.requestJSON<ProjectMember[]>(`/api/projects/${encodeURIComponent(String(projectId))}/members`);
-  },
+    updateClass(
+      id: number,
+      body: UpdateClassBody,
+      ifMatch?: string,
+    ): Promise<ApiResult<ClassUnit>> {
+      return c.requestJSON<ClassUnit>(
+        `/api/classes/${encodeURIComponent(String(id))}`,
+        {
+          method: 'PUT',
+          body,
+          ifMatch,
+        },
+      );
+    },
 
-  addProjectMember(projectId: number, body: { person_id: number; role_code: string }): Promise<ApiResult<null>> {
-    return c.requestJSON<null>(`/api/projects/${encodeURIComponent(String(projectId))}/members`, {
-      method: 'POST',
-      body,
-    });
-  },
+    dicts(params?: QueryParams): Promise<ApiResult<DictItem[]>> {
+      return c.requestJSON<DictItem[]>('/api/dicts', { params });
+    },
 
-  removeProjectMember(projectId: number, personId: number): Promise<ApiResult<null>> {
-    return c.requestJSON<null>(
-      `/api/projects/${encodeURIComponent(String(projectId))}/members/${encodeURIComponent(String(personId))}`,
-      { method: 'DELETE' },
-    );
-  },
+    upsertDict(body: UpsertDictBody): Promise<ApiResult<DictItem>> {
+      return c.requestJSON<DictItem>('/api/dicts', { method: 'POST', body });
+    },
+
+    setDictEnabled(id: number, enabled: boolean): Promise<ApiResult<null>> {
+      return c.requestJSON<null>(
+        `/api/dicts/${encodeURIComponent(String(id))}/enable`,
+        {
+          method: 'POST',
+          body: { is_enabled: enabled },
+        },
+      );
+    },
+
+    invitations(params?: QueryParams): Promise<ApiResult<Invitation[]>> {
+      return c.requestJSON<Invitation[]>('/api/invitations', { params });
+    },
+
+    createInvitation(
+      body: CreateInvitationBody,
+    ): Promise<ApiResult<CreateInvitationResult>> {
+      return c.requestJSON<CreateInvitationResult>('/api/invitations', {
+        method: 'POST',
+        body,
+      });
+    },
+
+    revokeInvitation(id: number): Promise<ApiResult<Invitation>> {
+      return c.requestJSON<Invitation>('/api/invitations', {
+        method: 'DELETE',
+        params: { id },
+      });
+    },
+
+    jobs(params?: QueryParams): Promise<ApiResult<JobsView>> {
+      return c.requestJSON<JobsView>('/api/jobs', { params });
+    },
+
+    /** 失败明细为文本/CSV；走 fetch 下载，以便携带租户头（链接无法自定义请求头）。 */
+    downloadJobFailures(
+      id: number,
+      format: 'csv' | 'text' = 'csv',
+    ): Promise<void> {
+      const path = c.buildURL(
+        `/api/jobs/${encodeURIComponent(String(id))}/failures`,
+        {
+          format,
+        },
+      );
+      return c.downloadFile(
+        path,
+        `job-${id}-failures.${format === 'csv' ? 'csv' : 'txt'}`,
+      );
+    },
+
+    outbox(params?: QueryParams): Promise<ApiResult<JobItem[]>> {
+      return c.requestJSON<JobItem[]>('/api/outbox', { params });
+    },
+
+    retryOutbox(id: number): Promise<ApiResult<null>> {
+      return c.requestJSON<null>(
+        `/api/outbox/${encodeURIComponent(String(id))}/retry`,
+        {
+          method: 'POST',
+        },
+      );
+    },
+
+    reconcileSnapshot(): Promise<ApiResult<ReconcileSnapshot>> {
+      return c.requestJSON<ReconcileSnapshot>('/api/reconcile');
+    },
+
+    reconcileRun(): Promise<ApiResult<SyncLog[]>> {
+      return c.requestJSON<SyncLog[]>('/api/reconcile/run', { method: 'POST' });
+    },
+
+    reconcileStatus(): Promise<ApiResult<ReconcileStatus>> {
+      return c.requestJSON<ReconcileStatus>('/api/reconcile/status');
+    },
+
+    repairDiff(id: number): Promise<ApiResult<unknown>> {
+      return c.requestJSON<unknown>(
+        `/api/reconcile/diffs/${encodeURIComponent(String(id))}/repair`,
+        {
+          method: 'POST',
+        },
+      );
+    },
+
+    ignoreDiff(id: number, reason: string): Promise<ApiResult<null>> {
+      return c.requestJSON<null>(
+        `/api/reconcile/diffs/${encodeURIComponent(String(id))}/ignore`,
+        {
+          method: 'POST',
+          body: { reason },
+        },
+      );
+    },
+
+    auditLogs(params?: QueryParams): Promise<ApiResult<AuditLog[]>> {
+      return c.requestJSON<AuditLog[]>('/api/audit-logs', { params });
+    },
+
+    importPreview(
+      kind: string,
+      csv: string,
+    ): Promise<ApiResult<ImportPreview>> {
+      return c.requestJSON<ImportPreview>('/api/imports/preview', {
+        method: 'POST',
+        body: { kind, csv },
+      });
+    },
+
+    importCommit(
+      kind: string,
+      csv: string,
+      skipNotify = false,
+    ): Promise<ApiResult<ImportJob>> {
+      return c.requestJSON<ImportJob>('/api/imports/commit', {
+        method: 'POST',
+        body: { kind, csv, skip_notify: skipNotify },
+      });
+    },
+
+    getImport(id: string): Promise<ApiResult<ImportJob>> {
+      return c.requestJSON<ImportJob>(`/api/imports/${encodeURIComponent(id)}`);
+    },
+
+    createExport(kind: string, pii: boolean): Promise<ApiResult<ExportJob>> {
+      return c.requestJSON<ExportJob>('/api/exports', {
+        method: 'POST',
+        body: { kind, pii },
+      });
+    },
+
+    getExport(id: string): Promise<ApiResult<ExportJob>> {
+      return c.requestJSON<ExportJob>(`/api/exports/${encodeURIComponent(id)}`);
+    },
+
+    approveExport(id: string): Promise<ApiResult<ExportJob>> {
+      return c.requestJSON<ExportJob>(
+        `/api/exports/${encodeURIComponent(id)}/approve`,
+        {
+          method: 'POST',
+        },
+      );
+    },
+
+    rejectExport(id: string): Promise<ApiResult<ExportJob>> {
+      return c.requestJSON<ExportJob>(
+        `/api/exports/${encodeURIComponent(id)}/reject`,
+        {
+          method: 'POST',
+        },
+      );
+    },
+
+    downloadExport(id: string): Promise<void> {
+      return c.downloadFile(
+        `/api/exports/${encodeURIComponent(id)}/download`,
+        `export-${id}.csv`,
+      );
+    },
+
+    roles(): Promise<ApiResult<RoleSummary[]>> {
+      return c.requestJSON<RoleSummary[]>('/api/roles');
+    },
+
+    role(code: string): Promise<ApiResult<RoleSummary>> {
+      return c.requestJSON<RoleSummary>(
+        `/api/roles/${encodeURIComponent(code)}`,
+      );
+    },
+
+    upsertRole(
+      body: RoleInput,
+      ifMatch?: string,
+    ): Promise<ApiResult<RoleSummary>> {
+      return c.requestJSON<RoleSummary>('/api/roles', {
+        method: 'POST',
+        body,
+        ifMatch,
+      });
+    },
+
+    setRoleEnabled(code: string, enabled: boolean): Promise<ApiResult<null>> {
+      return c.requestJSON<null>(
+        `/api/roles/${encodeURIComponent(code)}/${enabled ? 'enable' : 'disable'}`,
+        { method: 'POST' },
+      );
+    },
+
+    roleAssignmentsByRole(
+      code: string,
+      params?: QueryParams,
+    ): Promise<ApiResult<RoleAssignmentDetail[]>> {
+      return c.requestJSON<RoleAssignmentDetail[]>(
+        `/api/roles/${encodeURIComponent(code)}/assignments`,
+        { params },
+      );
+    },
+
+    rolePermissions(): Promise<ApiResult<{ local: string[] }>> {
+      return c.requestJSON<{ local: string[] }>('/api/role-permissions');
+    },
+
+    roleAssignments(personID: number): Promise<ApiResult<RoleAssignment[]>> {
+      return c.requestJSON<RoleAssignment[]>('/api/role-assignments', {
+        params: { person_id: personID },
+      });
+    },
+
+    assignRole(body: RoleAssignment): Promise<ApiResult<null>> {
+      return c.requestJSON<null>('/api/role-assignments', {
+        method: 'POST',
+        body,
+      });
+    },
+
+    revokeRoleAssignment(
+      personID: number,
+      roleCode: string,
+      unitID?: number,
+    ): Promise<ApiResult<null>> {
+      return c.requestJSON<null>('/api/role-assignments', {
+        method: 'DELETE',
+        params: {
+          person_id: personID,
+          role_code: roleCode,
+          ...(unitID ? { unit_id: unitID } : {}),
+        },
+      });
+    },
+
+    apps(): Promise<ApiResult<AppSummary[]>> {
+      return c.requestJSON<AppSummary[]>('/api/apps');
+    },
+
+    /** 内置应用目录契约清单（B+：下拉/注册预填/批量导入模板的只读权威源）。 */
+    appContracts(): Promise<ApiResult<AppContract[]>> {
+      if (appContractsCache) return appContractsCache;
+      appContractsCache = c
+        .requestJSON<AppContract[]>('/api/app-contracts')
+        .then((result) => ({
+          ...result,
+          // 空 seed/权限在旧产物里可能是 null；在边界归一为数组，assignable 归一布尔。
+          data: (result.data ?? []).map((contract) => ({
+            ...contract,
+            permissions: (contract.permissions ?? []).map((permission) => ({
+              ...permission,
+              assignable: permission.assignable ?? true,
+            })),
+            seeds: contract.seeds ?? [],
+          })),
+        }))
+        .catch((err) => {
+          appContractsCache = null;
+          throw err;
+        });
+      return appContractsCache;
+    },
+
+    app(appCode: string): Promise<ApiResult<AppRegistry>> {
+      return c.requestJSON<AppRegistry>(
+        `/api/apps/${encodeURIComponent(appCode)}`,
+      );
+    },
+
+    appPermissions(appCode: string): Promise<ApiResult<AppPermission[]>> {
+      return c.requestJSON<AppPermission[]>(
+        `/api/apps/${encodeURIComponent(appCode)}/permissions`,
+      );
+    },
+
+    // ---------- 应用管理页（方案 §4.2.2） ----------
+
+    idpApplications(): Promise<ApiResult<IdpApplication[]>> {
+      return c.requestJSON<IdpApplication[]>('/api/idp-applications');
+    },
+
+    registerApp(body: AppRegisterInput): Promise<ApiResult<AppRegistry>> {
+      return c.requestJSON<AppRegistry>('/api/apps', { method: 'POST', body });
+    },
+
+    /** 应用主档在线更新（S4/D-S4 选 a，R-2 闭环）：响应为更新后注册行全量；
+     *  幂等重放（同值）返回 200 且不追加审计。开启 scope_channel=api_push 时
+     *  服务端做租户握手（不匹配 400 ErrTenantBindingMismatch）。 */
+    patchApp(
+      appCode: string,
+      body: AppPatchInput,
+    ): Promise<ApiResult<AppRegistry>> {
+      return c.requestJSON<AppRegistry>(
+        `/api/apps/${encodeURIComponent(appCode)}`,
+        {
+          method: 'PATCH',
+          body,
+        },
+      );
+    },
+
+    deregisterApp(appCode: string): Promise<ApiResult<null>> {
+      return c.requestJSON<null>(
+        `/api/apps/${encodeURIComponent(appCode)}/deregister`,
+        {
+          method: 'POST',
+        },
+      );
+    },
+
+    purgeApp(appCode: string): Promise<ApiResult<null>> {
+      return c.requestJSON<null>(
+        `/api/apps/${encodeURIComponent(appCode)}/purge`,
+        {
+          method: 'POST',
+        },
+      );
+    },
+
+    appBindings(appCode: string): Promise<ApiResult<AppBindings>> {
+      return c.requestJSON<AppBindings>(
+        `/api/apps/${encodeURIComponent(appCode)}/bindings`,
+      );
+    },
+
+    upsertAppPermission(
+      appCode: string,
+      body: AppPermInput,
+    ): Promise<ApiResult<AppPermission>> {
+      return c.requestJSON<AppPermission>(
+        `/api/apps/${encodeURIComponent(appCode)}/permissions`,
+        {
+          method: 'POST',
+          body,
+        },
+      );
+    },
+
+    /** 批量导入目录行（整批单事务，任一行失败全量回滚；400 错误带 perms[i] 行号）。 */
+    importAppPermissions(
+      appCode: string,
+      perms: AppPermInput[],
+    ): Promise<ApiResult<AppPermImportResult>> {
+      return c.requestJSON<AppPermImportResult>(
+        `/api/apps/${encodeURIComponent(appCode)}/permissions/import`,
+        { method: 'POST', body: { perms } },
+      );
+    },
+
+    /** 列出应用角色映射 seed（P10 兜底默认档）。 */
+    appRoleMap(appCode: string): Promise<ApiResult<AppRoleMap[]>> {
+      return c.requestJSON<AppRoleMap[]>(
+        `/api/apps/${encodeURIComponent(appCode)}/role-map`,
+      );
+    },
+
+    /** 全量替换角色映射 seed（D1 替换语义：空数组=清空；响应为替换后现值）。 */
+    upsertAppRoleMap(
+      appCode: string,
+      seeds: AppRoleMapInput[],
+    ): Promise<ApiResult<AppRoleMap[]>> {
+      return c.requestJSON<AppRoleMap[]>(
+        `/api/apps/${encodeURIComponent(appCode)}/role-map`,
+        {
+          method: 'PUT',
+          body: { seeds },
+        },
+      );
+    },
+
+    /** 通道开启预检（只读、不落库；P1-P6 三态清单）。 */
+    appPreflight(appCode: string): Promise<ApiResult<AppPreflightReport>> {
+      return c.requestJSON<AppPreflightReport>(
+        `/api/apps/${encodeURIComponent(appCode)}/preflight`,
+      );
+    },
+
+    appProjectLinks(appCode: string): Promise<ApiResult<ProjectAppLink[]>> {
+      return c.requestJSON<ProjectAppLink[]>(
+        `/api/apps/${encodeURIComponent(appCode)}/project-links`,
+      );
+    },
+
+    upsertAppProjectLink(
+      appCode: string,
+      body: ProjectLinkInput,
+    ): Promise<ApiResult<ProjectAppLink>> {
+      return c.requestJSON<ProjectAppLink>(
+        `/api/apps/${encodeURIComponent(appCode)}/project-links`,
+        {
+          method: 'POST',
+          body,
+        },
+      );
+    },
+
+    appUnitLinks(appCode: string): Promise<ApiResult<UnitAppLink[]>> {
+      return c.requestJSON<UnitAppLink[]>(
+        `/api/apps/${encodeURIComponent(appCode)}/unit-links`,
+      );
+    },
+
+    upsertAppUnitLink(
+      appCode: string,
+      body: UnitLinkInput,
+    ): Promise<ApiResult<UnitAppLink>> {
+      return c.requestJSON<UnitAppLink>(
+        `/api/apps/${encodeURIComponent(appCode)}/unit-links`,
+        {
+          method: 'POST',
+          body,
+        },
+      );
+    },
+
+    appGrants(
+      appCode: string,
+      params?: QueryParams,
+    ): Promise<ApiResult<AppGrant[]>> {
+      return c.requestJSON<AppGrant[]>(
+        `/api/apps/${encodeURIComponent(appCode)}/grants`,
+        { params },
+      );
+    },
+
+    grantAppRole(
+      appCode: string,
+      body: GrantInput,
+    ): Promise<ApiResult<AppGrant>> {
+      return c.requestJSON<AppGrant>(
+        `/api/apps/${encodeURIComponent(appCode)}/grants`,
+        {
+          method: 'POST',
+          body,
+        },
+      );
+    },
+
+    revokeAppGrant(appCode: string, id: number): Promise<ApiResult<null>> {
+      return c.requestJSON<null>(
+        `/api/apps/${encodeURIComponent(appCode)}/grants/${id}`,
+        {
+          method: 'DELETE',
+        },
+      );
+    },
+
+    reconcileApp(appCode: string): Promise<ApiResult<AppReconcileReport>> {
+      return c.requestJSON<AppReconcileReport>(
+        `/api/apps/${encodeURIComponent(appCode)}/reconcile`,
+        {
+          method: 'POST',
+        },
+      );
+    },
+
+    projectMembers(projectId: number): Promise<ApiResult<ProjectMember[]>> {
+      return c.requestJSON<ProjectMember[]>(
+        `/api/projects/${encodeURIComponent(String(projectId))}/members`,
+      );
+    },
+
+    addProjectMember(
+      projectId: number,
+      body: { person_id: number; role_code: string },
+    ): Promise<ApiResult<null>> {
+      return c.requestJSON<null>(
+        `/api/projects/${encodeURIComponent(String(projectId))}/members`,
+        {
+          method: 'POST',
+          body,
+        },
+      );
+    },
+
+    removeProjectMember(
+      projectId: number,
+      personId: number,
+    ): Promise<ApiResult<null>> {
+      return c.requestJSON<null>(
+        `/api/projects/${encodeURIComponent(String(projectId))}/members/${encodeURIComponent(String(personId))}`,
+        { method: 'DELETE' },
+      );
+    },
   };
 
   return api;

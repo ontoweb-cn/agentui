@@ -4,7 +4,12 @@
 
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Outlet, Route, Routes as RouterRoutes } from 'react-router';
+import {
+  MemoryRouter,
+  Outlet,
+  Route,
+  Routes as RouterRoutes,
+} from 'react-router';
 
 // jest.mock 会被提升到 import 之前：替身函数在工厂里创建，再经被替换的模块取出。
 jest.mock('@/services/uid/api', () => ({
@@ -133,8 +138,12 @@ describe('新增权限点：权限编码从契约选择', () => {
     await user.click(addButton);
 
     const dialog = await screen.findByRole('dialog');
-    const [codeSelect, kindSelect] = within(dialog).getAllByRole('combobox') as HTMLSelectElement[];
-    const options = within(codeSelect).getAllByRole('option') as HTMLOptionElement[];
+    const [codeSelect, kindSelect] = within(dialog).getAllByRole(
+      'combobox',
+    ) as HTMLSelectElement[];
+    const options = within(codeSelect).getAllByRole(
+      'option',
+    ) as HTMLOptionElement[];
     expect(options.map((option) => option.textContent)).toEqual([
       '请选择权限编码',
       'admin（平台档） · 平台管理',
@@ -143,7 +152,9 @@ describe('新增权限点：权限编码从契约选择', () => {
 
     await user.selectOptions(codeSelect, '1');
     // 契约模式下没有手填输入框：编码只读地来自下拉。
-    expect(within(dialog).queryByPlaceholderText('如 admin / project-dev')).toBeNull();
+    expect(
+      within(dialog).queryByPlaceholderText('如 admin / project-dev'),
+    ).toBeNull();
     expect(within(dialog).getByDisplayValue('项目开发')).toBeTruthy();
     expect(kindSelect).toBeDisabled();
     expect(kindSelect).toHaveValue('project');
@@ -158,7 +169,8 @@ describe('新增权限点：权限编码从契约选择', () => {
     await user.click(within(dialog).getByRole('button', { name: '保存' }));
     // 占位项 <option> 也是这句文案，这里只认错误提示那个 <p>。
     const errorText = await within(dialog).findByText(
-      (_, element) => element?.tagName === 'P' && element.textContent === '请选择权限编码',
+      (_, element) =>
+        element?.tagName === 'P' && element.textContent === '请选择权限编码',
     );
     expect(errorText).toBeTruthy();
     expect(mockApi.upsertAppPermission).not.toHaveBeenCalled();
@@ -184,7 +196,9 @@ describe('新增权限点：权限编码从契约选择', () => {
       within(dialog).getByPlaceholderText('如 admin / project-dev'),
       ...within(dialog).getAllByRole('combobox'),
     ] as [HTMLInputElement, HTMLSelectElement];
-    expect(within(dialog).queryByRole('combobox', { name: /从契约选择/ })).toBeNull();
+    expect(
+      within(dialog).queryByRole('combobox', { name: /从契约选择/ }),
+    ).toBeNull();
     expect(codeInput).toBeTruthy();
     expect(kindSelect).toBeEnabled();
   });

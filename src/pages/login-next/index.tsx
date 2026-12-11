@@ -1,11 +1,11 @@
 import SvgIcon from '@/components/svg-icon';
 import { useAuth } from '@/hooks/auth-hooks';
 import {
+  useAuthMode,
   useLogin,
   useLoginChannels,
   useLoginWithChannel,
   useRegister,
-  useAuthMode,
 } from '@/hooks/use-login-request';
 import { useSystemConfig } from '@/hooks/use-system-request';
 import { rsaPsw } from '@/utils';
@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { brandAppName, brandLogo, brandTitle } from '@/utils/brand';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
@@ -33,7 +34,6 @@ import { NICKNAME_PATTERN } from '../user-setting/profile/constants';
 import { BgSvg } from './bg';
 import FlipCard3D, { FlipFaceContext } from './card';
 import './index.less';
-import { brandAppName, brandLogo, brandTitle } from '@/utils/brand';
 
 type LoginFormContentProps = {
   isLoginPage: boolean;
@@ -126,8 +126,8 @@ function LoginFormContent({
                   )}
                 />
               )}
-              {title === 'register' && (
-                isEnterprise ? (
+              {title === 'register' &&
+                (isEnterprise ? (
                   <FormField
                     control={form.control}
                     name="display_name"
@@ -165,8 +165,7 @@ function LoginFormContent({
                       </FormItem>
                     )}
                   />
-                )
-              )}
+                ))}
 
               {title === 'register' && isEnterprise && (
                 <FormField
@@ -325,7 +324,12 @@ const Login = () => {
   const { channels, loading: channelsLoading } = useLoginChannels();
   const { login: loginWithChannel, loading: loginWithChannelLoading } =
     useLoginWithChannel();
-  const { authMode, postLoginPath, loading: authModeLoading, sso } = useAuthMode();
+  const {
+    authMode,
+    postLoginPath,
+    loading: authModeLoading,
+    sso,
+  } = useAuthMode();
   const { t, i18n } = useTranslation('translation', { keyPrefix: 'login' });
   const { t: tSetting } = useTranslation('translation', {
     keyPrefix: 'setting',
@@ -361,13 +365,18 @@ const Login = () => {
       // 否则失败回跳会在刷新后重新触发自动跳转。
       const url = new URL(window.location.href);
       url.searchParams.delete('ssoError');
-      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+      window.history.replaceState(
+        {},
+        '',
+        `${url.pathname}${url.search}${url.hash}`,
+      );
     }
   }, [ssoNotice]);
 
   // 回调失败回跳标记：强制展示本地入口，且不再自动跳转。
   const [ssoFallback] = useState(
-    () => new URLSearchParams(window.location.search).get('ssoFallback') === '1',
+    () =>
+      new URLSearchParams(window.location.search).get('ssoFallback') === '1',
   );
   // 运维应急入口：不展示链接，仅在显式访问时生效。
   const [ssoLocal] = useState(
@@ -388,7 +397,8 @@ const Login = () => {
     if (channelsLoading || authModeLoading) return;
     const ready = channelsReady;
     const provider =
-      sso.defaultProvider && ready.some((c) => c.channel === sso.defaultProvider)
+      sso.defaultProvider &&
+      ready.some((c) => c.channel === sso.defaultProvider)
         ? sso.defaultProvider
         : ready.length === 1
           ? ready[0].channel
@@ -516,7 +526,9 @@ const Login = () => {
     try {
       // 企业版模式:intellect-team 不支持 RSA 加密密码,接受明文(依赖 HTTPS 传输安全)
       // 社区版模式:intellect-rag 要求 RSA + Base64 加密
-      const password = isEnterprise ? params.password : (rsaPsw(params.password) as string);
+      const password = isEnterprise
+        ? params.password
+        : (rsaPsw(params.password) as string);
 
       if (title === 'login') {
         const loginField = isEnterprise
@@ -585,7 +597,9 @@ const Login = () => {
                 className="size-8 mr-[12] cursor-pointer"
               />
             </div>
-            <div className="text-xl font-bold self-center">{brandAppName()}</div>
+            <div className="text-xl font-bold self-center">
+              {brandAppName()}
+            </div>
           </div>
           <h1 className="text-4xl font-medium  text-center mb-2">
             {brandTitle(i18n.language)}
@@ -595,7 +609,8 @@ const Login = () => {
           {ssoNotice && (
             <p className="mb-4 rounded-lg border border-state-error/20 bg-state-error/10 px-4 py-2 text-sm text-state-error">
               {t(`ssoError.${ssoNotice}`, {
-                defaultValue: 'SSO provider is temporarily unavailable, please retry later',
+                defaultValue:
+                  'SSO provider is temporarily unavailable, please retry later',
               })}
             </p>
           )}

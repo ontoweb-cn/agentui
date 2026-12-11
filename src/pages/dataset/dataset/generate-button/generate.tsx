@@ -156,7 +156,10 @@ const MenuItem: React.FC<{
                   runGenerate({ type });
                 }}
               >
-                <IconFontFill name="reparse" className="text-accent-primary-text" />
+                <IconFontFill
+                  name="reparse"
+                  className="text-accent-primary-text"
+                />
               </span>
             )}
             {status !== generateStatus.failed && (

@@ -5,7 +5,12 @@ export { TaskCard } from './task-card';
 export type { TaskCardProps, TaskStatus } from './types';
 
 export { TaskProgress } from './task-progress';
-export type { TaskProgressProps, ProgressNode, ProgressNodeType, ProgressNodeStatus } from './types';
+export type {
+  ProgressNode,
+  ProgressNodeStatus,
+  ProgressNodeType,
+  TaskProgressProps,
+} from './types';
 
 export { ToolPanel } from './tool-panel';
 export type { ToolPanelProps } from './types';

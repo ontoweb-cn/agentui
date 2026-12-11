@@ -12,7 +12,9 @@ const TASK_STATUSES = new Set<TaskLifecycleStatus>([
   'unknown',
 ]);
 
-export function normalizeTaskStatus(value?: string | null): TaskLifecycleStatus {
+export function normalizeTaskStatus(
+  value?: string | null,
+): TaskLifecycleStatus {
   const status = String(value ?? '').toLowerCase() as TaskLifecycleStatus;
   return TASK_STATUSES.has(status) ? status : 'unknown';
 }

@@ -299,7 +299,11 @@ export interface ImportPreview {
   valid: number;
   invalid: number;
   errors: ImportRowError[];
-  rows?: Array<{ row: number; data: Record<string, string>; errors?: string[] }>;
+  rows?: Array<{
+    row: number;
+    data: Record<string, string>;
+    errors?: string[];
+  }>;
 }
 
 export interface ImportJob {
@@ -329,7 +333,6 @@ export interface ExportJob {
   file_name?: string;
   created_at: string;
 }
-
 
 export interface QueryParams {
   [key: string]: string | number | boolean | null | undefined;

@@ -3,8 +3,8 @@ import { redirect } from 'react-router';
 
 import { Routes } from '@/constants/routes';
 
-import { redirectPreservingSearch } from '../redirect';
 import type { ModuleDefinition } from '../_types';
+import { redirectPreservingSearch } from '../redirect';
 
 /**
  * 旧门户前缀 /portal/* → /uid/*（保留 query）。

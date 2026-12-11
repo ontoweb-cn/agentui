@@ -27,10 +27,7 @@ function aggregateTone(
   if (entries.length === 0) return 'unknown';
   if (
     entries.some(
-      (entry) =>
-        entry.status === 'unhealthy' ||
-        entry.degraded ||
-        entry.stale,
+      (entry) => entry.status === 'unhealthy' || entry.degraded || entry.stale,
     )
   ) {
     return 'warning';
@@ -42,11 +39,7 @@ function aggregateTone(
 }
 
 function statusTone(entry: ServiceHealthEntry): AggregateTone {
-  if (
-    entry.status === 'unhealthy' ||
-    entry.degraded ||
-    entry.stale
-  ) {
+  if (entry.status === 'unhealthy' || entry.degraded || entry.stale) {
     return 'warning';
   }
   return entry.status === 'healthy' ? 'healthy' : 'unknown';
@@ -181,12 +174,9 @@ export function ServiceStatusButton({
                         <span
                           className={cn(
                             'size-2 shrink-0 rounded-full',
-                            entryTone === 'healthy' &&
-                              'bg-state-success',
-                            entryTone === 'warning' &&
-                              'bg-state-warning',
-                            entryTone === 'unknown' &&
-                              'bg-text-secondary',
+                            entryTone === 'healthy' && 'bg-state-success',
+                            entryTone === 'warning' && 'bg-state-warning',
+                            entryTone === 'unknown' && 'bg-text-secondary',
                           )}
                           aria-hidden="true"
                         />

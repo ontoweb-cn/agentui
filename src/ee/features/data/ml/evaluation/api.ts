@@ -25,9 +25,13 @@ export class PortalApiError extends Error {
 export function isPortalUnavailable(error: unknown): boolean {
   return (
     error instanceof PortalApiError &&
-    ['AIDEVOPS_DISABLED', 'AIDEVOPS_UNAVAILABLE', 'AIDEVOPS_UPSTREAM_ERROR', '503', '502'].includes(
-      error.code,
-    )
+    [
+      'AIDEVOPS_DISABLED',
+      'AIDEVOPS_UNAVAILABLE',
+      'AIDEVOPS_UPSTREAM_ERROR',
+      '503',
+      '502',
+    ].includes(error.code)
   );
 }
 

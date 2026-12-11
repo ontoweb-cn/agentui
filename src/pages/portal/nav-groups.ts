@@ -42,9 +42,19 @@ export const PORTAL_GROUPS: PortalGroup[] = [
     labelKey: 'portal.nav.systemSettings',
     icon: LucideSettings,
     tabs: [
-      { key: 'apps', labelKey: 'portal.nav.apps', permission: 'role:admin', orgScope: true },
+      {
+        key: 'apps',
+        labelKey: 'portal.nav.apps',
+        permission: 'role:admin',
+        orgScope: true,
+      },
       { key: 'dicts', labelKey: 'portal.nav.dicts', permission: 'dict:read' },
-      { key: 'smtp', labelKey: 'portal.nav.smtpSettings', permission: 'role:admin', orgScope: true },
+      {
+        key: 'smtp',
+        labelKey: 'portal.nav.smtpSettings',
+        permission: 'role:admin',
+        orgScope: true,
+      },
     ],
   },
   {
@@ -53,10 +63,23 @@ export const PORTAL_GROUPS: PortalGroup[] = [
     labelKey: 'portal.nav.orgPeople',
     icon: LucideNetwork,
     tabs: [
-      { key: 'roles', labelKey: 'portal.nav.roles', permission: 'role:admin', orgScope: true },
+      {
+        key: 'roles',
+        labelKey: 'portal.nav.roles',
+        permission: 'role:admin',
+        orgScope: true,
+      },
       { key: 'units', labelKey: 'portal.nav.units', permission: 'unit:read' },
-      { key: 'persons', labelKey: 'portal.nav.persons', permission: 'person:read' },
-      { key: 'classes', labelKey: 'portal.nav.classes', permission: 'class:read' },
+      {
+        key: 'persons',
+        labelKey: 'portal.nav.persons',
+        permission: 'person:read',
+      },
+      {
+        key: 'classes',
+        labelKey: 'portal.nav.classes',
+        permission: 'class:read',
+      },
     ],
   },
   {
@@ -66,8 +89,16 @@ export const PORTAL_GROUPS: PortalGroup[] = [
     icon: LucideActivity,
     tabs: [
       { key: 'jobs', labelKey: 'portal.nav.jobs', permission: 'sync:write' },
-      { key: 'reconcile', labelKey: 'portal.nav.reconcile', permission: 'reconcile:read' },
-      { key: 'auditLogs', labelKey: 'portal.nav.auditLogs', permission: 'audit:read' },
+      {
+        key: 'reconcile',
+        labelKey: 'portal.nav.reconcile',
+        permission: 'reconcile:read',
+      },
+      {
+        key: 'auditLogs',
+        labelKey: 'portal.nav.auditLogs',
+        permission: 'audit:read',
+      },
     ],
   },
 ];
@@ -105,15 +136,19 @@ export function getPortalGroup(key: string): PortalGroup {
  * routes.tsx 的 loader 302 与交付文档共用此映射；落点 tab key 必须是
  * 目标分组已声明的 TAB（有测试兜底）。
  */
-export const LEGACY_TAB_REDIRECTS: ReadonlyArray<{ from: string; to: string }> = [
-  { from: Routes.PortalApps, to: `${Routes.PortalSettings}?tab=apps` },
-  { from: Routes.PortalDicts, to: `${Routes.PortalSettings}?tab=dicts` },
-  { from: Routes.PortalSmtpSettings, to: `${Routes.PortalSettings}?tab=smtp` },
-  { from: Routes.PortalRoles, to: `${Routes.PortalOrgPeople}?tab=roles` },
-  { from: Routes.PortalUnits, to: `${Routes.PortalOrgPeople}?tab=units` },
-  { from: Routes.PortalPersons, to: `${Routes.PortalOrgPeople}?tab=persons` },
-  { from: Routes.PortalClasses, to: `${Routes.PortalOrgPeople}?tab=classes` },
-  { from: Routes.PortalJobs, to: `${Routes.PortalOps}?tab=jobs` },
-  { from: Routes.PortalReconcile, to: `${Routes.PortalOps}?tab=reconcile` },
-  { from: Routes.PortalAuditLogs, to: `${Routes.PortalOps}?tab=auditLogs` },
-];
+export const LEGACY_TAB_REDIRECTS: ReadonlyArray<{ from: string; to: string }> =
+  [
+    { from: Routes.PortalApps, to: `${Routes.PortalSettings}?tab=apps` },
+    { from: Routes.PortalDicts, to: `${Routes.PortalSettings}?tab=dicts` },
+    {
+      from: Routes.PortalSmtpSettings,
+      to: `${Routes.PortalSettings}?tab=smtp`,
+    },
+    { from: Routes.PortalRoles, to: `${Routes.PortalOrgPeople}?tab=roles` },
+    { from: Routes.PortalUnits, to: `${Routes.PortalOrgPeople}?tab=units` },
+    { from: Routes.PortalPersons, to: `${Routes.PortalOrgPeople}?tab=persons` },
+    { from: Routes.PortalClasses, to: `${Routes.PortalOrgPeople}?tab=classes` },
+    { from: Routes.PortalJobs, to: `${Routes.PortalOps}?tab=jobs` },
+    { from: Routes.PortalReconcile, to: `${Routes.PortalOps}?tab=reconcile` },
+    { from: Routes.PortalAuditLogs, to: `${Routes.PortalOps}?tab=auditLogs` },
+  ];

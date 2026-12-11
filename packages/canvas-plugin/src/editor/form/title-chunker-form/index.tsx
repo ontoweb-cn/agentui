@@ -1,6 +1,6 @@
 import { FormFieldType, RenderField } from '@/components/dynamic-form';
-import { SelectWithSearch } from '@/components/originui/select-with-search';
 import { IntellectFormItem } from '@/components/intellect-form';
+import { SelectWithSearch } from '@/components/originui/select-with-search';
 import { BlockButton, Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Form } from '@/components/ui/form';

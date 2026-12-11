@@ -1,7 +1,7 @@
+import { LayoutGrid } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { LayoutGrid } from 'lucide-react';
 
 import { collectApps } from '@/features/_registry';
 import { cn } from '@/lib/utils';

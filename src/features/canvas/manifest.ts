@@ -1,7 +1,7 @@
 // 画布插件薄封装:指向独立包 @agentui/canvas-plugin
 // _registry.ts 的 import.meta.glob('./*/manifest.ts') 自动发现并加载
-import canvasModule from '@agentui/canvas-plugin';
 import type { ModuleContext, ModuleDefinition } from '@/features/_types';
+import canvasModule from '@agentui/canvas-plugin';
 
 // R2 压制(canvas-stage4 spec §9.2):运行时已安装 canvas 插件(host 档)时,
 // 编译期注册必须退位——initRuntimePlugins 先于 App 求值把合法插件 id 写入

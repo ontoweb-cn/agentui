@@ -19,13 +19,6 @@ import {
   useSelectedIds,
 } from '@/hooks/logic-hooks/use-row-selection';
 import { useFetchDocumentList } from '@/hooks/use-document-request';
-import {
-  AdvancedSearchPanel,
-  buildAdvancedSearch,
-  EMPTY_ADVANCED_SEARCH,
-  type AdvancedSearchState,
-} from './advanced-search';
-import { downloadDocumentTemplate, downloadFaqTemplate } from './download-template';
 import { useFetchKnowledgeBaseConfiguration } from '@/hooks/use-knowledge-request';
 import { LucidePlus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -34,7 +27,17 @@ import { MetadataType } from '../components/metedata/constant';
 import { useManageMetadata } from '../components/metedata/hooks/use-manage-modal';
 import { ManageMetadataModal } from '../components/metedata/manage-modal';
 import { useKnowledgeBaseContext } from '../contexts/knowledge-base-context';
+import {
+  AdvancedSearchPanel,
+  buildAdvancedSearch,
+  EMPTY_ADVANCED_SEARCH,
+  type AdvancedSearchState,
+} from './advanced-search';
 import { DatasetTable } from './dataset-table';
+import {
+  downloadDocumentTemplate,
+  downloadFaqTemplate,
+} from './download-template';
 import Generate from './generate-button/generate';
 import { ReparseDialog } from './reparse-dialog';
 import { useBulkOperateDataset } from './use-bulk-operate-dataset';
@@ -53,8 +56,13 @@ export default function Dataset() {
   } = useHandleUploadDocument();
   const { knowledgeBase } = useKnowledgeBaseContext();
   // G10 高级搜索（#176/#201）：条件在本地维护，查询时并入列表请求。
-  const [advanced, setAdvanced] = useState<AdvancedSearchState>(EMPTY_ADVANCED_SEARCH);
-  const advancedQuery = useMemo(() => buildAdvancedSearch(advanced), [advanced]);
+  const [advanced, setAdvanced] = useState<AdvancedSearchState>(
+    EMPTY_ADVANCED_SEARCH,
+  );
+  const advancedQuery = useMemo(
+    () => buildAdvancedSearch(advanced),
+    [advanced],
+  );
 
   const {
     searchString,
@@ -258,7 +266,10 @@ export default function Dataset() {
             testIdPrefix="dataset-advanced-search"
           />
           {Object.keys(advancedQuery).length > 0 && (
-            <p className="mt-1 text-xs text-text-secondary" data-testid="dataset-advanced-summary">
+            <p
+              className="mt-1 text-xs text-text-secondary"
+              data-testid="dataset-advanced-summary"
+            >
               {t('advancedSearch.applied').replace(
                 '{count}',
                 String(Object.keys(advancedQuery).length),

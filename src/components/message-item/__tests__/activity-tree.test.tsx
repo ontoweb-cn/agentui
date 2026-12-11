@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import type { ToolCallRecord } from '@/interfaces/database/chat';
 import { ActivityTree } from '../activity-tree';
@@ -9,9 +9,7 @@ jest.mock('../../next-message-item/tool-call-card', () => ({
   ),
 }));
 
-function makeRecord(
-  overrides: Partial<ToolCallRecord> = {},
-): ToolCallRecord {
+function makeRecord(overrides: Partial<ToolCallRecord> = {}): ToolCallRecord {
   return {
     toolCallId: 'tool-1',
     toolName: 'search',
@@ -32,7 +30,11 @@ describe('ActivityTree', () => {
     render(
       <ActivityTree
         records={[
-          makeRecord({ toolCallId: '1', toolName: 'search', status: 'running' }),
+          makeRecord({
+            toolCallId: '1',
+            toolName: 'search',
+            status: 'running',
+          }),
           makeRecord({ toolCallId: '2', toolName: 'read', durationMs: 2000 }),
         ]}
         isStreaming
@@ -101,12 +103,7 @@ describe('ActivityTree', () => {
   });
 
   it('defaultOpen 可覆盖默认折叠', () => {
-    render(
-      <ActivityTree
-        records={[makeRecord()]}
-        defaultOpen
-      />,
-    );
+    render(<ActivityTree records={[makeRecord()]} defaultOpen />);
 
     expect(screen.getByTestId('activity-content')).toBeInTheDocument();
   });

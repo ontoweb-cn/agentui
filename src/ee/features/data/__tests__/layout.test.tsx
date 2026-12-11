@@ -25,16 +25,31 @@ function renderLayout(initialEntry: string = AppRoutes.Dev) {
         <Route path={AppRoutes.Dev} element={<DataLayout />}>
           <Route index element={<div>dev landing</div>} />
           <Route path="agents" element={<div>agents content</div>} />
-          <Route path="agents/templates" element={<div>templates content</div>} />
+          <Route
+            path="agents/templates"
+            element={<div>templates content</div>}
+          />
           <Route path="ml/evaluation" element={<div>evaluation content</div>} />
           <Route path="kg" element={<div>kg content</div>} />
           <Route path="tasks" element={<div>tasks content</div>} />
           <Route path="team" element={<div>team content</div>} />
           <Route path="projects" element={<div>projects content</div>} />
-          <Route path="projects/:id" element={<div>project detail content</div>} />
-          <Route path="data/media/datasets" element={<div>datasets content</div>} />
-          <Route path="data/metadata/tables" element={<div>tables content</div>} />
-          <Route path="data/annotations" element={<div>annotations content</div>} />
+          <Route
+            path="projects/:id"
+            element={<div>project detail content</div>}
+          />
+          <Route
+            path="data/media/datasets"
+            element={<div>datasets content</div>}
+          />
+          <Route
+            path="data/metadata/tables"
+            element={<div>tables content</div>}
+          />
+          <Route
+            path="data/annotations"
+            element={<div>annotations content</div>}
+          />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -75,11 +90,17 @@ describe('DataLayout（开发）', () => {
       'aria-current',
       'page',
     );
-    expect(screen.getByTestId('dev-submenu-agent-templates')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('dev-submenu-agent-templates'),
+    ).toBeInTheDocument();
     // 其他专区的子菜单不再出现，只在切换列表中保留专区入口
     expect(screen.queryByTestId('dev-submenu-kg')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('data-submenu-datasets')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('dev-submenu-evaluation')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('data-submenu-datasets'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('dev-submenu-evaluation'),
+    ).not.toBeInTheDocument();
     expect(screen.getByTestId('dev-zone-kg')).toBeInTheDocument();
     expect(screen.getByTestId('dev-zone-data')).toBeInTheDocument();
     // 开发管理分组固定在侧栏底部，不再出现在切换列表（避免同一入口重复）
@@ -91,9 +112,10 @@ describe('DataLayout（开发）', () => {
     renderLayout(AppRoutes.DevAgentTemplates);
 
     expect(screen.getByText('templates content')).toBeInTheDocument();
-    expect(
-      screen.getByTestId('dev-submenu-agent-templates'),
-    ).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('dev-submenu-agent-templates')).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
     expect(screen.getByTestId('dev-submenu-agents')).not.toHaveAttribute(
       'aria-current',
     );
@@ -139,9 +161,10 @@ describe('DataLayout（开发）', () => {
     ]) {
       expect(screen.getByTestId(testId)).toBeInTheDocument();
     }
-    expect(
-      screen.getByTestId('data-submenu-data-annotations'),
-    ).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('data-submenu-data-annotations')).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
     expect(screen.queryByTestId('dev-submenu-kg')).not.toBeInTheDocument();
   });
 

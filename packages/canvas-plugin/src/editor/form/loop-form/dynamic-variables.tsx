@@ -1,7 +1,7 @@
 import { BoolSegmented } from '@/components/bool-segmented';
+import { IntellectFormItem } from '@/components/intellect-form';
 import { KeyInput } from '@/components/key-input';
 import { SelectWithSearch } from '@/components/originui/select-with-search';
-import { IntellectFormItem } from '@/components/intellect-form';
 import { useIsDarkTheme } from '@/components/theme-provider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -177,7 +177,10 @@ export function DynamicVariables({
                     <KeyInput></KeyInput>
                   </IntellectFormItem>
                   <Separator className="w-2" />
-                  <IntellectFormItem name={operatorFieldAlias} className="flex-1">
+                  <IntellectFormItem
+                    name={operatorFieldAlias}
+                    className="flex-1"
+                  >
                     {(field) => (
                       <SelectWithSearch
                         value={field.value}

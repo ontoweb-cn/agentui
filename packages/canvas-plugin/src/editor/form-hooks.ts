@@ -13,7 +13,9 @@ export const useBuildFormSelectOptions = (
     (toList: string[]) => {
       const excludedNodes: Operator[] = [
         Operator.Note,
-        ...((RestrictedUpstreamMap as Record<string, Operator[]>)[operatorName] ?? []),
+        ...((RestrictedUpstreamMap as Record<string, Operator[]>)[
+          operatorName
+        ] ?? []),
       ];
       return nodes
         .filter(

@@ -3,7 +3,11 @@ import { Navigate } from 'react-router';
 
 import { Button } from '@/components/ui/button';
 import { Routes } from '@/constants/routes';
-import { ADMIN_DASHBOARD_PERMISSIONS, api, errorMessage } from '@/services/uid/api';
+import {
+  ADMIN_DASHBOARD_PERMISSIONS,
+  api,
+  errorMessage,
+} from '@/services/uid/api';
 import {
   formatCount,
   formatDateTime,
@@ -93,7 +97,9 @@ export default function DashboardPage() {
                 key={card.key}
                 className="rounded-lg border border-border-button bg-bg-card p-4"
               >
-                <span className="text-xs text-text-secondary">{card.label}</span>
+                <span className="text-xs text-text-secondary">
+                  {card.label}
+                </span>
                 <strong className="mt-1 block text-2xl font-semibold text-text-primary">
                   {formatCount(summary[card.key])}
                 </strong>
@@ -115,13 +121,17 @@ export default function DashboardPage() {
             {reconcile ? (
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
-                  <span className="block text-xs text-text-secondary">状态</span>
+                  <span className="block text-xs text-text-secondary">
+                    状态
+                  </span>
                   <strong className="mt-1 block text-sm text-text-primary">
                     {statusLabel(reconcile.status)}
                   </strong>
                 </div>
                 <div>
-                  <span className="block text-xs text-text-secondary">差异数</span>
+                  <span className="block text-xs text-text-secondary">
+                    差异数
+                  </span>
                   <strong className="mt-1 block text-sm text-text-primary">
                     {formatCount(reconcile.diffs)}
                   </strong>

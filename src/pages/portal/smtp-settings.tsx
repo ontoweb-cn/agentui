@@ -16,8 +16,8 @@ import {
   api,
   errorMessage,
   type NotifyTemplate,
-  type SmtpSettings as SmtpSettingsData,
   type SmtpSettingsBody,
+  type SmtpSettings as SmtpSettingsData,
   type SmtpStats,
 } from '@/services/uid/api';
 import { hasPermission } from '@/services/uid/format';
@@ -389,7 +389,10 @@ export default function SmtpSettingsPage() {
     if (next === tplKind) {
       return;
     }
-    if (tplDirty && !window.confirm('当前模板有未保存的修改，切换后将被丢弃。确定继续？')) {
+    if (
+      tplDirty &&
+      !window.confirm('当前模板有未保存的修改，切换后将被丢弃。确定继续？')
+    ) {
       return;
     }
     setTplKind(next);
@@ -399,7 +402,10 @@ export default function SmtpSettingsPage() {
     if (next === tplLocale) {
       return;
     }
-    if (tplDirty && !window.confirm('当前模板有未保存的修改，切换后将被丢弃。确定继续？')) {
+    if (
+      tplDirty &&
+      !window.confirm('当前模板有未保存的修改，切换后将被丢弃。确定继续？')
+    ) {
       return;
     }
     setTplLocale(next);
@@ -647,8 +653,9 @@ export default function SmtpSettingsPage() {
 
       <Panel title="模板编辑">
         <p className="text-sm text-text-secondary">
-          按事件与语言覆盖内置模板；保存后即时生效。主题使用 text/template，正文使用 HTML
-          模板，仅允许下列变量；Password 仅开通通知可用且必须原样出现在可见文本中。预览使用当前草稿与固定占位密码。
+          按事件与语言覆盖内置模板；保存后即时生效。主题使用
+          text/template，正文使用 HTML 模板，仅允许下列变量；Password
+          仅开通通知可用且必须原样出现在可见文本中。预览使用当前草稿与固定占位密码。
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <Field label="通知事件">

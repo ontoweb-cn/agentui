@@ -53,7 +53,13 @@ const RESOURCE_SLUGS: Record<string, string> = {
   app: 'apps',
 };
 
-function DetailRow({ label, children }: { label: string; children: ReactNode }) {
+function DetailRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
   return (
     <div className="flex gap-2">
       <dt className="w-20 shrink-0 text-text-secondary">{label}</dt>
@@ -114,9 +120,9 @@ export function AssetWorkspace({
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('overview');
   const [copied, setCopied] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const tabRefs = useRef<Partial<Record<WorkspaceTab, HTMLButtonElement | null>>>(
-    {},
-  );
+  const tabRefs = useRef<
+    Partial<Record<WorkspaceTab, HTMLButtonElement | null>>
+  >({});
 
   const detail = useQuery<MarketAsset, Error>({
     queryKey: ['aihub-asset', assetId],
@@ -173,7 +179,7 @@ export function AssetWorkspace({
   const isAgent = asset?.asset_type === 'agent';
   const isDataset = asset?.asset_type === 'dataset';
   const typeSlug = asset
-    ? RESOURCE_SLUGS[asset.asset_type] ?? `${asset.asset_type}s`
+    ? (RESOURCE_SLUGS[asset.asset_type] ?? `${asset.asset_type}s`)
     : undefined;
   const related = useQuery({
     queryKey: ['aihub-related', typeSlug, asset?.field, asset?.id],
@@ -236,9 +242,7 @@ export function AssetWorkspace({
       className={cn(
         'flex shrink-0 flex-col overflow-hidden bg-bg-base',
         'transition-[width] ease-out duration-300',
-        visible
-          ? 'xl:w-[440px] xl:border-l xl:border-border-button'
-          : 'xl:w-0',
+        visible ? 'xl:w-[440px] xl:border-l xl:border-border-button' : 'xl:w-0',
         'max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-40 max-xl:w-[min(440px,calc(100vw-4rem))] max-xl:border-l max-xl:border-border-button max-xl:shadow-xl',
         !visible && 'max-xl:hidden',
       )}
@@ -429,8 +433,7 @@ export function AssetWorkspace({
                       })}
                     </DetailRow>
                   )}
-                  {(asset.hardware?.framework ||
-                    asset.hardware?.runtime) && (
+                  {(asset.hardware?.framework || asset.hardware?.runtime) && (
                     <DetailRow label={t('aihub.hardware.frameworkLabel')}>
                       {[asset.hardware?.framework, asset.hardware?.runtime]
                         .filter(Boolean)
@@ -477,12 +480,16 @@ export function AssetWorkspace({
                       )}
                       {typeof spec.checksum === 'string' && (
                         <DetailRow label={t('aihub.dataset.checksumLabel')}>
-                          <span className="break-all text-xs">{spec.checksum}</span>
+                          <span className="break-all text-xs">
+                            {spec.checksum}
+                          </span>
                         </DetailRow>
                       )}
                       <DetailRow label={t('aihub.dataset.storageLabel')}>
                         {storageUri ? (
-                          <span className="break-all text-xs">{storageUri}</span>
+                          <span className="break-all text-xs">
+                            {storageUri}
+                          </span>
                         ) : (
                           <span className="text-text-secondary">
                             {t('aihub.dataset.storageRestricted')}

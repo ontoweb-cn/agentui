@@ -40,9 +40,7 @@ function readDomains(value: string | null, legacy: string): string[] {
   const domains = (value ?? '')
     .split(',')
     .map((item) => item.trim())
-    .filter(
-      (item) => item && item !== 'all' && SAFE_FILTER_KEY.test(item),
-    );
+    .filter((item) => item && item !== 'all' && SAFE_FILTER_KEY.test(item));
   const unique = Array.from(new Set(domains));
   if (unique.length === 0 && legacy !== 'all') return [legacy];
   return unique;
@@ -113,9 +111,7 @@ function AssetList({ type, assetId }: { type: string; assetId?: string }) {
   const taxonomies = useQuery({
     queryKey: ['aihub-taxonomies', type, field],
     queryFn: async () =>
-      (
-        await fetchTaxonomies(type, field === 'all' ? undefined : field)
-      ).data,
+      (await fetchTaxonomies(type, field === 'all' ? undefined : field)).data,
   });
 
   const list = useQuery({
@@ -155,14 +151,16 @@ function AssetList({ type, assetId }: { type: string; assetId?: string }) {
   };
   const fieldLabel = (key: string) => labelOf(taxonomies.data?.fields, key);
   const domainLabel = (key: string) => labelOf(taxonomies.data?.domains, key);
-  const facetLabel = (item: { key: string; label: { zh: string; en?: string } }) =>
-    (isZh ? item.label.zh : item.label.en || item.label.zh) || item.key;
+  const facetLabel = (item: {
+    key: string;
+    label: { zh: string; en?: string };
+  }) => (isZh ? item.label.zh : item.label.en || item.label.zh) || item.key;
   const archFacets = (taxonomies.data?.hardware?.arch ?? []).filter(
     (item) => item.count > 0,
   );
-  const accelFacets = (
-    taxonomies.data?.hardware?.accelerators ?? []
-  ).filter((item) => item.count > 0);
+  const accelFacets = (taxonomies.data?.hardware?.accelerators ?? []).filter(
+    (item) => item.count > 0,
+  );
 
   const assets = list.data?.items ?? [];
   const fallbackAsset = assets.find((asset) => asset.id === assetId);
@@ -307,18 +305,18 @@ function AssetList({ type, assetId }: { type: string; assetId?: string }) {
                 {(taxonomies.data?.fields ?? [])
                   .filter((item) => !item.synthetic)
                   .map((item) => (
-                  <Chip
-                    key={item.key}
-                    active={field === item.key}
-                    onClick={() => navigateWith({ field: item.key })}
-                    testId={`aihub-filter-field-${item.key}`}
-                  >
-                    {labelOf(taxonomies.data?.fields, item.key)}
-                    <span className="ml-1 text-xs text-text-secondary">
-                      {item.count}
-                    </span>
-                  </Chip>
-                ))}
+                    <Chip
+                      key={item.key}
+                      active={field === item.key}
+                      onClick={() => navigateWith({ field: item.key })}
+                      testId={`aihub-filter-field-${item.key}`}
+                    >
+                      {labelOf(taxonomies.data?.fields, item.key)}
+                      <span className="ml-1 text-xs text-text-secondary">
+                        {item.count}
+                      </span>
+                    </Chip>
+                  ))}
               </div>
 
               <div className="flex flex-wrap items-center gap-2">

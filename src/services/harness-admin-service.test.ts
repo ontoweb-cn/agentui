@@ -2,8 +2,8 @@
 // Constitution Principle V (Token Security) + I (BFF-Mediated)。
 // 验证 CRUD API 调用路径、请求体、响应解析,Mock request 层,不发真实网络请求。
 
-import request from '@/utils/next-request';
 import api from '@/utils/api';
+import request from '@/utils/next-request';
 import {
   createHarnessBackend,
   deleteHarnessBackend,
@@ -55,9 +55,12 @@ jest.mock('@/utils/api', () => ({
   default: {
     listHarnessBackends: '/api/bff/admin/harness-backends',
     createHarnessBackend: '/api/bff/admin/harness-backends',
-    updateHarnessBackend: (id: string) => `/api/bff/admin/harness-backends/${id}`,
-    deleteHarnessBackend: (id: string) => `/api/bff/admin/harness-backends/${id}`,
-    switchHarnessBackend: (id: string) => `/api/bff/admin/harness-backends/${id}/switch`,
+    updateHarnessBackend: (id: string) =>
+      `/api/bff/admin/harness-backends/${id}`,
+    deleteHarnessBackend: (id: string) =>
+      `/api/bff/admin/harness-backends/${id}`,
+    switchHarnessBackend: (id: string) =>
+      `/api/bff/admin/harness-backends/${id}/switch`,
     harnessCapabilities: '/api/bff/capabilities',
   },
 }));
@@ -111,9 +114,7 @@ describe('listHarnessBackends', () => {
 
     const res = await listHarnessBackends();
 
-    expect(mockedRequest.get).toHaveBeenCalledWith(
-      api.listHarnessBackends,
-    );
+    expect(mockedRequest.get).toHaveBeenCalledWith(api.listHarnessBackends);
     expect(mockedRequest.get).toHaveBeenCalledTimes(1);
     expect(res?.data).toEqual(payload);
     expect(res?.data?.data[0].ready).toBe(true);
@@ -330,7 +331,9 @@ describe('getProtocolFamily', () => {
   });
 
   it('intellect-enterprise → intellect-enterprise', () => {
-    expect(getProtocolFamily('intellect-enterprise')).toBe('intellect-enterprise');
+    expect(getProtocolFamily('intellect-enterprise')).toBe(
+      'intellect-enterprise',
+    );
   });
 
   it('OpenAI 兼容后端 → openai-compatible', () => {

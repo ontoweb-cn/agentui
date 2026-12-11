@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { DatasetMetadata } from '@/constants/chat';
+import { useFetchAllAgentList } from '@/hooks/use-agent-request';
 import { useFetchChat, useUpdateChat } from '@/hooks/use-chat-request';
 import { useFindLlmByUuid } from '@/hooks/use-llm-request';
 import { cn } from '@/lib/utils';
@@ -19,9 +20,8 @@ import { useParams } from 'react-router';
 import { z } from 'zod';
 import { getWebSearchProvider } from '../web-search-api-key';
 import ChatBasicSetting from './chat-basic-settings';
-import { RelatedFlowSelector, toFlowCandidates } from './related-flow-selector';
-import { useFetchAllAgentList } from '@/hooks/use-agent-request';
 import { ChatPromptEngine } from './chat-prompt-engine';
+import { RelatedFlowSelector, toFlowCandidates } from './related-flow-selector';
 import { SavingButton } from './saving-button';
 import { useChatSettingSchema } from './use-chat-setting-schema';
 import { useRevealSubmitErrors } from './use-reveal-submit-errors';
@@ -29,10 +29,7 @@ import { useRevealSubmitErrors } from './use-reveal-submit-errors';
 // 开合状态由页面层(chat/index.tsx)持有,齿轮 toggle 常驻 CardHeader
 type ChatSettingsProps = { visible: boolean; switchVisible: () => void };
 
-export function ChatSettings({
-  visible,
-  switchVisible,
-}: ChatSettingsProps) {
+export function ChatSettings({ visible, switchVisible }: ChatSettingsProps) {
   const { data } = useFetchChat();
   const formSchema = useChatSettingSchema(
     data.web_search_configured_providers ?? [],
@@ -92,7 +89,10 @@ export function ChatSettings({
   // （schema 已声明该键，不会被 strip）。提交时并入 prompt_config.relatedFlowId。
   const { data: flowRows, loading: flowLoading } = useFetchAllAgentList();
   const flowCandidates = useMemo(
-    () => toFlowCandidates((flowRows ?? []) as Parameters<typeof toFlowCandidates>[0]),
+    () =>
+      toFlowCandidates(
+        (flowRows ?? []) as Parameters<typeof toFlowCandidates>[0],
+      ),
     [flowRows],
   );
   const relatedFlowId = form.watch('relatedFlowId') ?? '';
@@ -100,12 +100,15 @@ export function ChatSettings({
   const hydratedRef = useRef(false);
   useEffect(() => {
     if (hydratedRef.current) return;
-    const pc = (data as { prompt_config?: { relatedFlowId?: string } } | undefined)
-      ?.prompt_config;
+    const pc = (
+      data as { prompt_config?: { relatedFlowId?: string } } | undefined
+    )?.prompt_config;
     if (pc) {
       hydratedRef.current = true;
       if (pc.relatedFlowId) {
-        form.setValue('relatedFlowId', pc.relatedFlowId, { shouldDirty: false });
+        form.setValue('relatedFlowId', pc.relatedFlowId, {
+          shouldDirty: false,
+        });
       }
     }
   }, [data, form]);
@@ -117,7 +120,8 @@ export function ChatSettings({
     );
     // G12：把关联对话流并入提交载荷（空串表示清除关联）
     if (nextValues?.prompt_config) {
-      nextValues.prompt_config.relatedFlowId = values.relatedFlowId || undefined;
+      nextValues.prompt_config.relatedFlowId =
+        values.relatedFlowId || undefined;
     }
     // 顶层字段不属于后端契约，剔除（已并入 prompt_config）
     delete nextValues.relatedFlowId;
@@ -241,14 +245,14 @@ export function ChatSettings({
                         form.setValue('relatedFlowId', v, { shouldDirty: true })
                       }
                       onClear={() =>
-                        form.setValue('relatedFlowId', '', { shouldDirty: true })
+                        form.setValue('relatedFlowId', '', {
+                          shouldDirty: true,
+                        })
                       }
                     />
                     <ChatPromptEngine
                       advancedSettingOpen={advancedSettingOpen}
-                      onAdvancedSettingOpenChange={
-                        onAdvancedSettingOpenChange
-                      }
+                      onAdvancedSettingOpenChange={onAdvancedSettingOpenChange}
                       configuredProviders={
                         data.web_search_configured_providers ?? []
                       }

@@ -1,10 +1,10 @@
 import { Button, ButtonProps } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import {
   TooltipContent,
   TooltipNode,
   TooltipTrigger,
 } from '@agentui/canvas-plugin/editor/canvas/node/tooltip-node';
-import { cn } from '@/lib/utils';
 import { Position } from '@xyflow/react';
 import { Copy, Play, Trash2 } from 'lucide-react';
 import { MouseEventHandler, PropsWithChildren, useCallback } from 'react';

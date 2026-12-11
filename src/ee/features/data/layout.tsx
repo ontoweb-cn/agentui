@@ -2,16 +2,8 @@ import { Routes } from '@/constants/routes';
 import { useFeatureFlags } from '@/hooks/use-feature-flags';
 import { HubLayout, type HubMenuItem } from '@/layouts/components/hub-layout';
 import {
-  aidevopsPortalUrl,
-  PORTAL_FINETUNE_PATH,
-} from './ml/portal-url';
-import {
-  availableDevZones,
-  type DevZoneKey,
-} from './zones';
-import {
-  LucideBot,
   LucideBookTemplate,
+  LucideBot,
   LucideCpu,
   LucideDatabase,
   LucideFolderKanban,
@@ -26,6 +18,8 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation } from 'react-router';
+import { aidevopsPortalUrl, PORTAL_FINETUNE_PATH } from './ml/portal-url';
+import { availableDevZones, type DevZoneKey } from './zones';
 
 /**
  * 「开发」一级菜单的两栏壳，按专区分组。
@@ -230,7 +224,9 @@ const DataLayout = () => {
       }));
 
   if (isLoading) {
-    return <p className="p-6 text-sm text-text-secondary">{t('data.checking')}</p>;
+    return (
+      <p className="p-6 text-sm text-text-secondary">{t('data.checking')}</p>
+    );
   }
 
   return (

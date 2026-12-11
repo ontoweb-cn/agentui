@@ -45,7 +45,10 @@ export interface WizardStatusResponse {
 }
 
 /** wizard-ent-sso-mode:企业双卡 profile(与 BFF 同步;enterprise-password 为 deprecated 别名) */
-export type WizardSetupProfile = 'enterprise-sso' | 'enterprise-non-sso' | 'enterprise-password';
+export type WizardSetupProfile =
+  | 'enterprise-sso'
+  | 'enterprise-non-sso'
+  | 'enterprise-password';
 
 export interface WizardBackendTypeOption {
   /** 选型主键;企业双卡必不同 */
@@ -139,7 +142,11 @@ export interface WizardSetupResponse {
 }
 
 export interface WizardSetupCheck {
-  id: 'channels' | 'login_redirect' | 'callback_reachable' | 'callback_registered';
+  id:
+    | 'channels'
+    | 'login_redirect'
+    | 'callback_reachable'
+    | 'callback_registered';
   label: string;
   status: 'pass' | 'fail' | 'skip';
   detail?: string;

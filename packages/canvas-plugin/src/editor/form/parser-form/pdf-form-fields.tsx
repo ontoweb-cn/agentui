@@ -1,3 +1,4 @@
+import { IntellectFormItem } from '@/components/intellect-form';
 import { ParseDocumentType } from '@/components/layout-recognize-form-field';
 import {
   ModelTreeSelectFormField,
@@ -7,7 +8,6 @@ import {
   SelectWithSearch,
   SelectWithSearchFlagOptionType,
 } from '@/components/originui/select-with-search';
-import { IntellectFormItem } from '@/components/intellect-form';
 import { isEmpty } from 'lodash';
 import { useEffect, useMemo } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';

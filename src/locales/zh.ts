@@ -58,7 +58,8 @@ export default {
       },
       notProvisioned: {
         title: '账号尚未开通门户身份',
-        detail: '当前账号在统一身份（uid）中没有人员档案，请联系管理员在门户「人员」中建档绑定后重试。',
+        detail:
+          '当前账号在统一身份（uid）中没有人员档案，请联系管理员在门户「人员」中建档绑定后重试。',
       },
     },
     plugins: {
@@ -1598,7 +1599,8 @@ NER：使用 spaCy NER 和基于规则的关键词提取来抽取实体和关系
         cancel: '取消',
         save: '保存',
         deleteTitle: '删除敏感词',
-        deleteDescription: '确定删除选中的 {{count}} 条敏感词吗？该操作不可撤销。',
+        deleteDescription:
+          '确定删除选中的 {{count}} 条敏感词吗？该操作不可撤销。',
         confirmDelete: '确认删除',
       },
       growthRecords: {
@@ -1648,7 +1650,8 @@ NER：使用 spaCy NER 和基于规则的关键词提取来抽取实体和关系
       },
       accessLogs: {
         title: '访问日志',
-        description: '组件调用审计：名称、开始时间、请求时长、状态与请求/响应消息。',
+        description:
+          '组件调用审计：名称、开始时间、请求时长、状态与请求/响应消息。',
         componentPlaceholder: '按组件 ID 过滤',
         statusAll: '全部状态',
         statusOk: '正常',

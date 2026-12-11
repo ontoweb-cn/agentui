@@ -271,8 +271,9 @@ function readHeaderValue(headers: unknown, name: string): string | undefined {
 }
 
 function toTitleCase(name: string): string {
-  return name.replace(/(^|-)([a-z])/g, (_, prefix: string, ch: string) =>
-    `${prefix}${ch.toUpperCase()}`,
+  return name.replace(
+    /(^|-)([a-z])/g,
+    (_, prefix: string, ch: string) => `${prefix}${ch.toUpperCase()}`,
   );
 }
 
@@ -428,8 +429,7 @@ export const listSystemVariables = () =>
 export const updateSystemVariable = (params: {
   varName: string;
   varValue: string;
-}) =>
-  request.put<ResponseData<null>>(adminUpdateSystemVariable, params);
+}) => request.put<ResponseData<null>>(adminUpdateSystemVariable, params);
 
 export const listSystemEnvironments = () =>
   request.get<ResponseData<AdminSystemEnvironment[]>>(
@@ -500,12 +500,22 @@ export interface AdminInviteItem {
 }
 
 export const listAdminInvites = (status?: string) =>
-  request.get<
-    ResponseData<{ invites: AdminInviteItem[]; count: number }>
-  >(api.adminListInvites, status ? { params: { status } } : undefined);
+  request.get<ResponseData<{ invites: AdminInviteItem[]; count: number }>>(
+    api.adminListInvites,
+    status ? { params: { status } } : undefined,
+  );
 
-export const createAdminInvite = (payload: { email?: string; ttl_seconds?: number; reserved_member_id?: string }) =>
-  request.post<ResponseData<{ code: string; expires_at: number | null }>>(api.adminCreateInvite, payload);
+export const createAdminInvite = (payload: {
+  email?: string;
+  ttl_seconds?: number;
+  reserved_member_id?: string;
+}) =>
+  request.post<ResponseData<{ code: string; expires_at: number | null }>>(
+    api.adminCreateInvite,
+    payload,
+  );
 
 export const revokeAdminInvite = (code: string) =>
-  request.delete<ResponseData<{ revoked: boolean }>>(api.adminRevokeInvite(code));
+  request.delete<ResponseData<{ revoked: boolean }>>(
+    api.adminRevokeInvite(code),
+  );

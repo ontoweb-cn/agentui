@@ -1,6 +1,6 @@
 import {
-  Authorization,
   AuthMode,
+  Authorization,
   BackendId,
   Token,
   UserInfo,

@@ -1097,7 +1097,8 @@ export default {
       partialTitle: '부분 삽입',
       extensionTitle: 'Chrome 확장 프로그램',
       tokenError: 'API 키를 먼저 만들어 주세요.',
-      betaError: '시스템 설정 페이지에서 Intellect API 키를 먼저 획득해 주세요.',
+      betaError:
+        '시스템 설정 페이지에서 Intellect API 키를 먼저 획득해 주세요.',
       searching: '검색 중...',
       parsing: '파싱 중',
       uploading: '업로드 중',

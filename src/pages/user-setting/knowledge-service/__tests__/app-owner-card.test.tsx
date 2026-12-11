@@ -10,10 +10,11 @@ jest.mock('@/ee/features/app-owner/api', () => ({
   getAppOwnerState: () => mockGetState(),
   saveAppOwner: (payload: unknown) => mockSave(payload),
   probeAppOwner: (payload: unknown) => mockProbe(payload),
-  setAppOwnerToken: (token: string, clear?: boolean) => mockSetToken(token, clear),
+  setAppOwnerToken: (token: string, clear?: boolean) =>
+    mockSetToken(token, clear),
   readAppOwnerErrorMessage: (error: unknown, fallback: string) =>
-    (error as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-    fallback,
+    (error as { response?: { data?: { message?: string } } })?.response?.data
+      ?.message ?? fallback,
   readAppOwnerErrorCode: () => undefined,
   readAppOwnerStatus: (error: unknown) =>
     (error as { status?: number; response?: { status?: number } })?.status ??
@@ -46,12 +47,18 @@ describe('AppOwnerCard', () => {
 
     render(<AppOwnerCard />);
 
-    expect(await screen.findByTestId('app-owner-base-status')).toHaveTextContent(
-      'http://kb-app:9380',
+    expect(
+      await screen.findByTestId('app-owner-base-status'),
+    ).toHaveTextContent('http://kb-app:9380');
+    expect(screen.getByTestId('app-owner-base-status')).toHaveTextContent(
+      'environment',
     );
-    expect(screen.getByTestId('app-owner-base-status')).toHaveTextContent('environment');
-    expect(screen.getByTestId('app-owner-token-status')).toHaveTextContent('Configured');
-    expect(screen.getByTestId('app-owner-enabled-status')).toHaveTextContent('Off');
+    expect(screen.getByTestId('app-owner-token-status')).toHaveTextContent(
+      'Configured',
+    );
+    expect(screen.getByTestId('app-owner-enabled-status')).toHaveTextContent(
+      'Off',
+    );
   });
 
   it('403 时只显示无权限提示', async () => {
@@ -59,7 +66,9 @@ describe('AppOwnerCard', () => {
 
     render(<AppOwnerCard />);
 
-    expect(await screen.findByTestId('app-owner-forbidden')).toBeInTheDocument();
+    expect(
+      await screen.findByTestId('app-owner-forbidden'),
+    ).toBeInTheDocument();
     expect(screen.queryByTestId('app-owner-card')).not.toBeInTheDocument();
   });
 
@@ -67,10 +76,22 @@ describe('AppOwnerCard', () => {
     mockGetState.mockResolvedValueOnce(envelope(state()));
     mockProbe
       .mockResolvedValueOnce(
-        envelope({ agentId: 'a1', memberId: 'm1', reachable: true, ownerUserId: 'm1', matchesCaller: true }),
+        envelope({
+          agentId: 'a1',
+          memberId: 'm1',
+          reachable: true,
+          ownerUserId: 'm1',
+          matchesCaller: true,
+        }),
       )
       .mockResolvedValueOnce(
-        envelope({ agentId: 'a2', memberId: 'm2', reachable: true, ownerUserId: 'm2', matchesCaller: true }),
+        envelope({
+          agentId: 'a2',
+          memberId: 'm2',
+          reachable: true,
+          ownerUserId: 'm2',
+          matchesCaller: true,
+        }),
       );
 
     render(<AppOwnerCard />);
@@ -79,45 +100,75 @@ describe('AppOwnerCard', () => {
     const checkbox = screen.getByTestId('app-owner-enabled-checkbox');
     expect(checkbox).toBeDisabled();
 
-    fireEvent.change(screen.getByLabelText('Application id (A)'), { target: { value: 'a1' } });
-    fireEvent.change(screen.getByLabelText('Creator member id (A)'), { target: { value: 'm1' } });
+    fireEvent.change(screen.getByLabelText('Application id (A)'), {
+      target: { value: 'a1' },
+    });
+    fireEvent.change(screen.getByLabelText('Creator member id (A)'), {
+      target: { value: 'm1' },
+    });
     fireEvent.click(screen.getAllByRole('button', { name: 'Probe' })[0]);
     await screen.findByTestId('app-owner-probe-a-result');
 
-    fireEvent.change(screen.getByLabelText('Application id (B)'), { target: { value: 'a2' } });
-    fireEvent.change(screen.getByLabelText('Creator member id (B)'), { target: { value: 'm2' } });
+    fireEvent.change(screen.getByLabelText('Application id (B)'), {
+      target: { value: 'a2' },
+    });
+    fireEvent.change(screen.getByLabelText('Creator member id (B)'), {
+      target: { value: 'm2' },
+    });
     fireEvent.click(screen.getAllByRole('button', { name: 'Probe' })[1]);
     await screen.findByTestId('app-owner-probe-b-result');
 
-    await waitFor(() => expect(screen.getByTestId('app-owner-enabled-checkbox')).toBeEnabled());
+    await waitFor(() =>
+      expect(screen.getByTestId('app-owner-enabled-checkbox')).toBeEnabled(),
+    );
   });
 
   it('两次探测返回同一创建者时提示共享租户并保持禁用', async () => {
     mockGetState.mockResolvedValueOnce(envelope(state()));
     mockProbe
       .mockResolvedValueOnce(
-        envelope({ agentId: 'a1', memberId: 'm1', reachable: true, ownerUserId: 'same', matchesCaller: true }),
+        envelope({
+          agentId: 'a1',
+          memberId: 'm1',
+          reachable: true,
+          ownerUserId: 'same',
+          matchesCaller: true,
+        }),
       )
       .mockResolvedValueOnce(
-        envelope({ agentId: 'a2', memberId: 'm2', reachable: true, ownerUserId: 'same', matchesCaller: true }),
+        envelope({
+          agentId: 'a2',
+          memberId: 'm2',
+          reachable: true,
+          ownerUserId: 'same',
+          matchesCaller: true,
+        }),
       );
 
     render(<AppOwnerCard />);
     await screen.findByTestId('app-owner-card');
 
-    fireEvent.change(screen.getByLabelText('Application id (A)'), { target: { value: 'a1' } });
-    fireEvent.change(screen.getByLabelText('Creator member id (A)'), { target: { value: 'm1' } });
+    fireEvent.change(screen.getByLabelText('Application id (A)'), {
+      target: { value: 'a1' },
+    });
+    fireEvent.change(screen.getByLabelText('Creator member id (A)'), {
+      target: { value: 'm1' },
+    });
     fireEvent.click(screen.getAllByRole('button', { name: 'Probe' })[0]);
     await screen.findByTestId('app-owner-probe-a-result');
 
-    fireEvent.change(screen.getByLabelText('Application id (B)'), { target: { value: 'a2' } });
-    fireEvent.change(screen.getByLabelText('Creator member id (B)'), { target: { value: 'm2' } });
+    fireEvent.change(screen.getByLabelText('Application id (B)'), {
+      target: { value: 'a2' },
+    });
+    fireEvent.change(screen.getByLabelText('Creator member id (B)'), {
+      target: { value: 'm2' },
+    });
     fireEvent.click(screen.getAllByRole('button', { name: 'Probe' })[1]);
     await screen.findByTestId('app-owner-probe-b-result');
 
-    expect(await screen.findByTestId('app-owner-probe-summary')).toHaveTextContent(
-      'same creator',
-    );
+    expect(
+      await screen.findByTestId('app-owner-probe-summary'),
+    ).toHaveTextContent('same creator');
     expect(screen.getByTestId('app-owner-enabled-checkbox')).toBeDisabled();
   });
 
@@ -125,32 +176,59 @@ describe('AppOwnerCard', () => {
     mockGetState.mockResolvedValueOnce(envelope(state()));
     mockProbe
       .mockResolvedValueOnce(
-        envelope({ agentId: 'a1', memberId: 'm1', reachable: true, ownerUserId: 'm1', matchesCaller: true }),
+        envelope({
+          agentId: 'a1',
+          memberId: 'm1',
+          reachable: true,
+          ownerUserId: 'm1',
+          matchesCaller: true,
+        }),
       )
       .mockResolvedValueOnce(
-        envelope({ agentId: 'a2', memberId: 'm2', reachable: true, ownerUserId: 'm2', matchesCaller: true }),
+        envelope({
+          agentId: 'a2',
+          memberId: 'm2',
+          reachable: true,
+          ownerUserId: 'm2',
+          matchesCaller: true,
+        }),
       );
     mockSave.mockRejectedValueOnce({
-      response: { status: 400, data: { code: 'PROBE_SAME_OWNER', message: 'same owner detected' } },
+      response: {
+        status: 400,
+        data: { code: 'PROBE_SAME_OWNER', message: 'same owner detected' },
+      },
     });
 
     render(<AppOwnerCard />);
     await screen.findByTestId('app-owner-card');
 
-    fireEvent.change(screen.getByLabelText('Application id (A)'), { target: { value: 'a1' } });
-    fireEvent.change(screen.getByLabelText('Creator member id (A)'), { target: { value: 'm1' } });
+    fireEvent.change(screen.getByLabelText('Application id (A)'), {
+      target: { value: 'a1' },
+    });
+    fireEvent.change(screen.getByLabelText('Creator member id (A)'), {
+      target: { value: 'm1' },
+    });
     fireEvent.click(screen.getAllByRole('button', { name: 'Probe' })[0]);
     await screen.findByTestId('app-owner-probe-a-result');
-    fireEvent.change(screen.getByLabelText('Application id (B)'), { target: { value: 'a2' } });
-    fireEvent.change(screen.getByLabelText('Creator member id (B)'), { target: { value: 'm2' } });
+    fireEvent.change(screen.getByLabelText('Application id (B)'), {
+      target: { value: 'a2' },
+    });
+    fireEvent.change(screen.getByLabelText('Creator member id (B)'), {
+      target: { value: 'm2' },
+    });
     fireEvent.click(screen.getAllByRole('button', { name: 'Probe' })[1]);
     await screen.findByTestId('app-owner-probe-b-result');
 
-    await waitFor(() => expect(screen.getByTestId('app-owner-enabled-checkbox')).toBeEnabled());
+    await waitFor(() =>
+      expect(screen.getByTestId('app-owner-enabled-checkbox')).toBeEnabled(),
+    );
     fireEvent.click(screen.getByTestId('app-owner-enabled-checkbox'));
     fireEvent.click(screen.getByTestId('app-owner-save-button'));
 
-    expect(await screen.findByTestId('app-owner-message')).toHaveTextContent('same owner detected');
+    expect(await screen.findByTestId('app-owner-message')).toHaveTextContent(
+      'same owner detected',
+    );
     expect(mockSave).toHaveBeenCalledWith({
       baseUrl: 'http://kb-app:9380',
       enabled: true,
@@ -162,19 +240,31 @@ describe('AppOwnerCard', () => {
   });
 
   it('保存凭证后清空输入框且不回显', async () => {
-    mockGetState.mockResolvedValueOnce(envelope(state({ tokenConfigured: false, tokenSource: 'none' })));
+    mockGetState.mockResolvedValueOnce(
+      envelope(state({ tokenConfigured: false, tokenSource: 'none' })),
+    );
     mockSetToken.mockResolvedValueOnce(
-      envelope({ tokenConfigured: true, tokenSource: 'ui', warning: 'kept in memory only' }),
+      envelope({
+        tokenConfigured: true,
+        tokenSource: 'ui',
+        warning: 'kept in memory only',
+      }),
     );
 
     render(<AppOwnerCard />);
     await screen.findByTestId('app-owner-card');
 
-    fireEvent.change(screen.getByTestId('app-owner-token-input'), { target: { value: 'secret' } });
+    fireEvent.change(screen.getByTestId('app-owner-token-input'), {
+      target: { value: 'secret' },
+    });
     fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[1]);
 
-    await waitFor(() => expect(mockSetToken).toHaveBeenCalledWith('secret', false));
+    await waitFor(() =>
+      expect(mockSetToken).toHaveBeenCalledWith('secret', false),
+    );
     expect(screen.getByTestId('app-owner-token-input')).toHaveValue('');
-    expect(await screen.findByTestId('app-owner-message')).toHaveTextContent('kept in memory only');
+    expect(await screen.findByTestId('app-owner-message')).toHaveTextContent(
+      'kept in memory only',
+    );
   });
 });

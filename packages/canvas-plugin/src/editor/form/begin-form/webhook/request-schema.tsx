@@ -1,11 +1,11 @@
 import { Collapse } from '@/components/collapse';
-import { SelectWithSearch } from '@/components/originui/select-with-search';
 import { IntellectFormItem } from '@/components/intellect-form';
+import { SelectWithSearch } from '@/components/originui/select-with-search';
+import { buildOptions } from '@/utils/form';
 import {
   WebhookContentType,
   WebhookRequestParameters,
 } from '@agentui/canvas-plugin/editor/constant';
-import { buildOptions } from '@/utils/form';
 import { useMemo } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';

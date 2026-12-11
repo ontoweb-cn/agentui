@@ -2,7 +2,12 @@
 // 对齐 components-api.md §2
 
 /** 任务状态(对应 TaskCard) */
-export type TaskStatus = 'running' | 'completed' | 'failed' | 'cancelled' | 'pending';
+export type TaskStatus =
+  | 'running'
+  | 'completed'
+  | 'failed'
+  | 'cancelled'
+  | 'pending';
 
 /** 进度节点类型(对应 TaskProgress) */
 export type ProgressNodeType = 'tool_call' | 'thinking' | 'artifact' | 'error';

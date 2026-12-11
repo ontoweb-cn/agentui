@@ -13,10 +13,10 @@ import {
 } from '../api';
 import { modelCenterKeys } from '../query-keys';
 import type { ModelRecord } from '../types';
+import { useModelCenterPermissions } from '../use-permissions';
 import { CreateExternalModelDialog } from './create-external-model-dialog';
 import { ModelPlaygroundSheet } from './model-playground-sheet';
 import { ModelCenterSectionState } from './section-state';
-import { useModelCenterPermissions } from '../use-permissions';
 
 export function ExternalModelPage() {
   const { t } = useTranslation();
@@ -58,9 +58,7 @@ export function ExternalModelPage() {
       <ModelCenterSectionState
         kind="disabled"
         title={t('models.center.featureDisabled.aistackTitle')}
-        description={t(
-          'models.center.featureDisabled.aistackDescription',
-        )}
+        description={t('models.center.featureDisabled.aistackDescription')}
       />
     );
   }
@@ -180,7 +178,9 @@ function ProviderCard({
           <dt className="text-text-secondary">
             {t('models.center.external.baseUrl')}
           </dt>
-          <dd className="truncate text-text-primary">{provider.baseUrl || '-'}</dd>
+          <dd className="truncate text-text-primary">
+            {provider.baseUrl || '-'}
+          </dd>
         </div>
       </dl>
       <div className="flex flex-wrap gap-1.5">

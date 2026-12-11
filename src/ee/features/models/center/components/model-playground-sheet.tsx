@@ -529,9 +529,7 @@ export function ModelPlaygroundSheet({
                 <ModelCenterSectionState
                   kind="empty"
                   title={t('models.center.playground.empty')}
-                  description={t(
-                    'models.center.playground.emptyDescription',
-                  )}
+                  description={t('models.center.playground.emptyDescription')}
                 />
               ) : (
                 activeSession.messages.map((message) =>
@@ -596,9 +594,7 @@ export function ModelPlaygroundSheet({
                   value={input}
                   onChange={(event) => setInput(event.target.value)}
                   rows={3}
-                  placeholder={t(
-                    'models.center.playground.inputPlaceholder',
-                  )}
+                  placeholder={t('models.center.playground.inputPlaceholder')}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' && !event.shiftKey) {
                       event.preventDefault();
@@ -644,9 +640,7 @@ export function ModelPlaygroundSheet({
                 onChange={(event) => setMaxTokens(event.target.value)}
               />
             </Param>
-            <Param
-              label={t('models.center.playground.repetitionPenalty')}
-            >
+            <Param label={t('models.center.playground.repetitionPenalty')}>
               <Input
                 value={repetitionPenalty}
                 onChange={(event) => setRepetitionPenalty(event.target.value)}

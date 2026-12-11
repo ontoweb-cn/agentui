@@ -1,6 +1,6 @@
-import { Operator } from '@agentui/canvas-plugin/constant';
 import { useFetchAgent } from '@/hooks/use-agent-request';
 import { downloadJsonFile } from '@/utils/file-util';
+import { Operator } from '@agentui/canvas-plugin/constant';
 import { cloneDeepWith, get, isPlainObject } from 'lodash';
 import { useCallback } from 'react';
 import useGraphStore from '../store';

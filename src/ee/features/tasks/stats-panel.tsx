@@ -75,7 +75,10 @@ function StatsTable({
           </TableHeader>
           <TableBody>
             {rows.map((row) => (
-              <TableRow key={row.name} data-testid={`task-stats-row-${row.name}`}>
+              <TableRow
+                key={row.name}
+                data-testid={`task-stats-row-${row.name}`}
+              >
                 <TableCell>{row.name}</TableCell>
                 {STATUS_COLUMNS.map((status) => (
                   <TableCell key={status}>{countOf(row, status)}</TableCell>
@@ -188,8 +191,14 @@ export function TaskStatsPanel() {
         </p>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
-          <StatsTable title={t('models.tasks.stats.bySource')} rows={bySource} />
-          <StatsTable title={t('models.tasks.stats.byDomain')} rows={byDomain} />
+          <StatsTable
+            title={t('models.tasks.stats.bySource')}
+            rows={bySource}
+          />
+          <StatsTable
+            title={t('models.tasks.stats.byDomain')}
+            rows={byDomain}
+          />
         </div>
       )}
 

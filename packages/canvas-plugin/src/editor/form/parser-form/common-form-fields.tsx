@@ -1,10 +1,10 @@
 import { crossLanguageOptions } from '@/components/cross-language-form-field';
+import { IntellectFormItem } from '@/components/intellect-form';
 import { LayoutRecognizeFormField } from '@/components/layout-recognize-form-field';
 import {
   SelectWithSearch,
   SelectWithSearchFlagOptionType,
 } from '@/components/originui/select-with-search';
-import { IntellectFormItem } from '@/components/intellect-form';
 import { Switch } from '@/components/ui/switch';
 import { upperCase, upperFirst } from 'lodash';
 import { useTranslation } from 'react-i18next';

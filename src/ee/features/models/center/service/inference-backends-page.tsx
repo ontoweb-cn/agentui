@@ -143,9 +143,7 @@ export default function InferenceBackendsPage() {
       await queryClient.invalidateQueries({
         queryKey: modelCenterKeys.inferenceBackendLists(),
       });
-      toast.success(
-        t('models.center.service.inferenceBackends.updated'),
-      );
+      toast.success(t('models.center.service.inferenceBackends.updated'));
     },
     onError: (error) => toast.error((error as Error).message),
   });
@@ -156,9 +154,7 @@ export default function InferenceBackendsPage() {
       await queryClient.invalidateQueries({
         queryKey: modelCenterKeys.inferenceBackendLists(),
       });
-      toast.success(
-        t('models.center.service.inferenceBackends.deleted'),
-      );
+      toast.success(t('models.center.service.inferenceBackends.deleted'));
       setDeleteTarget(null);
     },
     onError: (error) => toast.error((error as Error).message),
@@ -166,9 +162,7 @@ export default function InferenceBackendsPage() {
 
   const saveBackend = async (value: BackendFormValue) => {
     if (!value.backendName.trim()) {
-      throw new Error(
-        t('models.center.service.form.backendNameRequired'),
-      );
+      throw new Error(t('models.center.service.form.backendNameRequired'));
     }
     let versionConfigs: Record<string, unknown> = {};
     try {
@@ -202,9 +196,7 @@ export default function InferenceBackendsPage() {
       <ModelCenterSectionState
         kind="disabled"
         title={t('models.center.featureDisabled.aistackTitle')}
-        description={t(
-          'models.center.featureDisabled.aistackDescription',
-        )}
+        description={t('models.center.featureDisabled.aistackDescription')}
       />
     );
   }
@@ -212,16 +204,12 @@ export default function InferenceBackendsPage() {
   return (
     <ModelCenterPageFrame
       title={t('models.center.service.inferenceBackends.title')}
-      description={t(
-        'models.center.service.inferenceBackends.description',
-      )}
+      description={t('models.center.service.inferenceBackends.description')}
     >
       <ServiceToolbar
         search={keyword}
         onSearchChange={setKeyword}
-        searchPlaceholder={t(
-          'models.center.service.inferenceBackends.search',
-        )}
+        searchPlaceholder={t('models.center.service.inferenceBackends.search')}
         isFetching={backendsQuery.isFetching}
         onRefresh={() => void backendsQuery.refetch()}
       >
@@ -514,9 +502,7 @@ function BackendDialog({
           ? 'models.center.service.inferenceBackends.editTitle'
           : 'models.center.service.inferenceBackends.createTitle',
       )}
-      description={t(
-        'models.center.service.inferenceBackends.formDescription',
-      )}
+      description={t('models.center.service.inferenceBackends.formDescription')}
       busy={busy}
       error={error}
       submitLabel={t('models.center.service.save')}
@@ -533,9 +519,7 @@ function BackendDialog({
             onChange={(e) => update('backendName', e.target.value)}
           />
         </FormField>
-        <FormField
-          label={t('models.center.service.inferenceBackends.source')}
-        >
+        <FormField label={t('models.center.service.inferenceBackends.source')}>
           <Input
             value={value.backendSource}
             onChange={(e) => update('backendSource', e.target.value)}
@@ -544,9 +528,7 @@ function BackendDialog({
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <FormField
-          label={t(
-            'models.center.service.inferenceBackends.defaultVersion',
-          )}
+          label={t('models.center.service.inferenceBackends.defaultVersion')}
         >
           <Input
             value={value.defaultVersion}
@@ -562,9 +544,7 @@ function BackendDialog({
         </label>
       </div>
       <FormField
-        label={t(
-          'models.center.service.inferenceBackends.versionConfigs',
-        )}
+        label={t('models.center.service.inferenceBackends.versionConfigs')}
       >
         <Textarea
           rows={6}

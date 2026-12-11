@@ -19,24 +19,24 @@ import { useTranslation } from 'react-i18next';
 import { IRegenerateMessage, IRemoveMessageById } from '@/hooks/logic-hooks';
 import { INodeEvent, MessageEventType } from '@/hooks/use-send-message';
 import { cn } from '@/lib/utils';
-import { TimelineRenderProps, useChatSheet } from './chat-sheet-context';
+import { brandLogo } from '@/utils/brand';
 import { citationMarkerReg } from '@/utils/citation-utils';
 import { getDirAttribute } from '@/utils/text-direction';
 import { isEmpty } from 'lodash';
 import { Atom, ChevronDown, ChevronUp } from 'lucide-react';
 import { DocumentDownloadButton } from '../document-download-button';
-import MarkdownContent from '../next-markdown-content';
 import { IntellectAvatar } from '../intellect-avatar';
+import MarkdownContent from '../next-markdown-content';
 import SvgIcon from '../svg-icon';
 import { useTheme } from '../theme-provider';
 import { Button } from '../ui/button';
+import { TimelineRenderProps, useChatSheet } from './chat-sheet-context';
 import { AssistantGroupButton, UserGroupButton } from './group-button';
 import styles from './index.module.less';
 import { ProviderErrorDetails } from './provider-error-details';
 import { ReferenceDocumentList } from './reference-document-list';
 import { ReferenceImageList } from './reference-image-list';
 import { UploadedMessageFiles } from './uploaded-message-files';
-import { brandLogo } from '@/utils/brand';
 
 interface IProps
   extends Partial<IRemoveMessageById>, IRegenerateMessage, PropsWithChildren {

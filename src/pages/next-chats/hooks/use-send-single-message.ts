@@ -35,7 +35,8 @@ export function useSendSingleMessage({
   // debug 框恒走 RAG 补全(/proxy/v1/chat/completions),无 RAG 后端时禁止发送
   const modelManagement = useIsCapabilityEnabled('modelManagement');
 
-  const { send, answer, done } = useSendMessageWithSse();  const {
+  const { send, answer, done } = useSendMessageWithSse();
+  const {
     scrollRef,
     messageContainerRef,
     setDerivedMessages,

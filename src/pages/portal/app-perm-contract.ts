@@ -7,7 +7,11 @@
  * 抽成纯函数便于单测。
  */
 
-import type { AppContract, AppContractPermission, AppPermission } from '@/services/uid/api';
+import type {
+  AppContract,
+  AppContractPermission,
+  AppPermission,
+} from '@/services/uid/api';
 
 /** 新增权限点表单（AppPermInput 去掉 status：新增恒为 active）。 */
 export interface PermForm {
@@ -28,7 +32,9 @@ export function pairKey(code: string, kind: string): string {
 }
 
 /** 契约权限行按 (perm_code, kind) 去重后的候选，保持契约顺序；同码跨档位各算一项。 */
-export function contractCandidates(contract: AppContract | undefined): AppContractPermission[] {
+export function contractCandidates(
+  contract: AppContract | undefined,
+): AppContractPermission[] {
   if (!contract) return [];
   const seen = new Set<string>();
   return contract.permissions.filter((permission) => {
@@ -40,10 +46,15 @@ export function contractCandidates(contract: AppContract | undefined): AppContra
 }
 
 /** 已登记目录行的状态（键为 `perm_code/kind`），供下拉标注"已登记 / 已停用"。 */
-export function registeredStatuses(perms: AppPermission[]): Map<string, string> {
+export function registeredStatuses(
+  perms: AppPermission[],
+): Map<string, string> {
   const statuses = new Map<string, string>();
   for (const permission of perms) {
-    statuses.set(pairKey(permission.perm_code, permission.kind), permission.status);
+    statuses.set(
+      pairKey(permission.perm_code, permission.kind),
+      permission.status,
+    );
   }
   return statuses;
 }
@@ -52,9 +63,14 @@ export function registeredStatuses(perms: AppPermission[]): Map<string, string> 
  * 选中契约行后带出的表单。已登记行是整行覆盖：sort 没有 UI 字段，保留目录里的原值，
  * 避免静默重置排序。平台档不可直授。
  */
-export function formFromContract(picked: AppContractPermission, perms: AppPermission[]): PermForm {
+export function formFromContract(
+  picked: AppContractPermission,
+  perms: AppPermission[],
+): PermForm {
   const existing = perms.find(
-    (permission) => permission.perm_code === picked.perm_code && permission.kind === picked.kind,
+    (permission) =>
+      permission.perm_code === picked.perm_code &&
+      permission.kind === picked.kind,
   );
   return {
     perm_code: picked.perm_code,
@@ -79,10 +95,14 @@ export function validatePermForm(
 ): string {
   if (options.candidates.length > 0 || options.contractFailed) {
     const picked = options.candidates.find(
-      (permission) => permission.perm_code === form.perm_code && permission.kind === form.kind,
+      (permission) =>
+        permission.perm_code === form.perm_code &&
+        permission.kind === form.kind,
     );
     if (!picked) {
-      return options.contractFailed ? '权限契约加载失败，请刷新后重试' : '请选择权限编码';
+      return options.contractFailed
+        ? '权限契约加载失败，请刷新后重试'
+        : '请选择权限编码';
     }
   } else if (!PERM_CODE_PATTERN.test(form.perm_code.trim())) {
     return '权限编码须为小写字母/数字/连字符，2~31 位';

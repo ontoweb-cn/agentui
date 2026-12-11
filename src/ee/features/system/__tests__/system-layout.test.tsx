@@ -46,7 +46,9 @@ describe('SystemLayout', () => {
     expect(screen.getByTestId('system-zone-cluster')).toBeInTheDocument();
     expect(screen.getByTestId('system-zone-apps')).toBeInTheDocument();
     expect(screen.queryByTestId('system-zone-models')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('applications-tab-apps')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('applications-tab-apps'),
+    ).not.toBeInTheDocument();
   });
 
   it('模型可用时首页与切换列表出现模型专区', () => {
@@ -71,15 +73,16 @@ describe('SystemLayout', () => {
     const services = screen.getByTestId('applications-tab-services');
     const apps = screen.getByTestId('applications-tab-apps');
     expect(
-      services.compareDocumentPosition(apps) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
+      services.compareDocumentPosition(apps) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(apps).toHaveAttribute('aria-current', 'page');
     expect(services).not.toHaveAttribute('aria-current');
     // 其他专区只保留切换入口
     expect(screen.getByTestId('system-zone-cluster')).toBeInTheDocument();
     expect(screen.getByTestId('system-zone-models')).toBeInTheDocument();
-    expect(screen.queryByTestId('system-submenu-cluster')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('system-submenu-cluster'),
+    ).not.toBeInTheDocument();
   });
 
   it('系统服务页高亮「系统服务」', () => {
@@ -103,6 +106,8 @@ describe('SystemLayout', () => {
       'aria-current',
       'page',
     );
-    expect(screen.queryByTestId('applications-tab-apps')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('applications-tab-apps'),
+    ).not.toBeInTheDocument();
   });
 });

@@ -18,7 +18,9 @@ function installMatchMedia(initialMatches: boolean) {
     },
   };
 
-  (window as unknown as { matchMedia: unknown }).matchMedia = jest.fn(() => mql);
+  (window as unknown as { matchMedia: unknown }).matchMedia = jest.fn(
+    () => mql,
+  );
 
   return {
     setMatches(next: boolean) {

@@ -1,5 +1,5 @@
-import { Outlet } from 'react-router';
 import { useState } from 'react';
+import { Outlet } from 'react-router';
 import { SideBar } from './sidebar';
 import { MobileSettingNav } from './sidebar/mobile-nav';
 

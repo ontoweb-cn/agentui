@@ -193,7 +193,11 @@ export default function DatasetVersions() {
       </header>
 
       {loading && (
-        <div className="space-y-3" role="status" data-testid="dataset-versions-loading">
+        <div
+          className="space-y-3"
+          role="status"
+          data-testid="dataset-versions-loading"
+        >
           <Skeleton className="h-6 w-40" />
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />
@@ -242,7 +246,9 @@ export default function DatasetVersions() {
             </p>
             <div className="flex flex-wrap items-end gap-3">
               <div className="space-y-1">
-                <Label htmlFor="ds-version">{t('datasetVersions.version')}</Label>
+                <Label htmlFor="ds-version">
+                  {t('datasetVersions.version')}
+                </Label>
                 <Input
                   id="ds-version"
                   value={version}
@@ -253,7 +259,9 @@ export default function DatasetVersions() {
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="ds-item-count">{t('datasetVersions.itemCount')}</Label>
+                <Label htmlFor="ds-item-count">
+                  {t('datasetVersions.itemCount')}
+                </Label>
                 <Input
                   id="ds-item-count"
                   type="number"
@@ -280,7 +288,9 @@ export default function DatasetVersions() {
                 disabled={submitting || writeForbidden}
                 data-testid="dataset-version-create"
               >
-                {submitting ? t('datasetVersions.creating') : t('datasetVersions.create')}
+                {submitting
+                  ? t('datasetVersions.creating')
+                  : t('datasetVersions.create')}
               </Button>
             </div>
             {writeForbidden && (
@@ -300,14 +310,19 @@ export default function DatasetVersions() {
           </div>
 
           {items.length === 0 ? (
-            <p className="text-sm text-text-secondary" data-testid="dataset-versions-empty">
+            <p
+              className="text-sm text-text-secondary"
+              data-testid="dataset-versions-empty"
+            >
               {t('datasetVersions.empty')}
             </p>
           ) : (
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border-default text-left text-text-secondary">
-                  <th className="py-2 pr-3 font-medium">{t('datasetVersions.version')}</th>
+                  <th className="py-2 pr-3 font-medium">
+                    {t('datasetVersions.version')}
+                  </th>
                   <th className="py-2 pr-3 font-medium max-md:whitespace-nowrap">
                     {t('datasetVersions.itemCount')}
                   </th>
@@ -332,7 +347,9 @@ export default function DatasetVersions() {
                     data-testid={`dataset-version-row-${row.version}`}
                   >
                     <td className="py-2 pr-3 font-medium">{row.version}</td>
-                    <td className="py-2 pr-3 max-md:whitespace-nowrap">{row.itemCount}</td>
+                    <td className="py-2 pr-3 max-md:whitespace-nowrap">
+                      {row.itemCount}
+                    </td>
                     <td className="hidden py-2 pr-3 text-text-secondary md:table-cell">
                       {row.note || '—'}
                     </td>
@@ -370,7 +387,9 @@ export default function DatasetVersions() {
                 onClick={() => void loadMore()}
                 data-testid="dataset-versions-load-more"
               >
-                {loadingMore ? t('datasetVersions.loading') : t('datasetVersions.loadMore')}
+                {loadingMore
+                  ? t('datasetVersions.loading')
+                  : t('datasetVersions.loadMore')}
               </Button>
             </div>
           )}

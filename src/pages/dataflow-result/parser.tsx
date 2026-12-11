@@ -160,9 +160,7 @@ const ParserContainer = (props: IProps) => {
         <div className="h-[50px] flex flex-col justify-end pb-[5px]">
           {!isChunck && (
             <div>
-              <h2 className="text-base">
-                {t('dataflowParser.parseSummary')}
-              </h2>
+              <h2 className="text-base">{t('dataflowParser.parseSummary')}</h2>
               <div className="text-xs text-text-secondary italic ">
                 {/* {t('dataflowParser.parseSummaryTip')} */}
                 {summaryInfo}

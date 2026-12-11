@@ -15,7 +15,12 @@ import {
 } from '@/components/ui/table';
 import { api, errorMessage } from '@/services/uid/api';
 import { Panel } from '../components/page';
-import { EmptyState, ErrorState, LoadingState, StatusBadge } from '../components/state';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  StatusBadge,
+} from '../components/state';
 import { WORKSPACE_STALE_TIME_MS } from './tabs';
 
 const KIND_LABEL: Record<string, string> = {
@@ -69,7 +74,9 @@ export function MembersTab() {
               <TableBody>
                 {items.map((item) => (
                   <TableRow key={`${item.kind}-${item.id}`}>
-                    <TableCell title={KIND_LABEL[item.kind] ? undefined : item.kind}>
+                    <TableCell
+                      title={KIND_LABEL[item.kind] ? undefined : item.kind}
+                    >
                       {kindLabel(item.kind)}
                     </TableCell>
                     <TableCell>{item.name || `#${item.scope_id}`}</TableCell>

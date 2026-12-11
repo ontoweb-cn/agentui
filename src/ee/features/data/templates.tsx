@@ -35,7 +35,10 @@ const CATEGORY_LABEL_KEYS: Record<string, string> = {
 };
 
 function templateCategories(template: IFlowTemplate): string[] {
-  if (Array.isArray(template.canvas_types) && template.canvas_types.length > 0) {
+  if (
+    Array.isArray(template.canvas_types) &&
+    template.canvas_types.length > 0
+  ) {
     return template.canvas_types.filter(
       (item): item is string => typeof item === 'string' && item.length > 0,
     );
@@ -68,7 +71,10 @@ export default function AgentTemplatesPanel() {
 
   const language = i18n.language?.toLowerCase().startsWith('zh') ? 'zh' : 'en';
   const titleOf = (template: IFlowTemplate) =>
-    template.title?.[language] || template.title?.zh || template.title?.en || '';
+    template.title?.[language] ||
+    template.title?.zh ||
+    template.title?.en ||
+    '';
   const descriptionOf = (template: IFlowTemplate) =>
     template.description?.[language] ||
     template.description?.zh ||
@@ -142,7 +148,10 @@ export default function AgentTemplatesPanel() {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4" data-testid="dev-agent-templates">
+    <div
+      className="flex min-h-0 flex-1 flex-col gap-4"
+      data-testid="dev-agent-templates"
+    >
       <header className="flex flex-col gap-1">
         <h1 className="text-xl font-semibold text-text-primary">
           {t('data.templates.title')}
@@ -284,7 +293,10 @@ export default function AgentTemplatesPanel() {
                 </div>
               )}
               <SheetFooter>
-                <Button onClick={showCreatingModal} data-testid="dev-agent-template-use">
+                <Button
+                  onClick={showCreatingModal}
+                  data-testid="dev-agent-template-use"
+                >
                   {t('flow.useTemplate')}
                 </Button>
               </SheetFooter>

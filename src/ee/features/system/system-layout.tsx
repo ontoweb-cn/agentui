@@ -10,10 +10,7 @@ import { Outlet, useLocation } from 'react-router';
 import { Routes } from '@/constants/routes';
 import { useModelsAvailability } from '@/ee/features/models/availability';
 import { HubLayout, type HubMenuItem } from '@/layouts/components/hub-layout';
-import {
-  availableSystemZones,
-  type SystemZoneKey,
-} from './zones';
+import { availableSystemZones, type SystemZoneKey } from './zones';
 
 /**
  * 系统：一级菜单「系统」的两栏壳，按专区分组。

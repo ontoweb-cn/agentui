@@ -12,7 +12,8 @@ export default {
       description:
         'Pick a zone to start. The model zone depends on the deployment capability; the cluster zone is under construction.',
       modelsDescription: 'Model services, resources and operations',
-      clusterDescription: 'Cluster resources and operations (under construction)',
+      clusterDescription:
+        'Cluster resources and operations (under construction)',
       appsDescription: 'Apps and system service configuration',
       modelsDisabledReason:
         'Model zone is not ready: configure the AIStack secret and unified identity (uid) under System Services.',
@@ -28,7 +29,8 @@ export default {
     subtitle: 'APP plugins built on the feature module system',
     enter: 'Open',
     empty: 'No apps yet',
-    emptyDescription: 'Declare the app metadata in a module manifest to register an app plugin',
+    emptyDescription:
+      'Declare the app metadata in a module manifest to register an app plugin',
     tabs: {
       apps: 'Apps',
       services: 'System services',
@@ -48,7 +50,8 @@ export default {
       adminTokenLabel: 'Admin token',
       adminTokenUnlock: 'Unlock',
       adminTokenLock: 'Lock and return to read-only',
-      adminTokenInvalid: 'Invalid token, or the deployment has no admin token configured.',
+      adminTokenInvalid:
+        'Invalid token, or the deployment has no admin token configured.',
       enabled: 'Enabled',
       disabled: 'Disabled',
       toggle: 'Enable or disable',
@@ -75,7 +78,8 @@ export default {
       },
       runtimeStatus: {
         title: 'Runtime status',
-        coarseMember: 'Some configuration is not ready (contact an administrator)',
+        coarseMember:
+          'Some configuration is not ready (contact an administrator)',
         memberOk: 'Configuration ready',
       },
       impact: {

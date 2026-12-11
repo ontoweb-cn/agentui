@@ -1,4 +1,7 @@
-import { FileId, initialParserValues } from '@agentui/canvas-plugin/editor/constant/pipeline';
+import {
+  FileId,
+  initialParserValues,
+} from '@agentui/canvas-plugin/editor/constant/pipeline';
 
 const FILE_OPERATOR = 'File';
 

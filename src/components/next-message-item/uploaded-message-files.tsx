@@ -2,7 +2,7 @@ import { UploadResponseDataType } from '@/interfaces/database/chat';
 import { IDocumentInfo } from '@/interfaces/database/document';
 import { getExtension } from '@/utils/document-util';
 import { formatBytes } from '@/utils/file-util';
-import { useEffect, useMemo, memo } from 'react';
+import { memo, useEffect, useMemo } from 'react';
 import FileIcon from '../file-icon';
 import SvgIcon from '../svg-icon';
 

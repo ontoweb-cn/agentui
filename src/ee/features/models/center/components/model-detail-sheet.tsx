@@ -252,8 +252,7 @@ export function ModelDetailSheet({
             {detail ? <ModelCenterStatusBadge status={detail.status} /> : null}
           </div>
           <SheetDescription className="line-clamp-2">
-            {detail?.description ||
-              t('models.center.common.noDescription')}
+            {detail?.description || t('models.center.common.noDescription')}
           </SheetDescription>
         </SheetHeader>
 
@@ -405,17 +404,13 @@ export function ModelDetailSheet({
                         onChange={(event) =>
                           setPublishVersion(event.target.value)
                         }
-                        placeholder={t(
-                          'models.center.detail.publishVersion',
-                        )}
+                        placeholder={t('models.center.detail.publishVersion')}
                       />
                       <Textarea
                         value={publishNote}
                         onChange={(event) => setPublishNote(event.target.value)}
                         rows={2}
-                        placeholder={t(
-                          'models.center.detail.publishNote',
-                        )}
+                        placeholder={t('models.center.detail.publishNote')}
                       />
                       <div className="flex justify-end">
                         <Button
@@ -424,12 +419,9 @@ export function ModelDetailSheet({
                           onClick={() => {
                             if (
                               window.confirm(
-                                t(
-                                  'models.center.detail.publishConfirm',
-                                  {
-                                    version: publishVersion,
-                                  },
-                                ),
+                                t('models.center.detail.publishConfirm', {
+                                  version: publishVersion,
+                                }),
                               )
                             ) {
                               publishMutation.mutate();
@@ -491,9 +483,7 @@ export function ModelDetailSheet({
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>
-                        {t('models.center.common.name')}
-                      </TableHead>
+                      <TableHead>{t('models.center.common.name')}</TableHead>
                       <TableHead className="w-28">
                         {t('models.center.common.size')}
                       </TableHead>
@@ -565,15 +555,9 @@ export function ModelDetailSheet({
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>
-                        {t('models.center.common.version')}
-                      </TableHead>
-                      <TableHead>
-                        {t('models.center.common.image')}
-                      </TableHead>
-                      <TableHead>
-                        {t('models.center.common.owner')}
-                      </TableHead>
+                      <TableHead>{t('models.center.common.version')}</TableHead>
+                      <TableHead>{t('models.center.common.image')}</TableHead>
+                      <TableHead>{t('models.center.common.owner')}</TableHead>
                       <TableHead>
                         {t('models.center.detail.releaseNote')}
                       </TableHead>

@@ -6,7 +6,6 @@ import {
 } from '@/components/ui/tooltip';
 import { useSetModalState } from '@/hooks/common-hooks';
 import { IRemoveMessageById } from '@/hooks/logic-hooks';
-import { useChatSheet } from './chat-sheet-context';
 import { downloadAgentFile } from '@/services/file-manager-service';
 import { downloadFileFromBlob } from '@/utils/file-util';
 import {
@@ -19,13 +18,14 @@ import {
   SoundOutlined,
   SyncOutlined,
 } from '@ant-design/icons';
-import { CopyToClipboard as Clipboard } from 'react-copy-to-clipboard';
 import { Download, NotebookText } from 'lucide-react';
 import { useCallback, useState } from 'react';
+import { CopyToClipboard as Clipboard } from 'react-copy-to-clipboard';
 import { useTranslation } from 'react-i18next';
 import FeedbackDialog from '../feedback-dialog';
 import { PromptDialog } from '../prompt-dialog';
 import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group';
+import { useChatSheet } from './chat-sheet-context';
 import { useRemoveMessage, useSendFeedback, useSpeech } from './hooks';
 
 interface IProps {

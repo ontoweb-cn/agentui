@@ -129,7 +129,9 @@ function optionDisplayLabel(
         defaultValue: 'Intellect Enterprise (SSO)',
       });
     }
-    return t('wizard.types.enterprise', { defaultValue: 'Intellect Enterprise' });
+    return t('wizard.types.enterprise', {
+      defaultValue: 'Intellect Enterprise',
+    });
   }
   return opt.label;
 }
@@ -550,7 +552,9 @@ function StepConnectionForm({
                 ? t('wizard.connection.serverKey', {
                     defaultValue: 'Gateway Service Key',
                   })
-                : t('wizard.connection.token', { defaultValue: 'Bearer Token' })}
+                : t('wizard.connection.token', {
+                    defaultValue: 'Bearer Token',
+                  })}
             </Label>
             <Input
               id="wizard-token"
@@ -612,8 +616,7 @@ function StepConnectionForm({
               !TENANT_ID_RE.test(draft.intellectTenantId.trim()) && (
                 <p className="text-xs text-destructive">
                   {t('wizard.connection.intellectTenantIdError', {
-                    defaultValue:
-                      '格式错误:必须为 32 位 hex(0-9, a-f)',
+                    defaultValue: '格式错误:必须为 32 位 hex(0-9, a-f)',
                   })}
                 </p>
               )}
@@ -652,8 +655,7 @@ function StepConnectionForm({
               !isHttpUrl(draft.ssoPublicOrigin) && (
                 <p className="text-xs text-destructive">
                   {t('wizard.connection.publicOriginError', {
-                    defaultValue:
-                      '格式错误:必须为 http(s) 绝对 URL',
+                    defaultValue: '格式错误:必须为 http(s) 绝对 URL',
                   })}
                 </p>
               )}
@@ -950,7 +952,10 @@ function StepDone({
           </p>
           <ul className="space-y-1.5">
             {checks.map((check) => (
-              <li key={check.id} className="flex flex-wrap items-baseline gap-2 text-xs">
+              <li
+                key={check.id}
+                className="flex flex-wrap items-baseline gap-2 text-xs"
+              >
                 <Badge
                   variant="outline"
                   className={
@@ -969,13 +974,16 @@ function StepDone({
                 </Badge>
                 <span className="font-medium">{check.label}</span>
                 {check.detail && (
-                  <span className="text-text-secondary break-all">{check.detail}</span>
+                  <span className="text-text-secondary break-all">
+                    {check.detail}
+                  </span>
                 )}
               </li>
             ))}
           </ul>
           {checks.some(
-            (check) => check.id === 'callback_registered' && check.status === 'skip',
+            (check) =>
+              check.id === 'callback_registered' && check.status === 'skip',
           ) && (
             <div className="space-y-1 pt-1">
               <p className="text-xs font-medium">
@@ -1167,11 +1175,14 @@ function WizardPage() {
   // ----- Step transitions -----
   const goToStep = (n: number) => {
     setStep(n);
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      next.set('step', String(n));
-      return next;
-    }, { replace: true });
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('step', String(n));
+        return next;
+      },
+      { replace: true },
+    );
   };
 
   const updateDraft = (patch: Partial<WizardDraft>) => {
@@ -1305,9 +1316,7 @@ function WizardPage() {
         success: false,
         error: (err as Error).message,
       });
-      toast.error(
-        t('wizard.toast.failed', { defaultValue: 'Setup failed' }),
-      );
+      toast.error(t('wizard.toast.failed', { defaultValue: 'Setup failed' }));
     },
     retry: false,
   });

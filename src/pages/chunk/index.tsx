@@ -13,13 +13,13 @@ import {
   QueryStringMap,
   useNavigatePage,
 } from '@/hooks/logic-hooks/navigate-hooks';
+import { ReparseEntryButton } from '@/pages/dataset/dataset/advanced-search';
+import { ReparseDialog } from '@/pages/dataset/dataset/reparse-dialog';
+import { useHandleRunDocumentByIds } from '@/pages/dataset/dataset/use-run-document';
 import { Routes } from '@/routes';
 import { EllipsisVertical, Save } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Outlet, useLocation, useSearchParams } from 'react-router';
-import { ReparseEntryButton } from '@/pages/dataset/dataset/advanced-search';
-import { ReparseDialog } from '@/pages/dataset/dataset/reparse-dialog';
-import { useHandleRunDocumentByIds } from '@/pages/dataset/dataset/use-run-document';
 
 export default function ChunkPage() {
   const { navigateToDataset, getQueryString, navigateToChunk } =
@@ -110,11 +110,10 @@ export default function ChunkPage() {
           hideModal={() => setReparseTarget(null)}
           handleOperationIconClick={(opts) => {
             // 重新解析：opts.delete 表示先删旧片段（apply_kb 保持默认）
-            void handleRunDocumentByIds(
-              reparseTarget.documentId,
-              true,
-              { delete: Boolean(opts?.delete), apply_kb: Boolean(opts?.apply_kb) },
-            );
+            void handleRunDocumentByIds(reparseTarget.documentId, true, {
+              delete: Boolean(opts?.delete),
+              apply_kb: Boolean(opts?.apply_kb),
+            });
             setReparseTarget(null);
           }}
         />

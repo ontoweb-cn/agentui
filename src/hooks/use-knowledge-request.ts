@@ -1,7 +1,7 @@
 import { useHandleFilterSubmit } from '@/components/list-filter-bar/use-handle-filter-submit';
 import message from '@/components/ui/message';
-import { useIsCapabilityEnabled } from '@/hooks/use-harness-capabilities';
 import { ParseType } from '@/constants/knowledge';
+import { useIsCapabilityEnabled } from '@/hooks/use-harness-capabilities';
 import { ResponsePostType } from '@/interfaces/database/base';
 import {
   IDataset,

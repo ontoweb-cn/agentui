@@ -16,7 +16,8 @@ export default {
       updatedToast: '應用列表已更新，刷新頁面後生效',
       incompatibleBadge: '不相容',
       incompatibleTitle: '應用「{{name}}」與目前宿主不相容',
-      incompatibleHint: '請聯絡插件提供方獲取適配目前宿主版本的版本，本機無法載入該應用。',
+      incompatibleHint:
+        '請聯絡插件提供方獲取適配目前宿主版本的版本，本機無法載入該應用。',
     },
     common: {
       delete: '刪除',
@@ -103,7 +104,8 @@ export default {
     },
     datasetVersions: {
       title: '歷史版本',
-      description: '記錄資料集的版本快照。新增與刪除需要管理員權限；一般成員可檢視。',
+      description:
+        '記錄資料集的版本快照。新增與刪除需要管理員權限；一般成員可檢視。',
       loadFailed: '載入版本清單失敗。',
       retry: '重試',
       forbidden: '沒有權限檢視該資料集的版本。',

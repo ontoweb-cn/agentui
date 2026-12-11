@@ -1,5 +1,5 @@
-import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/components/hooks/use-mobile';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { LucidePanelLeftClose, LucidePanelLeftOpen } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
@@ -151,8 +151,7 @@ export function HubLayout({
             {items.map((item, index) => {
               const active = activeKey === item.key;
               const previousGroup = items[index - 1]?.group?.key;
-              const showGroup =
-                item.group && item.group.key !== previousGroup;
+              const showGroup = item.group && item.group.key !== previousGroup;
 
               return (
                 <li key={item.key} className="w-full md:w-auto">

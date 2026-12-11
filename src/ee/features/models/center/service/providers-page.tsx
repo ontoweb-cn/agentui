@@ -153,9 +153,7 @@ export default function ProvidersPage() {
       throw new Error(t('models.center.service.form.baseUrlRequired'));
     }
     if (!editing && !value.apiKey.trim()) {
-      throw new Error(
-        t('models.center.service.form.providerKeyRequired'),
-      );
+      throw new Error(t('models.center.service.form.providerKeyRequired'));
     }
     const models = splitCommaList(value.modelsText).map((name) => ({
       name,
@@ -190,9 +188,7 @@ export default function ProvidersPage() {
       <ModelCenterSectionState
         kind="disabled"
         title={t('models.center.featureDisabled.aistackTitle')}
-        description={t(
-          'models.center.featureDisabled.aistackDescription',
-        )}
+        description={t('models.center.featureDisabled.aistackDescription')}
       />
     );
   }
@@ -325,9 +321,7 @@ export default function ProvidersPage() {
           <ModelCenterSectionState
             kind="empty"
             title={t('models.center.service.providers.empty')}
-            description={t(
-              'models.center.service.providers.emptyDescription',
-            )}
+            description={t('models.center.service.providers.emptyDescription')}
           />
         )}
       </ServicePageState>
@@ -363,10 +357,9 @@ export default function ProvidersPage() {
       <ServiceConfirmDialog
         open={deleteTargets.length > 0}
         title={t('models.center.service.providers.deleteTitle')}
-        description={t(
-          'models.center.service.providers.deleteDescription',
-          { count: deleteTargets.length },
-        )}
+        description={t('models.center.service.providers.deleteDescription', {
+          count: deleteTargets.length,
+        })}
         confirmLabel={t('models.center.common.delete')}
         busy={deleteMutation.isPending}
         onOpenChange={(next) => {
@@ -456,7 +449,9 @@ function ProviderRow({
           ) : null}
         </div>
       </TableCell>
-      <TableCell className="hidden md:table-cell">{provider.models.length}</TableCell>
+      <TableCell className="hidden md:table-cell">
+        {provider.models.length}
+      </TableCell>
       <TableCell className="hidden md:table-cell whitespace-nowrap text-text-secondary">
         {formatServiceDate(provider.updatedAt)}
       </TableCell>
@@ -565,10 +560,7 @@ function ProviderDialog({
           />
         </FormField>
       </div>
-      <FormField
-        label={t('models.center.service.providers.baseUrl')}
-        required
-      >
+      <FormField label={t('models.center.service.providers.baseUrl')} required>
         <Input
           value={value.baseUrl}
           onChange={(e) => update('baseUrl', e.target.value)}
@@ -583,10 +575,7 @@ function ProviderDialog({
           placeholder={t('models.center.service.providers.apiKeyHint')}
         />
       </FormField>
-      <FormField
-        label={t('models.center.service.providers.models')}
-        required
-      >
+      <FormField label={t('models.center.service.providers.models')} required>
         <Textarea
           rows={3}
           value={value.modelsText}
@@ -608,9 +597,7 @@ function ProviderDialog({
             onChange={(e) => update('proxyUrl', e.target.value)}
           />
         </FormField>
-        <FormField
-          label={t('models.center.service.providers.proxyTimeout')}
-        >
+        <FormField label={t('models.center.service.providers.proxyTimeout')}>
           <Input
             type="number"
             value={value.proxyTimeout}

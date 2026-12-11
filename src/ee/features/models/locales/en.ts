@@ -268,7 +268,8 @@ export default {
           'Stop job "{{name}}"? Intermediate results may remain, but execution will not continue.',
         loadFailed: 'Failed to load jobs',
         empty: 'No jobs',
-        emptyDescription: 'Jobs are created on the training platform and then listed here.',
+        emptyDescription:
+          'Jobs are created on the training platform and then listed here.',
         status: 'Status',
         actions: 'Actions',
         details: 'Details',
@@ -676,7 +677,8 @@ export default {
         'Service health cannot confirm the model service status. Try again shortly.',
       unavailableReason: 'Service health check failed: {{reason}}',
       stale: 'The health result is stale. A new check is running.',
-      degraded: 'The health check path is degraded. Showing the latest usable result.',
+      degraded:
+        'The health check path is degraded. Showing the latest usable result.',
     },
     nav: {
       overview: 'Overview',
@@ -736,7 +738,8 @@ export default {
     },
     deployments: {
       title: 'Deployments',
-      description: 'Review models deployed in this tenant and their runtime status.',
+      description:
+        'Review models deployed in this tenant and their runtime status.',
       empty: 'No model deployments',
     },
     market: {
@@ -803,7 +806,8 @@ export default {
     },
     publicKeys: {
       title: 'SSH keys',
-      description: 'Review SSH public key metadata used for GPU instance access.',
+      description:
+        'Review SSH public key metadata used for GPU instance access.',
       empty: 'No SSH keys',
     },
     detail: {

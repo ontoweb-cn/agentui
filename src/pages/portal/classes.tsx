@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -130,7 +136,12 @@ export default function ClassesPage() {
       )
       .catch(() => setUnits([]));
     api
-      .persons({ page: 1, page_size: OPTION_LIMIT, status: 'active', type: 'STAFF' })
+      .persons({
+        page: 1,
+        page_size: OPTION_LIMIT,
+        status: 'active',
+        type: 'STAFF',
+      })
       .then((result) => setStaff(Array.isArray(result.data) ? result.data : []))
       .catch(() => setStaff([]));
   }, [canRead]);
@@ -158,7 +169,9 @@ export default function ClassesPage() {
       setEditForm({
         class_code: result.data.class_code,
         name: result.data.name,
-        grade_year: result.data.grade_year ? String(result.data.grade_year) : '',
+        grade_year: result.data.grade_year
+          ? String(result.data.grade_year)
+          : '',
         unit_id: result.data.unit_id ? String(result.data.unit_id) : '',
         head_teacher_person_id: result.data.head_teacher_person_id
           ? String(result.data.head_teacher_person_id)
@@ -199,7 +212,9 @@ export default function ClassesPage() {
       await api.createClass({
         class_code: code,
         name,
-        grade_year: createForm.grade_year ? Number(createForm.grade_year) : undefined,
+        grade_year: createForm.grade_year
+          ? Number(createForm.grade_year)
+          : undefined,
         unit_id: createForm.unit_id ? Number(createForm.unit_id) : undefined,
         head_teacher_person_id: createForm.head_teacher_person_id
           ? Number(createForm.head_teacher_person_id)
@@ -245,7 +260,9 @@ export default function ClassesPage() {
       await load();
     } catch (err) {
       if (isApiError(err) && err.status === 409) {
-        setFormError('保存冲突：班级已被其他操作修改，请关闭弹窗后重新打开以获取最新版本。');
+        setFormError(
+          '保存冲突：班级已被其他操作修改，请关闭弹窗后重新打开以获取最新版本。',
+        );
       } else {
         setFormError(errorMessage(err));
       }
@@ -263,7 +280,8 @@ export default function ClassesPage() {
     );
   }
 
-  const hasMore = total !== null ? page * PAGE_SIZE < total : classes.length >= PAGE_SIZE;
+  const hasMore =
+    total !== null ? page * PAGE_SIZE < total : classes.length >= PAGE_SIZE;
   const unitName = (id?: number) =>
     units.find((unit) => unit.id === id)?.name || (id ? `#${id}` : '—');
   const teacherName = (id?: number) =>
@@ -279,7 +297,9 @@ export default function ClassesPage() {
         <Field label="班级编码 *">
           <Input
             value={form.class_code}
-            onChange={(event) => setForm({ ...form, class_code: event.target.value })}
+            onChange={(event) =>
+              setForm({ ...form, class_code: event.target.value })
+            }
             disabled={isEdit}
             required={!isEdit}
           />
@@ -296,7 +316,9 @@ export default function ClassesPage() {
             type="number"
             min={1}
             value={form.grade_year}
-            onChange={(event) => setForm({ ...form, grade_year: event.target.value })}
+            onChange={(event) =>
+              setForm({ ...form, grade_year: event.target.value })
+            }
             placeholder="如 2026"
           />
         </Field>
@@ -304,7 +326,9 @@ export default function ClassesPage() {
           <select
             className={SELECT_CLASS}
             value={form.unit_id}
-            onChange={(event) => setForm({ ...form, unit_id: event.target.value })}
+            onChange={(event) =>
+              setForm({ ...form, unit_id: event.target.value })
+            }
           >
             <option value="">不指定</option>
             {units.map((unit) => (
@@ -334,7 +358,9 @@ export default function ClassesPage() {
           <select
             className={SELECT_CLASS}
             value={form.status}
-            onChange={(event) => setForm({ ...form, status: event.target.value })}
+            onChange={(event) =>
+              setForm({ ...form, status: event.target.value })
+            }
           >
             <option value="active">在用</option>
             <option value="disabled">停用</option>
@@ -435,7 +461,9 @@ export default function ClassesPage() {
                       </TableCell>
                       <TableCell>{item.grade_year || '—'}</TableCell>
                       <TableCell>{unitName(item.unit_id)}</TableCell>
-                      <TableCell>{teacherName(item.head_teacher_person_id)}</TableCell>
+                      <TableCell>
+                        {teacherName(item.head_teacher_person_id)}
+                      </TableCell>
                       <TableCell>
                         <StatusBadge status={item.status} />
                       </TableCell>
@@ -464,7 +492,9 @@ export default function ClassesPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => setPage((current) => Math.max(1, current - 1))}
+                    onClick={() =>
+                      setPage((current) => Math.max(1, current - 1))
+                    }
                     disabled={page <= 1 || loading}
                   >
                     上一页
@@ -482,7 +512,10 @@ export default function ClassesPage() {
             </>
           ) : (
             <div className="p-4">
-              <EmptyState title="未找到班级" description="请调整筛选条件或新建班级。" />
+              <EmptyState
+                title="未找到班级"
+                description="请调整筛选条件或新建班级。"
+              />
             </div>
           )}
         </Panel>
@@ -504,7 +537,12 @@ export default function ClassesPage() {
               >
                 取消
               </Button>
-              <Button type="submit" form="class-create-form" size="sm" loading={busy}>
+              <Button
+                type="submit"
+                form="class-create-form"
+                size="sm"
+                loading={busy}
+              >
                 {busy ? '创建中…' : '创建'}
               </Button>
             </>
@@ -517,7 +555,9 @@ export default function ClassesPage() {
           >
             {formFields(createForm, setCreateForm, false)}
             {formError ? (
-              <p className="text-sm text-state-error sm:col-span-2">{formError}</p>
+              <p className="text-sm text-state-error sm:col-span-2">
+                {formError}
+              </p>
             ) : null}
           </form>
         </AppModal>
@@ -539,7 +579,12 @@ export default function ClassesPage() {
               >
                 取消
               </Button>
-              <Button type="submit" form="class-edit-form" size="sm" loading={busy}>
+              <Button
+                type="submit"
+                form="class-edit-form"
+                size="sm"
+                loading={busy}
+              >
                 {busy ? '保存中…' : '保存'}
               </Button>
             </>
@@ -552,7 +597,9 @@ export default function ClassesPage() {
           >
             {formFields(editForm, setEditForm, true)}
             {formError ? (
-              <p className="text-sm text-state-error sm:col-span-2">{formError}</p>
+              <p className="text-sm text-state-error sm:col-span-2">
+                {formError}
+              </p>
             ) : null}
           </form>
         </AppModal>

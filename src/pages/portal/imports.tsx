@@ -457,10 +457,7 @@ export default function ImportsPage() {
               ) : null}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Button
-                disabled={exportBusy}
-                onClick={() => void doExport()}
-              >
+              <Button disabled={exportBusy} onClick={() => void doExport()}>
                 {exportBusy ? '处理中…' : '创建导出'}
               </Button>
             </div>
@@ -545,9 +542,7 @@ export default function ImportsPage() {
       ) : null}
 
       {busy ? <LoadingState label="正在处理…" /> : null}
-      {error && !preview && !job ? (
-        <ErrorState message={error} />
-      ) : null}
+      {error && !preview && !job ? <ErrorState message={error} /> : null}
     </div>
   );
 }

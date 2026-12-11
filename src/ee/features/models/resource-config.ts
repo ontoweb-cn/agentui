@@ -97,7 +97,11 @@ export const MODEL_RESOURCE_CONFIGS = {
     descriptionKey: 'models.templates.description',
     endpoint: '/v2/gpu-instance-templates',
     emptyKey: 'models.templates.empty',
-    columns: [common.name, { key: 'image', labelKey: 'models.columns.image' }, common.updatedAt],
+    columns: [
+      common.name,
+      { key: 'image', labelKey: 'models.columns.image' },
+      common.updatedAt,
+    ],
   },
   storage: {
     key: 'storage',
@@ -118,7 +122,11 @@ export const MODEL_RESOURCE_CONFIGS = {
     descriptionKey: 'models.storageTypes.description',
     endpoint: '/v2/gpu-instance-persistent-volume-types',
     emptyKey: 'models.storageTypes.empty',
-    columns: [common.name, { key: 'provider', labelKey: 'models.columns.provider' }, common.updatedAt],
+    columns: [
+      common.name,
+      { key: 'provider', labelKey: 'models.columns.provider' },
+      common.updatedAt,
+    ],
   },
   publicKeys: {
     key: 'publicKeys',

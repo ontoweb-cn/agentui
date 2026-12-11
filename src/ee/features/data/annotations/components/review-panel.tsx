@@ -95,7 +95,7 @@ export function AnnotationReviewPanel({ taskId }: { taskId: number }) {
     try {
       const comment =
         decision === 'rejected'
-          ? window.prompt(t('data.annotations.review.rejectReason'), '') ?? ''
+          ? (window.prompt(t('data.annotations.review.rejectReason'), '') ?? '')
           : '';
       if (decision === 'rejected' && !comment.trim()) {
         return;
@@ -128,7 +128,12 @@ export function AnnotationReviewPanel({ taskId }: { taskId: number }) {
           onChange={(event) => setAnnotatorId(event.target.value)}
           placeholder={t('data.annotations.review.pickAnnotator')}
         />
-        <Button variant="outline" size="sm" onClick={() => void load()} disabled={busy}>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void load()}
+          disabled={busy}
+        >
           {t('data.annotations.review.load')}
         </Button>
         <Button
@@ -163,7 +168,9 @@ export function AnnotationReviewPanel({ taskId }: { taskId: number }) {
                   checked={allPendingSelected}
                   onCheckedChange={(checked) =>
                     setSelected(
-                      checked ? new Set(pending.map((record) => record.id)) : new Set(),
+                      checked
+                        ? new Set(pending.map((record) => record.id))
+                        : new Set(),
                     )
                   }
                 />
@@ -183,7 +190,8 @@ export function AnnotationReviewPanel({ taskId }: { taskId: number }) {
                   <Checkbox
                     checked={selected.has(record.id)}
                     disabled={
-                      record.status === 'approved' || record.status === 'rejected'
+                      record.status === 'approved' ||
+                      record.status === 'rejected'
                     }
                     onCheckedChange={(checked) =>
                       setSelected((current) => {
@@ -196,10 +204,16 @@ export function AnnotationReviewPanel({ taskId }: { taskId: number }) {
                   />
                 </TableCell>
                 <TableCell>{record.annotatorId}</TableCell>
-                <TableCell className="max-w-80 truncate" title={record.contentPrompt ?? ''}>
+                <TableCell
+                  className="max-w-80 truncate"
+                  title={record.contentPrompt ?? ''}
+                >
                   {record.contentPrompt || '—'}
                 </TableCell>
-                <TableCell className="max-w-96 truncate" title={record.payload ?? ''}>
+                <TableCell
+                  className="max-w-96 truncate"
+                  title={record.payload ?? ''}
+                >
                   {record.payload || '—'}
                 </TableCell>
                 <TableCell>{record.round}</TableCell>
@@ -268,7 +282,10 @@ export function AnnotationReviewPanel({ taskId }: { taskId: number }) {
               })}
             </SheetDescription>
           </SheetHeader>
-          <div className="mt-4 flex flex-col gap-3" data-testid="annotation-record-detail">
+          <div
+            className="mt-4 flex flex-col gap-3"
+            data-testid="annotation-record-detail"
+          >
             {detailLoading && (
               <p className="text-sm text-text-secondary">
                 {t('data.annotations.loading')}

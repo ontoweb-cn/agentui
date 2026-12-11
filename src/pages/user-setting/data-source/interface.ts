@@ -1,5 +1,5 @@
-import type { JSX } from 'react';
 import { RunningStatus } from '@/constants/knowledge';
+import type { JSX } from 'react';
 import { DataSourceKey } from './constant';
 
 export interface IDataSorceInfo {

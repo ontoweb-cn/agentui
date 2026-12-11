@@ -5,7 +5,13 @@
  * 权限口径；邮箱一律掩码展示，明文只能经 PersonPIIField 走后端 PII 接口。
  */
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
 import { Link } from 'react-router';
 
 import { Button } from '@/components/ui/button';
@@ -26,12 +32,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Routes } from '@/constants/routes';
-import {
-  api,
-  errorMessage,
-  isApiError,
-  type Person,
-} from '@/services/uid/api';
+import { api, errorMessage, isApiError, type Person } from '@/services/uid/api';
 import {
   hasPermission,
   maskEmail,
@@ -174,7 +175,9 @@ export default function PersonsPage() {
           onSubmit={handleSearch}
         >
           <label className="flex min-w-0 flex-[1_1_16rem] flex-col gap-1.5">
-            <span className="text-xs font-medium text-text-secondary">搜索</span>
+            <span className="text-xs font-medium text-text-secondary">
+              搜索
+            </span>
             <Input
               type="search"
               value={qInput}
@@ -183,7 +186,9 @@ export default function PersonsPage() {
             />
           </label>
           <label className="flex w-36 flex-col gap-1.5">
-            <span className="text-xs font-medium text-text-secondary">状态</span>
+            <span className="text-xs font-medium text-text-secondary">
+              状态
+            </span>
             <Select
               value={status}
               onValueChange={(value) => {
@@ -204,7 +209,9 @@ export default function PersonsPage() {
             </Select>
           </label>
           <label className="flex w-32 flex-col gap-1.5">
-            <span className="text-xs font-medium text-text-secondary">类型</span>
+            <span className="text-xs font-medium text-text-secondary">
+              类型
+            </span>
             <Select
               value={type}
               onValueChange={(value) => {
@@ -232,10 +239,7 @@ export default function PersonsPage() {
 
       {!loading && error ? (
         error.forbidden ? (
-          <ForbiddenState
-            message="无权限查看人员"
-            detail={error.message}
-          />
+          <ForbiddenState message="无权限查看人员" detail={error.message} />
         ) : (
           <ErrorState message={error.message} onRetry={() => void load()} />
         )
@@ -260,13 +264,17 @@ export default function PersonsPage() {
                 <TableBody>
                   {persons.map((person) => (
                     <TableRow key={person.id}>
-                      <TableCell className="font-medium">{person.name}</TableCell>
+                      <TableCell className="font-medium">
+                        {person.name}
+                      </TableCell>
                       <TableCell>
                         <code className="text-xs text-text-secondary">
                           {person.person_no || '—'}
                         </code>
                       </TableCell>
-                      <TableCell>{personTypeLabel(person.person_type)}</TableCell>
+                      <TableCell>
+                        {personTypeLabel(person.person_type)}
+                      </TableCell>
                       <TableCell>
                         {person.staff_no || person.student_no || '—'}
                       </TableCell>
@@ -296,7 +304,9 @@ export default function PersonsPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => setPage((current) => Math.max(1, current - 1))}
+                    onClick={() =>
+                      setPage((current) => Math.max(1, current - 1))
+                    }
                     disabled={page <= 1 || loading}
                   >
                     上一页

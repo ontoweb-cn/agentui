@@ -1,9 +1,9 @@
+import { BaseNode } from '@/interfaces/database/agent';
 import {
   AgentStructuredOutputField,
   JsonSchemaDataType,
   Operator,
 } from '@agentui/canvas-plugin/constant';
-import { BaseNode } from '@/interfaces/database/agent';
 import OperatorIcon from '@agentui/canvas-plugin/editor/operator-icon';
 
 import { Edge } from '@xyflow/react';

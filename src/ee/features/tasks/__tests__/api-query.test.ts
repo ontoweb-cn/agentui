@@ -9,8 +9,6 @@ describe('tgc task query contract', () => {
         status: 'running',
         limit: 50,
       }),
-    ).toBe(
-      '?domain=training&biz_type=evaluation&status=running&limit=50',
-    );
+    ).toBe('?domain=training&biz_type=evaluation&status=running&limit=50');
   });
 });

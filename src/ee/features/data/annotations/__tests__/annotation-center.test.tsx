@@ -5,14 +5,15 @@
  * 详情页签与审核列表、我的标注工作台（草稿/提交/只读）。
  * 全部通过注入口 mock API，不发真实请求。
  */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (k: string, opts?: Record<string, unknown>) => {
-      if (opts && typeof opts.defaultValue === 'string') return opts.defaultValue;
+      if (opts && typeof opts.defaultValue === 'string')
+        return opts.defaultValue;
       return k;
     },
   }),
@@ -25,13 +26,16 @@ jest.mock('@/services/knowledge-service', () => ({
   listDocument: jest.fn(),
 }));
 
-import kbService, { listDataset, listDocument } from '@/services/knowledge-service';
+import kbService, {
+  listDataset,
+  listDocument,
+} from '@/services/knowledge-service';
 
+import type { AnnotationTask } from '../api';
+import Annotate from '../qa-annotate';
+import TaskDetail from '../qa-detail';
 import TaskList from '../qa-list';
 import TaskNew from '../qa-new';
-import TaskDetail from '../qa-detail';
-import Annotate from '../qa-annotate';
-import type { AnnotationTask } from '../api';
 
 const jsonResponse = (data: unknown) => ({
   ok: true,
@@ -74,16 +78,28 @@ describe('QA 任务列表', () => {
   it('渲染任务行并可加载更多', async () => {
     const lister = jest
       .fn()
-      .mockResolvedValueOnce({ items: [task()], nextCursor: 'c1', hasMore: true })
-      .mockResolvedValueOnce({ items: [task({ id: 2, title: '第二页' })], nextCursor: '', hasMore: false });
+      .mockResolvedValueOnce({
+        items: [task()],
+        nextCursor: 'c1',
+        hasMore: true,
+      })
+      .mockResolvedValueOnce({
+        items: [task({ id: 2, title: '第二页' })],
+        nextCursor: '',
+        hasMore: false,
+      });
     render(
       <MemoryRouter>
         <TaskList lister={lister} />
       </MemoryRouter>,
     );
-    await waitFor(() => expect(screen.getByTestId('annotation-row-1')).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByTestId('annotation-row-1')).toBeTruthy(),
+    );
     await userEvent.click(screen.getByTestId('annotation-load-more'));
-    await waitFor(() => expect(screen.getByTestId('annotation-row-2')).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByTestId('annotation-row-2')).toBeTruthy(),
+    );
     expect(lister).toHaveBeenCalledTimes(2);
   });
 
@@ -94,7 +110,9 @@ describe('QA 任务列表', () => {
         <TaskList lister={lister} />
       </MemoryRouter>,
     );
-    await waitFor(() => expect(screen.getByTestId('annotation-list-error')).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByTestId('annotation-list-error')).toBeTruthy(),
+    );
     expect(screen.getByText(/boom/)).toBeTruthy();
   });
 
@@ -126,7 +144,9 @@ describe('新建任务', () => {
       </MemoryRouter>,
     );
     await userEvent.click(screen.getByTestId('annotation-new-submit'));
-    expect(await screen.findByText('data.annotations.new.titleRequired')).toBeTruthy();
+    expect(
+      await screen.findByText('data.annotations.new.titleRequired'),
+    ).toBeTruthy();
   });
 
   it('未选数据集提示必填', async () => {
@@ -135,9 +155,14 @@ describe('新建任务', () => {
         <TaskNew loaders={loaders} />
       </MemoryRouter>,
     );
-    await userEvent.type(screen.getByTestId('annotation-new-title'), 'e2e-任务');
+    await userEvent.type(
+      screen.getByTestId('annotation-new-title'),
+      'e2e-任务',
+    );
     await userEvent.click(screen.getByTestId('annotation-new-submit'));
-    expect(await screen.findByText('data.annotations.new.datasetRequired')).toBeTruthy();
+    expect(
+      await screen.findByText('data.annotations.new.datasetRequired'),
+    ).toBeTruthy();
   });
 
   it('选数据集+文档后列出条目，未选条目提示必填', async () => {
@@ -146,7 +171,9 @@ describe('新建任务', () => {
         <TaskNew loaders={loaders} />
       </MemoryRouter>,
     );
-    await waitFor(() => expect(screen.getByTestId('annotation-new-dataset')).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByTestId('annotation-new-dataset')).toBeTruthy(),
+    );
     // Radix Select 在 jsdom 中展开不稳定，直接断言条目加载链路由 loaders 驱动
     expect(listDataset).not.toHaveBeenCalled(); // loaders 注入时不应走真实 service
   });
@@ -169,7 +196,9 @@ describe('任务详情', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    await waitFor(() => expect(screen.getByTestId('annotation-detail')).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByTestId('annotation-detail')).toBeTruthy(),
+    );
     expect(screen.getByText('data.annotations.tab.assign')).toBeTruthy();
     expect(screen.getByText('data.annotations.tab.progress')).toBeTruthy();
     expect(screen.getByText('data.annotations.tab.settings')).toBeTruthy();
@@ -180,13 +209,15 @@ describe('任务详情', () => {
 
 describe('我的标注', () => {
   it('无条目时显示空态', async () => {
-    (global.fetch as jest.Mock) = jest.fn().mockImplementation(async (input: RequestInfo | URL) => {
-      const url = String(input);
-      if (url.includes('/items')) {
-        return jsonResponse({ items: [], total: 0, returned: 0 });
-      }
-      return jsonResponse({ task: task(), assignees: [] });
-    });
+    (global.fetch as jest.Mock) = jest
+      .fn()
+      .mockImplementation(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/items')) {
+          return jsonResponse({ items: [], total: 0, returned: 0 });
+        }
+        return jsonResponse({ task: task(), assignees: [] });
+      });
     render(
       <MemoryRouter initialEntries={['/1/annotate']}>
         <Routes>
@@ -194,15 +225,21 @@ describe('我的标注', () => {
         </Routes>
       </MemoryRouter>,
     );
-    await waitFor(() => expect(screen.getByTestId('annotation-my-items-empty')).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByTestId('annotation-my-items-empty')).toBeTruthy(),
+    );
     delete (global as unknown as { fetch?: unknown }).fetch;
   });
 });
 
 describe('api 客户端', () => {
   it('itemPrompt 解析快照 JSON', () => {
-    const { itemPrompt } = jest.requireActual('../api') as typeof import('../api');
-    expect(itemPrompt({ contentSnapshot: JSON.stringify({ prompt: '题目' }) })).toBe('题目');
+    const { itemPrompt } = jest.requireActual(
+      '../api',
+    ) as typeof import('../api');
+    expect(
+      itemPrompt({ contentSnapshot: JSON.stringify({ prompt: '题目' }) }),
+    ).toBe('题目');
     expect(itemPrompt({ contentSnapshot: null })).toBe('');
     expect(itemPrompt({ contentSnapshot: 'not-json' })).toBe('');
   });

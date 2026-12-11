@@ -63,8 +63,7 @@ export default function AihubHubPage() {
     // 后端配置新增的类型不在静态清单内，也并入菜单（默认图标，名称取 /markets.label）
     ...(markets.data ?? [])
       .filter(
-        (market) =>
-          !RESOURCE_TYPES.some((meta) => meta.key === market.slug),
+        (market) => !RESOURCE_TYPES.some((meta) => meta.key === market.slug),
       )
       .map((market) => ({
         key: market.slug,

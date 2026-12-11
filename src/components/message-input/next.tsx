@@ -1,5 +1,6 @@
 'use client';
 
+import { ContextRing } from '@/components/context-ring';
 import {
   FileUpload,
   FileUploadDropzone,
@@ -12,7 +13,6 @@ import {
   FileUploadTrigger,
   type FileUploadProps,
 } from '@/components/file-upload';
-import { ContextRing } from '@/components/context-ring';
 import { SlashCommandPalette } from '@/components/message-input/slash-command-palette';
 import { Button } from '@/components/ui/button';
 import {

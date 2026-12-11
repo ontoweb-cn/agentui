@@ -13,23 +13,28 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useListTenantUser } from '@/hooks/use-user-setting-request';
-import { formatDate } from '@/utils/date';
-import { upperFirst } from 'lodash';
-import { ArrowDown, ArrowUp, ArrowUpDown, Trash2 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { TenantRole } from '../constants';
-import { useHandleDeleteUser } from './hooks';
-import { FolderPlus } from 'lucide-react';
-import { JoinProjectDialog, type ResourceMap } from './join-project-dialog';
 import {
   batchJoinResources,
   listMyResources,
 } from '@/ee/features/data/datasets/members-api';
 import { useFetchAllAgentList } from '@/hooks/use-agent-request';
+import { useListTenantUser } from '@/hooks/use-user-setting-request';
 import { toFlowCandidates } from '@/pages/next-chats/chat/app-settings/related-flow-selector';
 import { listDataset } from '@/services/knowledge-service';
+import { formatDate } from '@/utils/date';
+import { upperFirst } from 'lodash';
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  FolderPlus,
+  Trash2,
+} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { TenantRole } from '../constants';
+import { useHandleDeleteUser } from './hooks';
+import { JoinProjectDialog, type ResourceMap } from './join-project-dialog';
 
 const ColorMap: Record<string, string> = {
   [TenantRole.Normal]: 'bg-transparent text-white',
@@ -42,7 +47,10 @@ const UserTable = ({ searchUser }: { searchUser: string }) => {
   const { deleteTenantUser } = useHandleDeleteUser();
 
   // G13 加入项目（D34-A）：目标成员 + 两类资源候选（应用 / 数据集）+ 已加入态
-  const [joinTarget, setJoinTarget] = useState<{ id: string; name: string } | null>(null);
+  const [joinTarget, setJoinTarget] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
   const [datasets, setDatasets] = useState<{ id: string; name: string }[]>([]);
   const [joinedDatasets, setJoinedDatasets] = useState<string[]>([]);
   const [joinedApps, setJoinedApps] = useState<string[]>([]);
@@ -50,8 +58,10 @@ const UserTable = ({ searchUser }: { searchUser: string }) => {
   // 应用候选来自 canvas（对话型 + 数据流）；数据集候选来自 kb-app 列表。
   const { data: flowRows } = useFetchAllAgentList();
   const applications = useMemo(
-    () => toFlowCandidates((flowRows ?? []) as Parameters<typeof toFlowCandidates>[0])
-      .map((a) => ({ id: a.id, name: a.title })),
+    () =>
+      toFlowCandidates(
+        (flowRows ?? []) as Parameters<typeof toFlowCandidates>[0],
+      ).map((a) => ({ id: a.id, name: a.title })),
     [flowRows],
   );
 
@@ -63,7 +73,9 @@ const UserTable = ({ searchUser }: { searchUser: string }) => {
         // listDataset 返回 { data: { code, data: kb[] } } —— 数据集数组在 data.data
         const res = await listDataset({ page: 1, page_size: 200 } as never);
         const raw = (res?.data as { data?: unknown } | undefined)?.data;
-        const rows = Array.isArray(raw) ? (raw as { id: string; name: string }[]) : [];
+        const rows = Array.isArray(raw)
+          ? (raw as { id: string; name: string }[])
+          : [];
         if (!cancelled) {
           setDatasets(
             rows
@@ -120,7 +132,9 @@ const UserTable = ({ searchUser }: { searchUser: string }) => {
       if (!joinTarget || selected.length === 0) return { ok: [], failed: [] };
       const res = await batchJoinResources([joinTarget.id], selected, 'viewer');
       const nameOf = (type: string, id: string) =>
-        (type === 'application' ? applications : datasets).find((x) => x.id === id)?.name ?? id;
+        (type === 'application' ? applications : datasets).find(
+          (x) => x.id === id,
+        )?.name ?? id;
       return {
         ok: res.ok,
         failed: res.failed.map((f) => ({
@@ -244,47 +258,52 @@ const UserTable = ({ searchUser }: { searchUser: string }) => {
                 </TableCell>
                 <TableCell className="p-4">
                   <div className="flex items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 p-0"
-                    title={t('joinProject.title', { defaultValue: '加入项目' })}
-                    onClick={() =>
-                      setJoinTarget({ id: record.user_id, name: record.nickname })
-                    }
-                    data-testid={`join-project-trigger-${record.user_id}`}
-                  >
-                    <FolderPlus className="h-4 w-4" />
-                  </Button>
-                  <ConfirmDeleteDialog
-                    title={t('deleteModal.delMember')}
-                    onOk={async () => {
-                      await deleteTenantUser({
-                        userId: record.user_id,
-                      });
-                      return;
-                    }}
-                    content={{
-                      node: (
-                        <ConfirmDeleteDialogNode
-                          avatar={{
-                            avatar: record.avatar,
-                            name: record.nickname,
-                            isPerson: true,
-                          }}
-                          name={record.email}
-                        ></ConfirmDeleteDialogNode>
-                      ),
-                    }}
-                  >
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8 p-0 hover:bg-state-error-5 hover:text-state-error"
+                      className="h-8 w-8 p-0"
+                      title={t('joinProject.title', {
+                        defaultValue: '加入项目',
+                      })}
+                      onClick={() =>
+                        setJoinTarget({
+                          id: record.user_id,
+                          name: record.nickname,
+                        })
+                      }
+                      data-testid={`join-project-trigger-${record.user_id}`}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <FolderPlus className="h-4 w-4" />
                     </Button>
-                  </ConfirmDeleteDialog>
+                    <ConfirmDeleteDialog
+                      title={t('deleteModal.delMember')}
+                      onOk={async () => {
+                        await deleteTenantUser({
+                          userId: record.user_id,
+                        });
+                        return;
+                      }}
+                      content={{
+                        node: (
+                          <ConfirmDeleteDialogNode
+                            avatar={{
+                              avatar: record.avatar,
+                              name: record.nickname,
+                              isPerson: true,
+                            }}
+                            name={record.email}
+                          ></ConfirmDeleteDialogNode>
+                        ),
+                      }}
+                    >
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 p-0 hover:bg-state-error-5 hover:text-state-error"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </ConfirmDeleteDialog>
                   </div>
                 </TableCell>
               </TableRow>

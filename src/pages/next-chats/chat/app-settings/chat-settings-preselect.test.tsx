@@ -6,8 +6,8 @@
  * chat-settings 的 useEffect([data, form]) 无限触发 form.reset。
  * 真浏览器走查 = TC-RP1-10(受限项 L-RP1-01)。
  */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ChatSettings } from './chat-settings';
 
 const scrollIntoViewMock = jest.fn();
@@ -201,9 +201,7 @@ async function openAdvancedPanel(container: HTMLElement) {
   expect(trigger).not.toBeNull();
   fireEvent.click(trigger as HTMLElement);
   await waitFor(() => {
-    expect(
-      container.querySelector('button[data-state="open"]'),
-    ).not.toBeNull();
+    expect(container.querySelector('button[data-state="open"]')).not.toBeNull();
   });
 }
 

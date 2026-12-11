@@ -19,11 +19,7 @@ jest.mock('@/components/document-download-button', () => ({
 }));
 
 jest.mock('@/components/next-message-item/reference-document-list', () => ({
-  ReferenceDocumentList: ({
-    list,
-  }: {
-    list: Array<{ doc_name: string }>;
-  }) => (
+  ReferenceDocumentList: ({ list }: { list: Array<{ doc_name: string }> }) => (
     <div data-testid="references">
       {list.map((doc) => doc.doc_name).join(',')}
     </div>
@@ -94,7 +90,11 @@ describe('WorkspacePanel', () => {
     } as Partial<IMessage>);
 
     render(
-      <WorkspacePanel visible onClose={jest.fn()} messages={[message, message]} />,
+      <WorkspacePanel
+        visible
+        onClose={jest.fn()}
+        messages={[message, message]}
+      />,
     );
 
     expect(screen.getByTestId('uploads')).toHaveTextContent(/^a\.pdf$/);
@@ -154,16 +154,17 @@ describe('WorkspacePanel', () => {
 
     const referencesTab = screen.getByRole('tab', { name: /References/ });
     expect(referencesTab).toHaveAttribute('aria-selected', 'true');
-    expect(referencesTab).toHaveAttribute('aria-controls', 'workspace-panel-references');
+    expect(referencesTab).toHaveAttribute(
+      'aria-controls',
+      'workspace-panel-references',
+    );
     expect(filesTab).not.toHaveAttribute('aria-controls');
     expect(referencesTab).toHaveFocus();
   });
 
   it('空态与关闭回调', () => {
     const onClose = jest.fn();
-    render(
-      <WorkspacePanel visible onClose={onClose} messages={[]} />,
-    );
+    render(<WorkspacePanel visible onClose={onClose} messages={[]} />);
 
     expect(
       screen.getByText('No files in this conversation'),

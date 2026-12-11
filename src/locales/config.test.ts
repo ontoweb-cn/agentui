@@ -1,12 +1,12 @@
 // spec-013 P1-8: locales/config.ts 测试
 // 覆盖 mapBrowserLanguage、updateDocumentLocale、RTL_LANGUAGES
 
+import { LanguageAbbreviation } from '@/constants/common';
 import dayjs from 'dayjs';
+import 'dayjs/locale/ja';
+import 'dayjs/locale/pt-br';
 import 'dayjs/locale/zh-cn';
 import 'dayjs/locale/zh-tw';
-import 'dayjs/locale/pt-br';
-import 'dayjs/locale/ja';
-import { LanguageAbbreviation } from '@/constants/common';
 import ar from './ar';
 import bg from './bg';
 import de from './de';
@@ -15,6 +15,11 @@ import es from './es';
 import fr from './fr';
 import id from './id';
 // 注意:it 是 jest 全局函数,意大利语包必须别名导入,否则会遮蔽 it()
+import {
+  mapBrowserLanguage,
+  RTL_LANGUAGES,
+  updateDocumentLocale,
+} from './config';
 import itLocale from './it';
 import ja from './ja';
 import ko from './ko';
@@ -24,11 +29,6 @@ import tr from './tr';
 import vi from './vi';
 import zh from './zh';
 import zhTraditional from './zh-traditional';
-import {
-  mapBrowserLanguage,
-  updateDocumentLocale,
-  RTL_LANGUAGES,
-} from './config';
 
 describe('locales/config', () => {
   describe('RTL_LANGUAGES', () => {
@@ -58,19 +58,27 @@ describe('locales/config', () => {
     });
 
     it('繁体中文 zh-TW → zh-Hant', () => {
-      expect(mapBrowserLanguage('zh-TW')).toBe(LanguageAbbreviation.ZhTraditional);
+      expect(mapBrowserLanguage('zh-TW')).toBe(
+        LanguageAbbreviation.ZhTraditional,
+      );
     });
 
     it('繁体中文 zh-Hant → zh-Hant', () => {
-      expect(mapBrowserLanguage('zh-Hant')).toBe(LanguageAbbreviation.ZhTraditional);
+      expect(mapBrowserLanguage('zh-Hant')).toBe(
+        LanguageAbbreviation.ZhTraditional,
+      );
     });
 
     it('繁体中文 zh-HK → zh-Hant', () => {
-      expect(mapBrowserLanguage('zh-HK')).toBe(LanguageAbbreviation.ZhTraditional);
+      expect(mapBrowserLanguage('zh-HK')).toBe(
+        LanguageAbbreviation.ZhTraditional,
+      );
     });
 
     it('繁体中文 zh-MO → zh-Hant', () => {
-      expect(mapBrowserLanguage('zh-MO')).toBe(LanguageAbbreviation.ZhTraditional);
+      expect(mapBrowserLanguage('zh-MO')).toBe(
+        LanguageAbbreviation.ZhTraditional,
+      );
     });
 
     it('大小写不敏感:zh-cn → zh-Hans', () => {
@@ -78,7 +86,9 @@ describe('locales/config', () => {
     });
 
     it('大小写不敏感:zh-tw → zh-Hant', () => {
-      expect(mapBrowserLanguage('zh-tw')).toBe(LanguageAbbreviation.ZhTraditional);
+      expect(mapBrowserLanguage('zh-tw')).toBe(
+        LanguageAbbreviation.ZhTraditional,
+      );
     });
 
     it('pt-BR 大小写不敏感匹配', () => {
@@ -123,8 +133,12 @@ describe('locales/config', () => {
     });
 
     it('null/undefined 安全处理', () => {
-      expect(mapBrowserLanguage(null as unknown as string)).toBe(LanguageAbbreviation.En);
-      expect(mapBrowserLanguage(undefined as unknown as string)).toBe(LanguageAbbreviation.En);
+      expect(mapBrowserLanguage(null as unknown as string)).toBe(
+        LanguageAbbreviation.En,
+      );
+      expect(mapBrowserLanguage(undefined as unknown as string)).toBe(
+        LanguageAbbreviation.En,
+      );
     });
   });
 
@@ -237,14 +251,17 @@ describe('外观面板词条一致性', () => {
     'previewHint',
   ];
 
-  it.each(Object.entries(LOCALES))('%s 含完整且非空的 skin 词条', (lang, mod) => {
-    const skin = mod.translation.skin;
+  it.each(Object.entries(LOCALES))(
+    '%s 含完整且非空的 skin 词条',
+    (lang, mod) => {
+      const skin = mod.translation.skin;
 
-    expect(skin).toBeDefined();
-    const missing = REQUIRED_KEYS.filter((key) => {
-      const value = skin?.[key];
-      return typeof value !== 'string' || value.trim() === '';
-    });
-    expect({ lang, missing }).toEqual({ lang, missing: [] });
-  });
+      expect(skin).toBeDefined();
+      const missing = REQUIRED_KEYS.filter((key) => {
+        const value = skin?.[key];
+        return typeof value !== 'string' || value.trim() === '';
+      });
+      expect({ lang, missing }).toEqual({ lang, missing: [] });
+    },
+  );
 });

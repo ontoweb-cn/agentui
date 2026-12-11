@@ -18,7 +18,7 @@
  * - 修复:改用 `jest.useFakeTimers()` + `act(() => { jest.advanceTimersByTime(150) })`,
  *   让 debounce 回调在 act() 边界内执行,消除警告并稳定测试。
  */
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useRef } from 'react';
 import { SelectedTextReply } from '../selected-text-reply';
 
@@ -74,7 +74,9 @@ describe('SelectedTextReply', () => {
     jest.useFakeTimers();
     originalGetSelection = window.getSelection;
     // mock HTMLElement.prototype.contains：withinRoot=true 时返回 true
-    containsSpy = jest.spyOn(HTMLElement.prototype, 'contains').mockReturnValue(true);
+    containsSpy = jest
+      .spyOn(HTMLElement.prototype, 'contains')
+      .mockReturnValue(true);
   });
 
   afterEach(() => {
@@ -91,7 +93,9 @@ describe('SelectedTextReply', () => {
       mockSelection('', true),
     ) as unknown as typeof window.getSelection;
     render(<Wrapper onQuote={jest.fn()} />);
-    expect(screen.queryByTestId('selected-text-reply-button')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('selected-text-reply-button'),
+    ).not.toBeInTheDocument();
   });
 
   it('选区在 chatRootRef 外不显示按钮', () => {
@@ -107,7 +111,9 @@ describe('SelectedTextReply', () => {
       // 推进 debounce timer(150ms)在 act 边界内执行
       jest.advanceTimersByTime(150);
     });
-    expect(screen.queryByTestId('selected-text-reply-button')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('selected-text-reply-button'),
+    ).not.toBeInTheDocument();
   });
 
   it('超长选区（>10000）不显示按钮', () => {
@@ -120,7 +126,9 @@ describe('SelectedTextReply', () => {
       fireEvent(document, new Event('selectionchange'));
       jest.advanceTimersByTime(150);
     });
-    expect(screen.queryByTestId('selected-text-reply-button')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('selected-text-reply-button'),
+    ).not.toBeInTheDocument();
   });
 
   it('选中文本时显示按钮（debounce 后）', () => {
@@ -133,7 +141,9 @@ describe('SelectedTextReply', () => {
       // debounce 150ms
       jest.advanceTimersByTime(150);
     });
-    expect(screen.getByTestId('selected-text-reply-button')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('selected-text-reply-button'),
+    ).toBeInTheDocument();
   });
 
   it('点击按钮调用 onQuote 并清空选区', () => {

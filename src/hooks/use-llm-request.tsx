@@ -1,6 +1,6 @@
 import message from '@/components/ui/message';
-import i18n from '@/locales/config';
 import { ModelTypeToField } from '@/constants/llm';
+import { useIsCapabilityEnabled } from '@/hooks/use-harness-capabilities';
 import {
   IAddedModel,
   IAvailableProvider,
@@ -22,8 +22,8 @@ import {
   ISetDefaultModelRequestBody,
   IUpdateModelStatusRequestBody,
 } from '@/interfaces/request/llm';
+import i18n from '@/locales/config';
 import llmService from '@/services/llm-service';
-import { useIsCapabilityEnabled } from '@/hooks/use-harness-capabilities';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -78,11 +78,15 @@ export const LlmKeys = {
  * 模型页据此渲染错误横幅;未消费 isError 的组件 data 仍为 initialData([]),
  * 渲染行为不变。
  */
-function unwrapEnvelope<T>(
-  res?: { code?: number; data?: T; message?: string },
-): T | undefined {
+function unwrapEnvelope<T>(res?: {
+  code?: number;
+  data?: T;
+  message?: string;
+}): T | undefined {
   if (!res || res.code !== 0) {
-    throw new Error(res?.message || `request failed: ${res?.code ?? 'unknown'}`);
+    throw new Error(
+      res?.message || `request failed: ${res?.code ?? 'unknown'}`,
+    );
   }
   return res.data;
 }
@@ -116,7 +120,8 @@ export const useFetchAvailableProviders = () => {
       const params: IListProvidersRequestParams = { available: true };
       const { data } = await llmService.listProviders({ params }, true);
 
-      return (unwrapEnvelope<IAvailableProvider[]>(data) ?? []) as IAvailableProvider[];
+      return (unwrapEnvelope<IAvailableProvider[]>(data) ??
+        []) as IAvailableProvider[];
     },
   });
 
@@ -125,9 +130,12 @@ export const useFetchAvailableProviders = () => {
 
 export const useFetchAddedProviders = () => {
   const modelManagement = useIsCapabilityEnabled('modelManagement');
-  const { data, isFetching: loading, isError, refetch } = useQuery<
-    IAvailableProvider[]
-  >({
+  const {
+    data,
+    isFetching: loading,
+    isError,
+    refetch,
+  } = useQuery<IAvailableProvider[]>({
     queryKey: LlmKeys.addedProviders(),
     initialData: [],
     gcTime: 0,
@@ -135,7 +143,8 @@ export const useFetchAddedProviders = () => {
     queryFn: async () => {
       const { data } = await llmService.listProviders({ params: {} }, true);
 
-      return (unwrapEnvelope<IAvailableProvider[]>(data) ?? []) as IAvailableProvider[];
+      return (unwrapEnvelope<IAvailableProvider[]>(data) ??
+        []) as IAvailableProvider[];
     },
   });
 
@@ -204,7 +213,8 @@ export const useFetchProviderInstances = (providerName: string) => {
         { provider_name: providerName },
         true,
       );
-      return (unwrapEnvelope<IProviderInstance[]>(data) ?? []) as IProviderInstance[];
+      return (unwrapEnvelope<IProviderInstance[]>(data) ??
+        []) as IProviderInstance[];
     },
   });
 
@@ -231,7 +241,8 @@ export const useFetchProviderInstance = (
         { provider_name: providerName, instance_name: instanceName },
         true,
       );
-      return (unwrapEnvelope<IProviderInstance>(data) ?? {}) as IProviderInstance;
+      return (unwrapEnvelope<IProviderInstance>(data) ??
+        {}) as IProviderInstance;
     },
   });
 };
@@ -539,9 +550,8 @@ export const useFetchDefaultModels = () => {
     enabled: modelManagement,
     queryFn: async () => {
       const { data } = await llmService.listDefaultModels({}, true);
-      return (
-        unwrapEnvelope<{ models?: IDefaultModel[] }>(data)?.models ?? []
-      ) as IDefaultModel[];
+      return (unwrapEnvelope<{ models?: IDefaultModel[] }>(data)?.models ??
+        []) as IDefaultModel[];
     },
   });
 

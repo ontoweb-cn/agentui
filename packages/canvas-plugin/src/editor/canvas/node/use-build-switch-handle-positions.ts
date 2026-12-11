@@ -1,4 +1,7 @@
-import { ISwitchCondition, IntellectNodeType } from '@/interfaces/database/agent';
+import {
+  ISwitchCondition,
+  IntellectNodeType,
+} from '@/interfaces/database/agent';
 import { useUpdateNodeInternals } from '@xyflow/react';
 import get from 'lodash/get';
 import { useEffect, useMemo } from 'react';

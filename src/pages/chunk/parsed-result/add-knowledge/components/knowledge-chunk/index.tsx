@@ -1,15 +1,15 @@
-import {
-  useFetchNextChunkList,
-  useSwitchChunk,
-} from '@/hooks/use-chunk-request';
 import { DesktopHint } from '@/components/desktop-hint';
-import { useGetKnowledgeSearchParams } from '@/hooks/route-hook';
-import { useModelCenterPermissions } from '@/ee/features/models/center/use-permissions';
 import {
   listAutoAnnotateModels,
   type AutoAnnotateModel,
 } from '@/ee/features/data/annotations/auto-annotate-api';
 import { AutoAnnotateDialog } from '@/ee/features/data/annotations/components/auto-annotate-dialog';
+import { useModelCenterPermissions } from '@/ee/features/models/center/use-permissions';
+import { useGetKnowledgeSearchParams } from '@/hooks/route-hook';
+import {
+  useFetchNextChunkList,
+  useSwitchChunk,
+} from '@/hooks/use-chunk-request';
 import { readApiStatus } from '@/utils/tgc-api-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -36,11 +36,11 @@ import { useGetDocumentUrl } from '@/components/document-preview/hooks';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import message from '@/components/ui/message';
 import {
   IntellectPagination,
   IntellectPaginationType,
 } from '@/components/ui/intellect-pagination';
+import message from '@/components/ui/message';
 import { Spin } from '@/components/ui/spin';
 import {
   QueryStringMap,
@@ -370,7 +370,9 @@ const Chunk = () => {
           models={autoAnnotateModels}
           onGenerated={() => {
             setSelectedChunkIds([]);
-            void queryClient.invalidateQueries({ queryKey: ['fetchChunkList'] });
+            void queryClient.invalidateQueries({
+              queryKey: ['fetchChunkList'],
+            });
           }}
         />
       )}

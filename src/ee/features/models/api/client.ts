@@ -1,5 +1,5 @@
-import type { ModelRecord, PageResult } from '../types';
 import { bffPath } from '@/utils/bff-base';
+import type { ModelRecord, PageResult } from '../types';
 
 const AISTACK_BASE = bffPath('/aistack');
 
@@ -107,10 +107,7 @@ export function normalizePage(
     page: resolvedPage,
     pageSize: resolvedPageSize,
     total,
-    totalPages: Math.max(
-      1,
-      Math.ceil(total / Math.max(1, resolvedPageSize)),
-    ),
+    totalPages: Math.max(1, Math.ceil(total / Math.max(1, resolvedPageSize))),
   };
 }
 
@@ -131,9 +128,7 @@ export async function listResource(
   if (params.search?.trim()) query.set('search', params.search.trim());
   if (params.sortBy) query.set('sort_by', params.sortBy);
   if (params.order) query.set('order', params.order);
-  const body = await modelsRequest<unknown>(
-    `${endpoint}?${query.toString()}`,
-  );
+  const body = await modelsRequest<unknown>(`${endpoint}?${query.toString()}`);
   return normalizePage(body, params.page, params.pageSize);
 }
 

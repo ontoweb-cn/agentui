@@ -25,10 +25,7 @@ jest.mock('../api', () => {
   };
 });
 
-import {
-  getAnnotationRecord,
-  listAnnotationRecords,
-} from '../api';
+import { getAnnotationRecord, listAnnotationRecords } from '../api';
 import { AnnotationReviewPanel } from '../components/review-panel';
 
 const listMock = listAnnotationRecords as jest.MockedFunction<

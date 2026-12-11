@@ -107,7 +107,10 @@ function useHandleSelectChange({ onChange, value }: ToolCommandProps) {
 }
 
 // eslint-disable-next-line
-export function ToolCommand({ value: _value, onChange: _onChange }: ToolCommandProps) {
+export function ToolCommand({
+  value: _value,
+  onChange: _onChange,
+}: ToolCommandProps) {
   const { t } = useTranslation();
 
   const currentValue = useGetNodeTools();

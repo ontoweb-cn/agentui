@@ -46,7 +46,8 @@ export default {
         profile: 'Profile',
       },
       myWorkspace: {
-        description: 'Your self-service hub: projects, departments, invitations and profile in one place.',
+        description:
+          'Your self-service hub: projects, departments, invitations and profile in one place.',
         refresh: 'Refresh',
         tabsLabel: 'My workspace sections',
         cardProjects: 'My Projects',
@@ -58,7 +59,8 @@ export default {
       },
       notProvisioned: {
         title: 'Portal identity not provisioned',
-        detail: 'No person record found for this account in uid. Ask an administrator to create and bind it under Portal > People, then retry.',
+        detail:
+          'No person record found for this account in uid. Ask an administrator to create and bind it under Portal > People, then retry.',
       },
     },
     plugins: {
@@ -132,7 +134,8 @@ export default {
       noData: 'No data available',
       bedrockCredentialsHint:
         'Tip: Leave ACCESS KEY / SECRET KEY blank to use AWS IAM authentication.',
-      zendeskDescription: 'Connect your Zendesk to sync tickets, articles, and other content.',
+      zendeskDescription:
+        'Connect your Zendesk to sync tickets, articles, and other content.',
       promptPlaceholder: 'Please input or use / to quickly insert variables.',
       selected: 'Selected',
       seeAll: 'See all',
@@ -167,20 +170,29 @@ export default {
         sso_state_invalid: 'Sign-in request expired. Please try again.',
         sso_code_invalid: 'Sign-in failed. Please try again.',
         sso_session_expired: 'Your session expired. Please sign in again.',
-        account_disabled: 'This account has been disabled. Contact your administrator.',
-        member_not_provisioned: 'This account is not provisioned for this application. Contact your administrator.',
+        account_disabled:
+          'This account has been disabled. Contact your administrator.',
+        member_not_provisioned:
+          'This account is not provisioned for this application. Contact your administrator.',
         sso_forbidden: 'You are not allowed to sign in to this application.',
         sso_rate_limited: 'Too many attempts. Please try again later.',
-        sso_unavailable: 'Authentication service is temporarily unavailable. Try again or use password sign-in.',
-        sso_disabled: 'Unified sign-in is not enabled. Use password sign-in or contact your administrator.',
+        sso_unavailable:
+          'Authentication service is temporarily unavailable. Try again or use password sign-in.',
+        sso_disabled:
+          'Unified sign-in is not enabled. Use password sign-in or contact your administrator.',
         unknown_provider: 'This sign-in channel is unavailable.',
         tenant_not_found: 'The selected workspace is not available.',
         sso_pkce_unsupported: 'This sign-in channel is not supported.',
-        sso_misconfigured: 'This sign-in channel is misconfigured. Contact your administrator.',
-        idp_unavailable: 'Authentication service is temporarily unavailable. Please try again later.',
-        idp_invalid_response: 'The authentication service returned an unexpected response. Please try again later.',
-        idp_error: 'Something went wrong during sign-in. Please try again later.',
-        sso_not_ready: 'Unified sign-in is not ready yet. Use password sign-in or contact your administrator.',
+        sso_misconfigured:
+          'This sign-in channel is misconfigured. Contact your administrator.',
+        idp_unavailable:
+          'Authentication service is temporarily unavailable. Please try again later.',
+        idp_invalid_response:
+          'The authentication service returned an unexpected response. Please try again later.',
+        idp_error:
+          'Something went wrong during sign-in. Please try again later.',
+        sso_not_ready:
+          'Unified sign-in is not ready yet. Use password sign-in or contact your administrator.',
       },
     },
     header: {
@@ -236,7 +248,8 @@ export default {
         checkedAt: 'Snapshot: {{time}}',
         noSnapshot: 'No health snapshot yet',
         refresh: 'Check again',
-        refreshFailed: 'The health check could not be refreshed. Try again later.',
+        refreshFailed:
+          'The health check could not be refreshed. Try again later.',
         loadFailed: 'The service health request failed.',
         unavailable: 'Service health is unavailable.',
         empty: 'No services to display.',
@@ -267,7 +280,8 @@ export default {
         error: 'Failed to load',
       },
       degraded: {
-        description: 'ONTOWEB-KG backend is temporarily unavailable. Please retry later.',
+        description:
+          'ONTOWEB-KG backend is temporarily unavailable. Please retry later.',
       },
       tabs: {
         overview: 'Overview',
@@ -280,11 +294,13 @@ export default {
       },
       guide: {
         title: 'Knowledge Graph is not available',
-        description: 'This deployment is not connected to ONTOWEB-KG, or the backend is not configured.',
+        description:
+          'This deployment is not connected to ONTOWEB-KG, or the backend is not configured.',
         hint: 'Ask your administrator to enable ONTOWEB_KG_ENABLED and set ONTOWEB_KG_BASE_URL.',
       },
       placeholder: {
-        coming: 'The page skeleton is ready; features will be connected in a later phase.',
+        coming:
+          'The page skeleton is ready; features will be connected in a later phase.',
       },
     },
     skills: {
@@ -293,7 +309,8 @@ export default {
       spacePlaceholder: 'Enter space name',
       createSpace: 'Create skill space',
       createSpaceTitle: 'Create new skill space',
-      createSpaceDescription: 'Create a new space to organize and manage your skills.',
+      createSpaceDescription:
+        'Create a new space to organize and manage your skills.',
       spaceName: 'Space name',
       spaceNamePlaceholder: 'e.g., my-space',
       spaceNameRequired: 'Please enter space name',
@@ -310,7 +327,8 @@ export default {
       uploadError: 'Failed to upload skill',
       deleteSuccess: 'Skill deleted successfully',
       deleteError: 'Failed to delete skill',
-      skillExists: 'A skill with this name already exists. Please delete it first or use a different name.',
+      skillExists:
+        'A skill with this name already exists. Please delete it first or use a different name.',
       uploadSkill: 'Upload skill',
       searchPlaceholder: 'Search skills...',
       noSkills: 'No skills yet. Upload your first skill.',
@@ -331,12 +349,13 @@ export default {
       versionFormatHelp: 'Version must be in semver format (e.g., 1.0.0)',
       versionRequired: 'Version is required',
       selectFilesOrFolder: 'Select files or folder',
-      uploadDescription: 'Upload skill files. You can drag and drop files or select a folder.',
+      uploadDescription:
+        'Upload skill files. You can drag and drop files or select a folder.',
       selectFolder: 'Select folder',
       dragFilesHint: 'or drag files below',
       dragFilesTitle: 'Drag skill folder here',
       dragFilesDescription:
-      'Drag and drop a skill folder here, or use the "Select Folder" button below.',
+        'Drag and drop a skill folder here, or use the "Select Folder" button below.',
       filesSelected: '{{count}} files selected',
       uploading: 'Uploading...',
       files: 'Files',
@@ -365,24 +384,29 @@ export default {
           'Invalid skill: SKILL.md not found. Please ensure your skill directory contains a valid SKILL.md file.',
         invalid_frontmatter:
           'Invalid skill: SKILL.md must have valid frontmatter (start and end with ---).',
-        missing_name: 'Invalid skill: SKILL.md frontmatter must include a "name" field.',
+        missing_name:
+          'Invalid skill: SKILL.md frontmatter must include a "name" field.',
         invalid_name_format:
-        'Invalid skill: "name" must be lowercase and URL-safe (letters, numbers, hyphens only).',
+          'Invalid skill: "name" must be lowercase and URL-safe (letters, numbers, hyphens only).',
         invalid_version:
-        'Invalid skill: "version" must be valid semver (e.g., 1.0.0).',
+          'Invalid skill: "version" must be valid semver (e.g., 1.0.0).',
         invalid_metadata: 'Invalid skill: metadata contains invalid fields.',
         invalid_file_type: 'Invalid skill: Only text-based files are allowed.',
         invalid_path: 'Invalid skill: File path contains invalid characters.',
-        file_too_large: 'Invalid skill: Individual file size exceeds 5MB limit.',
-        total_size_exceeded: 'Invalid skill: Total bundle size exceeds 50MB limit.',
+        file_too_large:
+          'Invalid skill: Individual file size exceeds 5MB limit.',
+        total_size_exceeded:
+          'Invalid skill: Total bundle size exceeds 50MB limit.',
         no_files: 'No files selected. Please select a skill folder.',
         noValidFiles: 'No valid files found. Please check your selection.',
-        junkFilesFound: 'Temporary files detected (e.g., .DS_Store). Please remove them before uploading.',
+        junkFilesFound:
+          'Temporary files detected (e.g., .DS_Store). Please remove them before uploading.',
         read_failed: 'Invalid skill: Failed to read SKILL.md file.',
         invalid: 'Invalid skill format.',
         valid: 'Valid skill format. Ready to upload.',
         error: 'Validation failed',
-        versionExists: 'This version already exists. Please use a different version number.',
+        versionExists:
+          'This version already exists. Please use a different version number.',
       },
       parsedMetadata: 'Parsed from SKILL.md:',
       addSkill: 'Add Skill',
@@ -392,7 +416,8 @@ export default {
       repoUrl: 'Repository URL',
       repoUrlHelp: 'Supports repository URL with optional path',
       accessToken: 'Access Token',
-      githubTokenHelp: 'For private repos or higher rate limits (5000 req/hour)',
+      githubTokenHelp:
+        'For private repos or higher rate limits (5000 req/hour)',
       giteeTokenHelp: 'For private repos or higher rate limits (2000 req/hour)',
       rateLimitInfo: 'Rate Limit Info',
       githubRateLimit:
@@ -441,10 +466,12 @@ export default {
       switchToLocal: 'Switch to local search',
     },
     memories: {
-      llmTooltip: 'Analyzes conversation content, extracts key information, and generates structured memory summaries.',
+      llmTooltip:
+        'Analyzes conversation content, extracts key information, and generates structured memory summaries.',
       embeddingModelTooltip:
         'Converts text into numerical vectors for meaning similarity search and memory retrieval.',
-      embeddingModelError: 'Memory type is required and "raw" cannot be deleted.',
+      embeddingModelError:
+        'Memory type is required and "raw" cannot be deleted.',
       memoryTypeTooltip: `Raw: The raw dialogue content between the user and the agent (Required by default).
       Semantic Memory: General knowledge and facts about the user and world.
       Episodic Memory: Time-stamped records of specific events and experiences.
@@ -468,7 +495,8 @@ export default {
       messages: {
         forget: 'Forget',
         forgetMessageTip: 'Are you sure you want to forget?',
-        messageDescription: 'Memory extract is configured with Prompts and Temperature from Advanced Settings.',
+        messageDescription:
+          'Memory extract is configured with Prompts and Temperature from Advanced Settings.',
         copied: 'Copied!',
         content: 'Content',
         delMessageWarn: `After forgetting, this message will not be retrieved by agents.`,
@@ -514,7 +542,7 @@ export default {
       namePlaceholder: 'Please input name.',
       doc: 'Docs',
       searchKnowledgePlaceholder: 'Search',
-      noMoreData: 'That\'s all. Nothing more.',
+      noMoreData: "That's all. Nothing more.",
       parserRequired: 'Chunk method is required',
       dataFlowRequired: 'Data flow is required',
     },
@@ -525,7 +553,8 @@ export default {
       loadFailed: 'Failed to load versions.',
       retry: 'Retry',
       forbidden: 'You do not have permission to view versions of this dataset.',
-      forbiddenWrite: 'Creating or deleting versions requires admin permission.',
+      forbiddenWrite:
+        'Creating or deleting versions requires admin permission.',
       createTitle: 'Create version',
       version: 'Version',
       versionRequired: 'Version is required.',
@@ -561,10 +590,14 @@ export default {
           'Provide descriptions or examples to guide LLM extract values for this field. If left empty, it will rely on the field name.',
         restrictDefinedValuesTip:
           'Enum Mode: Restricts LLM extraction to match preset values only. Define values below.',
-        valueExists: 'Value already exists. Confirm to merge duplicates and combine all associated files.',
-        fieldNameExists: 'Field name already exists. Confirm to merge duplicates and combine all associated files.',
-        valueSingleExists: 'Value already exists. Confirm to merge duplicates .',
-        fieldSingleNameExists: 'Field name already exists. Confirm to merge duplicates .',
+        valueExists:
+          'Value already exists. Confirm to merge duplicates and combine all associated files.',
+        fieldNameExists:
+          'Field name already exists. Confirm to merge duplicates and combine all associated files.',
+        valueSingleExists:
+          'Value already exists. Confirm to merge duplicates .',
+        fieldSingleNameExists:
+          'Field name already exists. Confirm to merge duplicates .',
         fieldExists: 'Field already exists.',
         fieldSetting: 'Field settings',
         changesAffectNewParses: 'Changes affect new parses only.',
@@ -586,9 +619,12 @@ export default {
         deleteWarn: 'This {{field}} will be removed from all associated files',
         deleteManageFieldAllWarn:
           'This field and all its corresponding values will be deleted from all associated files.',
-        deleteManageValueAllWarn: 'This value will be deleted from all associated files.',
-        deleteManageFieldSingleWarn: 'This field and all its corresponding values will be deleted from this file.',
-        deleteManageValueSingleWarn: 'This value will be deleted from this file.',
+        deleteManageValueAllWarn:
+          'This value will be deleted from all associated files.',
+        deleteManageFieldSingleWarn:
+          'This field and all its corresponding values will be deleted from this file.',
+        deleteManageValueSingleWarn:
+          'This value will be deleted from this file.',
         deleteSettingFieldWarn: `This field will be deleted; existing metadata won't be affected.`,
         deleteSettingValueWarn: `This value will be deleted; existing metadata won't be affected.`,
       },
@@ -644,7 +680,8 @@ export default {
       name: 'Name',
       namePlaceholder: 'Please input name!',
       doc: 'Docs',
-      datasetDescription: 'Please wait for your files to finish parsing before starting an AI-powered chat.',
+      datasetDescription:
+        'Please wait for your files to finish parsing before starting an AI-powered chat.',
       addFile: 'Add file',
       searchFiles: 'Search your files',
       localFiles: 'Local files',
@@ -662,8 +699,10 @@ export default {
       processBeginAt: 'Begin at',
       processDuration: 'Duration',
       progressMsg: 'Progress',
-      noTestResultsForRuned: 'No relevant results found. Try adjusting your query or parameters.',
-      noTestResultsForNotRuned: 'No test has been run yet. Results will appear here.',
+      noTestResultsForRuned:
+        'No relevant results found. Try adjusting your query or parameters.',
+      noTestResultsForNotRuned:
+        'No test has been run yet. Results will appear here.',
       testingDescription:
         'Run retrieval to check if RAGFlow can recover the intended content for the LLM. If you have adjusted the default settings, such as keyword similarity weight or similarity threshold, to achieve the optimal results, be aware that these changes will not be automatically saved. You must apply them to your chat assistant settings or the Retrieval agent component settings.',
       similarityThreshold: 'Similarity threshold',
@@ -706,7 +745,8 @@ export default {
       taskPageSizeTip: `During layout recognition, a PDF file is split into chunks and processed in parallel to increase processing speed. This parameter sets the size of each chunk. A larger chunk size reduces the likelihood of splitting continuous text between pages.`,
       addPage: 'Add page',
       greaterThan: 'The current value must be greater than to!',
-      greaterThanPrevious: 'The current value must be greater than the previous to!',
+      greaterThanPrevious:
+        'The current value must be greater than the previous to!',
       selectFiles: 'Select files',
       changeSpecificCategory: 'Change specific category',
       uploadTitle: 'Drag and drop your file here to upload',
@@ -723,11 +763,11 @@ export default {
       topKTip: `Used together with the Rerank model, this setting defines the number of text chunks to be sent to the specified reranking model.`,
       delimiter: `Delimiter for text`,
       delimiterTip:
-      'A delimiter string is parsed into a list of delimiters. Backticks (` `) are the delimiter-of-delimiters: any matching pair of backticks wraps the characters inside it into one multi-character delimiter; any character outside backticks is itself a delimiter. Delimiters are matched longest-first. Example: \\n`##`; parses to three delimiters — newline (\\n), double hash (##), semicolon (;) — and your text will be split at any of them. Single-char delimiters (e.g. !?; → !, ?, ;) need no backticks; multi-char ones (e.g. ##, END) must be backtick-wrapped.',
+        'A delimiter string is parsed into a list of delimiters. Backticks (` `) are the delimiter-of-delimiters: any matching pair of backticks wraps the characters inside it into one multi-character delimiter; any character outside backticks is itself a delimiter. Delimiters are matched longest-first. Example: \\n`##`; parses to three delimiters — newline (\\n), double hash (##), semicolon (;) — and your text will be split at any of them. Single-char delimiters (e.g. !?; → !, ?, ;) need no backticks; multi-char ones (e.g. ##, END) must be backtick-wrapped.',
       enableChildrenDelimiter: 'Child chunk are used for retrieval',
       childrenDelimiter: 'Delimiter for text',
       childrenDelimiterTip:
-      'A delimiter string is parsed into a list of delimiters. Backticks (` `) are the delimiter-of-delimiters: any matching pair of backticks wraps the characters inside it into one multi-character delimiter; any character outside backticks is itself a delimiter. Delimiters are matched longest-first. Example: \\n`##`; parses to three delimiters — newline (\\n), double hash (##), semicolon (;) — and your text will be split at any of them. Single-char delimiters (e.g. !?; → !, ?, ;) need no backticks; multi-char ones (e.g. ##, END) must be backtick-wrapped.',
+        'A delimiter string is parsed into a list of delimiters. Backticks (` `) are the delimiter-of-delimiters: any matching pair of backticks wraps the characters inside it into one multi-character delimiter; any character outside backticks is itself a delimiter. Delimiters are matched longest-first. Example: \\n`##`; parses to three delimiters — newline (\\n), double hash (##), semicolon (;) — and your text will be split at any of them. Single-char delimiters (e.g. !?; → !, ?, ;) need no backticks; multi-char ones (e.g. ##, END) must be backtick-wrapped.',
 
       html4excel: 'Excel to HTML',
       html4excelTip: `Use with the General chunking method. When disabled, spreadsheets (XLSX or XLS(Excel 97-2003)) in the dataset will be parsed into key-value pairs. When enabled, they will be parsed into HTML tables, splitting every 12 rows if the original table has more than 12 rows. See https://intellect.ontoweb.cn/docs/dev/enable_excel2html for details.`,
@@ -762,7 +802,8 @@ export default {
         'The document is associated with the knowledge graph. After deletion, the related node and relationship information will be deleted, but the graph will not be updated immediately. The update graph action is performed during the process of parsing the new document that carries the knowledge graph extraction task.',
       plainText: 'Naive',
       reRankModelWaring: 'Re-rank model is very time consuming.',
-      theDocumentBeingParsedCannotBeDeleted: 'The document being parsed cannot be deleted.',
+      theDocumentBeingParsedCannotBeDeleted:
+        'The document being parsed cannot be deleted.',
     },
     knowledgeConfiguration: {
       randomSeedTip:
@@ -771,7 +812,7 @@ export default {
       overlappedPercentTip: 'The overlapped percent between two nearby chunks',
       settings: 'Settings',
       autoMetadataTip:
-        'Automatically generate metadata. Applies to new files during parsing. Existing files require re-parsing to update (chunks remain preserved). Be aware that extra tokens will be consumed by the indexing model specified in \'Configuration\'.',
+        "Automatically generate metadata. Applies to new files during parsing. Existing files require re-parsing to update (chunks remain preserved). Be aware that extra tokens will be consumed by the indexing model specified in 'Configuration'.",
       imageTableContextWindow: 'Image & table context window',
       imageTableContextWindowTip:
         'Captures N tokens of text above and below the image & table to provide richer background context.',
@@ -797,20 +838,22 @@ export default {
       paddleocrAlgorithmTip: 'Algorithm to use for PaddleOCR parsing',
       paddleocrSelectAlgorithm: 'Select Algorithm',
       paddleocrModelNamePlaceholder: 'e.g. paddleocr-from-env-1',
-      generationScopeTip: 'Determines whether RAPTOR is generated for the entire dataset or for a single file.',
+      generationScopeTip:
+        'Determines whether RAPTOR is generated for the entire dataset or for a single file.',
       generationScope: 'Generation scope',
       scopeSingleFile: 'Single file',
       scopeDataset: 'Dataset',
 
       autoParse: 'Auto parse',
-      rebuildTip: 'Re-downloads files from the linked data source and parses them again.',
+      rebuildTip:
+        'Re-downloads files from the linked data source and parses them again.',
       baseInfo: 'Basic',
       globalIndex: 'Global index',
       dataSource: 'Data source',
       linkSourceSetTip: 'Manage data source linkage with this dataset',
       linkDataSource: 'Link data source',
       tocExtractionTip:
-      " For existing chunks, generate a hierarchical table of contents (one directory per file). During queries, when Directory Enhancement is activated, the system will use a large model to determine which directory items are relevant to the user's question, thereby identifying the relevant chunks.",
+        " For existing chunks, generate a hierarchical table of contents (one directory per file). During queries, when Directory Enhancement is activated, the system will use a large model to determine which directory items are relevant to the user's question, thereby identifying the relevant chunks.",
       deleteGenerateModalContent: `
       <p>Deleting the generated <strong class='text-text-primary'>{{type}}</strong>  results
       will remove all derived entities and relationships from this dataset.
@@ -838,7 +881,8 @@ export default {
       parseType: 'Parse type',
       manualSetup: 'Custom ingestion pipeline',
       builtIn: 'Built-in parsing template',
-      titleDescription: 'Update your dataset configuration here, particularly the LLM and prompts.',
+      titleDescription:
+        'Update your dataset configuration here, particularly the LLM and prompts.',
       name: 'Dataset name',
       photo: 'Dataset photo',
       photoTip: 'You can upload an image up to 4 MB.',
@@ -853,7 +897,7 @@ export default {
       embeddingModelTip:
         'The default embedding model used by the dataset. Once the dataset has chunks, when switching the embedding model, the system randomly samples a few chunks for a compatibility check, re-embeds them with the new embedding model, and computes cosine similarity between the new and old vectors. Switching is allowed only when the average similarity of the sample is ≥ 0.9. Otherwise, you must delete all chunks in the dataset before you can change it.',
       permissionsTip:
-        'If it is set to \'Team\', all your team members will be able to manage the dataset.',
+        "If it is set to 'Team', all your team members will be able to manage the dataset.",
       chunkTokenNumberTip:
         'It kind of sets the token threshold for a creating a chunk. A segment with fewer tokens than this threshold will be combined with the following segments until the token count exceeds the threshold, at which point a chunk is created. No new chunk is created unless a delimiter is encountered, even if the threshold is exceeded.',
       chunkMethod: 'Chunking method',
@@ -875,7 +919,8 @@ export default {
       methodExamplesDescription:
         'The following screenshots are provided for clarification.',
       dialogueExamplesTitle: 'view',
-      methodEmpty: 'This will display a visual explanation of the dataset categories',
+      methodEmpty:
+        'This will display a visual explanation of the dataset categories',
       book: `<p>Supported file formats are <b>DOCX</b>, <b>PDF</b>, <b>TXT</b>.</p><p>
       For each book in PDF, please set the <i>page ranges</i> to remove unwanted information and reduce analysis time.</p>`,
       laws: `<p>Supported file formats are <b>DOCX</b>, <b>PDF</b>, <b>TXT</b>.</p><p>
@@ -1094,7 +1139,8 @@ export default {
       createChat: 'Create chat',
       newConversation: 'New conversation',
       openSourceDocument: 'Source document',
-      noMessages: 'No messages in this conversation yet. Send a message below to start.',
+      noMessages:
+        'No messages in this conversation yet. Send a message below to start.',
       createAssistant: 'Create an assistant',
       assistantSetting: 'Assistant settings',
       promptEngine: 'Prompt engine',
@@ -1104,18 +1150,20 @@ export default {
       send: 'Send',
       sendPlaceholder: 'Message the assistant...',
       chatConfiguration: 'Chat configuration',
-      chatConfigurationDescription: ' Set up a chat assistant for your selected datasets (datasets) here! 💕',
+      chatConfigurationDescription:
+        ' Set up a chat assistant for your selected datasets (datasets) here! 💕',
       assistantName: 'Assistant name',
       assistantNameMessage: 'Assistant name is required',
       namePlaceholder: 'e.g. Resume Jarvis',
       assistantAvatar: 'Assistant avatar',
       language: 'Language',
       emptyResponse: 'Empty response',
-      emptyResponsePlaceholder: 'The answer you are looking for is not found in the dataset!',
+      emptyResponsePlaceholder:
+        'The answer you are looking for is not found in the dataset!',
       emptyResponseTip: `Set this as a response if no results are retrieved from the datasets for your query, or leave this field blank to allow the LLM to improvise when nothing is found. This setting only takes effect when Thinking Mode is set to Naive.`,
       emptyResponseMessage: `Empty response will be triggered when nothing relevant is retrieved from datasets. You must clear the 'Empty response' field if no dataset is selected.`,
       knowledgePlaceholderMessage:
-      'Datasets are selected but the {knowledge} placeholder is missing from the system prompt, so retrieved content cannot be injected. Add {knowledge} to the system prompt or remove the datasets.',
+        'Datasets are selected but the {knowledge} placeholder is missing from the system prompt, so retrieved content cannot be injected. Add {knowledge} to the system prompt or remove the datasets.',
       variableKeyMessage: 'Please input the variable key',
       setAnOpener: 'Opening greeting',
       setAnOpenerInitial: `Hi! I'm your assistant. What can I do for you?`,
@@ -1166,7 +1214,7 @@ export default {
       temperature: 'Temperature',
       temperatureMessage: 'Temperature is required',
       temperatureTip:
-        'This parameter controls the randomness of the model\'s predictions. A lower temperature results in more conservative responses, while a higher temperature yields more creative and diverse responses.',
+        "This parameter controls the randomness of the model's predictions. A lower temperature results in more conservative responses, while a higher temperature yields more creative and diverse responses.",
       topP: 'Top P',
       topPMessage: 'Top P is required',
       topPTip:
@@ -1219,11 +1267,13 @@ export default {
       enableStreaming: 'Enable streaming responses',
       comingSoon: 'Coming soon',
       fullScreenTitle: 'Full embed',
-      fullScreenDescription: 'Embed the following iframe into your website at the desired location',
+      fullScreenDescription:
+        'Embed the following iframe into your website at the desired location',
       partialTitle: 'Partial embed',
       extensionTitle: 'Chrome extension',
       tokenError: 'Please create API Key first.',
-      betaError: 'Please acquire a RAGFlow API Key from the System Settings page first.',
+      betaError:
+        'Please acquire a RAGFlow API Key from the System Settings page first.',
       searching: 'Searching...',
       parsing: 'Parsing',
       uploading: 'Uploading',
@@ -1231,7 +1281,8 @@ export default {
       regenerate: 'Regenerate',
       read: 'Read content',
       tts: 'Text to speech',
-      ttsTip: 'Ensure you select a TTS model on the Settings page before enabling this toggle to play text as audio.',
+      ttsTip:
+        'Ensure you select a TTS model on the Settings page before enabling this toggle to play text as audio.',
       relatedQuestion: 'Related question',
       answerTitle: 'R',
       multiTurn: 'Multi-turn optimization',
@@ -1239,7 +1290,7 @@ export default {
         'This optimizes user queries using context in a multi-round conversation. When enabled, it will consume additional LLM tokens.',
       howUseId: 'How to use chat ID?',
       description: 'Description of assistant',
-      descriptionPlaceholder: 'I\'m a chat assistant.',
+      descriptionPlaceholder: "I'm a chat assistant.",
       useKnowledgeGraph: 'Use knowledge graph',
       useKnowledgeGraphTip:
         'Whether to use knowledge graph(s) in the specified dataset(s) during retrieval for multi-hop question answering. When enabled, this would involve iterative searches across entity, relationship, and community report chunks, greatly increasing retrieval time.',
@@ -1247,13 +1298,14 @@ export default {
       keywordTip: `Use LLM to analyze user's questions, extract keywords which will be emphasize during the relevance computation. Works well with lengthy queries but will increase response time.`,
       reasoning: 'Reasoning',
       reasoningTip:
-        'Whether to enable a reasoning workflow during question answering, as seen in models like Deepseek-R1. When enabled, this allows the model to access external knowledge and tackle complex questions in a step-by-step manner, leveraging techniques like chain-of-thought reasoning. This approach enhances the model\'s ability to provide accurate responses by breaking down problems into manageable steps, improving performance on tasks that require logical reasoning and multi-step thinking.',
+        "Whether to enable a reasoning workflow during question answering, as seen in models like Deepseek-R1. When enabled, this allows the model to access external knowledge and tackle complex questions in a step-by-step manner, leveraging techniques like chain-of-thought reasoning. This approach enhances the model's ability to provide accurate responses by breaking down problems into manageable steps, improving performance on tasks that require logical reasoning and multi-step thinking.",
       tavilyApiKeyTip:
         'If an API Key is correctly set here, Tavily-based web searches will be used to supplement dataset retrieval.',
       tavilyApiKeyMessage: 'Please enter your Tavily API Key',
       webSearch: 'Web search',
       webSearchProvider: 'Web search provider',
-      webSearchProviderTip: 'Select the service used when Internet search is enabled.',
+      webSearchProviderTip:
+        'Select the service used when Internet search is enabled.',
       webSearchProviderPlaceholder: 'Select a web search provider',
       webSearchApiKeyRequired:
         'An API key is required for the selected provider — without one no Internet search happens and the switch never appears.',
@@ -1261,7 +1313,8 @@ export default {
       // 因此一个模板即可覆盖全部 provider。
       webSearchApiKeyLabel: '{{provider}} API Key',
       webSearchApiKeyConfigured: 'Configured — leave blank to keep it',
-      webSearchApiKeyConfiguredPlaceholder: 'Leave blank to keep the configured key',
+      webSearchApiKeyConfiguredPlaceholder:
+        'Leave blank to keep the configured key',
       // 每个 provider 一组 Tip/Message，按 provider id 字典序排列。
       anysearchApiKeyTip:
         'Optional. AnySearch works without a key; add a key to use your account quota. Service limits apply.',
@@ -1275,11 +1328,14 @@ export default {
       firecrawlApiKeyTip:
         'When Firecrawl is selected, its search results supplement dataset retrieval. Only the search snippets are pulled, not a full page scrape.',
       firecrawlApiKeyMessage: 'Please enter your Firecrawl API Key',
-      keirolabsApiKeyTip: 'When Keirolabs is selected, its web results supplement dataset retrieval.',
+      keirolabsApiKeyTip:
+        'When Keirolabs is selected, its web results supplement dataset retrieval.',
       keirolabsApiKeyMessage: 'Please enter your Keirolabs API Key',
-      linkupApiKeyTip: 'When Linkup is selected, its web results supplement dataset retrieval.',
+      linkupApiKeyTip:
+        'When Linkup is selected, its web results supplement dataset retrieval.',
       linkupApiKeyMessage: 'Please enter your Linkup API Key',
-      parallelApiKeyTip: 'When Parallel is selected, its search excerpts supplement dataset retrieval.',
+      parallelApiKeyTip:
+        'When Parallel is selected, its search excerpts supplement dataset retrieval.',
       parallelApiKeyMessage: 'Please enter your Parallel API Key',
       perplexityApiKeyTip:
         'When Perplexity is selected, results from the Perplexity Search API supplement dataset retrieval.',
@@ -1327,16 +1383,19 @@ export default {
       showChunkMetadataTip:
         'Display document metadata (e.g., title, page number, upload date) alongside retrieved text chunks',
       metadataFields: 'Metadata fields',
-      metadataFieldsTip: 'Select which metadata fields to display with each chunk',
+      metadataFieldsTip:
+        'Select which metadata fields to display with each chunk',
     },
     setting: {
       Verify: 'Verify',
       keyValid: 'Your API Key is valid.',
       keyInvalid: 'Your API Key is invalid.',
       enableToolCall: 'Enable tool call',
-      enableToolCallTip: 'Allow this model to call tools when the selected model type supports tool calling.',
+      enableToolCallTip:
+        'Allow this model to call tools when the selected model type supports tool calling.',
       deleteModel: 'Delete model',
-      modelEmptyTip: 'No models available. <br>Please add models from the panel on the right.',
+      modelEmptyTip:
+        'No models available. <br>Please add models from the panel on the right.',
       modelManagementLoadFailed:
         'Failed to load model management data. Check the BFF and RAG backend authentication.',
       retry: 'Retry',
@@ -1344,7 +1403,8 @@ export default {
       seconds: 'seconds',
       minutes: 'minutes',
       edit: 'Edit',
-      cropTip: 'Drag the selection area to choose the cropping position of the image, and scroll to zoom in/out',
+      cropTip:
+        'Drag the selection area to choose the cropping position of the image, and scroll to zoom in/out',
       cropImage: 'Crop image',
       selectModelPlaceholder: 'Select model',
       configureModelTitle: 'Configure model',
@@ -1367,12 +1427,16 @@ export default {
       log: 'Log',
       rssDescription:
         'Connect to a public RSS or Atom feed and sync feed entries into your dataset.',
-      confluenceDescription: 'Integrate your Confluence workspace to search documentation.',
-      s3Description: 'Connect to your AWS S3 bucket to import and sync stored files.',
+      confluenceDescription:
+        'Integrate your Confluence workspace to search documentation.',
+      s3Description:
+        'Connect to your AWS S3 bucket to import and sync stored files.',
       google_cloud_storageDescription:
         'Connect your Google Cloud Storage bucket to import and sync files.',
-      discordDescription: 'Link your Discord server to access and analyze chat data.',
-      notionDescription: 'Sync pages and databases from Notion for knowledge retrieval.',
+      discordDescription:
+        'Link your Discord server to access and analyze chat data.',
+      notionDescription:
+        'Sync pages and databases from Notion for knowledge retrieval.',
       oci_storageDescription:
         'Connect your Oracle Cloud Object Storage bucket to import and sync files.',
       google_driveDescription:
@@ -1380,7 +1444,8 @@ export default {
       gmailDescription: 'Connect your Gmail via OAuth to sync emails.',
       google_driveTokenTip:
         'Upload the OAuth token JSON generated from the OAuth helper or Google Cloud Console. You may also upload a client_secret JSON from an "installed" or "web" application. If this is your first sync, a browser window will open to complete the OAuth consent. If the JSON already contains a refresh token, it will be reused automatically.',
-      google_drivePrimaryAdminTip: 'Email address that has access to the Drive content being synced',
+      google_drivePrimaryAdminTip:
+        'Email address that has access to the Drive content being synced',
       google_driveMyDriveEmailsTip:
         'Optional. Comma-separated emails whose entire "My Drive" is indexed, in addition to the shared folders below. Leave empty to sync only those folders.',
       google_driveSharedFoldersTip:
@@ -1389,14 +1454,16 @@ export default {
         'Primary admin email with Gmail / Workspace access, used to enumerate domain users and as the default sync account.',
       gmailTokenTip:
         'Upload the OAuth JSON generated from Google Console. If it only contains client credentials, run the browser-based verification once to mint long-lived refresh tokens.',
-      dropboxDescription: 'Connect your Dropbox to sync files and folders from a chosen account.',
+      dropboxDescription:
+        'Connect your Dropbox to sync files and folders from a chosen account.',
       onedriveDescription:
         'Connect OneDrive or OneDrive for Business to index files and folders via Microsoft Graph delta queries.',
       onedriveTenantIdTip:
         'Azure Active Directory tenant ID (Directory ID) of the Microsoft 365 organisation.',
       onedriveClientIdTip:
         'Application (client) ID of the Azure AD app registration with Files.Read.All permission.',
-      onedriveClientSecretTip: 'Client secret value generated in the Azure AD app registration.',
+      onedriveClientSecretTip:
+        'Client secret value generated in the Azure AD app registration.',
       onedriveFolderPathTip:
         'Optional sub-folder path to limit indexing (e.g. /Documents/Reports). Leave blank to index the entire drive.',
       outlookDescription:
@@ -1405,7 +1472,8 @@ export default {
         'Azure Active Directory tenant ID (Directory ID) of the Microsoft 365 organisation.',
       outlookClientIdTip:
         'Application (client) ID of the Azure AD app registration with Mail.Read permission.',
-      outlookClientSecretTip: 'Client secret value generated in the Azure AD app registration.',
+      outlookClientSecretTip:
+        'Client secret value generated in the Azure AD app registration.',
       outlookFolderTip:
         'Mail folder to sync (e.g. inbox, sentitems, archive). Defaults to inbox.',
       outlookUserIdsTip:
@@ -1434,7 +1502,8 @@ export default {
         'Full Azure Storage connection string (DefaultEndpointsProtocol=https;AccountName=...;...). Required for connection-string auth.',
       azureBlobContainerUrlTip:
         'Full HTTPS URL of the container (e.g. https://account.blob.core.windows.net/container). Required for SAS-token auth.',
-      azureBlobSasTokenTip: 'SAS query string (without the leading "?"). Required for SAS-token auth.',
+      azureBlobSasTokenTip:
+        'SAS query string (without the leading "?"). Required for SAS-token auth.',
       azureBlobContainerNameTip:
         'Name of the container to index. Required for account-key and connection-string auth.',
       azureBlobPrefixTip:
@@ -1443,7 +1512,8 @@ export default {
         'Connect Microsoft Teams via Microsoft Graph to sync channel posts and replies.',
       teamsTenantIdTip:
         'Azure AD tenant ID. Requires an app with Team.ReadBasic.All and ChannelMessage.Read.All application permissions (admin consent).',
-      slackDescription: 'Connect your Slack workspace to sync channel messages and threads.',
+      slackDescription:
+        'Connect your Slack workspace to sync channel messages and threads.',
       slackBotTokenTip:
         'Slack bot user OAuth token (starts with xoxb-). The app needs the channels:read, channels:history, and users:read scopes.',
       slackChannelsTip:
@@ -1455,8 +1525,9 @@ export default {
       boxDescription: 'Connect your Box drive to sync files and folders.',
       bitbucketDescription: 'Connect Bitbucket to sync PR content.',
       bitbucketTopWorkspaceTip:
-      'The Bitbucket workspace to index (e.g., "atlassian" from https://bitbucket.org/atlassian/workspace ).',
-      bitbucketWorkspaceTip: 'This connector will index all repositories in the workspace.',
+        'The Bitbucket workspace to index (e.g., "atlassian" from https://bitbucket.org/atlassian/workspace ).',
+      bitbucketWorkspaceTip:
+        'This connector will index all repositories in the workspace.',
       bitbucketProjectsTip: 'Comma separated project keys. E.g., PROJ1,PROJ2',
       bitbucketRepositorySlugsTip:
         'Comma separated repository slugs. E.g., repo-one,repo-two',
@@ -1464,39 +1535,54 @@ export default {
       syncDeletedFiles: 'Sync deleted files',
       githubDescription:
         'Connect GitHub to sync pull requests and issues for retrieval.',
-      airtableDescription: 'Connect to Airtable and synchronize files from a specified table within a designated workspace.',
-      dingtalkAITableDescription: 'Connect to Dingtalk AI Table and synchronize records from a specified table.',
+      airtableDescription:
+        'Connect to Airtable and synchronize files from a specified table within a designated workspace.',
+      dingtalkAITableDescription:
+        'Connect to Dingtalk AI Table and synchronize records from a specified table.',
       gitlabDescription:
         'Connect GitLab to sync repositories, issues, merge requests, and related documentation.',
-      asanaDescription: 'Connect to Asana and synchronize files from a specified workspace.',
+      asanaDescription:
+        'Connect to Asana and synchronize files from a specified workspace.',
       imapDescription:
         'Connect to your IMAP mailbox to sync emails for knowledge retrieval.',
-      r2Description: 'Connect your Cloudflare R2 bucket to import and sync files.',
+      r2Description:
+        'Connect your Cloudflare R2 bucket to import and sync files.',
       dropboxAccessTokenTip:
         'Generate a long-lived access token in the Dropbox App Console with files.metadata.read, files.content.read, and sharing.read scopes.',
-      jiraDescription: 'Connect your Jira workspace to sync issues, comments, and attachments.',
+      jiraDescription:
+        'Connect your Jira workspace to sync issues, comments, and attachments.',
       jiraBaseUrlTip:
         'Base URL of your Jira site (e.g., https://your-domain.atlassian.net).',
-      jiraProjectKeyTip: 'Optional: limit syncing to a single project key (e.g., ENG).',
-      jiraJqlTip: 'Optional JQL filter. Leave blank to rely on project/time filters.',
-      jiraBatchSizeTip: 'Maximum number of issues requested from Jira per batch.',
-      jiraCommentsTip: 'Include Jira comments in the generated markdown document.',
-      jiraAttachmentsTip: 'Download attachments as separate documents during sync.',
-      jiraAttachmentSizeTip: 'Attachments larger than this number of bytes will be skipped.',
-      jiraLabelsTip: 'Labels that should be skipped while indexing (comma separated).',
-      jiraBlacklistTip: 'Comments whose author email matches these entries will be ignored.',
+      jiraProjectKeyTip:
+        'Optional: limit syncing to a single project key (e.g., ENG).',
+      jiraJqlTip:
+        'Optional JQL filter. Leave blank to rely on project/time filters.',
+      jiraBatchSizeTip:
+        'Maximum number of issues requested from Jira per batch.',
+      jiraCommentsTip:
+        'Include Jira comments in the generated markdown document.',
+      jiraAttachmentsTip:
+        'Download attachments as separate documents during sync.',
+      jiraAttachmentSizeTip:
+        'Attachments larger than this number of bytes will be skipped.',
+      jiraLabelsTip:
+        'Labels that should be skipped while indexing (comma separated).',
+      jiraBlacklistTip:
+        'Comments whose author email matches these entries will be ignored.',
       jiraScopedTokenTip:
         'Enable this when using scoped Atlassian tokens (api.atlassian.com).',
       jiraEmailTip: 'Email associated with the Jira account/API token.',
       jiraTokenTip:
         'API token generated from https://id.atlassian.com/manage-profile/security/api-tokens.',
-      jiraPasswordTip: 'Optional password for Jira Server/Data Center environments.',
+      jiraPasswordTip:
+        'Optional password for Jira Server/Data Center environments.',
       availableSourcesDescription: 'Select a data source to add',
       availableSources: 'Available sources',
       datasourceDescription: 'Manage your data source and connections',
       chatChannels: 'Chat channels',
       chatChannelsDescription: 'Manage your chat channel bots and credentials',
-      channelEmptyTip: 'No chat channels added yet. Select one below to connect.',
+      channelEmptyTip:
+        'No chat channels added yet. Select one below to connect.',
       availableChannels: 'Available channels',
       availableChannelsDescription: 'Select a chat channel to add',
       addChannelModalTitle: 'Add {{name}} bot',
@@ -1548,7 +1634,8 @@ export default {
       accessLogsNav: 'Access logs',
       sensitiveWords: {
         title: 'Sensitive words',
-        description: 'Maintain the tenant-level sensitive word list: batch add, toggle, import and export.',
+        description:
+          'Maintain the tenant-level sensitive word list: batch add, toggle, import and export.',
         searchPlaceholder: 'Search words',
         enabledAll: 'All statuses',
         enabledOnly: 'Enabled only',
@@ -1585,7 +1672,8 @@ export default {
         deleted: '{{count}} word(s) deleted',
         imported: '{{count}} word(s) imported',
         addTitle: 'Add sensitive words',
-        addDescription: 'Add multiple words at once. The word is required; category is optional.',
+        addDescription:
+          'Add multiple words at once. The word is required; category is optional.',
         wordPlaceholder: 'Word',
         categoryPlaceholder: 'Category (optional)',
         addRow: 'Add row',
@@ -1594,12 +1682,14 @@ export default {
         cancel: 'Cancel',
         save: 'Save',
         deleteTitle: 'Delete sensitive words',
-        deleteDescription: 'Delete the {{count}} selected word(s)? This cannot be undone.',
+        deleteDescription:
+          'Delete the {{count}} selected word(s)? This cannot be undone.',
         confirmDelete: 'Delete',
       },
       growthRecords: {
         title: 'Growth records',
-        description: 'Per-application release history with version, publisher and configuration snapshot.',
+        description:
+          'Per-application release history with version, publisher and configuration snapshot.',
         appIdPlaceholder: 'Filter by application id',
         appId: 'Application id',
         refresh: 'Refresh',
@@ -1623,7 +1713,8 @@ export default {
         created: 'Growth record created',
         deleted: 'Growth record deleted',
         detailTitle: 'Growth record {{version}}',
-        detailDescription: 'Snapshot captured at publishing time; missing sections show as "—".',
+        detailDescription:
+          'Snapshot captured at publishing time; missing sections show as "—".',
         snapshot: 'Publishing snapshot',
         sectionAgentConfig: 'Agent configuration',
         sectionFaq: 'FAQ knowledge',
@@ -1632,7 +1723,8 @@ export default {
         sectionFlows: 'Related dialog flows',
         sectionSensitiveWords: 'Sensitive words',
         addTitle: 'Add growth record',
-        addDescription: 'The publisher is the current user. The snapshot can be left empty.',
+        addDescription:
+          'The publisher is the current user. The snapshot can be left empty.',
         snapshotPlaceholder: 'JSON text, e.g. {"agentConfig": {...}}',
         appIdVersionRequired: 'Application id and version are required',
         snapshotInvalid: 'Snapshot is not valid JSON',
@@ -1644,7 +1736,8 @@ export default {
       },
       accessLogs: {
         title: 'Access logs',
-        description: 'Component call audit: name, start time, duration, status and request/response.',
+        description:
+          'Component call audit: name, start time, duration, status and request/response.',
         componentPlaceholder: 'Filter by component id',
         statusAll: 'All statuses',
         statusOk: 'OK',
@@ -1673,7 +1766,8 @@ export default {
         loadMore: 'Load more',
         purged: '{{count}} log(s) purged',
         purgeTitle: 'Purge history',
-        purgeDescription: 'Delete access logs earlier than the selected time. This cannot be undone.',
+        purgeDescription:
+          'Delete access logs earlier than the selected time. This cannot be undone.',
         purgeBefore: 'Before',
         purgeBeforeRequired: 'Please select a purge time',
         cancel: 'Cancel',
@@ -1681,26 +1775,31 @@ export default {
       },
       kbConnection: {
         title: 'Knowledge base service',
-        description: 'Configure the intellect-kb-app service URL and service access token.',
+        description:
+          'Configure the intellect-kb-app service URL and service access token.',
         loading: 'Loading knowledge base service settings...',
         loadFailed: 'Unable to load knowledge base service settings.',
         retry: 'Retry',
-        forbidden: 'You do not have permission to manage the knowledge base service.',
-        forbiddenDetail: 'Contact an administrator to request access to these settings.',
+        forbidden:
+          'You do not have permission to manage the knowledge base service.',
+        forbiddenDetail:
+          'Contact an administrator to request access to these settings.',
         notConfigured: 'Not configured',
         notConfiguredHint:
           'No knowledge base service is configured or bound. Enter the service URL and service access token, then save and enable it.',
         enabled: 'Enabled',
         endpoint: 'Service URL',
         endpointPlaceholder: 'https://intellect-kb-app.example.com',
-        endpointHint: 'Enter the intellect-kb-app base URL without appending /api/v1.',
+        endpointHint:
+          'Enter the intellect-kb-app base URL without appending /api/v1.',
         serviceToken: 'Service access token',
         tokenPlaceholder: 'Enter a service access token',
         tokenSavedPlaceholder: 'Saved; leave blank to keep it unchanged',
         tokenHint:
-          'Used by the BFF server to connect to the knowledge base and make management calls. In enterprise deployments it does not replace the member imt_ identity used by ordinary KB requests; in community deployments it also serves as the BFF proxy\'s static service credential for RAG requests. Use a KB API token or JWT that identifies a service identity independently; do not use an imt_ member token or a token that depends on X-Intellect-User.',
+          "Used by the BFF server to connect to the knowledge base and make management calls. In enterprise deployments it does not replace the member imt_ identity used by ordinary KB requests; in community deployments it also serves as the BFF proxy's static service credential for RAG requests. Use a KB API token or JWT that identifies a service identity independently; do not use an imt_ member token or a token that depends on X-Intellect-User.",
         endpointRequired: 'Service URL is required.',
-        tokenRequiredInitial: 'A service access token is required for initial configuration.',
+        tokenRequiredInitial:
+          'A service access token is required for initial configuration.',
         tokenRequiredForUrlChange:
           'The service URL has changed. Re-enter the service access token to test or save.',
         test: 'Test connection',
@@ -1730,7 +1829,8 @@ export default {
         loading: 'Loading application owner settings…',
         loadFailed: 'Unable to load application owner settings.',
         retry: 'Retry',
-        forbidden: 'You do not have permission to manage this setting (instance owner role required).',
+        forbidden:
+          'You do not have permission to manage this setting (instance owner role required).',
         baseLabel: 'Endpoint',
         tokenLabel: 'Service credential',
         switchLabel: 'Auto-registration',
@@ -1762,7 +1862,8 @@ export default {
         probeOwner: 'Returned creator',
         probeMatched: 'matches input',
         probeNotMatched: 'does not match input',
-        probeRequired: 'Enter both the application id and the creator member id.',
+        probeRequired:
+          'Enter both the application id and the creator member id.',
         probeFailed: 'Probe failed.',
         probeSameOwnerWarning:
           'Both probes returned the same creator: this looks like a shared-tenant deployment, so auto-registration must stay off.',
@@ -1775,11 +1876,13 @@ export default {
       },
       maxTokens: 'Max context length',
       maxTokensMessage: 'Max context length is required',
-      maxTokensTip: 'The maximum context size of the model; an invalid or incorrect value will cause an error. ',
+      maxTokensTip:
+        'The maximum context size of the model; an invalid or incorrect value will cause an error. ',
       maxTokensInvalidMessage: 'Please enter a valid number for Max tokens.',
       maxTokensMinMessage: 'Max tokens cannot be less than 0.',
       password: 'Password',
-      passwordDescription: 'Please enter your current password to change your password.',
+      passwordDescription:
+        'Please enter your current password to change your password.',
       model: 'Model providers',
       systemModelDescription: 'Please complete these settings before beginning',
       dataSources: 'Data sources',
@@ -1791,7 +1894,8 @@ export default {
       username: 'Name',
       usernameMessage: 'Please input your username!',
       usernameMaxLength: 'Name must be at most {{max}} characters.',
-      usernameInvalidCharacters: 'Name can only contain letters, numbers, spaces, and . _ \' -',
+      usernameInvalidCharacters:
+        "Name can only contain letters, numbers, spaces, and . _ ' -",
       photo: 'Your photo',
       photoDescription: 'This will be displayed on your profile.',
       colorSchema: 'Color schema',
@@ -1809,17 +1913,20 @@ export default {
       newPassword: 'New password',
       changePassword: 'Change password',
       newPasswordMessage: 'Please input your password!',
-      newPasswordDescription: 'Your new password must be more than 8 characters.',
+      newPasswordDescription:
+        'Your new password must be more than 8 characters.',
       confirmPassword: 'Confirm new password',
       confirmPasswordMessage: 'Please confirm your password!',
-      confirmPasswordNonMatchMessage: 'The new password that you entered do not match!',
+      confirmPasswordNonMatchMessage:
+        'The new password that you entered do not match!',
       cancel: 'Cancel',
       addedModels: 'Added models',
       modelsToBeAdded: 'Models to be added',
       addTheModel: 'Add',
       apiKey: 'API-Key',
       apiKeyMessage: 'Please enter the API Key',
-      apiKeyTip: 'The API Key can be obtained by registering the corresponding LLM supplier.',
+      apiKeyTip:
+        'The API Key can be obtained by registering the corresponding LLM supplier.',
       showMoreModels: 'View models',
       hideModels: 'Hide models',
       baseUrl: 'Base-Url',
@@ -1830,8 +1937,10 @@ export default {
       siliconBaseUrlTip:
         'For Chinese users, no need to fill in or use https://api.siliconflow.cn/v1. For international users, use https://api.siliconflow.com/v1',
       tongyiBaseUrlPlaceholder: '(International users only, please see tip)',
-      minimaxBaseUrlTip: 'International users only: use https://api.minimax.io/v1',
-      minimaxBaseUrlPlaceholder: '(International users only, fill in https://api.minimax.io/v1)',
+      minimaxBaseUrlTip:
+        'International users only: use https://api.minimax.io/v1',
+      minimaxBaseUrlPlaceholder:
+        '(International users only, fill in https://api.minimax.io/v1)',
       openaiBaseUrlPlaceholder: 'https://api.openai.com/v1',
       anthropicBaseUrlPlaceholder: 'https://api.anthropic.com/v1',
       siliconflowBaseUrlPlaceholder: 'https://api.siliconflow.cn/v1',
@@ -1861,7 +1970,8 @@ export default {
       mineruDeleteOutput: 'Delete Output Files',
       mineruDeleteOutputMessage: 'Invalid value for delete output',
       opendataloaderApiserver: 'OpenDataLoader API Server',
-      opendataloaderApiserverMessage: 'Please input the OpenDataLoader API Server!',
+      opendataloaderApiserverMessage:
+        'Please input the OpenDataLoader API Server!',
       opendataloaderApiserverPlaceholder:
         'http://your-opendataloader-service:9383',
       modify: 'Modify',
@@ -1881,7 +1991,8 @@ export default {
       sequence2txtModelTip:
         'The default ASR model for each newly created dataset. Use this model to translate voices to corresponding text.',
       rerankModel: 'Rerank',
-      rerankModelTip: 'The default rerank model for reranking chunks. If you cannot find a model from the dropdown, check the Model providers page to see if your model provider supports this model.',
+      rerankModelTip:
+        'The default rerank model for reranking chunks. If you cannot find a model from the dropdown, check the Model providers page to see if your model provider supports this model.',
       workspace: 'workspace',
       upgrade: 'Upgrade',
       addLlmTitle: 'Add LLM',
@@ -1889,7 +2000,8 @@ export default {
       editModel: 'Edit model',
       instanceName: 'Instance name',
       instanceNameMessage: 'Please input the instance name!',
-      instanceNameTip: 'A unique name to identify this provider instance under the same factory.',
+      instanceNameTip:
+        'A unique name to identify this provider instance under the same factory.',
       modelName: 'Model name',
       modelID: 'Model ID',
       modelUid: 'Model UID',
@@ -1948,11 +2060,13 @@ export default {
       yiyanAKMessage: 'Please input your API Key',
       addyiyanSK: 'yiyan SECRET KEY',
       yiyanSKMessage: 'Please input your SECRET KEY',
-      FishAudioModelNameMessage: 'Please give your speech synthesis model a name',
+      FishAudioModelNameMessage:
+        'Please give your speech synthesis model a name',
       addFishAudioAK: 'Fish Audio API KEY',
       FishAudioAKMessage: 'Please input your API Key',
       addFishAudioRefID: 'FishAudio Reference ID',
-      FishAudioRefIDMessage: 'Please input the Reference ID (leave blank to use the default model).',
+      FishAudioRefIDMessage:
+        'Please input the Reference ID (leave blank to use the default model).',
       GoogleModelIDMessage: 'Please input your model ID!',
       addGoogleProjectID: 'Project ID',
       GoogleProjectIDMessage: 'Please input your Project ID',
@@ -1962,7 +2076,8 @@ export default {
         'Please input Google Cloud Service Account Key in base64 format',
       addGoogleRegion: 'Google Cloud Region',
       GoogleRegionMessage: 'Please input Google Cloud Region',
-      modelProvidersWarn: 'Please add both embedding model and LLM in <b>Settings > Model providers</b> first. Then, set them in \'Set default models\'.',
+      modelProvidersWarn:
+        "Please add both embedding model and LLM in <b>Settings > Model providers</b> first. Then, set them in 'Set default models'.",
       apiVersion: 'API-Version',
       apiVersionMessage: 'Please input API version',
       add: 'Add',
@@ -1989,7 +2104,8 @@ export default {
       mineru: {
         modelNameRequired: 'Model name is required',
         apiServerRequired: 'MinerU API Server Configuration is required',
-        serverUrlBackendLimit: 'MinerU server URL is only available for vlm-http-client and hybrid-http-client backends',
+        serverUrlBackendLimit:
+          'MinerU server URL is only available for vlm-http-client and hybrid-http-client backends',
         apiserver: 'MinerU API Server Configuration',
         outputDir: 'MinerU Output Directory Path',
         backend: 'MinerU Processing Backend Type',
@@ -2002,13 +2118,16 @@ export default {
           vlmVllmEngine: 'Vision Language Model with vLLM Engine',
           vlmHttpClient: 'Vision Language Model via HTTP Client',
           vlmMlxEngine: 'Vision Language Model with MLX Engine',
-          vlmVllmAsyncEngine: 'Vision Language Model with vLLM Async Engine (Experimental)',
-          vlmLmdeployEngine: 'Vision Language Model with LMDeploy Engine (Experimental)',
+          vlmVllmAsyncEngine:
+            'Vision Language Model with vLLM Async Engine (Experimental)',
+          vlmLmdeployEngine:
+            'Vision Language Model with LMDeploy Engine (Experimental)',
         },
       },
       paddleocr: {
         apiUrl: 'PaddleOCR API URL',
-        apiUrlPlaceholder: 'For example: https://paddleocr-server.com/layout-parsing',
+        apiUrlPlaceholder:
+          'For example: https://paddleocr-server.com/layout-parsing',
         accessToken: 'AI Studio Access Token',
         accessTokenPlaceholder: 'Your AI Studio token',
         algorithm: 'PaddleOCR Algorithm',
@@ -2024,7 +2143,8 @@ export default {
       listModelsSearchPlaceholder: 'Search models…',
       listModelsEmpty: 'No models available',
       listModelsLoading: 'Loading models…',
-      selectModelBeforeVerify: 'Please select at least one model before verification.',
+      selectModelBeforeVerify:
+        'Please select at least one model before verification.',
       addCustomModel: 'Add custom model',
       addCustomModelTitle: 'Add custom model',
       editCustomModelTitle: 'Edit model',
@@ -2076,7 +2196,8 @@ export default {
       503: 'Service unavailable; the server is temporarily overloaded or under maintenance.',
       504: 'Gateway timeout.',
       requestError: 'Request error',
-      networkAnomalyDescription: 'There is an abnormality in your network and you cannot connect to the server.',
+      networkAnomalyDescription:
+        'There is an abnormality in your network and you cannot connect to the server.',
       networkAnomaly: 'network anomaly',
       hint: 'hint',
     },
@@ -2103,25 +2224,28 @@ export default {
       s3: 'S3 uploads',
       preview: 'Preview',
       fileError: 'File error',
-      uploadLimit: 'Each file must not exceed 10MB, and the total number of files must not exceed 128.',
+      uploadLimit:
+        'Each file must not exceed 10MB, and the total number of files must not exceed 128.',
       destinationFolder: 'Destination folder',
       share: 'Share',
       shareTitle: 'Sharing',
       sharePrivate: 'Private',
       sharePrivateHint: 'Only you can see and open it',
       shareTeam: 'Team',
-      shareTeamHint: 'Members of your team can see it (you must belong to a team)',
+      shareTeamHint:
+        'Members of your team can see it (you must belong to a team)',
       shareMembers: 'Specific members',
       shareMembersHint: 'Only the listed members can see it',
       shareTenant: 'Everyone in the tenant',
       shareTenantHint: 'All tenant members (the default for legacy files)',
       shareMembersList: 'Member ids',
-      shareMembersPlaceholder: 'Member ids separated by commas or spaces, up to 100',
+      shareMembersPlaceholder:
+        'Member ids separated by commas or spaces, up to 100',
       shareMembersSearch: 'Search members (nickname/email/id)',
       shareMembersEmpty: 'No matching members',
       shareMembersInactive: 'Deactivated',
       shareMembersSelected: '{{count}} members selected',
-      shareSaved: 'Sharing updated\',      uploadFolderTitle: \'Upload folder',
+      shareSaved: "Sharing updated',      uploadFolderTitle: 'Upload folder",
       pleaseUploadAtLeastOneFile: 'Please upload at least one file',
     },
     flow: {
@@ -2136,7 +2260,8 @@ export default {
       tags: 'Tags',
       created: 'Created',
       editTags: 'Edit tags',
-      editTagsDescription: 'Add tags to organize and filter your agents. Press Enter or comma to add.',
+      editTagsDescription:
+        'Add tags to organize and filter your agents. Press Enter or comma to add.',
       tagsPlaceholder: 'Add a tag and press Enter',
       tagSuggestionsLabel: 'Existing tags',
       removeTagAriaLabel: 'Remove {{tag}}',
@@ -2148,7 +2273,8 @@ export default {
         'Treats the first split as a global heading to maintain consistent context across the document hierarchy. Ideal for resumes where the first section identifies the subject.',
       hierarchyTip: `Construct a heading tree and produce self-contained chunks, each carrying its full ancestral path (e.g. Part 1 › Chapter 3 › Section 2 + body text).\n
       Best for: Highly structured texts — such as legal statutes, regulations, contracts, and technical specs — where each chunk must be identifiable by its position in the hierarchy.`,
-      groupTip: 'Split the document flat at a chosen heading level, merging adjacent small sections to ensure semantic flow. Chunks exclude ancestral path.\nBest for: Documents with flowing, contextually connected content — such as books, manuals, reports, and articles — where narrative coherence depends on keeping adjacent paragraphs together.',
+      groupTip:
+        'Split the document flat at a chosen heading level, merging adjacent small sections to ensure semantic flow. Chunks exclude ancestral path.\nBest for: Documents with flowing, contextually connected content — such as books, manuals, reports, and articles — where narrative coherence depends on keeping adjacent paragraphs together.',
       enableMultiColumnTip:
         'Detect and parse multi-column page layouts to preserve the correct reading order. Turn this on for PDFs or documents with two-column or newspaper-style layouts.',
       removeToc: 'Remove original table of contents',
@@ -2159,7 +2285,8 @@ export default {
       downloadFileTypeTip: 'The file type to download',
       downloadFileType: 'Download file type',
       formatTypeError: 'Format or type error',
-      variableNameMessage: 'Variable name can only contain letters and underscores and numbers',
+      variableNameMessage:
+        'Variable name can only contain letters and underscores and numbers',
       variableDescription: 'Variable description',
       defaultValue: 'Default value',
       conversationVariable: 'Conversation variable',
@@ -2185,7 +2312,8 @@ export default {
       seconds: 'Seconds',
       ref: 'Variable',
       stockCode: 'Stock code',
-      apiKeyPlaceholder: 'YOUR_API_KEY (obtained from https://serpapi.com/manage-api-key)',
+      apiKeyPlaceholder:
+        'YOUR_API_KEY (obtained from https://serpapi.com/manage-api-key)',
       flowStart: 'Start',
       flowNum: 'N',
       test: 'Test',
@@ -2216,7 +2344,8 @@ export default {
       oneChunkDescription:
         'All parsed sections will be merged in order into a single chunk.',
       flattenMediaToText: 'Disable vision model',
-      flattenMediaToTextTip: 'Treat image and table sections as plain text and skip vision enhancement.',
+      flattenMediaToTextTip:
+        'Treat image and table sections as plain text and skip vision enhancement.',
       merge: 'Merge',
       split: 'Split',
       script: 'Script',
@@ -2251,7 +2380,8 @@ export default {
       persistSessionTip:
         'When enabled, this Browser node reuses its browser session to avoid repeated logins.',
       uploadSources: 'Upload sources',
-      uploadSourcesTip: 'Supports file IDs, file URLs, or variables. You can separate multiple values with commas or use a JSON array format (for example ["id1","https://example.com/a.pdf"]).',
+      uploadSourcesTip:
+        'Supports file IDs, file URLs, or variables. You can separate multiple values with commas or use a JSON array format (for example ["id1","https://example.com/a.pdf"]).',
       advancedSettings: 'Advanced settings',
       addTools: 'Add tools',
       sysPromptDefultValue: `
@@ -2301,8 +2431,10 @@ export default {
       examples: 'Examples',
       to: 'To',
       msg: 'Messages',
-      msgTip: 'Output the variable content of the upstream component or the text entered by yourself.',
-      messagePlaceholder: 'Please enter your message content, use \'/\' to quickly insert variables.',
+      msgTip:
+        'Output the variable content of the upstream component or the text entered by yourself.',
+      messagePlaceholder:
+        "Please enter your message content, use '/' to quickly insert variables.",
       messageMsg: 'Message cannot be empty',
       addField: 'Add option',
       addMessage: 'Add message',
@@ -2310,7 +2442,8 @@ export default {
       loopDescription:
         'Loop is the upper limit of the number of loops of the current component, when the number of loops exceeds the value of loop, it means that the component can not complete the current task, please re-optimize agent',
       exitLoop: 'Exit loop',
-      exitLoopDescription: 'Equivalent to "break". This node has no configuration items. When the loop body reaches this node, the loop terminates.',
+      exitLoopDescription:
+        'Equivalent to "break". This node has no configuration items. When the loop body reaches this node, the loop terminates.',
       loopVariables: 'Loop variables',
       maximumLoopCount: 'Maximum loop count',
       loopTerminationCondition: 'Loop termination condition',
@@ -2324,18 +2457,28 @@ export default {
       save: 'Save',
       title: 'ID：',
       beginDescription: 'This is where the flow begins.',
-      answerDescription: 'A component that serves as the interface between human and bot, receiving user inputs and displaying the agent\'s responses.',
-      retrievalDescription: 'A component that retrieves information from specified datasets (datasets). Ensure that the datasets you select use the same embedding model.',
-      generateDescription: 'A component that prompts the LLM to generate responses. Ensure the prompt is set correctly.',
-      categorizeDescription: 'Uses a chat model (LLM) or a SystemOne or Nace decision model to classify the current input into one predefined category and route the workflow to its connected component. Specify a name, description, and examples for each category.',
-      relevantDescription: 'A component that uses the LLM to assess whether the upstream output is relevant to the user\'s latest query. Ensure you specify the next component for each judge result.',
-      rewriteQuestionDescription: 'A component that rewrites a user query from the Interact component, based on the context of previous dialogues.',
+      answerDescription:
+        "A component that serves as the interface between human and bot, receiving user inputs and displaying the agent's responses.",
+      retrievalDescription:
+        'A component that retrieves information from specified datasets (datasets). Ensure that the datasets you select use the same embedding model.',
+      generateDescription:
+        'A component that prompts the LLM to generate responses. Ensure the prompt is set correctly.',
+      categorizeDescription:
+        'Uses a chat model (LLM) or a SystemOne or Nace decision model to classify the current input into one predefined category and route the workflow to its connected component. Specify a name, description, and examples for each category.',
+      relevantDescription:
+        "A component that uses the LLM to assess whether the upstream output is relevant to the user's latest query. Ensure you specify the next component for each judge result.",
+      rewriteQuestionDescription:
+        'A component that rewrites a user query from the Interact component, based on the context of previous dialogues.',
       messageDescription:
         'This component returns the final data output of the workflow along with predefined message content. ',
-      keywordDescription: 'A component that retrieves top N search results from user\'s input. Ensure the TopN value is set properly before use.',
-      switchDescription: 'A component that evaluates conditions based on the output of previous components and directs the flow of execution accordingly. It allows for complex branching logic by defining cases and specifying actions for each case or default action if no conditions are met.',
-      wikipediaDescription: 'A component that searches from wikipedia.org, using TopN to specify the number of search results. It supplements the existing datasets.',
-      promptText: 'Summarize the paragraphs below without inventing facts or changing numbers.\nOutput exactly two parts in the same language as the source:\n\n1. First line: a concise title only.\n2. Following lines: a concise summary of the content.\nDo not output labels, Markdown headings, bullet points, or any other commentary.\n\nParagraphs:\n{cluster_content}',
+      keywordDescription:
+        "A component that retrieves top N search results from user's input. Ensure the TopN value is set properly before use.",
+      switchDescription:
+        'A component that evaluates conditions based on the output of previous components and directs the flow of execution accordingly. It allows for complex branching logic by defining cases and specifying actions for each case or default action if no conditions are met.',
+      wikipediaDescription:
+        'A component that searches from wikipedia.org, using TopN to specify the number of search results. It supplements the existing datasets.',
+      promptText:
+        'Summarize the paragraphs below without inventing facts or changing numbers.\nOutput exactly two parts in the same language as the source:\n\n1. First line: a concise title only.\n2. Following lines: a concise summary of the content.\nDo not output labels, Markdown headings, bullet points, or any other commentary.\n\nParagraphs:\n{cluster_content}',
       createGraph: 'Create agent',
       createFromTemplates: 'Create from template',
       retrieval: 'Retrieval',
@@ -2353,9 +2496,11 @@ export default {
       nameRequiredMsg: 'Name is required',
       nameRepeatedMsg: 'The name cannot be repeated',
       keywordExtract: 'Keyword',
-      keywordExtractDescription: 'A component that extracts keywords from a user query, with Top N specifying the number of keywords to extract.',
+      keywordExtractDescription:
+        'A component that extracts keywords from a user query, with Top N specifying the number of keywords to extract.',
       baidu: 'Baidu',
-      baiduDescription: 'A component that searches from baidu.com, using TopN to specify the number of search results. It supplements the existing datasets.',
+      baiduDescription:
+        'A component that searches from baidu.com, using TopN to specify the number of search results. It supplements the existing datasets.',
       duckDuckGo: 'DuckDuckGo',
       duckDuckGoDescription:
         'A component that searches from duckduckgo.com, allowing you to specify the number of search results using TopN. It supplements the existing datasets.',
@@ -2385,7 +2530,7 @@ export default {
       addTimestamp: 'Add Timestamp',
       watermarkText: 'Watermark Text',
       channel: 'Channel',
-      channelTip: 'Perform text search or news search on the component\'s input',
+      channelTip: "Perform text search or news search on the component's input",
       text: 'Text',
       news: 'News',
       messageHistoryWindowSize: 'Message window size',
@@ -2415,7 +2560,8 @@ export default {
       country: 'Country & region',
       language: 'Language',
       googleScholar: 'Google Scholar',
-      googleScholarDescription: 'A component that searches https://scholar.google.com/. You can use Top N to specify the number of search results.',
+      googleScholarDescription:
+        'A component that searches https://scholar.google.com/. You can use Top N to specify the number of search results.',
       yearLow: 'Year low',
       yearHigh: 'Year high',
       patents: 'Patents',
@@ -2596,11 +2742,14 @@ export default {
         foreign_exchange: 'Foreign currency',
       },
       akShare: 'AkShare',
-      akShareDescription: 'A component that obtains news about stocks from https://www.eastmoney.com/.',
+      akShareDescription:
+        'A component that obtains news about stocks from https://www.eastmoney.com/.',
       yahooFinance: 'YahooFinance',
-      yahooFinanceDescription: 'A component that queries information about a publicly traded company using its ticker symbol.',
+      yahooFinanceDescription:
+        'A component that queries information about a publicly traded company using its ticker symbol.',
       crawler: 'Web crawler',
-      crawlerDescription: 'A component that crawls HTML source code from a specified URL.',
+      crawlerDescription:
+        'A component that crawls HTML source code from a specified URL.',
       proxy: 'Proxy',
       crawlerResultOptions: {
         html: 'Html',
@@ -2682,13 +2831,14 @@ export default {
       notePlaceholder: 'Please enter a note',
       invoke: 'HTTP request',
       invokeDescription:
-        'A component capable of calling remote services, using other components\' outputs or constants as inputs.',
+        "A component capable of calling remote services, using other components' outputs or constants as inputs.",
       url: 'Url',
       method: 'Method',
       timeout: 'Timeout',
       headers: 'Headers',
       cleanHtml: 'Clean HTML',
-      cleanHtmlTip: 'If the response is HTML formatted and only the primary content wanted, please toggle it on.',
+      cleanHtmlTip:
+        'If the response is HTML formatted and only the primary content wanted, please toggle it on.',
       invalidUrl:
         'Must be a valid URL or URL with variable placeholders in the format {variable_name} or {component@variable}',
       reference: 'Reference',
@@ -2725,7 +2875,8 @@ export default {
       emailSentSuccess: 'Email sent successfully',
       emailSentFailed: 'Failed to send email',
       dynamicParameters: 'Dynamic parameters',
-      jsonFormatTip: 'Upstream component should provide JSON string in following format:',
+      jsonFormatTip:
+        'Upstream component should provide JSON string in following format:',
       toEmailTip: 'to_email: Recipient email (Required)',
       ccEmailTip: 'cc_email: CC email',
       subjectTip: 'subject: Email subject',
@@ -2733,8 +2884,10 @@ export default {
       jsonUploadTypeErrorMessage: 'Please upload json file',
       jsonUploadContentErrorMessage: 'json file error',
       iteration: 'Iteration',
-      iterationDescription: 'A looping component that iterates over an input array and executes a defined logic for each item.',
-      delimiterTip: 'A delimiter string is parsed into a list of delimiters. Backticks (` `) are the delimiter-of-delimiters: any matching pair of backticks wraps the characters inside it into one multi-character delimiter; any character outside backticks is itself a delimiter. Delimiters are matched longest-first. Example: \\\\n`##`; parses to three delimiters — newline (\\\\n), double hash (##), semicolon (;) — and your text will be split at any of them. Single-char delimiters (e.g. !?; → !, ?, ;) need no backticks; multi-char ones (e.g. ##, END) must be backtick-wrapped.',
+      iterationDescription:
+        'A looping component that iterates over an input array and executes a defined logic for each item.',
+      delimiterTip:
+        'A delimiter string is parsed into a list of delimiters. Backticks (` `) are the delimiter-of-delimiters: any matching pair of backticks wraps the characters inside it into one multi-character delimiter; any character outside backticks is itself a delimiter. Delimiters are matched longest-first. Example: \\\\n`##`; parses to three delimiters — newline (\\\\n), double hash (##), semicolon (;) — and your text will be split at any of them. Single-char delimiters (e.g. !?; → !, ?, ;) need no backticks; multi-char ones (e.g. ##, END) must be backtick-wrapped.',
       delimiterOptions: {
         comma: 'Comma',
         lineBreak: 'Line break',
@@ -2769,7 +2922,8 @@ export default {
       promptMessage: 'Prompt is required',
       promptTip:
         'Use the system prompt to describe the task for the LLM, specify how it should respond, and outline other miscellaneous requirements. The system prompt is often used in conjunction with keys (variables), which serve as various data inputs for the LLM. Use a forward slash `/` or the (x) button to show the keys to use.',
-      knowledgeBasesTip: 'Select the datasets to associate with this chat assistant, or choose variables containing dataset IDs below.',
+      knowledgeBasesTip:
+        'Select the datasets to associate with this chat assistant, or choose variables containing dataset IDs below.',
       knowledgeBaseVars: 'Dataset variables',
       code: 'Code',
       codeDescription: 'It allows developers to write custom Python logic.',
@@ -2781,30 +2935,35 @@ export default {
       variableAssignerDescription:
         'This component performs operations on Data objects, including extracting, filtering, and editing keys and values in the Data.',
       variableAggregator: 'Variable aggregator',
-      variableAggregatorDescription: '\nThis process aggregates variables from multiple branches into a single variable to achieve unified configuration for downstream nodes.',
+      variableAggregatorDescription:
+        '\nThis process aggregates variables from multiple branches into a single variable to achieve unified configuration for downstream nodes.',
 
       inputVariables: 'Input variables',
       addVariable: 'Add variable',
       runningHintText: 'is running...🕞',
       openingSwitch: 'Opening switch',
       openingCopy: 'Opening greeting',
-      openingSwitchTip: 'Your users will see this welcome message at the beginning.',
+      openingSwitchTip:
+        'Your users will see this welcome message at the beginning.',
       modeTip: 'The mode defines how the workflow is initiated.',
       mode: 'Mode',
       conversational: 'Conversational',
       task: 'Task',
-      beginInputTip: 'Input parameters defined here can be accessed by components in the downstream workflow.',
+      beginInputTip:
+        'Input parameters defined here can be accessed by components in the downstream workflow.',
       query: 'Query variables',
       queryRequired: 'Query is required',
       queryTip: 'Select the variable you want to use',
       agent: 'Agent',
       addAgent: 'Add agent',
-      agentDescription: 'Builds agent components equipped with reasoning, tool usage, and multi-agent collaboration. ',
+      agentDescription:
+        'Builds agent components equipped with reasoning, tool usage, and multi-agent collaboration. ',
       maxRecords: 'Max records',
       createAgent: 'Agent flow',
       stringTransform: 'Text processing',
       userFillUp: 'Await response',
-      userFillUpDescription: 'Pauses the workflow and waits for the user\'s message before continuing.',
+      userFillUpDescription:
+        "Pauses the workflow and waits for the user's message before continuing.",
 
       codeExec: 'Code',
       tavilySearch: 'Tavily search',
@@ -2845,9 +3004,11 @@ export default {
       frameworkPrompts: 'Framework',
       release: 'Publish',
       production: 'Production',
-      productionTooltip: 'This version is published to production. Access it via the API or the embedded page.',
+      productionTooltip:
+        'This version is published to production. Access it via the API or the embedded page.',
       confirmPublish: 'Confirm publish',
-      publishIngestionPipeline: 'You are about to publish this Ingestion pipeline.',
+      publishIngestionPipeline:
+        'You are about to publish this Ingestion pipeline.',
       publishAgent: 'You are about to publish this agent',
       linkedDataset: 'Linked dataset:',
       lastPublished: 'Last published',
@@ -2856,7 +3017,8 @@ export default {
       importJsonFile: 'Import JSON file',
       chooseAgentType: 'Choose agent type',
       parser: 'Parser',
-      parserDescription: 'Extracts raw text and structure from files for downstream processing.',
+      parserDescription:
+        'Extracts raw text and structure from files for downstream processing.',
       tokenizer: 'Indexer',
       tokenizerRequired: 'Please add the Indexer node first',
       tokenizerDescription:
@@ -2896,7 +3058,8 @@ export default {
       regularExpressions: 'Regular Expressions',
       overlappedPercent: 'Overlapped percent (%)',
       searchMethod: 'Search method',
-      searchMethodTip: 'Defines how the content can be searched — by full-text, embedding, or both.\nThe Indexer will store the content in the corresponding data structures for the selected methods.',
+      searchMethodTip:
+        'Defines how the content can be searched — by full-text, embedding, or both.\nThe Indexer will store the content in the corresponding data structures for the selected methods.',
 
       filenameEmbdWeight: 'Filename embedding weight',
       parserMethod: 'Parser',
@@ -2929,7 +3092,8 @@ export default {
       },
       cancel: 'Cancel',
       filenameEmbeddingWeight: 'Filename embedding weight',
-      switchPromptMessage: 'The prompt words will change. Please confirm whether you want to discard the existing prompt words?',
+      switchPromptMessage:
+        'The prompt words will change. Please confirm whether you want to discard the existing prompt words?',
       structuredOutput: {
         configuration: 'Configuration',
         structuredOutput: 'Structured output',
@@ -3026,7 +3190,8 @@ export default {
     llmTools: {
       bad_calculator: {
         name: 'Calculator',
-        description: 'A tool to calculate the sum of two numbers (will give wrong answer)',
+        description:
+          'A tool to calculate the sum of two numbers (will give wrong answer)',
         params: {
           a: 'The first number',
           b: 'The second number',
@@ -3191,7 +3356,8 @@ export default {
       noSessionsFound: 'No sessions found',
       createFirstSession: 'Create your first session',
       noCanvasFound: 'No canvas found',
-      deleteSelectedConfirm: 'Are you sure you want to delete {{count}} session(s)?',
+      deleteSelectedConfirm:
+        'Are you sure you want to delete {{count}} session(s)?',
       batchDeleteSessions: 'Delete Sessions',
     },
     toolCall: {

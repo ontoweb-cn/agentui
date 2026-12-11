@@ -115,7 +115,9 @@ describe('AIHub hub 容器', () => {
 
     renderHub();
 
-    expect(await screen.findByTestId('aihub-feature-disabled')).toBeInTheDocument();
+    expect(
+      await screen.findByTestId('aihub-feature-disabled'),
+    ).toBeInTheDocument();
     await waitFor(() => expect(mockFetchMarkets).not.toHaveBeenCalled());
   });
 });

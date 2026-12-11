@@ -1,5 +1,5 @@
-import { SelectWithSearch } from '@/components/originui/select-with-search';
 import { IntellectFormItem } from '@/components/intellect-form';
+import { SelectWithSearch } from '@/components/originui/select-with-search';
 import { useIsDarkTheme } from '@/components/theme-provider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -234,7 +234,10 @@ export function DynamicVariables({
 
                   <Separator className="w-2" />
 
-                  <IntellectFormItem name={operatorFieldAlias} className="w-1/3">
+                  <IntellectFormItem
+                    name={operatorFieldAlias}
+                    className="w-1/3"
+                  >
                     {({ onChange, value }) => (
                       <SelectWithSearch
                         value={value}

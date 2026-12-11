@@ -4,25 +4,25 @@
 // 与 config.test.ts(单元测试)互补,本文件聚焦跨函数协作的集成场景。
 
 import dayjs from 'dayjs';
-import 'dayjs/locale/zh-cn';
-import 'dayjs/locale/zh-tw';
-import 'dayjs/locale/pt-br';
-import 'dayjs/locale/ja';
 import 'dayjs/locale/ar';
-import 'dayjs/locale/ko';
 import 'dayjs/locale/de';
 import 'dayjs/locale/fr';
+import 'dayjs/locale/ja';
+import 'dayjs/locale/ko';
+import 'dayjs/locale/pt-br';
+import 'dayjs/locale/zh-cn';
+import 'dayjs/locale/zh-tw';
 
 import { LanguageAbbreviation } from '@/constants/common';
-import {
-  mapBrowserLanguage,
-  updateDocumentLocale,
-  changeLanguageAsync,
-  loadLanguageAsync,
-  RTL_LANGUAGES,
-  DEFAULT_LANGUAGE_CODE,
-} from './config';
 import storage from '@/utils/authorization-util';
+import {
+  changeLanguageAsync,
+  DEFAULT_LANGUAGE_CODE,
+  loadLanguageAsync,
+  mapBrowserLanguage,
+  RTL_LANGUAGES,
+  updateDocumentLocale,
+} from './config';
 
 // ── Helpers ────────────────────────────────────────────────────────────
 
@@ -278,7 +278,9 @@ describe('i18n 集成 - loadLanguageAsync 行为', () => {
   });
 
   it('en 已预加载,loadLanguageAsync(en) 不抛错', async () => {
-    await expect(loadLanguageAsync(LanguageAbbreviation.En)).resolves.toBeUndefined();
+    await expect(
+      loadLanguageAsync(LanguageAbbreviation.En),
+    ).resolves.toBeUndefined();
   });
 
   it('加载不支持的语言代码:console.warn 但不抛错', async () => {
@@ -301,8 +303,12 @@ describe('i18n 集成 - 默认语言回退', () => {
 
   it('mapBrowserLanguage 对所有空值/异常输入回退到默认语言', () => {
     expect(mapBrowserLanguage('')).toBe(DEFAULT_LANGUAGE_CODE);
-    expect(mapBrowserLanguage(null as unknown as string)).toBe(DEFAULT_LANGUAGE_CODE);
-    expect(mapBrowserLanguage(undefined as unknown as string)).toBe(DEFAULT_LANGUAGE_CODE);
+    expect(mapBrowserLanguage(null as unknown as string)).toBe(
+      DEFAULT_LANGUAGE_CODE,
+    );
+    expect(mapBrowserLanguage(undefined as unknown as string)).toBe(
+      DEFAULT_LANGUAGE_CODE,
+    );
     expect(mapBrowserLanguage('xx-XX')).toBe(DEFAULT_LANGUAGE_CODE);
     expect(mapBrowserLanguage('klingon-KR')).toBe(DEFAULT_LANGUAGE_CODE);
   });
@@ -416,9 +422,15 @@ describe('i18n 集成 - 语言代码大小写归一化', () => {
   });
 
   it('zh-TW / zh-tw / zh-Hant 均映射到 zh-Hant', () => {
-    expect(mapBrowserLanguage('zh-TW')).toBe(LanguageAbbreviation.ZhTraditional);
-    expect(mapBrowserLanguage('zh-tw')).toBe(LanguageAbbreviation.ZhTraditional);
-    expect(mapBrowserLanguage('zh-Hant')).toBe(LanguageAbbreviation.ZhTraditional);
+    expect(mapBrowserLanguage('zh-TW')).toBe(
+      LanguageAbbreviation.ZhTraditional,
+    );
+    expect(mapBrowserLanguage('zh-tw')).toBe(
+      LanguageAbbreviation.ZhTraditional,
+    );
+    expect(mapBrowserLanguage('zh-Hant')).toBe(
+      LanguageAbbreviation.ZhTraditional,
+    );
   });
 
   it('ar / ar-SA / ar-EG 均映射到 ar,触发 RTL', () => {

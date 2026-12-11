@@ -288,9 +288,7 @@ export default function JobsPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() =>
-                    setPage((current) => Math.max(1, current - 1))
-                  }
+                  onClick={() => setPage((current) => Math.max(1, current - 1))}
                   disabled={page <= 1 || loading}
                 >
                   上一页
@@ -321,10 +319,7 @@ export default function JobsPage() {
       >
         {outboxLoading ? <LoadingState label="正在加载人工队列…" /> : null}
         {!outboxLoading && outboxError ? (
-          <ErrorState
-            message={outboxError}
-            onRetry={() => void loadOutbox()}
-          />
+          <ErrorState message={outboxError} onRetry={() => void loadOutbox()} />
         ) : null}
         {!outboxLoading && !outboxError && outbox.length === 0 ? (
           <EmptyState
