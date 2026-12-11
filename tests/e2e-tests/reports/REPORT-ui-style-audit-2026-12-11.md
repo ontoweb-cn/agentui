@@ -116,3 +116,31 @@
 ### 走查证据
 
 - r6-01 登录页 EN UI 截图；r6-02 T1 computed 证据；r6-03 生产构建令牌断言；r6-04（本会话）登录成功回跳 + /uid 门控中文渲染（生产 preview）。
+
+## 9. R6 深层走查完成（UID 四要素落地后，同夜）
+
+### 阻塞解除链
+
+1. 登录：Clash 代理根因修复 → SSO 真实登录成功（第一账号未开通）
+2. UID 四要素：集群访问链 wstunnel 2215→host15（ssh 经 wust-b_root_rsa，kg-cluster_ed25519 缺失改用之）→ 26444 API → Secret agentui-uid-assertion（kid=uid-1 + PEM，不回显）写入 **bff/.env**（首轮误写根 .env——dev:bff 用 --env-file=bff/.env）→ BFF 重启 → **intellect-uid=true**
+3. uid API 本地可达：svc/uid ClusterIP 经 host15 节点转发 **18099**（kubectl port-forward 需 pod 内 socat，uid 镜像无 → 节点网络转发替代）；本地 8099 被 dsl-service 占用（端口图冲突已记录）
+4. 403 external identity not bound：uid 库唯一绑定=生产 member(mem_a4e3…→person 1 Simon Gu)，本地 BFF sub=intellect:mem_52b7…（本地 team 网关哈希）不匹配 → **external_identity 补绑行**（用户拍板）→ 门户全开
+
+### 走查结果（截图 r6-04..08）
+
+| 项 | 结果 |
+|---|---|
+| 三分组菜单 | ✅ 侧栏 工作台/我的工作台/系统设置/机构与人员/运行维护/导入导出，选中态正确，导入导出独立 |
+| TAB 深链 | ✅ ?tab=roles、?tab=auditLogs 直达对应 TAB 并选中下划线 |
+| 数据 | ✅ 生产真实数据：应用列表（ai-devops 等）、角色表（platform_admin 27 权限点/TEACHER/硕士生…IdP 角色徽章）、审计日志（含本会话 403 尝试的审计条目——审计面真实工作） |
+| U1 toast | ✅ **顶部居中**、错误红色 richColors、多条堆叠（502 为 aistack 上游 9384 未运行——环境项） |
+| I1 英文逐页 | ✅ 系统设置页全英文（Applications/Distribution Mode/Register App…），Register App 弹层全英文（含占位符），导航/侧栏/顶栏全英 |
+| U2 弹层 | ✅ Dialog 形态正常（遮罩+居中+X），英文 Cancel/Register |
+| T12 圆角/T8 错误红 | ✅ 截图观感正常（toast 红色新值、rounded-lg 8px 观感无异常） |
+| 版本脚注 | ✅ v0.8.1 左下角 |
+
+### 记录
+
+- 生产 uid 库新增 external_identity 一行（mem_52b7…→person 1，用户拍板"写入绑定行"；本地调试期后可 DELETE 清理）
+- 502 toasts = aistack 上游 9384 未运行（环境）
+- dev server（9391）feature-i18n 裸 key 为 dev-only 既有问题（生产 preview 正常）；本轮临时 debug 补丁已全部还原
