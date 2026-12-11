@@ -206,7 +206,8 @@ describe('Tier B host 插件(canvas-stage4 spec §9.2)', () => {
     label: 'Canvas',
     type: 'host',
     routes: ['/agent/:id', '/agent/:id/explore', '/agent/share'],
-    sharedVersion: '^1.0.0',
+    // U2 后宿主共享面 2.0.0（SHARED_API_VERSION major bump）：满足用例声明同范围
+    sharedVersion: '^2.0.0',
   };
 
   it('rejectReason:host 插件缺 routes 或路由越出挂载前缀 → 拒绝', () => {
@@ -229,10 +230,11 @@ describe('Tier B host 插件(canvas-stage4 spec §9.2)', () => {
     ).toBeNull();
     const reason = compatibilityReason({
       ...hostMeta,
-      sharedVersion: '^2.0.0',
+      // 1.x 旧插件声明：SHARED_API_VERSION 2.0.0（U2 删 modal）后正好落到不满足分支
+      sharedVersion: '^1.0.0',
     });
     expect(reason).toContain('sharedVersion');
-    expect(reason).toContain('^2.0.0');
+    expect(reason).toContain('^1.0.0'); // 拒因含声明值（宿主 2.0.0 vs 旧插件 1.x）
   });
 
   it('toHostModuleDefinition:按声明路由表生成懒包装,零 bundle 拉取、无应用卡片', () => {
@@ -248,7 +250,7 @@ describe('Tier B host 插件(canvas-stage4 spec §9.2)', () => {
   it('toHostModuleDefinition 不兼容 → 回退 Tier A 原因页形态(path/* + 卡片标注)', () => {
     const reason = compatibilityReason({
       ...hostMeta,
-      sharedVersion: '^2.0.0',
+      sharedVersion: '^1.0.0',
     })!;
     const def = toHostModuleDefinition(hostMeta, reason);
     expect(def.routes.map((r) => r.path)).toEqual(['/agent/*']);
