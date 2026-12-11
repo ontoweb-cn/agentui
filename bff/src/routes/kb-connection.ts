@@ -204,6 +204,8 @@ async function authorize(
     };
   }
   const bound = getBoundRagConfig(store, tenant);
+  // 刻意不走 resolveRagBaseUrl（评审十七轮 P2-1）：/users/me 用登录态 Authorization
+  // 令牌，仅 python 面可解析会话身份（rag-go 只认 X-Intellect-* 头）；退役随登录面。
   const identityEndpoint = bound?.endpoint ?? getRagBaseUrl();
   let response: Response;
   try {
