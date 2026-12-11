@@ -180,7 +180,7 @@ pipeline {
 
     stage('验证') {
       parallel {
-        stage('宿主:tsc + jest(含 coverage 阈值)') {
+        stage('宿主:lint + tsc + jest(含 coverage 阈值)') {
           steps {
             // 发版参数会被 Jenkins 注入 sh 环境；jest transformer 把
             // `import.meta.env` 映射到 `process.env`，子路径发版（SUBPATH=tgc +
@@ -188,6 +188,7 @@ pipeline {
             // 测试一律在**缺省环境**下跑，构建参数只作用于镜像构建阶段。
             sh '''
               unset VITE_BFF_BASE VITE_BRAND VITE_BASE_URL SUBPATH
+              npm run lint
               npm run type-check
             '''
             // maxWorkers 显式对齐 cgroup 限额:容器内 os.cpus() 可见宿主全部核
