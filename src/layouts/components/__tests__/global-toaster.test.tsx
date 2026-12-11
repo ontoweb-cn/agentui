@@ -90,10 +90,10 @@ describe('GlobalToaster', () => {
     expect(topOffsets()).toEqual({ desktop: '32px', mobile: '16px' });
   });
 
-  it('位置固定在右上角：提示从顶部出现，不挪到底部', async () => {
+  it('位置固定在顶部居中：全站提示统一口径（U1，ui-audit 2026-12-11）', async () => {
     await renderWithToast();
 
     expect(getToaster()).toHaveAttribute('data-y-position', 'top');
-    expect(getToaster()).toHaveAttribute('data-x-position', 'right');
+    expect(getToaster()).toHaveAttribute('data-x-position', 'center');
   });
 });
