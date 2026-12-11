@@ -281,3 +281,17 @@ chat.completions('my-app', { sessionId: id, content }, { signal: controller.sign
    (声明区间 vs 宿主版本)与处理指引——**不兼容永不静默**;
 3. 插件可运行时自检:`satisfiesApiVersion(range)` + feature-detect
    (`if (window.AgentUI.chat)`)——用于在同 major 内优雅降级使用旧 API 面。
+
+### 10.1 共享面版本(canvas 档,SHARED_API_VERSION)
+
+`@agentui/plugin-sdk/host` 另有一个独立演进的**共享面契约版本**
+(`SHARED_API_VERSION`,经 `window.__AGENTUI_SHARED__` 暴露给 canvas 档一方插件,
+白名单模块清单由 `SHARED_UI_MODULE_KEYS` 单源锁定)。契约纪律同上:**只加不改删,
+删模块/删导出 = 破坏性,必须 bump major**;快照测试
+(`src/plugins/__tests__/host-externals.test.ts`)锁定模块清单与各模块导出名。
+
+**2.0.0(2026-12-11,破坏性)**:ui 白名单移除 `modal`——`ui/modal` 组件整体退役,
+弹层统一 shadcn `Dialog`(业务等价组件见 `ui/confirm-dialog.tsx`)。针对共享面
+1.x 构建的旧插件 zip 在新宿主装载时会被版本协商拒绝(卡片标注不兼容+具体原因),
+**需按新宿主重新构建分发**;源码内对 `@/components/ui/modal/modal` 的引用需迁移
+到 `@/components/ui/dialog`(映射关系见 ui-audit 整改报告 §U2)。
