@@ -138,6 +138,27 @@ kubectl apply -f deploy/k8s/
 
 - BFF → uid 建议使用 https/mTLS；若沿用集群内 `http://`，必须用 NetworkPolicy 限制仅 BFF Pod 可访问 uid Service，避免断言与 PII 明文暴露。
 
+## BFF 数据目录（PVC）运行时配置：harness-backends.json
+
+BFF 的后端注册表 `/app/data/harness-backends.json` 是 **PVC 运行时文件**：镜像不携带默认副本，
+`JSONFileHarnessStore.load()` 在文件缺失时空列表启动（bff/src/services/harness-store.ts），生产首次配置由
+运维写入（2026-12-05 起，`bff-tenants.json` 把默认租户 0 绑到 backend `endpoint` → `ragBackendId: endpoint-rag`）。
+**不在 Git ≠ 不需要版本管理**——本目录的 `harness-backends.prod.reference.json` 是生产注册表的权威参考副本。
+
+- `/proxy/v1/*` 中未被 `RAG_GO_RULES` 命中的前缀（tenants/providers/chat-channels/mcp/servers/files 等）
+  以上表中 `ragBackendId` 指向的 RAG 后端 `endpoint` 为上游；命中规则的前缀（system/models/datasets/chats/
+  connectors/users）直连 rag-go，与该文件无关。endpoint 指向不可达地址时表现为 BFF 日志
+  `[proxy] ERROR … - fetch failed (Xms)` + 对外 502。
+- **事故记录（2026-12-11）**：kb-suite ns 迁移（intellect-rag → intellect，旧 ns 删除）后，该文件仍指
+  `http://intellect-rag.intellect-rag.svc.cluster.local/intellect-kb`（旧 ns FQDN，NXDOMAIN），全日
+  tenants/providers 等路由 502。当日晚修复为
+  `http://intellect-rag.intellect.svc.cluster.local/intellect-kb`（参考文件即修复后内容，revision 已 +1）。
+- **PVC 重建 / 换盘 / 新环境部署时**，必须按参考文件重放该文件（`kubectl exec <agentui-pod> -- sh -c
+  'cat > /app/data/harness-backends.json'` 后重启 Pod 加载），并核对 `endpoint` 的 ns 与当前部署一致。
+  管理界面（/admin/harness-backends）的后续修改仍以 PVC 文件为准，参考文件仅作灾备基线——所以不采用
+  initContainer 自动播种（会覆盖运维通过管理界面写入的后续变更）。
+- 修改该文件后需重启 agentui Pod 才会加载（store 仅启动时 load 一次）。
+
 ## 注意
 
 - BFF 默认绑定 127.0.0.1(容器内 nginx 可达),**不要**在 k8s 中设置

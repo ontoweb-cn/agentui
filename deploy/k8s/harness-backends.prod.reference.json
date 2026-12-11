@@ -1,0 +1,43 @@
+{
+  "backends": [
+    {
+      "id": "endpoint",
+      "name": "endpoint",
+      "type": "intellect-enterprise",
+      "endpoint": "https://ai.wust.edu.cn/intellect-gateway",
+      "adminTokenEnvVar": "HARNESS_ENDPOINT_TOKEN",
+      "capabilities": {
+        "canvas": true,
+        "knowledgeBase": true,
+        "memory": true,
+        "mcp": true,
+        "multiTenant": true,
+        "modelManagement": true
+      },
+      "credentialKind": "bearer-token",
+      "intellectTenantId": "00000000000000000000000000000000",
+      "defaultForTenant": true,
+      "ragBackendId": "endpoint-rag",
+      "revision": 1
+    },
+    {
+      "id": "endpoint-rag",
+      "name": "endpoint RAG",
+      "type": "intellect-rag",
+      "endpoint": "http://intellect-rag.intellect.svc.cluster.local/intellect-kb",
+      "adminTokenEnvVar": "HARNESS_ENDPOINT_RAG_TOKEN",
+      "capabilities": {
+        "canvas": true,
+        "knowledgeBase": true,
+        "memory": true,
+        "mcp": false,
+        "multiTenant": false,
+        "modelManagement": true
+      },
+      "credentialKind": "bearer-token",
+      "allowEmptyToken": true,
+      "comment": "RAG plugin of endpoint",
+      "revision": 2
+    }
+  ]
+}
