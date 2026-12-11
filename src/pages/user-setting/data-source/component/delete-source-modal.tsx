@@ -1,9 +1,16 @@
 import { Button } from '@/components/ui/button';
-import { Modal, ModalType } from '@/components/ui/modal/modal';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { t } from 'i18next';
+import { createRoot } from 'react-dom/client';
 import { IDataSourceBase, IDataSourceInfoMap } from '../interface';
 
-export type IDelSourceModalProps<T> = Partial<ModalType> & {
+export type IDelSourceModalProps<T> = {
   data?: T;
   type?: 'delete' | 'unlink';
   onOk?: (data?: T) => void;
@@ -13,7 +20,7 @@ export type IDelSourceModalProps<T> = Partial<ModalType> & {
 export const delSourceModal = <T extends IDataSourceBase>(
   props: IDelSourceModalProps<T>,
 ) => {
-  const { data, onOk, type = 'delete', dataSourceInfo, ...otherProps } = props;
+  const { data, onOk, type = 'delete', dataSourceInfo } = props;
   const config = {
     title:
       type === 'delete'
@@ -54,32 +61,48 @@ export const delSourceModal = <T extends IDataSourceBase>(
         ? t('setting.deleteSourceModalConfirmText')
         : t('dataflowParser.unlinkSourceModalConfirmText'),
   };
-  Modal.show({
-    visible: true,
-    className: '!w-[min(560px,calc(100vw-2rem))]',
-    ...otherProps,
-    title: config.title,
-    children: config.content,
-    titleClassName: 'border-b border-border-button',
-    onVisibleChange: () => {
-      Modal.destroy();
-    },
-    footer: (
-      <div className="flex justify-end gap-2">
-        <Button variant={'outline'} onClick={() => Modal.destroy()}>
-          {t('dataflowParser.changeStepModalCancelText')}
-        </Button>
-        <Button
-          variant={'secondary'}
-          className="!bg-state-error text-text-base"
-          onClick={() => {
-            onOk?.(data);
-            Modal.destroy();
-          }}
-        >
-          {config.confirmText}
-        </Button>
-      </div>
-    ),
-  });
+
+  // Imperative entry (replaces the retired Modal.show/Modal.destroy API).
+  const host = document.createElement('div');
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  let destroyed = false;
+  const destroy = () => {
+    if (destroyed) {
+      return;
+    }
+    destroyed = true;
+    root.unmount();
+    host.remove();
+  };
+
+  root.render(
+    <Dialog open onOpenChange={(open) => !open && destroy()}>
+      <DialogContent className="max-w-2xl !w-[min(560px,calc(100vw-2rem))]">
+        <DialogHeader>
+          <DialogTitle className="border-b border-border-button">
+            {config.title}
+          </DialogTitle>
+        </DialogHeader>
+        {config.content}
+        <DialogFooter>
+          <div className="flex justify-end gap-2">
+            <Button variant={'outline'} onClick={destroy}>
+              {t('dataflowParser.changeStepModalCancelText')}
+            </Button>
+            <Button
+              variant={'secondary'}
+              className="!bg-state-error text-text-base"
+              onClick={() => {
+                onOk?.(data);
+                destroy();
+              }}
+            >
+              {config.confirmText}
+            </Button>
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>,
+  );
 };

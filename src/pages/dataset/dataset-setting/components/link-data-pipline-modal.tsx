@@ -3,8 +3,13 @@ import {
   IDataPipelineSelectNode,
 } from '@/components/data-pipeline-select';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Form } from '@/components/ui/form';
-import { Modal } from '@/components/ui/modal/modal';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { t } from 'i18next';
 import { useState } from 'react';
@@ -45,31 +50,29 @@ const LinkDataPipelineModal = ({
     onSubmit?.(pipeline);
   };
   return (
-    <Modal
-      className="!w-[560px]"
-      title={
-        !isEdit
-          ? t('knowledgeConfiguration.linkDataPipeline')
-          : t('knowledgeConfiguration.editLinkDataPipeline')
-      }
-      open={open}
-      onOpenChange={setOpen}
-      showfooter={false}
-    >
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleFormSubmit)}>
-          <div className="flex flex-col gap-4 ">
-            {!isEdit && (
-              <DataFlowSelect
-                formFieldName="pipeline_id"
-                setDataList={
-                  setList as unknown as (
-                    data: IDataPipelineSelectNode[],
-                  ) => void
-                }
-              />
-            )}
-            {/* <FormField
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent className="!w-[560px]">
+        <DialogHeader>
+          <DialogTitle>
+            {!isEdit
+              ? t('knowledgeConfiguration.linkDataPipeline')
+              : t('knowledgeConfiguration.editLinkDataPipeline')}
+          </DialogTitle>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(handleFormSubmit)}>
+            <div className="flex flex-col gap-4 ">
+              {!isEdit && (
+                <DataFlowSelect
+                  formFieldName="pipeline_id"
+                  setDataList={
+                    setList as unknown as (
+                      data: IDataPipelineSelectNode[],
+                    ) => void
+                  }
+                />
+              )}
+              {/* <FormField
               control={form.control}
               name={'file_filter'}
               render={({ field }) => (
@@ -135,30 +138,31 @@ const LinkDataPipelineModal = ({
                 )}
               />
             )} */}
-            <div className="flex justify-end gap-1">
-              <Button
-                type="button"
-                variant={'outline'}
-                className="btn-primary"
-                onClick={() => {
-                  setOpen(false);
-                }}
-              >
-                {t('modal.cancelText')}
-              </Button>
-              <Button
-                type="button"
-                variant={'default'}
-                className="btn-primary"
-                onClick={form.handleSubmit(handleFormSubmit)}
-              >
-                {t('modal.okText')}
-              </Button>
+              <div className="flex justify-end gap-1">
+                <Button
+                  type="button"
+                  variant={'outline'}
+                  className="btn-primary"
+                  onClick={() => {
+                    setOpen(false);
+                  }}
+                >
+                  {t('modal.cancelText')}
+                </Button>
+                <Button
+                  type="button"
+                  variant={'default'}
+                  className="btn-primary"
+                  onClick={form.handleSubmit(handleFormSubmit)}
+                >
+                  {t('modal.okText')}
+                </Button>
+              </div>
             </div>
-          </div>
-        </form>
-      </Form>
-    </Modal>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
   );
 };
 export default LinkDataPipelineModal;

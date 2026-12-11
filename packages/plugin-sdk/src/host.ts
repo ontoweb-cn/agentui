@@ -40,7 +40,7 @@ export const SHARED_UI_MODULE_KEYS = [
   'intellect-pagination',
   'label',
   'message',
-  'modal',
+
   'multi-select',
   'popover',
   'progress',

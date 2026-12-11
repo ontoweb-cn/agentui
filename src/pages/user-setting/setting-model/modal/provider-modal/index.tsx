@@ -1,5 +1,11 @@
 import { DynamicForm, DynamicFormRef } from '@/components/dynamic-form';
-import { Modal } from '@/components/ui/modal/modal';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { useCommonTranslation, useTranslate } from '@/hooks/common-hooks';
 import { useAddInstanceModel } from '@/hooks/use-llm-request';
 import { IProviderModelItem } from '@/interfaces/request/llm';
@@ -183,94 +189,105 @@ const ProviderModal = ({
   });
 
   return (
-    <Modal
-      title={<LLMHeader name={llmFactory} />}
+    <Dialog
       open={visible || false}
       onOpenChange={(open) => !open && hideModal?.()}
-      maskClosable={false}
-      footer={<div className="p-4"></div>}
     >
-      <DynamicForm.Root
-        key={`${visible}-${llmFactory}`}
-        fields={fields}
-        onSubmit={() => {
-          // The actual submission is handled by SavingButton
-        }}
-        ref={formRef}
-        defaultValues={defaultValues}
-        labelClassName="font-normal"
+      <DialogContent
+        className="max-w-2xl"
+        onInteractOutside={(e) => e.preventDefault()}
+        onEscapeKeyDown={(e) => e.preventDefault()}
       >
-        {hasModelNameField && (
-          <AddableToggleList
-            className="w-full"
-            buttonClassName="self-end"
-            searchable={listModelsOptions.length > 10}
-            btnText={t('listModels')}
-            options={listModelsOptions}
-            searchPlaceholder={t('listModelsSearchPlaceholder')}
-            emptyText={t('listModelsEmpty')}
-            searchLoading={listLoading}
-            onOpenChange={handleListOpenChange}
-            maxHeight={400}
-            dialogTitle={t('addCustomModelTitle')}
-            dialogFields={customModelDialogFields}
-            dialogSubmitText={tc('confirm')}
-            dialogCancelText={tc('cancel')}
-            onAdd={handleAddCustomModel}
-            handleSelectModel={handleSelectModel}
-            existingNames={existingNames}
-          />
-        )}
-
-        <div ref={scrollAnchorRef}>
-          <VerifyButton
-            onVerify={handleVerify}
-            verifyCallback={(result: VerifyResult | null) => {
-              setVerifyResult(result);
-            }}
-            className={cn({
-              '!flex flex-col ![position:inherit] ':
-                verifyResult && docLinkText && config.docLink,
-            })}
-          />
-        </div>
-        <div
-          className={
-            docLinkText
-              ? 'absolute bottom-0 right-0 left-0 flex items-center justify-between w-full py-6 px-6'
-              : 'absolute bottom-0 right-0 left-0 flex items-center justify-end w-full gap-2 py-6 px-6'
-          }
+        <DialogHeader>
+          <DialogTitle>
+            <LLMHeader name={llmFactory} />
+          </DialogTitle>
+        </DialogHeader>
+        <DynamicForm.Root
+          key={`${visible}-${llmFactory}`}
+          fields={fields}
+          onSubmit={() => {
+            // The actual submission is handled by SavingButton
+          }}
+          ref={formRef}
+          defaultValues={defaultValues}
+          labelClassName="font-normal"
         >
-          {docLinkText && config.docLink && (
-            <a
-              href={config.docLink}
-              target="_blank"
-              rel="noreferrer"
-              className={cn('text-primary hover:underline', {
-                'ml-24': !verifyResult,
-              })}
-            >
-              {docLinkText}
-            </a>
+          {hasModelNameField && (
+            <AddableToggleList
+              className="w-full"
+              buttonClassName="self-end"
+              searchable={listModelsOptions.length > 10}
+              btnText={t('listModels')}
+              options={listModelsOptions}
+              searchPlaceholder={t('listModelsSearchPlaceholder')}
+              emptyText={t('listModelsEmpty')}
+              searchLoading={listLoading}
+              onOpenChange={handleListOpenChange}
+              maxHeight={400}
+              dialogTitle={t('addCustomModelTitle')}
+              dialogFields={customModelDialogFields}
+              dialogSubmitText={tc('confirm')}
+              dialogCancelText={tc('cancel')}
+              onAdd={handleAddCustomModel}
+              handleSelectModel={handleSelectModel}
+              existingNames={existingNames}
+            />
           )}
 
-          <div className="flex gap-2">
-            <DynamicForm.CancelButton
-              handleCancel={() => {
-                hideModal?.();
+          <div ref={scrollAnchorRef}>
+            <VerifyButton
+              onVerify={handleVerify}
+              verifyCallback={(result: VerifyResult | null) => {
+                setVerifyResult(result);
               }}
-            />
-            <DynamicForm.SavingButton
-              submitLoading={loading || false}
-              buttonText={tc('ok')}
-              submitFunc={(values: FieldValues) => {
-                handleSubmit(values);
-              }}
+              className={cn({
+                '!flex flex-col ![position:inherit] ':
+                  verifyResult && docLinkText && config.docLink,
+              })}
             />
           </div>
-        </div>
-      </DynamicForm.Root>
-    </Modal>
+          <div
+            className={
+              docLinkText
+                ? 'absolute bottom-0 right-0 left-0 flex items-center justify-between w-full py-6 px-6'
+                : 'absolute bottom-0 right-0 left-0 flex items-center justify-end w-full gap-2 py-6 px-6'
+            }
+          >
+            {docLinkText && config.docLink && (
+              <a
+                href={config.docLink}
+                target="_blank"
+                rel="noreferrer"
+                className={cn('text-primary hover:underline', {
+                  'ml-24': !verifyResult,
+                })}
+              >
+                {docLinkText}
+              </a>
+            )}
+
+            <div className="flex gap-2">
+              <DynamicForm.CancelButton
+                handleCancel={() => {
+                  hideModal?.();
+                }}
+              />
+              <DynamicForm.SavingButton
+                submitLoading={loading || false}
+                buttonText={tc('ok')}
+                submitFunc={(values: FieldValues) => {
+                  handleSubmit(values);
+                }}
+              />
+            </div>
+          </div>
+        </DynamicForm.Root>
+        <DialogFooter>
+          <div className="p-4"></div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 };
 

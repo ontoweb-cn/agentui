@@ -17,7 +17,6 @@ input: BlurInput, ExpandedInput, InnerBlurInput, Input, NumberInput, SearchInput
 intellect-pagination: IntellectPagination
 label: Label
 message: default
-modal: Modal
 multi-select: MultiSelect
 popover: Popover, PopoverContent, PopoverTrigger
 progress: Progress

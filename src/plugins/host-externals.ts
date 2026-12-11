@@ -41,7 +41,6 @@ import * as uiInput from '@/components/ui/input';
 import * as uiIntellectPagination from '@/components/ui/intellect-pagination';
 import * as uiLabel from '@/components/ui/label';
 import * as uiMessage from '@/components/ui/message';
-import * as uiModal from '@/components/ui/modal/modal';
 import * as uiMultiSelect from '@/components/ui/multi-select';
 import * as uiPopover from '@/components/ui/popover';
 import * as uiProgress from '@/components/ui/progress';
@@ -95,7 +94,6 @@ export function buildAgentUISharedHost(): AgentUISharedHost {
       'intellect-pagination': uiIntellectPagination,
       label: uiLabel,
       message: uiMessage,
-      modal: uiModal,
       'multi-select': uiMultiSelect,
       popover: uiPopover,
       progress: uiProgress,

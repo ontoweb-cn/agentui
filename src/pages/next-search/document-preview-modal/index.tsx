@@ -1,6 +1,11 @@
 import DocumentPreview from '@/components/document-preview';
 import { FileIcon } from '@/components/icon-font';
-import { Modal } from '@/components/ui/modal/modal';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import {
   useGetChunkHighlights,
   useGetDocumentUrl,
@@ -43,27 +48,36 @@ const PdfDrawer = ({
     }
   }, [chunk.docnm_kwd, chunk.document_name]);
   return (
-    <Modal
-      title={
-        <div className="flex items-center gap-2">
-          <FileIcon name={chunk.docnm_kwd || chunk.document_name}></FileIcon>
-          {chunk.docnm_kwd || chunk.document_name}
-        </div>
-      }
-      onCancel={hideModal}
+    <Dialog
       open={visible}
-      showfooter={false}
+      onOpenChange={(open) => {
+        if (!open) {
+          hideModal?.();
+        }
+      }}
     >
-      <DocumentPreview
-        className={cn(
-          '!h-[calc(100dvh-300px)] overflow-auto border-none padding-0 max-h-full',
-        )}
-        fileType={fileType}
-        highlights={highlights}
-        setWidthAndHeight={setWidthAndHeight}
-        url={url}
-      ></DocumentPreview>
-    </Modal>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
+            <div className="flex items-center gap-2">
+              <FileIcon
+                name={chunk.docnm_kwd || chunk.document_name}
+              ></FileIcon>
+              {chunk.docnm_kwd || chunk.document_name}
+            </div>
+          </DialogTitle>
+        </DialogHeader>
+        <DocumentPreview
+          className={cn(
+            '!h-[calc(100dvh-300px)] overflow-auto border-none padding-0 max-h-full',
+          )}
+          fileType={fileType}
+          highlights={highlights}
+          setWidthAndHeight={setWidthAndHeight}
+          url={url}
+        ></DocumentPreview>
+      </DialogContent>
+    </Dialog>
   );
 };
 

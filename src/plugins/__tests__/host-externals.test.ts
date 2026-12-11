@@ -46,7 +46,6 @@ describe('Tier B 共享面(__AGENTUI_SHARED__,canvas 档)', () => {
       'intellect-pagination',
       'label',
       'message',
-      'modal',
       'multi-select',
       'popover',
       'progress',

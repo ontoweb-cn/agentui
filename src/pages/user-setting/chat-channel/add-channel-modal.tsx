@@ -1,5 +1,11 @@
 import { DynamicForm, FormFieldConfig } from '@/components/dynamic-form';
-import { Modal } from '@/components/ui/modal/modal';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { IModalProps } from '@/interfaces/common';
 import { fetchChatChannelRuntime } from '@/services/chat-channel-service';
 import { QrCode } from 'lucide-react';
@@ -89,84 +95,93 @@ const AddChatChannelModal = ({
   };
 
   return (
-    <Modal
-      title={
-        <div className="flex flex-col gap-4">
-          <div className="size-6">{channel?.icon}</div>
-          {record
-            ? t('setting.editChannelModalTitle', { name: channel?.name })
-            : t('setting.addChannelModalTitle', { name: channel?.name })}
-        </div>
-      }
+    <Dialog
       open={visible || false}
       onOpenChange={(open) => !open && hideModal?.()}
-      maskClosable={false}
-      okText={t('common.confirm')}
-      cancelText={t('common.cancel')}
-      footer={<div className="p-4"></div>}
     >
-      <DynamicForm.Root
-        fields={fields}
-        onSubmit={() => {}}
-        defaultValues={defaultValues}
-        labelClassName="font-normal"
+      <DialogContent
+        className="max-w-2xl"
+        onInteractOutside={(e) => e.preventDefault()}
+        onEscapeKeyDown={(e) => e.preventDefault()}
       >
-        {channel?.id === ChatChannelKey.WHATSAPP && (
-          <div className="mb-6 rounded-lg border border-border-button bg-bg-card p-4">
-            {record?.id ? (
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div
-                    className={`flex items-center gap-2 rounded-full border px-2 py-1 text-sm ${getChatChannelRuntimeStatusClass(runtimeStatus)}`}
-                  >
-                    <QrCode className="size-4" />
-                    <span>
-                      {getChatChannelRuntimeStatusText(runtimeStatus)}
-                    </span>
+        <DialogHeader>
+          <DialogTitle>
+            <div className="flex flex-col gap-4">
+              <div className="size-6">{channel?.icon}</div>
+              {record
+                ? t('setting.editChannelModalTitle', { name: channel?.name })
+                : t('setting.addChannelModalTitle', { name: channel?.name })}
+            </div>
+          </DialogTitle>
+        </DialogHeader>
+        <DynamicForm.Root
+          fields={fields}
+          onSubmit={() => {}}
+          defaultValues={defaultValues}
+          labelClassName="font-normal"
+        >
+          {channel?.id === ChatChannelKey.WHATSAPP && (
+            <div className="mb-6 rounded-lg border border-border-button bg-bg-card p-4">
+              {record?.id ? (
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div
+                      className={`flex items-center gap-2 rounded-full border px-2 py-1 text-sm ${getChatChannelRuntimeStatusClass(runtimeStatus)}`}
+                    >
+                      <QrCode className="size-4" />
+                      <span>
+                        {getChatChannelRuntimeStatusText(runtimeStatus)}
+                      </span>
+                    </div>
                   </div>
+                  {runtimeError ? (
+                    <div className="text-sm text-state-error">
+                      {runtimeError}
+                    </div>
+                  ) : null}
+                  {runtimeQr && runtimeStatus !== 'connected' ? (
+                    <img
+                      src={runtimeQr}
+                      alt="WhatsApp QR"
+                      className="mx-auto w-56 max-w-full rounded-lg border border-border-button bg-white"
+                    />
+                  ) : runtimeStatus === 'connected' ? (
+                    <div className="text-sm text-state-success">
+                      Channel is connected.
+                    </div>
+                  ) : !runtimeStatus ? (
+                    <div className="text-sm text-text-secondary">
+                      QR will appear after the channel starts.
+                    </div>
+                  ) : null}
                 </div>
-                {runtimeError ? (
-                  <div className="text-sm text-state-error">{runtimeError}</div>
-                ) : null}
-                {runtimeQr && runtimeStatus !== 'connected' ? (
-                  <img
-                    src={runtimeQr}
-                    alt="WhatsApp QR"
-                    className="mx-auto w-56 max-w-full rounded-lg border border-border-button bg-white"
-                  />
-                ) : runtimeStatus === 'connected' ? (
-                  <div className="text-sm text-state-success">
-                    Channel is connected.
-                  </div>
-                ) : !runtimeStatus ? (
-                  <div className="text-sm text-text-secondary">
-                    QR will appear after the channel starts.
-                  </div>
-                ) : null}
-              </div>
-            ) : (
-              <div className="text-sm text-text-secondary">
-                Save this WhatsApp channel first, then scan the QR code here.
-              </div>
-            )}
+              ) : (
+                <div className="text-sm text-text-secondary">
+                  Save this WhatsApp channel first, then scan the QR code here.
+                </div>
+              )}
+            </div>
+          )}
+          <div className="absolute bottom-0 right-0 left-0 flex items-center justify-end w-full gap-2 py-6 px-6">
+            <DynamicForm.CancelButton
+              handleCancel={() => {
+                hideModal?.();
+              }}
+            />
+            <DynamicForm.SavingButton
+              submitLoading={loading || false}
+              buttonText={t('common.confirm')}
+              submitFunc={(values: FieldValues) => {
+                handleOk(values);
+              }}
+            />
           </div>
-        )}
-        <div className="absolute bottom-0 right-0 left-0 flex items-center justify-end w-full gap-2 py-6 px-6">
-          <DynamicForm.CancelButton
-            handleCancel={() => {
-              hideModal?.();
-            }}
-          />
-          <DynamicForm.SavingButton
-            submitLoading={loading || false}
-            buttonText={t('common.confirm')}
-            submitFunc={(values: FieldValues) => {
-              handleOk(values);
-            }}
-          />
-        </div>
-      </DynamicForm.Root>
-    </Modal>
+        </DynamicForm.Root>
+        <DialogFooter>
+          <div className="p-4"></div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 };
 

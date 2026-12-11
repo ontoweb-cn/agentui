@@ -1,5 +1,11 @@
 import { Button } from '@/components/ui/button';
-import { Modal } from '@/components/ui/modal/modal';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { IntellectSelect } from '@/components/ui/select';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -43,38 +49,44 @@ const ConnectDialogModal = ({
   };
 
   return (
-    <Modal
-      title={t('setting.connectDialogTitle', { name: channel?.name })}
-      open={visible}
-      maskClosable={false}
-      onOpenChange={(open) => !open && hideModal()}
-      footer={
-        <div className="flex justify-end gap-2">
-          <Button variant={'outline'} onClick={hideModal}>
-            {t('common.cancel')}
-          </Button>
-          <Button onClick={handleConfirm} disabled={connecting}>
-            {t('common.confirm')}
-          </Button>
+    <Dialog open={visible} onOpenChange={(open) => !open && hideModal()}>
+      <DialogContent
+        className="max-w-2xl"
+        onInteractOutside={(e) => e.preventDefault()}
+        onEscapeKeyDown={(e) => e.preventDefault()}
+      >
+        <DialogHeader>
+          <DialogTitle>
+            {t('setting.connectDialogTitle', { name: channel?.name })}
+          </DialogTitle>
+        </DialogHeader>
+        <div className="px-2 py-4 flex flex-col gap-1.5">
+          <label className="text-sm text-text-secondary">
+            {t('setting.selectDialog')}
+          </label>
+          <IntellectSelect
+            value={dialogId}
+            onChange={(val: string) => setDialogId(val || undefined)}
+            options={options}
+            allowClear
+            placeholder={t('setting.selectDialog')}
+          />
+          <p className="text-xs text-text-secondary/70 mt-1">
+            {t('setting.connectDialogTip')}
+          </p>
         </div>
-      }
-    >
-      <div className="px-2 py-4 flex flex-col gap-1.5">
-        <label className="text-sm text-text-secondary">
-          {t('setting.selectDialog')}
-        </label>
-        <IntellectSelect
-          value={dialogId}
-          onChange={(val: string) => setDialogId(val || undefined)}
-          options={options}
-          allowClear
-          placeholder={t('setting.selectDialog')}
-        />
-        <p className="text-xs text-text-secondary/70 mt-1">
-          {t('setting.connectDialogTip')}
-        </p>
-      </div>
-    </Modal>
+        <DialogFooter>
+          <div className="flex justify-end gap-2">
+            <Button variant={'outline'} onClick={hideModal}>
+              {t('common.cancel')}
+            </Button>
+            <Button onClick={handleConfirm} disabled={connecting}>
+              {t('common.confirm')}
+            </Button>
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 };
 

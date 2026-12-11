@@ -3,7 +3,12 @@ import {
   DynamicFormRef,
   FormFieldConfig,
 } from '@/components/dynamic-form';
-import { Modal } from '@/components/ui/modal/modal';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { t } from 'i18next';
 import { useEffect, useRef } from 'react';
 import { FieldValues } from 'react-hook-form';
@@ -96,13 +101,21 @@ export const AddVariableModal = (props: {
   };
 
   return (
-    <Modal
-      title={t('flow.add') + t('flow.conversationVariable')}
+    <Dialog
       open={visible || false}
-      onCancel={hideModal}
-      showfooter={false}
+      onOpenChange={(open) => {
+        if (!open) {
+          hideModal();
+        }
+      }}
     >
-      <DynamicForm.Root
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
+            {t('flow.add') + t('flow.conversationVariable')}
+          </DialogTitle>
+        </DialogHeader>
+        <DynamicForm.Root
         ref={formRef}
         fields={fields || []}
         onSubmit={(data) => {
@@ -129,6 +142,7 @@ export const AddVariableModal = (props: {
           />
         </div>
       </DynamicForm.Root>
-    </Modal>
+      </DialogContent>
+    </Dialog>
   );
 };

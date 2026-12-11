@@ -6,8 +6,13 @@ import { DynamicForm, FormFieldType } from '@/components/dynamic-form';
 import EditTag from '@/components/edit-tag';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Modal } from '@/components/ui/modal/modal';
 import { formatDate } from '@/utils/date';
 import dayjs from 'dayjs';
 import { Plus, Trash2 } from 'lucide-react';
@@ -124,7 +129,6 @@ export const ManageValuesModal = (props: IManageValuesProps) => {
     isShowType,
     type: metadataType,
     testId,
-    okButtonTestId,
     addValueButtonTestId,
   } = props;
   const {
@@ -245,19 +249,24 @@ export const ManageValuesModal = (props: IManageValuesProps) => {
   };
 
   return (
-    <Modal
-      title={title}
+    <Dialog
       open={visible}
-      onCancel={handleHideModal}
-      className="!w-[460px]"
-      okText={t('common.confirm')}
-      onOk={() => formRef.current?.submit(handleSubmit)}
-      maskClosable={false}
-      footer={null}
-      testId={testId}
-      okButtonTestId={okButtonTestId}
+      onOpenChange={(open) => {
+        if (!open) {
+          handleHideModal();
+        }
+      }}
     >
-      <div className="flex flex-col gap-4">
+      <DialogContent
+        className="!w-[460px]"
+        data-testid={testId}
+        onInteractOutside={(e) => e.preventDefault()}
+        onEscapeKeyDown={(e) => e.preventDefault()}
+      >
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+        </DialogHeader>
+        <div className="flex flex-col gap-4">
         {!isEditField && (
           <div className="text-base p-5 border border-border-button rounded-lg">
             {metaData.field}
@@ -354,6 +363,7 @@ export const ManageValuesModal = (props: IManageValuesProps) => {
           />
         )}
       </div>
-    </Modal>
+      </DialogContent>
+    </Dialog>
   );
 };

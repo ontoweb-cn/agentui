@@ -6,7 +6,13 @@ import {
 import { EmptyType } from '@/components/empty/constant';
 import Empty from '@/components/empty/empty';
 import { Button } from '@/components/ui/button';
-import { Modal } from '@/components/ui/modal/modal';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
 import {
   Table,
@@ -303,23 +309,23 @@ export const ManageMetadataModal = (props: IManageModalProps) => {
   ];
   return (
     <>
-      <Modal
-        title={title}
+      <Dialog
         open={visible}
-        onCancel={hideModal}
-        maskClosable={false}
-        okText={t('common.save')}
-        testId={testId}
-        okButtonTestId={okButtonTestId}
-        onOk={async () => {
-          const res = await handleSave({
-            callback: hideModal,
-            builtInMetadata: builtInSelection,
-          });
-          success?.(res);
+        onOpenChange={(open) => {
+          if (!open) {
+            hideModal();
+          }
         }}
       >
-        <>
+        <DialogContent
+          data-testid={testId}
+          onInteractOutside={(e) => e.preventDefault()}
+          onEscapeKeyDown={(e) => e.preventDefault()}
+        >
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+          </DialogHeader>
+          <>
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <div className="w-1/2 text-truncate">
@@ -576,7 +582,25 @@ export const ManageMetadataModal = (props: IManageModalProps) => {
             </div>
           )}
         </>
-      </Modal>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => hideModal()}>
+              {t('modal.cancelText')}
+            </Button>
+            <Button
+              data-testid={okButtonTestId}
+              onClick={async () => {
+                const res = await handleSave({
+                  callback: hideModal,
+                  builtInMetadata: builtInSelection,
+                });
+                success?.(res);
+              }}
+            >
+              {t('common.save')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {manageValuesVisible && (
         <ManageValuesModal
           title={

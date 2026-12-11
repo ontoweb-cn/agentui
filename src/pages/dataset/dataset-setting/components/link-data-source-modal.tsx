@@ -1,6 +1,11 @@
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { SearchInput } from '@/components/ui/input';
-import { Modal } from '@/components/ui/modal/modal';
 import { IConnector } from '@/interfaces/database/dataset';
 import { useListDataSource } from '@/pages/user-setting/data-source/hooks';
 import { IDataSourceBase } from '@/pages/user-setting/data-source/interface';
@@ -31,56 +36,61 @@ const LinkDataSourceModal = ({
     console.log(values, selectedList);
     onSubmit?.(list);
   };
+  // 旧 Modal 的 onCancel（重置选中列表）与 onOpenChange 收敛为一个回调，防止双触发。
+  const closeWithCancel = (open: boolean) => {
+    setOpen(open);
+    if (!open) {
+      setList(selectedList);
+    }
+  };
   return (
-    <Modal
-      className="!w-[560px]"
-      title={t('knowledgeConfiguration.linkDataSource')}
-      open={open}
-      onCancel={() => {
-        setList(selectedList);
-      }}
-      onOpenChange={setOpen}
-      showfooter={false}
-    >
-      <div className="flex flex-col gap-4 ">
-        {/* {JSON.stringify(selectedList)} */}
-        <SearchInput
-          value={fileterString}
-          onChange={(e) => setFileterString(e.target.value)}
-        />
-        <div className="flex flex-col gap-3">
-          {categorizedList.map((item, index) => (
-            <AddedSourceCard
-              key={index}
-              selectedList={list as IDataSourceBase[]}
-              setSelectedList={(list) => setList(list)}
-              filterString={fileterString}
-              {...item}
-            />
-          ))}
+    <Dialog open={open} onOpenChange={closeWithCancel}>
+      <DialogContent className="!w-[560px]">
+        <DialogHeader>
+          <DialogTitle>
+            {t('knowledgeConfiguration.linkDataSource')}
+          </DialogTitle>
+        </DialogHeader>
+        <div className="flex flex-col gap-4 ">
+          {/* {JSON.stringify(selectedList)} */}
+          <SearchInput
+            value={fileterString}
+            onChange={(e) => setFileterString(e.target.value)}
+          />
+          <div className="flex flex-col gap-3">
+            {categorizedList.map((item, index) => (
+              <AddedSourceCard
+                key={index}
+                selectedList={list as IDataSourceBase[]}
+                setSelectedList={(list) => setList(list)}
+                filterString={fileterString}
+                {...item}
+              />
+            ))}
+          </div>
+          <div className="flex justify-end gap-1">
+            <Button
+              type="button"
+              variant={'outline'}
+              className="btn-primary"
+              onClick={() => {
+                setOpen(false);
+              }}
+            >
+              {t('modal.cancelText')}
+            </Button>
+            <Button
+              type="button"
+              variant={'default'}
+              className="btn-primary"
+              onClick={handleFormSubmit}
+            >
+              {t('modal.okText')}
+            </Button>
+          </div>
         </div>
-        <div className="flex justify-end gap-1">
-          <Button
-            type="button"
-            variant={'outline'}
-            className="btn-primary"
-            onClick={() => {
-              setOpen(false);
-            }}
-          >
-            {t('modal.cancelText')}
-          </Button>
-          <Button
-            type="button"
-            variant={'default'}
-            className="btn-primary"
-            onClick={handleFormSubmit}
-          >
-            {t('modal.okText')}
-          </Button>
-        </div>
-      </div>
-    </Modal>
+      </DialogContent>
+    </Dialog>
   );
 };
 export default LinkDataSourceModal;

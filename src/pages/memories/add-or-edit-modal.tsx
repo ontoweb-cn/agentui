@@ -1,6 +1,11 @@
 import { DynamicForm } from '@/components/dynamic-form';
 import { HomeIcon } from '@/components/svg-icon';
-import { Modal } from '@/components/ui/modal/modal';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createMemoryFields } from './constants';
@@ -43,36 +48,34 @@ export const AddOrEditModal = memo(function AddOrEditModal(props: IProps) {
   }, [isCreate, t]);
 
   return (
-    <Modal
-      open={open}
-      onOpenChange={onClose}
-      className="!w-[min(480px,calc(100vw-2rem))]"
-      title={
-        <div className="flex flex-col">
-          <div>
-            <HomeIcon name="memory" width={'24'} />
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="!w-[min(480px,calc(100vw-2rem))]">
+        <DialogHeader>
+          <DialogTitle>
+            <div className="flex flex-col">
+              <div>
+                <HomeIcon name="memory" width={'24'} />
+              </div>
+              {isCreate ? t('memories.createMemory') : t('memories.editName')}
+            </div>
+          </DialogTitle>
+        </DialogHeader>
+        <DynamicForm.Root
+          fields={fields}
+          onSubmit={() => {}}
+          defaultValues={initialMemory}
+        >
+          <div className="flex justify-end gap-2 pb-5">
+            <DynamicForm.CancelButton handleCancel={onClose} />
+            <DynamicForm.SavingButton
+              submitLoading={false}
+              submitFunc={(data) => {
+                onSubmit?.(data);
+              }}
+            />
           </div>
-          {isCreate ? t('memories.createMemory') : t('memories.editName')}
-        </div>
-      }
-      showfooter={false}
-      confirmLoading={props.loading}
-    >
-      <DynamicForm.Root
-        fields={fields}
-        onSubmit={() => {}}
-        defaultValues={initialMemory}
-      >
-        <div className="flex justify-end gap-2 pb-5">
-          <DynamicForm.CancelButton handleCancel={onClose} />
-          <DynamicForm.SavingButton
-            submitLoading={false}
-            submitFunc={(data) => {
-              onSubmit?.(data);
-            }}
-          />
-        </div>
-      </DynamicForm.Root>
-    </Modal>
+        </DynamicForm.Root>
+      </DialogContent>
+    </Dialog>
   );
 });

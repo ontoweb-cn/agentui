@@ -1,10 +1,15 @@
 import { FileUploader } from '@/components/file-uploader';
 import { IntellectFormItem } from '@/components/intellect-form';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Form } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Modal } from '@/components/ui/modal/modal';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CheckCircle, FolderOpen, Globe, Loader2, XCircle } from 'lucide-react';
@@ -688,367 +693,370 @@ const UploadModal: React.FC<UploadModalProps> = ({
   };
 
   return (
-    <Modal
-      open={open}
-      onOpenChange={(v: boolean) => !v && handleCancel()}
-      title={t('skills.addSkill') || 'Add Skill'}
-      showfooter={false}
-      onCancel={handleCancel}
-      size="large"
-    >
-      <Tabs value={activeTab} onValueChange={handleTabChange} className="mt-4">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="upload" disabled={gitImporting}>
-            <FolderOpen className="mr-2 size-4" />
-            {t('skills.upload') || 'Upload'}
-          </TabsTrigger>
-          <TabsTrigger value="git" disabled={uploading}>
-            <Globe className="mr-2 size-4" />
-            {t('skills.importFromGit') || 'Import from Git'}
-          </TabsTrigger>
-        </TabsList>
+    <Dialog open={open} onOpenChange={(v: boolean) => !v && handleCancel()}>
+      <DialogContent className="max-w-4xl">
+        <DialogHeader>
+          <DialogTitle>{t('skills.addSkill') || 'Add Skill'}</DialogTitle>
+        </DialogHeader>
+        <Tabs
+          value={activeTab}
+          onValueChange={handleTabChange}
+          className="mt-4"
+        >
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="upload" disabled={gitImporting}>
+              <FolderOpen className="mr-2 size-4" />
+              {t('skills.upload') || 'Upload'}
+            </TabsTrigger>
+            <TabsTrigger value="git" disabled={uploading}>
+              <Globe className="mr-2 size-4" />
+              {t('skills.importFromGit') || 'Import from Git'}
+            </TabsTrigger>
+          </TabsList>
 
-        {/* Upload Tab */}
-        <TabsContent value="upload" className="space-y-4 mt-4">
-          <Form {...form}>
-            <IntellectFormItem
-              name="name"
-              label={
-                <>
-                  {t('skills.skillName')}
-                  <span className="text-state-error ml-1">*</span>
-                </>
-              }
-              rules={{ validate: validateName }}
-            >
-              <Input
-                id="skill-name"
-                placeholder={t('skills.skillNamePlaceholder')}
-                disabled={uploading}
-                {...register('name', { validate: validateName })}
-              />
-            </IntellectFormItem>
-
-            <IntellectFormItem
-              name="version"
-              label={
-                <>
-                  {t('skills.skillVersion') || 'Version'}
-                  <span className="text-state-error ml-1">*</span>
-                </>
-              }
-              rules={{ validate: validateVersion }}
-            >
-              <Input
-                id="skill-version"
-                placeholder={
-                  t('skills.skillVersionPlaceholder') || 'e.g., 1.0.0'
+          {/* Upload Tab */}
+          <TabsContent value="upload" className="space-y-4 mt-4">
+            <Form {...form}>
+              <IntellectFormItem
+                name="name"
+                label={
+                  <>
+                    {t('skills.skillName')}
+                    <span className="text-state-error ml-1">*</span>
+                  </>
                 }
-                disabled={uploading}
-                {...register('version', { validate: validateVersion })}
-              />
-            </IntellectFormItem>
-            <p className="text-xs text-text-secondary">
-              {t('skills.versionFormatHelp') ||
-                'Version must be in semver format (e.g., 1.0.0)'}
-            </p>
-          </Form>
+                rules={{ validate: validateName }}
+              >
+                <Input
+                  id="skill-name"
+                  placeholder={t('skills.skillNamePlaceholder')}
+                  disabled={uploading}
+                  {...register('name', { validate: validateName })}
+                />
+              </IntellectFormItem>
 
-          <div className="bg-bg-card border border-border-button rounded-lg p-4">
-            <p className="font-medium text-sm">
-              {t('skills.selectFilesOrFolder')}
-            </p>
-            <p className="text-text-secondary text-sm mt-1">
-              {t('skills.uploadDescription')}
-            </p>
-          </div>
+              <IntellectFormItem
+                name="version"
+                label={
+                  <>
+                    {t('skills.skillVersion') || 'Version'}
+                    <span className="text-state-error ml-1">*</span>
+                  </>
+                }
+                rules={{ validate: validateVersion }}
+              >
+                <Input
+                  id="skill-version"
+                  placeholder={
+                    t('skills.skillVersionPlaceholder') || 'e.g., 1.0.0'
+                  }
+                  disabled={uploading}
+                  {...register('version', { validate: validateVersion })}
+                />
+              </IntellectFormItem>
+              <p className="text-xs text-text-secondary">
+                {t('skills.versionFormatHelp') ||
+                  'Version must be in semver format (e.g., 1.0.0)'}
+              </p>
+            </Form>
 
-          {/* File Uploader */}
-          <FileUploader
-            value={files}
-            onValueChange={handleFilesChange}
-            disabled={uploading}
-            multiple
-            accept={{ '*/*': [] }}
-            title={t('skills.dragFilesTitle')}
-            description={t('skills.dragFilesDescription')}
-          />
-
-          {/* Validation Status */}
-          {validationStatus && (
-            <div
-              className={`border rounded-lg p-4 ${
-                validationStatus === 'valid'
-                  ? 'bg-state-success/5 border-state-success/20'
-                  : validationStatus === 'invalid'
-                    ? 'bg-state-error/5 border-state-error/20'
-                    : 'bg-bg-card border-border-button'
-              }`}
-            >
-              <div className="flex items-start gap-3">
-                {validationStatus === 'valid' ? (
-                  <CheckCircle className="size-5 text-state-success shrink-0 mt-0.5" />
-                ) : validationStatus === 'invalid' ? (
-                  <XCircle className="size-5 text-state-error shrink-0 mt-0.5" />
-                ) : null}
-                <div className="flex-1">
-                  <p
-                    className={`font-medium ${
-                      validationStatus === 'valid'
-                        ? 'text-state-success'
-                        : validationStatus === 'invalid'
-                          ? 'text-state-error'
-                          : 'text-text-primary'
-                    }`}
-                  >
-                    {validationStatus === 'valid'
-                      ? t('skills.validation.valid') || 'Valid skill format'
-                      : t('skills.validation.invalid') ||
-                        'Invalid skill format'}
-                  </p>
-                  <p className="text-text-secondary text-sm mt-1">
-                    {validationMessage}
-                  </p>
-                  {parsedMetadata && (
-                    <div className="mt-3 pt-3 border-t border-border-button">
-                      <p className="text-text-secondary text-sm font-medium">
-                        {t('skills.parsedMetadata') || 'Parsed from SKILL.md:'}
-                      </p>
-                      {parsedMetadata.name && (
-                        <div className="text-sm mt-1">
-                          <span className="text-text-secondary">
-                            {t('skills.name') || 'Name'}:{' '}
-                          </span>
-                          <span>{parsedMetadata.name}</span>
-                        </div>
-                      )}
-                      {parsedMetadata.description && (
-                        <div className="text-sm mt-1">
-                          <span className="text-text-secondary">
-                            {t('skills.description') || 'Description'}:{' '}
-                          </span>
-                          <span>
-                            {parsedMetadata.description.slice(0, 100)}
-                            {parsedMetadata.description.length > 100
-                              ? '...'
-                              : ''}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {uploading && progress > 0 && (
-            <div className="space-y-2">
-              <Progress value={progress} />
-              <p className="text-text-secondary text-sm text-center">
-                {t('skills.uploading')}...
+            <div className="bg-bg-card border border-border-button rounded-lg p-4">
+              <p className="font-medium text-sm">
+                {t('skills.selectFilesOrFolder')}
+              </p>
+              <p className="text-text-secondary text-sm mt-1">
+                {t('skills.uploadDescription')}
               </p>
             </div>
-          )}
 
-          {/* Upload Actions */}
-          <div className="flex justify-end gap-2 pt-4 border-t border-border-button">
-            <Button
-              variant="outline"
-              onClick={handleCancel}
+            {/* File Uploader */}
+            <FileUploader
+              value={files}
+              onValueChange={handleFilesChange}
               disabled={uploading}
-            >
-              {t('common.cancel')}
-            </Button>
-            <Button
-              onClick={handleOk}
-              disabled={isUploadDisabled || uploading}
-              loading={uploading}
-            >
-              {uploading ? t('skills.uploading') : t('common.upload')}
-            </Button>
-          </div>
-        </TabsContent>
+              multiple
+              accept={{ '*/*': [] }}
+              title={t('skills.dragFilesTitle')}
+              description={t('skills.dragFilesDescription')}
+            />
 
-        {/* Git Import Tab */}
-        <TabsContent value="git" className="space-y-4 mt-4">
-          {/* Platform Selection */}
-          <div className="space-y-2">
-            <Label>{t('skills.gitPlatform') || 'Platform'}</Label>
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                variant={gitPlatform === 'github' ? 'default' : 'outline'}
-                onClick={() => setGitPlatform('github')}
-                disabled={gitImporting}
-                className="flex-1"
+            {/* Validation Status */}
+            {validationStatus && (
+              <div
+                className={`border rounded-lg p-4 ${
+                  validationStatus === 'valid'
+                    ? 'bg-state-success/5 border-state-success/20'
+                    : validationStatus === 'invalid'
+                      ? 'bg-state-error/5 border-state-error/20'
+                      : 'bg-bg-card border-border-button'
+                }`}
               >
-                <Globe className="mr-2 size-4" />
-                GitHub
-              </Button>
-              <Button
-                type="button"
-                variant={gitPlatform === 'gitee' ? 'default' : 'outline'}
-                onClick={() => setGitPlatform('gitee')}
-                disabled={gitImporting}
-                className="flex-1"
-              >
-                <Globe className="mr-2 size-4" />
-                Gitee
-              </Button>
-            </div>
-          </div>
-
-          {/* Repository URL */}
-          <div className="space-y-2">
-            <Label htmlFor="git-repo-url">
-              {t('skills.repoUrl') || 'Repository URL'}
-              <span className="text-state-error ml-1">*</span>
-            </Label>
-            <Input
-              id="git-repo-url"
-              placeholder={
-                gitPlatform === 'github'
-                  ? 'https://github.com/owner/repo/tree/main/skill-path'
-                  : 'https://gitee.com/owner/repo/tree/master/skill-path'
-              }
-              disabled={gitImporting}
-              value={repoUrl}
-              onChange={(e) => setRepoUrl(e.target.value)}
-            />
-            <p className="text-xs text-text-secondary">
-              {t('skills.repoUrlHelp') ||
-                `Supports: ${PLATFORM_CONFIG[gitPlatform].name} repository URL with optional path`}
-            </p>
-          </div>
-
-          {/* Version */}
-          <div className="space-y-2">
-            <Label htmlFor="git-version">
-              {t('skills.skillVersion') || 'Version'}
-              <span className="text-state-error ml-1">*</span>
-            </Label>
-            <Input
-              id="git-version"
-              placeholder="1.0.0"
-              disabled={gitImporting}
-              value={gitVersion}
-              onChange={(e) => setGitVersion(e.target.value)}
-            />
-            <p className="text-xs text-text-secondary">
-              {t('skills.versionFormatHelp') ||
-                'Version must be in semver format (e.g., 1.0.0)'}
-            </p>
-          </div>
-
-          {/* Access Token (Optional) */}
-          <div className="space-y-2">
-            <Label htmlFor="git-token">
-              {t('skills.accessToken') || 'Access Token'}
-              <span className="text-text-secondary ml-1">
-                ({t('common.optional') || 'optional'})
-              </span>
-            </Label>
-            <Input
-              id="git-token"
-              type="password"
-              placeholder={
-                gitPlatform === 'github' ? 'ghp_xxxxxxxxxxxx' : 'gitee token'
-              }
-              disabled={gitImporting}
-              value={gitToken}
-              onChange={(e) => setGitToken(e.target.value)}
-            />
-            <p className="text-xs text-text-secondary">
-              {gitPlatform === 'github'
-                ? t('skills.githubTokenHelp') ||
-                  'For private repos or higher rate limits (5000 req/hour)'
-                : t('skills.giteeTokenHelp') ||
-                  'For private repos or higher rate limits (2000 req/hour)'}
-            </p>
-          </div>
-
-          {/* Rate Limit Info */}
-          <div className="bg-bg-card border border-border-button rounded-lg p-4">
-            <p className="text-sm font-medium">
-              {t('skills.rateLimitInfo') || 'Rate Limit Info'}
-            </p>
-            <p className="text-text-secondary text-sm mt-1">
-              {gitPlatform === 'github'
-                ? t('skills.githubRateLimit') ||
-                  'Public repos: 60 requests/hour per IP. Use token for 5000 req/hour.'
-                : t('skills.giteeRateLimit') ||
-                  'Public repos: 1000 requests/hour per IP. Use token for 2000 req/hour.'}
-            </p>
-          </div>
-
-          {/* Progress */}
-          {gitImporting && gitProgress && (
-            <div className="bg-bg-card border border-border-button rounded-lg p-4">
-              <div className="flex items-center gap-3">
-                <Loader2 className="size-5 animate-spin text-accent-primary-text" />
-                <span className="text-sm">{gitProgress}</span>
-              </div>
-            </div>
-          )}
-
-          {/* Validation Status */}
-          {gitValidationStatus && (
-            <div
-              className={`border rounded-lg p-4 ${
-                gitValidationStatus === 'valid'
-                  ? 'bg-state-success/5 border-state-success/20'
-                  : 'bg-state-error/5 border-state-error/20'
-              }`}
-            >
-              <div className="flex items-start gap-3">
-                {gitValidationStatus === 'valid' ? (
-                  <CheckCircle className="size-5 text-state-success shrink-0 mt-0.5" />
-                ) : (
-                  <XCircle className="size-5 text-state-error shrink-0 mt-0.5" />
-                )}
-                <div className="flex-1">
-                  <p
-                    className={`font-medium ${
-                      gitValidationStatus === 'valid'
-                        ? 'text-state-success'
-                        : 'text-state-error'
-                    }`}
-                  >
-                    {gitValidationStatus === 'valid'
-                      ? t('skills.validation.valid') || 'Valid'
-                      : t('skills.validation.invalid') || 'Error'}
-                  </p>
-                  <p className="text-text-secondary text-sm mt-1">
-                    {gitValidationMessage}
-                  </p>
+                <div className="flex items-start gap-3">
+                  {validationStatus === 'valid' ? (
+                    <CheckCircle className="size-5 text-state-success shrink-0 mt-0.5" />
+                  ) : validationStatus === 'invalid' ? (
+                    <XCircle className="size-5 text-state-error shrink-0 mt-0.5" />
+                  ) : null}
+                  <div className="flex-1">
+                    <p
+                      className={`font-medium ${
+                        validationStatus === 'valid'
+                          ? 'text-state-success'
+                          : validationStatus === 'invalid'
+                            ? 'text-state-error'
+                            : 'text-text-primary'
+                      }`}
+                    >
+                      {validationStatus === 'valid'
+                        ? t('skills.validation.valid') || 'Valid skill format'
+                        : t('skills.validation.invalid') ||
+                          'Invalid skill format'}
+                    </p>
+                    <p className="text-text-secondary text-sm mt-1">
+                      {validationMessage}
+                    </p>
+                    {parsedMetadata && (
+                      <div className="mt-3 pt-3 border-t border-border-button">
+                        <p className="text-text-secondary text-sm font-medium">
+                          {t('skills.parsedMetadata') ||
+                            'Parsed from SKILL.md:'}
+                        </p>
+                        {parsedMetadata.name && (
+                          <div className="text-sm mt-1">
+                            <span className="text-text-secondary">
+                              {t('skills.name') || 'Name'}:{' '}
+                            </span>
+                            <span>{parsedMetadata.name}</span>
+                          </div>
+                        )}
+                        {parsedMetadata.description && (
+                          <div className="text-sm mt-1">
+                            <span className="text-text-secondary">
+                              {t('skills.description') || 'Description'}:{' '}
+                            </span>
+                            <span>
+                              {parsedMetadata.description.slice(0, 100)}
+                              {parsedMetadata.description.length > 100
+                                ? '...'
+                                : ''}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Git Import Actions */}
-          <div className="flex justify-end gap-2 pt-4 border-t border-border-button">
-            <Button
-              variant="outline"
-              onClick={handleCancel}
-              disabled={gitImporting}
-            >
-              {t('common.cancel')}
-            </Button>
-            <Button
-              onClick={handleGitImport}
-              disabled={isGitImportDisabled}
-              loading={gitImporting}
-            >
-              {gitImporting
-                ? t('skills.importing') || 'Importing...'
-                : t('skills.import') || 'Import'}
-            </Button>
-          </div>
-        </TabsContent>
-      </Tabs>
-    </Modal>
+            {uploading && progress > 0 && (
+              <div className="space-y-2">
+                <Progress value={progress} />
+                <p className="text-text-secondary text-sm text-center">
+                  {t('skills.uploading')}...
+                </p>
+              </div>
+            )}
+
+            {/* Upload Actions */}
+            <div className="flex justify-end gap-2 pt-4 border-t border-border-button">
+              <Button
+                variant="outline"
+                onClick={handleCancel}
+                disabled={uploading}
+              >
+                {t('common.cancel')}
+              </Button>
+              <Button
+                onClick={handleOk}
+                disabled={isUploadDisabled || uploading}
+                loading={uploading}
+              >
+                {uploading ? t('skills.uploading') : t('common.upload')}
+              </Button>
+            </div>
+          </TabsContent>
+
+          {/* Git Import Tab */}
+          <TabsContent value="git" className="space-y-4 mt-4">
+            {/* Platform Selection */}
+            <div className="space-y-2">
+              <Label>{t('skills.gitPlatform') || 'Platform'}</Label>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant={gitPlatform === 'github' ? 'default' : 'outline'}
+                  onClick={() => setGitPlatform('github')}
+                  disabled={gitImporting}
+                  className="flex-1"
+                >
+                  <Globe className="mr-2 size-4" />
+                  GitHub
+                </Button>
+                <Button
+                  type="button"
+                  variant={gitPlatform === 'gitee' ? 'default' : 'outline'}
+                  onClick={() => setGitPlatform('gitee')}
+                  disabled={gitImporting}
+                  className="flex-1"
+                >
+                  <Globe className="mr-2 size-4" />
+                  Gitee
+                </Button>
+              </div>
+            </div>
+
+            {/* Repository URL */}
+            <div className="space-y-2">
+              <Label htmlFor="git-repo-url">
+                {t('skills.repoUrl') || 'Repository URL'}
+                <span className="text-state-error ml-1">*</span>
+              </Label>
+              <Input
+                id="git-repo-url"
+                placeholder={
+                  gitPlatform === 'github'
+                    ? 'https://github.com/owner/repo/tree/main/skill-path'
+                    : 'https://gitee.com/owner/repo/tree/master/skill-path'
+                }
+                disabled={gitImporting}
+                value={repoUrl}
+                onChange={(e) => setRepoUrl(e.target.value)}
+              />
+              <p className="text-xs text-text-secondary">
+                {t('skills.repoUrlHelp') ||
+                  `Supports: ${PLATFORM_CONFIG[gitPlatform].name} repository URL with optional path`}
+              </p>
+            </div>
+
+            {/* Version */}
+            <div className="space-y-2">
+              <Label htmlFor="git-version">
+                {t('skills.skillVersion') || 'Version'}
+                <span className="text-state-error ml-1">*</span>
+              </Label>
+              <Input
+                id="git-version"
+                placeholder="1.0.0"
+                disabled={gitImporting}
+                value={gitVersion}
+                onChange={(e) => setGitVersion(e.target.value)}
+              />
+              <p className="text-xs text-text-secondary">
+                {t('skills.versionFormatHelp') ||
+                  'Version must be in semver format (e.g., 1.0.0)'}
+              </p>
+            </div>
+
+            {/* Access Token (Optional) */}
+            <div className="space-y-2">
+              <Label htmlFor="git-token">
+                {t('skills.accessToken') || 'Access Token'}
+                <span className="text-text-secondary ml-1">
+                  ({t('common.optional') || 'optional'})
+                </span>
+              </Label>
+              <Input
+                id="git-token"
+                type="password"
+                placeholder={
+                  gitPlatform === 'github' ? 'ghp_xxxxxxxxxxxx' : 'gitee token'
+                }
+                disabled={gitImporting}
+                value={gitToken}
+                onChange={(e) => setGitToken(e.target.value)}
+              />
+              <p className="text-xs text-text-secondary">
+                {gitPlatform === 'github'
+                  ? t('skills.githubTokenHelp') ||
+                    'For private repos or higher rate limits (5000 req/hour)'
+                  : t('skills.giteeTokenHelp') ||
+                    'For private repos or higher rate limits (2000 req/hour)'}
+              </p>
+            </div>
+
+            {/* Rate Limit Info */}
+            <div className="bg-bg-card border border-border-button rounded-lg p-4">
+              <p className="text-sm font-medium">
+                {t('skills.rateLimitInfo') || 'Rate Limit Info'}
+              </p>
+              <p className="text-text-secondary text-sm mt-1">
+                {gitPlatform === 'github'
+                  ? t('skills.githubRateLimit') ||
+                    'Public repos: 60 requests/hour per IP. Use token for 5000 req/hour.'
+                  : t('skills.giteeRateLimit') ||
+                    'Public repos: 1000 requests/hour per IP. Use token for 2000 req/hour.'}
+              </p>
+            </div>
+
+            {/* Progress */}
+            {gitImporting && gitProgress && (
+              <div className="bg-bg-card border border-border-button rounded-lg p-4">
+                <div className="flex items-center gap-3">
+                  <Loader2 className="size-5 animate-spin text-accent-primary-text" />
+                  <span className="text-sm">{gitProgress}</span>
+                </div>
+              </div>
+            )}
+
+            {/* Validation Status */}
+            {gitValidationStatus && (
+              <div
+                className={`border rounded-lg p-4 ${
+                  gitValidationStatus === 'valid'
+                    ? 'bg-state-success/5 border-state-success/20'
+                    : 'bg-state-error/5 border-state-error/20'
+                }`}
+              >
+                <div className="flex items-start gap-3">
+                  {gitValidationStatus === 'valid' ? (
+                    <CheckCircle className="size-5 text-state-success shrink-0 mt-0.5" />
+                  ) : (
+                    <XCircle className="size-5 text-state-error shrink-0 mt-0.5" />
+                  )}
+                  <div className="flex-1">
+                    <p
+                      className={`font-medium ${
+                        gitValidationStatus === 'valid'
+                          ? 'text-state-success'
+                          : 'text-state-error'
+                      }`}
+                    >
+                      {gitValidationStatus === 'valid'
+                        ? t('skills.validation.valid') || 'Valid'
+                        : t('skills.validation.invalid') || 'Error'}
+                    </p>
+                    <p className="text-text-secondary text-sm mt-1">
+                      {gitValidationMessage}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Git Import Actions */}
+            <div className="flex justify-end gap-2 pt-4 border-t border-border-button">
+              <Button
+                variant="outline"
+                onClick={handleCancel}
+                disabled={gitImporting}
+              >
+                {t('common.cancel')}
+              </Button>
+              <Button
+                onClick={handleGitImport}
+                disabled={isGitImportDisabled}
+                loading={gitImporting}
+              >
+                {gitImporting
+                  ? t('skills.importing') || 'Importing...'
+                  : t('skills.import') || 'Import'}
+              </Button>
+            </div>
+          </TabsContent>
+        </Tabs>
+      </DialogContent>
+    </Dialog>
   );
 };
 

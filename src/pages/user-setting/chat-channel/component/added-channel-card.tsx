@@ -1,6 +1,12 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Modal } from '@/components/ui/modal/modal';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { useSetModalState } from '@/hooks/common-hooks';
 import { fetchChatChannelRuntime } from '@/services/chat-channel-service';
 import { Link2, QrCode, RefreshCw, Settings, Trash2 } from 'lucide-react';
@@ -180,46 +186,49 @@ export const AddedChannelCard = (props: IAddedChannelCardProps) => {
           channel={connectTarget}
         />
       )}
-      <Modal
+      <Dialog
         open={qrVisible}
         onOpenChange={(open) => !open && setQrVisible(false)}
-        title="WhatsApp QR Code"
-        size="large"
-        footer={
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => void loadQr()}>
-              <RefreshCw className={qrLoading ? 'animate-spin' : ''} />
-              Refresh
-            </Button>
-            <Button onClick={() => setQrVisible(false)}>
-              {t('common.close')}
-            </Button>
-          </div>
-        }
       >
-        <div className="flex flex-col gap-3">
-          <div
-            className={`inline-flex items-center gap-2 rounded-full border px-2 py-1 text-sm ${getChatChannelRuntimeStatusClass(qrStatus)}`}
-          >
-            <QrCode className="size-4" />
-            <span>{getChatChannelRuntimeStatusText(qrStatus)}</span>
-          </div>
-          {qrError ? (
-            <div className="text-sm text-state-error">{qrError}</div>
-          ) : null}
-          {qrData ? (
-            <img
-              src={qrData}
-              alt="WhatsApp QR"
-              className="mx-auto w-56 max-w-full rounded-lg border border-border-button bg-white"
-            />
-          ) : (
-            <div className="text-sm text-text-secondary">
-              QR is not ready yet.
+        <DialogContent className="max-w-4xl">
+          <DialogHeader>
+            <DialogTitle>WhatsApp QR Code</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col gap-3">
+            <div
+              className={`inline-flex items-center gap-2 rounded-full border px-2 py-1 text-sm ${getChatChannelRuntimeStatusClass(qrStatus)}`}
+            >
+              <QrCode className="size-4" />
+              <span>{getChatChannelRuntimeStatusText(qrStatus)}</span>
             </div>
-          )}
-        </div>
-      </Modal>
+            {qrError ? (
+              <div className="text-sm text-state-error">{qrError}</div>
+            ) : null}
+            {qrData ? (
+              <img
+                src={qrData}
+                alt="WhatsApp QR"
+                className="mx-auto w-56 max-w-full rounded-lg border border-border-button bg-white"
+              />
+            ) : (
+              <div className="text-sm text-text-secondary">
+                QR is not ready yet.
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => void loadQr()}>
+                <RefreshCw className={qrLoading ? 'animate-spin' : ''} />
+                Refresh
+              </Button>
+              <Button onClick={() => setQrVisible(false)}>
+                {t('common.close')}
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 };

@@ -5,6 +5,12 @@ import { SelectWithSearch } from '@/components/originui/select-with-search';
 import Spotlight from '@/components/spotlight';
 import { Button } from '@/components/ui/button';
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
   Form,
   FormControl,
   FormField,
@@ -13,7 +19,6 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Modal } from '@/components/ui/modal/modal';
 import { useTranslate } from '@/hooks/common-hooks';
 import { TimezoneList } from '@/pages/user-setting/constants';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -237,182 +242,192 @@ const ProfilePage: FC = () => {
       </div>
 
       {editType && (
-        <Modal
-          title={modalTitle[editType]}
+        <Dialog
           open={isEditing}
-          showfooter={false}
-          maskClosable={false}
-          titleClassName="text-base"
           onOpenChange={(open) => {
             if (!open) {
               handleCancel();
             }
           }}
-          className="!w-[min(480px,calc(100vw-2rem))]"
         >
-          {/* <ModalContent /> */}
-          <Form {...form}>
-            <form
-              onSubmit={form.handleSubmit((data) => handleSave(data as any))}
-              className="flex flex-col mt-6 mb-8 ml-2 space-y-6 "
-            >
-              {editType === EditType.editName && (
-                <FormField
-                  control={form.control}
-                  name="userName"
-                  render={({ field }) => (
-                    <FormItem className=" items-center space-y-0 ">
-                      <div className="flex flex-col w-full gap-2">
-                        <FormLabel className="text-sm text-text-secondary whitespace-nowrap">
-                          {t('username')}
-                        </FormLabel>
-                        <FormControl className="w-full">
-                          <Input
-                            placeholder=""
-                            maxLength={NICKNAME_MAX_LENGTH}
-                            {...field}
-                            className="bg-bg-input border-border-default"
-                          />
-                        </FormControl>
-                      </div>
-                      <div className="flex w-full pt-1">
-                        <FormMessage />
-                      </div>
-                    </FormItem>
-                  )}
-                />
-              )}
-
-              {editType === EditType.editTimeZone && (
-                <FormField
-                  control={form.control}
-                  name="timeZone"
-                  render={({ field }) => (
-                    <FormItem className="items-center space-y-0">
-                      <div className="flex flex-col w-full gap-2">
-                        <FormLabel className="text-sm text-text-secondary whitespace-nowrap">
-                          {t('timezone')}
-                        </FormLabel>
-                        <SelectWithSearch
-                          options={timezoneOptions}
-                          placeholder="Select a timeZone"
-                          onChange={field.onChange}
-                          value={field.value}
-                        />
-                      </div>
-                      <div className="flex w-full pt-1">
-                        <div className="w-1/4"></div>
-                        <FormMessage />
-                      </div>
-                    </FormItem>
-                  )}
-                />
-              )}
-
-              {editType === EditType.editPassword && (
-                <>
+          <DialogContent
+            className="max-w-2xl !w-[min(480px,calc(100vw-2rem))]"
+            onInteractOutside={(e) => e.preventDefault()}
+            onEscapeKeyDown={(e) => e.preventDefault()}
+          >
+            <DialogHeader>
+              <DialogTitle className="text-base">
+                {modalTitle[editType]}
+              </DialogTitle>
+            </DialogHeader>
+            {/* <ModalContent /> */}
+            <Form {...form}>
+              <form
+                onSubmit={form.handleSubmit((data) => handleSave(data as any))}
+                className="flex flex-col mt-6 mb-8 ml-2 space-y-6 "
+              >
+                {editType === EditType.editName && (
                   <FormField
                     control={form.control}
-                    name="currPasswd"
+                    name="userName"
+                    render={({ field }) => (
+                      <FormItem className=" items-center space-y-0 ">
+                        <div className="flex flex-col w-full gap-2">
+                          <FormLabel className="text-sm text-text-secondary whitespace-nowrap">
+                            {t('username')}
+                          </FormLabel>
+                          <FormControl className="w-full">
+                            <Input
+                              placeholder=""
+                              maxLength={NICKNAME_MAX_LENGTH}
+                              {...field}
+                              className="bg-bg-input border-border-default"
+                            />
+                          </FormControl>
+                        </div>
+                        <div className="flex w-full pt-1">
+                          <FormMessage />
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                )}
+
+                {editType === EditType.editTimeZone && (
+                  <FormField
+                    control={form.control}
+                    name="timeZone"
                     render={({ field }) => (
                       <FormItem className="items-center space-y-0">
                         <div className="flex flex-col w-full gap-2">
-                          <FormLabel
-                            required
-                            className="text-sm flex text-text-secondary whitespace-nowrap"
-                          >
-                            {t('currentPassword')}
+                          <FormLabel className="text-sm text-text-secondary whitespace-nowrap">
+                            {t('timezone')}
                           </FormLabel>
-                          <FormControl className="w-full">
-                            <PasswordInput
-                              {...field}
-                              autoComplete="current-password"
-                              className="bg-bg-input border-border-default"
-                            />
-                          </FormControl>
+                          <SelectWithSearch
+                            options={timezoneOptions}
+                            placeholder="Select a timeZone"
+                            onChange={field.onChange}
+                            value={field.value}
+                          />
                         </div>
                         <div className="flex w-full pt-1">
+                          <div className="w-1/4"></div>
                           <FormMessage />
                         </div>
                       </FormItem>
                     )}
                   />
-                  <FormField
-                    control={form.control}
-                    name="newPasswd"
-                    render={({ field }) => (
-                      <FormItem className=" items-center space-y-0">
-                        <div className="flex flex-col w-full gap-2">
-                          <FormLabel
-                            required
-                            className="text-sm text-text-secondary whitespace-nowrap"
-                          >
-                            {t('newPassword')}
-                          </FormLabel>
-                          <FormControl className="w-full">
-                            <PasswordInput
-                              {...field}
-                              autoComplete="new-password"
-                              className="bg-bg-input border-border-default"
-                            />
-                          </FormControl>
-                        </div>
-                        <div className="flex w-full pt-1">
-                          <FormMessage />
-                        </div>
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="confirmPasswd"
-                    render={({ field }) => (
-                      <FormItem className=" items-center space-y-0">
-                        <div className="flex flex-col w-full gap-2">
-                          <FormLabel
-                            required
-                            className="text-sm text-text-secondary whitespace-nowrap"
-                          >
-                            {t('confirmPassword')}
-                          </FormLabel>
-                          <FormControl className="w-full">
-                            <PasswordInput
-                              {...field}
-                              className="bg-bg-input border-border-default"
-                              autoComplete="new-password"
-                              onBlur={() => {
-                                form.trigger('confirmPasswd');
-                              }}
-                              onChange={(ev) => {
-                                form.setValue(
-                                  'confirmPasswd',
-                                  ev.target.value.trim(),
-                                );
-                              }}
-                            />
-                          </FormControl>
-                        </div>
-                        <div className="flex w-full pt-1">
-                          <FormMessage />
-                        </div>
-                      </FormItem>
-                    )}
-                  />
-                </>
-              )}
+                )}
 
-              <div className="w-full text-right space-x-4 !mt-11">
-                <Button type="reset" variant="secondary" onClick={handleCancel}>
-                  {t('cancel')}
-                </Button>
-                <Button type="submit" disabled={submitLoading}>
-                  {submitLoading && <Loader2Icon className="animate-spin" />}
-                  {t('save', { keyPrefix: 'common' })}
-                </Button>
-              </div>
-            </form>
-          </Form>
-        </Modal>
+                {editType === EditType.editPassword && (
+                  <>
+                    <FormField
+                      control={form.control}
+                      name="currPasswd"
+                      render={({ field }) => (
+                        <FormItem className="items-center space-y-0">
+                          <div className="flex flex-col w-full gap-2">
+                            <FormLabel
+                              required
+                              className="text-sm flex text-text-secondary whitespace-nowrap"
+                            >
+                              {t('currentPassword')}
+                            </FormLabel>
+                            <FormControl className="w-full">
+                              <PasswordInput
+                                {...field}
+                                autoComplete="current-password"
+                                className="bg-bg-input border-border-default"
+                              />
+                            </FormControl>
+                          </div>
+                          <div className="flex w-full pt-1">
+                            <FormMessage />
+                          </div>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="newPasswd"
+                      render={({ field }) => (
+                        <FormItem className=" items-center space-y-0">
+                          <div className="flex flex-col w-full gap-2">
+                            <FormLabel
+                              required
+                              className="text-sm text-text-secondary whitespace-nowrap"
+                            >
+                              {t('newPassword')}
+                            </FormLabel>
+                            <FormControl className="w-full">
+                              <PasswordInput
+                                {...field}
+                                autoComplete="new-password"
+                                className="bg-bg-input border-border-default"
+                              />
+                            </FormControl>
+                          </div>
+                          <div className="flex w-full pt-1">
+                            <FormMessage />
+                          </div>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="confirmPasswd"
+                      render={({ field }) => (
+                        <FormItem className=" items-center space-y-0">
+                          <div className="flex flex-col w-full gap-2">
+                            <FormLabel
+                              required
+                              className="text-sm text-text-secondary whitespace-nowrap"
+                            >
+                              {t('confirmPassword')}
+                            </FormLabel>
+                            <FormControl className="w-full">
+                              <PasswordInput
+                                {...field}
+                                className="bg-bg-input border-border-default"
+                                autoComplete="new-password"
+                                onBlur={() => {
+                                  form.trigger('confirmPasswd');
+                                }}
+                                onChange={(ev) => {
+                                  form.setValue(
+                                    'confirmPasswd',
+                                    ev.target.value.trim(),
+                                  );
+                                }}
+                              />
+                            </FormControl>
+                          </div>
+                          <div className="flex w-full pt-1">
+                            <FormMessage />
+                          </div>
+                        </FormItem>
+                      )}
+                    />
+                  </>
+                )}
+
+                <div className="w-full text-right space-x-4 !mt-11">
+                  <Button
+                    type="reset"
+                    variant="secondary"
+                    onClick={handleCancel}
+                  >
+                    {t('cancel')}
+                  </Button>
+                  <Button type="submit" disabled={submitLoading}>
+                    {submitLoading && <Loader2Icon className="animate-spin" />}
+                    {t('save', { keyPrefix: 'common' })}
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
       )}
     </ProfileSettingWrapperCard>
     // </div>

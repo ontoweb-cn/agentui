@@ -1,4 +1,12 @@
 import EditTag from '@/components/edit-tag';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import Divider from '@/components/ui/divider';
 import {
   Form,
@@ -13,7 +21,6 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from '@/components/ui/hover-card';
-import { Modal } from '@/components/ui/modal/modal';
 import Space from '@/components/ui/space';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
@@ -74,6 +81,11 @@ const ChunkCreatingModal: React.FC<IModalProps<any> & kFProps> = ({
 
   const handleOk = form.handleSubmit(onSubmit);
 
+  // 旧 Modal.onCancel 语义：先关弹窗再调 onCancel（此处由父级卸载关窗）。
+  const closeWithCancel = useCallback(() => {
+    hideModal?.();
+  }, [hideModal]);
+
   const handleRemove = useCallback(() => {
     if (chunkId) {
       return removeChunk([chunkId], doc_id);
@@ -97,15 +109,21 @@ const ChunkCreatingModal: React.FC<IModalProps<any> & kFProps> = ({
   }, [data, form, chunkId]);
 
   return (
-    <Modal
-      title={t(chunkId ? 'chunk.editChunk' : 'chunk.createChunk')}
+    <Dialog
       open={true}
-      onOk={handleOk}
-      onCancel={hideModal}
-      confirmLoading={loading}
-      destroyOnClose
+      onOpenChange={(open) => {
+        if (!open) {
+          closeWithCancel();
+        }
+      }}
     >
-      <Form {...form}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
+            {t(chunkId ? 'chunk.editChunk' : 'chunk.createChunk')}
+          </DialogTitle>
+        </DialogHeader>
+        <Form {...form}>
         <div className="flex flex-col gap-4">
           <FormField
             control={form.control}
@@ -200,7 +218,17 @@ const ChunkCreatingModal: React.FC<IModalProps<any> & kFProps> = ({
           </Space>
         </section>
       )}
-    </Modal>
+
+      <DialogFooter>
+        <Button variant="outline" onClick={closeWithCancel}>
+          {t('modal.cancelText')}
+        </Button>
+        <Button loading={loading} onClick={handleOk}>
+          {t('modal.okText')}
+        </Button>
+      </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 };
 export default ChunkCreatingModal;

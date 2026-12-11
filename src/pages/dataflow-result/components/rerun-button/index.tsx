@@ -1,8 +1,15 @@
 import { TimelineNode } from '@/components/originui/timeline';
 import SvgIcon from '@/components/svg-icon';
 import { Button } from '@/components/ui/button';
-import { Modal } from '@/components/ui/modal/modal';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { CircleAlert } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 interface RerunButtonProps {
   className?: string;
@@ -13,32 +20,16 @@ interface RerunButtonProps {
 const RerunButton = (props: RerunButtonProps) => {
   const { step, onRerun, loading } = props;
   const { t } = useTranslation();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  // 旧 Modal.onCancel 语义：先关弹窗再回调；取消与 onOpenChange(false) 收敛到此。
+  const closeWithCancel = () => {
+    setConfirmOpen(false);
+  };
+
   const clickFunc = () => {
     console.log('click rerun button');
-    Modal.show({
-      visible: true,
-      className: '!w-[min(560px,calc(100vw-2rem))]',
-      title: t('dataflowParser.confirmRerun'),
-      children: (
-        <div
-          dangerouslySetInnerHTML={{
-            __html: t('dataflowParser.confirmRerunModalContent', {
-              step: step?.title,
-            }),
-          }}
-        ></div>
-      ),
-      okText: t('modal.okText'),
-      cancelText: t('modal.cancelText'),
-      onVisibleChange: (visible: boolean) => {
-        if (!visible) {
-          Modal.destroy();
-        } else {
-          onRerun?.();
-          Modal.destroy();
-        }
-      },
-    });
+    setConfirmOpen(true);
   };
   return (
     <div className="flex flex-col gap-2">
@@ -50,6 +41,40 @@ const RerunButton = (props: RerunButtonProps) => {
         <SvgIcon name="rerun" width={16} />
         {t('dataflowParser.rerunFromCurrentStep')}
       </Button>
+      <Dialog
+        open={confirmOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            closeWithCancel();
+          }
+        }}
+      >
+        <DialogContent className="!w-[min(560px,calc(100vw-2rem))]">
+          <DialogHeader>
+            <DialogTitle>{t('dataflowParser.confirmRerun')}</DialogTitle>
+          </DialogHeader>
+          <div
+            dangerouslySetInnerHTML={{
+              __html: t('dataflowParser.confirmRerunModalContent', {
+                step: step?.title,
+              }),
+            }}
+          ></div>
+          <DialogFooter>
+            <Button variant="outline" onClick={closeWithCancel}>
+              {t('modal.cancelText')}
+            </Button>
+            <Button
+              onClick={() => {
+                onRerun?.();
+                closeWithCancel();
+              }}
+            >
+              {t('modal.okText')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

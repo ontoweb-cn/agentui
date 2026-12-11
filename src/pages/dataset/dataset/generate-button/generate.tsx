@@ -1,12 +1,18 @@
 import { IconFontFill } from '@/components/icon-font';
 import { Button } from '@/components/ui/button';
 import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Modal } from '@/components/ui/modal/modal';
 import {
   Tooltip,
   TooltipContent,
@@ -265,6 +271,7 @@ export type IGenerateLogProps = IGenerateLogButtonProps & {
 export const GenerateLogButton = (props: IGenerateLogProps) => {
   const { t } = useTranslation();
   const { message, finish_at, type, onDelete } = props;
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const { handleUnbindTask } = useUnBindTask();
 
@@ -272,7 +279,7 @@ export const GenerateLogButton = (props: IGenerateLogProps) => {
     const data = await handleUnbindTask({
       type: GenerateTypeMap[type as GenerateType],
     });
-    Modal.destroy();
+    setDeleteDialogOpen(false);
     console.log('handleUnbindTask', data);
     if (data.code === 0) {
       onDelete?.();
@@ -280,53 +287,11 @@ export const GenerateLogButton = (props: IGenerateLogProps) => {
   };
 
   const handleDelete = () => {
-    Modal.show({
-      visible: true,
-      className: '!w-[560px]',
-      title:
-        t('common.delete') +
-        ' ' +
-        (type === GenerateType.KnowledgeGraph
-          ? t('knowledgeDetails.knowledgeGraph')
-          : t('knowledgeDetails.raptor')),
-      children: (
-        <div
-          className="text-sm text-text-secondary"
-          dangerouslySetInnerHTML={{
-            __html: t('knowledgeConfiguration.deleteGenerateModalContent', {
-              type:
-                type === GenerateType.KnowledgeGraph
-                  ? t('knowledgeDetails.knowledgeGraph')
-                  : t('knowledgeDetails.raptor'),
-            }),
-          }}
-        ></div>
-      ),
-      onVisibleChange: () => {
-        Modal.destroy();
-      },
-      footer: (
-        <div className="flex justify-end gap-2">
-          <Button
-            type="button"
-            variant={'outline'}
-            onClick={() => Modal.destroy()}
-          >
-            {t('dataflowParser.changeStepModalCancelText')}
-          </Button>
-          <Button
-            type="button"
-            variant={'secondary'}
-            className="!bg-state-error text-text-primary"
-            onClick={() => {
-              handleDeleteFunc();
-            }}
-          >
-            {t('common.delete')}
-          </Button>
-        </div>
-      ),
-    });
+    setDeleteDialogOpen(true);
+  };
+
+  const handleClose = () => {
+    setDeleteDialogOpen(false);
   };
 
   return (
@@ -353,6 +318,47 @@ export const GenerateLogButton = (props: IGenerateLogProps) => {
         )}
         {!finish_at && <div>{t('knowledgeDetails.notGenerated')}</div>}
       </div>
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent className="!w-[560px]">
+          <DialogHeader>
+            <DialogTitle>
+              {t('common.delete') +
+                ' ' +
+                (type === GenerateType.KnowledgeGraph
+                  ? t('knowledgeDetails.knowledgeGraph')
+                  : t('knowledgeDetails.raptor'))}
+            </DialogTitle>
+          </DialogHeader>
+          <div
+            className="text-sm text-text-secondary"
+            dangerouslySetInnerHTML={{
+              __html: t('knowledgeConfiguration.deleteGenerateModalContent', {
+                type:
+                  type === GenerateType.KnowledgeGraph
+                    ? t('knowledgeDetails.knowledgeGraph')
+                    : t('knowledgeDetails.raptor'),
+              }),
+            }}
+          ></div>
+          <DialogFooter>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant={'outline'} onClick={handleClose}>
+                {t('dataflowParser.changeStepModalCancelText')}
+              </Button>
+              <Button
+                type="button"
+                variant={'secondary'}
+                className="!bg-state-error text-text-primary"
+                onClick={() => {
+                  handleDeleteFunc();
+                }}
+              >
+                {t('common.delete')}
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

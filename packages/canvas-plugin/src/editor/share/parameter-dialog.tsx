@@ -1,4 +1,9 @@
-import { Modal } from '@/components/ui/modal/modal';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { IModalProps } from '@/interfaces/common';
 import DebugContent from '@agentui/canvas-plugin/editor/debug-content';
 import { buildBeginInputListFromObject } from '@agentui/canvas-plugin/editor/form/begin-form/utils';
@@ -10,21 +15,24 @@ interface IProps extends IModalProps<any> {
 }
 export function ParameterDialog({ ok, data }: IProps) {
   return (
-    <Modal
-      open
-      title={'Parameter'}
-      closable={false}
-      showfooter={false}
-      maskClosable={false}
-    >
-      <div className="mb-8">
-        <DebugContent
-          parameters={buildBeginInputListFromObject(data)}
-          ok={ok}
-          isNext={false}
-          btnText={'Submit'}
-        ></DebugContent>
-      </div>
-    </Modal>
+    <Dialog open>
+      <DialogContent
+        showCloseButton={false}
+        onInteractOutside={(e) => e.preventDefault()}
+        onEscapeKeyDown={(e) => e.preventDefault()}
+      >
+        <DialogHeader>
+          <DialogTitle>Parameter</DialogTitle>
+        </DialogHeader>
+        <div className="mb-8">
+          <DebugContent
+            parameters={buildBeginInputListFromObject(data)}
+            ok={ok}
+            isNext={false}
+            btnText={'Submit'}
+          ></DebugContent>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

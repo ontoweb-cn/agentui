@@ -1,5 +1,10 @@
 import MessageItem from '@/components/next-message-item';
-import { Modal } from '@/components/ui/modal/modal';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { useFetchAgent } from '@/hooks/use-agent-request';
 import { useFetchUserInfo } from '@/hooks/use-user-setting-request';
 import { IAgentLogMessage } from '@/interfaces/database/agent';
@@ -50,35 +55,40 @@ export const AgentLogDetailModal: React.FC<CustomModalProps> = ({
   }, [derivedMessages]);
 
   return (
-    <Modal
+    <Dialog
       open={isOpen}
-      onCancel={onClose}
-      showfooter={false}
-      footer={null}
-      title={shortMessage || ''}
-      className="!w-[min(900px,calc(100vw-2rem))]"
+      onOpenChange={(open) => {
+        if (!open) {
+          onClose();
+        }
+      }}
     >
-      <div className="flex items-start mb-4 flex-col gap-4 justify-start">
-        <div className="w-full">
-          {derivedMessages?.map((message, i) => {
-            return (
-              <MessageItem
-                key={buildMessageUuidWithRole(
-                  message as Partial<Message | IMessage>,
-                )}
-                nickname={userInfo.nickname}
-                avatar={userInfo.avatar}
-                avatarDialog={canvasInfo.avatar}
-                item={message as IMessage}
-                reference={reference}
-                index={i}
-                showLikeButton={false}
-                showLog={false}
-              ></MessageItem>
-            );
-          })}
+      <DialogContent className="!w-[min(900px,calc(100vw-2rem))]">
+        <DialogHeader>
+          <DialogTitle>{shortMessage || ''}</DialogTitle>
+        </DialogHeader>
+        <div className="flex items-start mb-4 flex-col gap-4 justify-start">
+          <div className="w-full">
+            {derivedMessages?.map((message, i) => {
+              return (
+                <MessageItem
+                  key={buildMessageUuidWithRole(
+                    message as Partial<Message | IMessage>,
+                  )}
+                  nickname={userInfo.nickname}
+                  avatar={userInfo.avatar}
+                  avatarDialog={canvasInfo.avatar}
+                  item={message as IMessage}
+                  reference={reference}
+                  index={i}
+                  showLikeButton={false}
+                  showLog={false}
+                ></MessageItem>
+              );
+            })}
+          </div>
         </div>
-      </div>
-    </Modal>
+      </DialogContent>
+    </Dialog>
   );
 };

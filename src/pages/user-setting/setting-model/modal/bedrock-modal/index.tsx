@@ -1,9 +1,15 @@
 import { IntellectFormItem } from '@/components/intellect-form';
 import { SelectWithSearch } from '@/components/originui/select-with-search';
 import { ButtonLoading } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Form } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Modal } from '@/components/ui/modal/modal';
 import { MultiSelect } from '@/components/ui/multi-select';
 import { Segmented } from '@/components/ui/segmented';
 import { useCommonTranslation, useTranslate } from '@/hooks/common-hooks';
@@ -220,159 +226,173 @@ const BedrockModal = ({
   }, [visible, form]);
 
   return (
-    <Modal
-      title={<LLMHeader name={llmFactory} />}
-      open={visible}
-      onOpenChange={(open) => !open && hideModal?.()}
-      maskClosable={false}
-      footer={
-        <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={hideModal}
-            className="px-2 py-1 border border-border-button rounded-md hover:bg-bg-card"
+    <Dialog open={visible} onOpenChange={(open) => !open && hideModal?.()}>
+      <DialogContent
+        className="max-w-2xl"
+        onInteractOutside={(e) => e.preventDefault()}
+        onEscapeKeyDown={(e) => e.preventDefault()}
+      >
+        <DialogHeader>
+          <DialogTitle>
+            <LLMHeader name={llmFactory} />
+          </DialogTitle>
+        </DialogHeader>
+        <Form {...form}>
+          <form
+            onSubmit={form.handleSubmit(handleOk)}
+            className="space-y-6"
+            id="bedrock-form"
           >
-            {t('cancel')}
-          </button>
-          <ButtonLoading type="submit" form="bedrock-form" loading={loading}>
-            {ct('ok')}
-          </ButtonLoading>
-        </div>
-      }
-    >
-      <Form {...form}>
-        <form
-          onSubmit={form.handleSubmit(handleOk)}
-          className="space-y-6"
-          id="bedrock-form"
-        >
-          <IntellectFormItem
-            name="instance_name"
-            label={t('instanceName')}
-            tooltip={t('instanceNameTip')}
-            required
-          >
-            <Input placeholder={t('instanceNameMessage')} />
-          </IntellectFormItem>
+            <IntellectFormItem
+              name="instance_name"
+              label={t('instanceName')}
+              tooltip={t('instanceNameTip')}
+              required
+            >
+              <Input placeholder={t('instanceNameMessage')} />
+            </IntellectFormItem>
 
-          <IntellectFormItem name="model_type" label={t('modelType')} required>
-            {(field) => (
-              <MultiSelect
-                options={buildModelTypeOptions(['chat', 'embedding'])}
-                placeholder={t('modelTypeMessage')}
-                onValueChange={field.onChange}
-                defaultValue={field.value}
-                variant="inverted"
-                maxCount={100}
-              />
-            )}
-          </IntellectFormItem>
+            <IntellectFormItem
+              name="model_type"
+              label={t('modelType')}
+              required
+            >
+              {(field) => (
+                <MultiSelect
+                  options={buildModelTypeOptions(['chat', 'embedding'])}
+                  placeholder={t('modelTypeMessage')}
+                  onValueChange={field.onChange}
+                  defaultValue={field.value}
+                  variant="inverted"
+                  maxCount={100}
+                />
+              )}
+            </IntellectFormItem>
 
-          <IntellectFormItem name="llm_name" label={t('modelName')} required>
-            <Input placeholder={t('bedrockModelNameMessage')} />
-          </IntellectFormItem>
+            <IntellectFormItem name="llm_name" label={t('modelName')} required>
+              <Input placeholder={t('bedrockModelNameMessage')} />
+            </IntellectFormItem>
 
-          {!instanceExists && (
-            <>
-              <div className="mb-4">
-                <IntellectFormItem name="auth_mode">
+            {!instanceExists && (
+              <>
+                <div className="mb-4">
+                  <IntellectFormItem name="auth_mode">
+                    {(field) => (
+                      <Segmented
+                        value={field.value}
+                        onChange={(value) => {
+                          // Clear non-active fields so they won't be validated/submitted by accident.
+                          if (value !== 'access_key_secret') {
+                            form.setValue('bedrock_ak', '');
+                            form.setValue('bedrock_sk', '');
+                          }
+                          if (value !== 'iam_role') {
+                            form.setValue('aws_role_arn', '');
+                          }
+                          field.onChange(value);
+                        }}
+                        options={[
+                          {
+                            label: t('awsAuthModeAccessKeySecret'),
+                            value: 'access_key_secret',
+                          },
+                          { label: t('awsAuthModeIamRole'), value: 'iam_role' },
+                          {
+                            label: t('awsAuthModeAssumeRole'),
+                            value: 'assume_role',
+                          },
+                        ]}
+                      />
+                    )}
+                  </IntellectFormItem>
+                </div>
+
+                {authMode === 'access_key_secret' && (
+                  <>
+                    <IntellectFormItem
+                      name="bedrock_ak"
+                      label={t('awsAccessKeyId')}
+                      required
+                    >
+                      <Input placeholder={t('bedrockAKMessage')} />
+                    </IntellectFormItem>
+                    <IntellectFormItem
+                      name="bedrock_sk"
+                      label={t('awsSecretAccessKey')}
+                      required
+                    >
+                      <Input placeholder={t('bedrockSKMessage')} />
+                    </IntellectFormItem>
+                  </>
+                )}
+
+                {authMode === 'iam_role' && (
+                  <IntellectFormItem
+                    name="aws_role_arn"
+                    label={t('awsRoleArn')}
+                    required
+                  >
+                    <Input placeholder={t('awsRoleArnMessage')} />
+                  </IntellectFormItem>
+                )}
+
+                {authMode === 'assume_role' && (
+                  <div className="text-sm text-text-secondary mt-2 mb-4">
+                    {t('awsAssumeRoleTip')}
+                  </div>
+                )}
+
+                <IntellectFormItem
+                  name="bedrock_region"
+                  label={t('bedrockRegion')}
+                  required
+                >
                   {(field) => (
-                    <Segmented
+                    <SelectWithSearch
                       value={field.value}
-                      onChange={(value) => {
-                        // Clear non-active fields so they won't be validated/submitted by accident.
-                        if (value !== 'access_key_secret') {
-                          form.setValue('bedrock_ak', '');
-                          form.setValue('bedrock_sk', '');
-                        }
-                        if (value !== 'iam_role') {
-                          form.setValue('aws_role_arn', '');
-                        }
-                        field.onChange(value);
-                      }}
-                      options={[
-                        {
-                          label: t('awsAuthModeAccessKeySecret'),
-                          value: 'access_key_secret',
-                        },
-                        { label: t('awsAuthModeIamRole'), value: 'iam_role' },
-                        {
-                          label: t('awsAuthModeAssumeRole'),
-                          value: 'assume_role',
-                        },
-                      ]}
+                      onChange={field.onChange}
+                      options={options}
+                      placeholder={t('bedrockRegionMessage')}
+                      allowClear
                     />
                   )}
                 </IntellectFormItem>
-              </div>
-
-              {authMode === 'access_key_secret' && (
-                <>
-                  <IntellectFormItem
-                    name="bedrock_ak"
-                    label={t('awsAccessKeyId')}
-                    required
-                  >
-                    <Input placeholder={t('bedrockAKMessage')} />
-                  </IntellectFormItem>
-                  <IntellectFormItem
-                    name="bedrock_sk"
-                    label={t('awsSecretAccessKey')}
-                    required
-                  >
-                    <Input placeholder={t('bedrockSKMessage')} />
-                  </IntellectFormItem>
-                </>
-              )}
-
-              {authMode === 'iam_role' && (
-                <IntellectFormItem
-                  name="aws_role_arn"
-                  label={t('awsRoleArn')}
-                  required
-                >
-                  <Input placeholder={t('awsRoleArnMessage')} />
-                </IntellectFormItem>
-              )}
-
-              {authMode === 'assume_role' && (
-                <div className="text-sm text-text-secondary mt-2 mb-4">
-                  {t('awsAssumeRoleTip')}
-                </div>
-              )}
-
-              <IntellectFormItem
-                name="bedrock_region"
-                label={t('bedrockRegion')}
-                required
-              >
-                {(field) => (
-                  <SelectWithSearch
-                    value={field.value}
-                    onChange={field.onChange}
-                    options={options}
-                    placeholder={t('bedrockRegionMessage')}
-                    allowClear
-                  />
-                )}
-              </IntellectFormItem>
-            </>
-          )}
-
-          <IntellectFormItem name="max_tokens" label={t('maxTokens')} required>
-            {(field) => (
-              <Input
-                type="number"
-                placeholder={t('maxTokensTip')}
-                value={field.value}
-                onChange={(e) => field.onChange(Number(e.target.value))}
-              />
+              </>
             )}
-          </IntellectFormItem>
-          {onVerify && <VerifyButton onVerify={handleVerify} />}
-        </form>
-      </Form>
-    </Modal>
+
+            <IntellectFormItem
+              name="max_tokens"
+              label={t('maxTokens')}
+              required
+            >
+              {(field) => (
+                <Input
+                  type="number"
+                  placeholder={t('maxTokensTip')}
+                  value={field.value}
+                  onChange={(e) => field.onChange(Number(e.target.value))}
+                />
+              )}
+            </IntellectFormItem>
+            {onVerify && <VerifyButton onVerify={handleVerify} />}
+          </form>
+        </Form>
+        <DialogFooter>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={hideModal}
+              className="px-2 py-1 border border-border-button rounded-md hover:bg-bg-card"
+            >
+              {t('cancel')}
+            </button>
+            <ButtonLoading type="submit" form="bedrock-form" loading={loading}>
+              {ct('ok')}
+            </ButtonLoading>
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 };
 

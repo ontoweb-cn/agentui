@@ -20,7 +20,13 @@ import { TimelineNode } from '@/components/originui/timeline';
 import { PageHeader } from '@/components/page-header';
 import Spotlight from '@/components/spotlight';
 import { Button } from '@/components/ui/button';
-import { Modal } from '@/components/ui/modal/modal';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { AgentCategory, AgentQuery } from '@/constants/agent';
 import { Images } from '@/constants/common';
 import { useGetKnowledgeSearchParams } from '@/hooks/route-hook';
@@ -90,44 +96,14 @@ const DataflowResult = () => {
     data: dataset,
   });
 
+  const [stepChangeModal, setStepChangeModal] = useState<{
+    id: number | string;
+    step: TimelineNode;
+  } | null>(null);
+
   const handleStepChange = (id: number | string, step: TimelineNode) => {
     if (isChange) {
-      Modal.show({
-        visible: true,
-        className: '!w-[min(560px,calc(100vw-2rem))]',
-        title: t('dataflowParser.changeStepModalTitle'),
-        children: (
-          <div
-            className="text-sm text-text-secondary"
-            dangerouslySetInnerHTML={{
-              __html: t('dataflowParser.changeStepModalContent', {
-                step: step?.title,
-              }),
-            }}
-          ></div>
-        ),
-        onVisibleChange: () => {
-          Modal.destroy();
-        },
-        footer: (
-          <div className="flex justify-end gap-2">
-            <Button variant={'outline'} onClick={() => Modal.destroy()}>
-              {t('dataflowParser.changeStepModalCancelText')}
-            </Button>
-            <Button
-              variant={'secondary'}
-              className="!bg-state-error text-text-primary"
-              onClick={() => {
-                Modal.destroy();
-                setActiveStepId(id);
-                setIsChange(false);
-              }}
-            >
-              {t('dataflowParser.changeStepModalConfirmText')}
-            </Button>
-          </div>
-        ),
-      });
+      setStepChangeModal({ id, step });
     } else {
       setActiveStepId(id);
     }
@@ -223,6 +199,54 @@ const DataflowResult = () => {
           </div>
         </div>
       </div>
+
+      {stepChangeModal && (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) {
+              setStepChangeModal(null);
+            }
+          }}
+        >
+          <DialogContent className="!w-[min(560px,calc(100vw-2rem))]">
+            <DialogHeader>
+              <DialogTitle>
+                {t('dataflowParser.changeStepModalTitle')}
+              </DialogTitle>
+            </DialogHeader>
+            <div
+              className="text-sm text-text-secondary"
+              dangerouslySetInnerHTML={{
+                __html: t('dataflowParser.changeStepModalContent', {
+                  step: stepChangeModal.step?.title,
+                }),
+              }}
+            ></div>
+            <DialogFooter>
+              <div className="flex justify-end gap-2">
+                <Button
+                  variant={'outline'}
+                  onClick={() => setStepChangeModal(null)}
+                >
+                  {t('dataflowParser.changeStepModalCancelText')}
+                </Button>
+                <Button
+                  variant={'secondary'}
+                  className="!bg-state-error text-text-primary"
+                  onClick={() => {
+                    setStepChangeModal(null);
+                    setActiveStepId(stepChangeModal.id);
+                    setIsChange(false);
+                  }}
+                >
+                  {t('dataflowParser.changeStepModalConfirmText')}
+                </Button>
+              </div>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
     </>
   );
 };

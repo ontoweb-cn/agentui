@@ -1,4 +1,4 @@
-import { Modal } from '@/components/ui/modal/modal';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 import DOMPurify from 'dompurify';
 import { isEmpty } from 'lodash';
 import { useEffect, useRef } from 'react';
@@ -25,7 +25,7 @@ export const useWarnEmptyModel = (
       typeof llmId === 'string'
     ) {
       warnedRef.current = true;
-      Modal.warning({
+      confirmDialog({
         title: t('common.warn'),
         content: (
           <div
@@ -34,11 +34,11 @@ export const useWarnEmptyModel = (
             }}
           ></div>
         ),
-        closable: false,
         showCancel: false,
-        onOk() {
+      }).then((ok) => {
+        if (ok) {
           navigateToModelSetting();
-        },
+        }
       });
     }
   }, [showEmptyModelWarn, embdId, llmId, loading, navigateToModelSetting, t]);

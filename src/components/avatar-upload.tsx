@@ -12,7 +12,13 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Button } from './ui/button';
-import { Modal } from './ui/modal/modal';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 type AvatarUploadProps = {
   value?: string;
@@ -320,29 +326,18 @@ export const AvatarUpload = forwardRef<HTMLInputElement, AvatarUploadProps>(
         </div>
 
         {/* Crop Modal */}
-        <Modal
+        <Dialog
           open={isCropModalOpen}
           onOpenChange={(open) => {
-            setIsCropModalOpen(open);
             if (!open) {
-              setImageToCrop(null);
+              handleCancelCrop();
             }
           }}
-          title={t('setting.cropImage')}
-          size="small"
-          onCancel={handleCancelCrop}
-          onOk={handleCrop}
-          testId={cropModalTestId}
-          okButtonTestId={cropModalOkButtonTestId}
-          // footer={
-          //   <div className="flex justify-end space-x-2">
-          //     <Button variant="secondary" onClick={handleCancelCrop}>
-          //       {t('common.cancel')}
-          //     </Button>
-          //     <Button onClick={handleCrop}>{t('common.confirm')}</Button>
-          //   </div>
-          // }
         >
+          <DialogContent className="max-w-md" data-testid={cropModalTestId}>
+            <DialogHeader>
+              <DialogTitle>{t('setting.cropImage')}</DialogTitle>
+            </DialogHeader>
           <div className="flex flex-col items-center p-4">
             {imageToCrop && (
               <div className="w-full">
@@ -392,7 +387,19 @@ export const AvatarUpload = forwardRef<HTMLInputElement, AvatarUploadProps>(
               </div>
             )}
           </div>
-        </Modal>
+            <DialogFooter>
+              <Button variant="outline" onClick={handleCancelCrop}>
+                {t('modal.cancelText')}
+              </Button>
+              <Button
+                data-testid={cropModalOkButtonTestId}
+                onClick={handleCrop}
+              >
+                {t('modal.okText')}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     );
   },

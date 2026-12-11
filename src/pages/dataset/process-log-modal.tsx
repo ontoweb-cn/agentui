@@ -1,6 +1,12 @@
 import FileStatusBadge from '@/components/file-status-badge';
 import { Button } from '@/components/ui/button';
-import { Modal } from '@/components/ui/modal/modal';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import {
   Tooltip,
   TooltipContent,
@@ -97,68 +103,69 @@ const ProcessLogModal: React.FC<ProcessLogModalProps> = ({
   }, [initData]);
 
   return (
-    <Modal
-      title={title || 'log'}
+    <Dialog
       open={visible}
-      onCancel={onCancel}
-      footer={
-        <div className="flex justify-end">
-          <Button onClick={onCancel}>{tc('common.close')}</Button>
-        </div>
-      }
-      className="process-log-modal"
+      onOpenChange={(open) => {
+        if (!open) {
+          onCancel();
+        }
+      }}
     >
-      <div className=" rounded-lg">
-        <div className="flex flex-wrap ">
-          {Object?.keys(logInfo).map((key) => {
-            if (
-              blackKeyList.includes(key) ||
-              !logInfo[key as keyof typeof logInfo]
-            ) {
-              return null;
-            }
-            if (key === 'details') {
+      <DialogContent className="process-log-modal">
+        <DialogHeader>
+          <DialogTitle>{title || 'log'}</DialogTitle>
+        </DialogHeader>
+        <div className=" rounded-lg">
+          <div className="flex flex-wrap ">
+            {Object?.keys(logInfo).map((key) => {
+              if (
+                blackKeyList.includes(key) ||
+                !logInfo[key as keyof typeof logInfo]
+              ) {
+                return null;
+              }
+              if (key === 'details') {
+                return (
+                  <div className="w-full  mt-2" key={key}>
+                    <InfoItem
+                      label={t(key)}
+                      value={
+                        <div className="w-full  whitespace-pre-line text-wrap bg-bg-card rounded-lg h-fit max-h-[350px] overflow-y-auto scrollbar-auto p-2.5">
+                          {replaceText(logInfo.details)}
+                        </div>
+                      }
+                    />
+                  </div>
+                );
+              }
+              if (key === 'status') {
+                return (
+                  <div className="flex flex-col w-1/2" key={key}>
+                    <span className="text-text-secondary text-sm">
+                      {t('status')}
+                    </span>
+                    <div className="mt-1">
+                      <FileStatusBadge
+                        status={logInfo.status as RunningStatus}
+                        name={RunningStatusMap[logInfo.status as RunningStatus]}
+                      />
+                    </div>
+                  </div>
+                );
+              }
               return (
-                <div className="w-full  mt-2" key={key}>
+                <div className="w-1/2" key={key}>
                   <InfoItem
+                    overflowTip={true}
                     label={t(key)}
-                    value={
-                      <div className="w-full  whitespace-pre-line text-wrap bg-bg-card rounded-lg h-fit max-h-[350px] overflow-y-auto scrollbar-auto p-2.5">
-                        {replaceText(logInfo.details)}
-                      </div>
-                    }
+                    value={logInfo[key as keyof typeof logInfo]}
                   />
                 </div>
               );
-            }
-            if (key === 'status') {
-              return (
-                <div className="flex flex-col w-1/2" key={key}>
-                  <span className="text-text-secondary text-sm">
-                    {t('status')}
-                  </span>
-                  <div className="mt-1">
-                    <FileStatusBadge
-                      status={logInfo.status as RunningStatus}
-                      name={RunningStatusMap[logInfo.status as RunningStatus]}
-                    />
-                  </div>
-                </div>
-              );
-            }
-            return (
-              <div className="w-1/2" key={key}>
-                <InfoItem
-                  overflowTip={true}
-                  label={t(key)}
-                  value={logInfo[key as keyof typeof logInfo]}
-                />
-              </div>
-            );
-          })}
-        </div>
-        {/* <InfoItem label="Details" value={logInfo.details} /> */}
-        {/* <div>
+            })}
+          </div>
+          {/* <InfoItem label="Details" value={logInfo.details} /> */}
+          {/* <div>
           <div>Details</div>
           <div>
             <ul className="space-y-2">
@@ -168,8 +175,14 @@ const ProcessLogModal: React.FC<ProcessLogModalProps> = ({
             </ul>
           </div>
         </div> */}
-      </div>
-    </Modal>
+        </div>
+        <DialogFooter>
+          <div className="flex justify-end">
+            <Button onClick={onCancel}>{tc('common.close')}</Button>
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 };
 

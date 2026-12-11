@@ -1,3 +1,11 @@
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import {
   Form,
   FormControl,
@@ -7,7 +15,6 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Modal } from '@/components/ui/modal/modal';
 import { IModalProps } from '@/interfaces/common';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -42,34 +49,45 @@ const AddingUserModal = ({
     return onOk?.(data.email);
   };
 
+  const handleOpenChange = (open: boolean) => {
+    if (!open) {
+      hideModal?.();
+    }
+  };
+
   return (
-    <Modal
-      title={t('setting.add')}
-      open={visible || false}
-      onOpenChange={(open) => !open && hideModal?.()}
-      onOk={form.handleSubmit(handleOk)}
-      confirmLoading={loading}
-      okText={t('common.ok')}
-      cancelText={t('common.cancel')}
-    >
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleOk)} className="space-y-4">
-          <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel required>{t('setting.email')}</FormLabel>
-                <FormControl>
-                  <Input placeholder={t('setting.email')} {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </form>
-      </Form>
-    </Modal>
+    <Dialog open={visible || false} onOpenChange={handleOpenChange}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{t('setting.add')}</DialogTitle>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(handleOk)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel required>{t('setting.email')}</FormLabel>
+                  <FormControl>
+                    <Input placeholder={t('setting.email')} {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </form>
+        </Form>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => handleOpenChange(false)}>
+            {t('common.cancel')}
+          </Button>
+          <Button loading={loading} onClick={form.handleSubmit(handleOk)}>
+            {t('common.ok')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 };
 

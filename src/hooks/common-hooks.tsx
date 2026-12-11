@@ -1,4 +1,4 @@
-import { Modal } from '@/components/ui/modal/modal';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 import isEqual from 'lodash/isEqual';
 import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -91,46 +91,30 @@ export const useShowDeleteConfirm = () => {
   const { t } = useTranslation();
   const showDeleteConfirm = useCallback(
     ({ title, content, onOk, onCancel, header }: IProps): Promise<number> => {
-      return new Promise((resolve, reject) => {
-        Modal.show({
-          title: header,
-          closable: !!header,
-          visible: true,
-          onVisibleChange: () => {
-            Modal.destroy();
-          },
-          footer: null,
-          maskClosable: false,
-          okText: t('common.delete'),
-          cancelText: t('common.cancel'),
-          style: {
-            width: '450px',
-          },
-          zIndex: 1000,
-          okButtonClassName:
-            'bg-state-error text-white hover:bg-state-error hover:text-white',
-          onOk: async () => {
-            try {
-              const ret = await onOk?.();
-              resolve(ret);
-              console.info(ret);
-            } catch (error) {
-              reject(error);
-            }
-          },
-          onCancel: () => {
-            onCancel?.();
-            Modal.destroy();
-          },
-          children: (
-            <div className="flex flex-col justify-start items-start mt-3">
-              <div className="text-lg font-medium">
-                {title ?? t('common.deleteModalTitle')}
-              </div>
-              <div className="text-base font-normal">{content}</div>
+      // U2（ui-audit 2026-12-11）：Modal.show 命令式接口退役，改 AlertDialog 命令式确认框。
+      // 契约保持 Promise<number>（消费方以 resCode===0 判成功，onOk 返回值透传）；
+      // 行为差异注记：旧实现 onCancel 只销毁弹窗、Promise 永不 settle（悬挂缺陷），
+      // 新实现取消显式 resolve(-1)（非 0=未确认）。
+      return confirmDialog({
+        title: header,
+        okText: t('common.delete'),
+        cancelText: t('common.cancel'),
+        okClassName: 'bg-state-error text-white hover:bg-state-error hover:text-white',
+        content: (
+          <div className="flex flex-col justify-start items-start gap-1">
+            <div className="text-lg font-medium">
+              {title ?? t('common.deleteModalTitle')}
             </div>
-          ),
-        });
+            <div className="text-base font-normal">{content}</div>
+          </div>
+        ),
+      }).then(async (ok) => {
+        if (!ok) {
+          onCancel?.();
+          return -1;
+        }
+        const ret = await onOk?.();
+        return (ret as number) ?? 0;
       });
     },
     [t],

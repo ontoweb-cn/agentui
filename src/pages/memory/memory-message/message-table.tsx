@@ -5,8 +5,14 @@ import {
 import { EmptyType } from '@/components/empty/constant';
 import Empty from '@/components/empty/empty';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { IntellectPagination } from '@/components/ui/intellect-pagination';
-import { Modal } from '@/components/ui/modal/modal';
 import { Switch } from '@/components/ui/switch';
 import {
   Table,
@@ -399,61 +405,64 @@ export function MemoryTable({
       )}
 
       {showMessageContentDialog && (
-        <Modal
-          title={t('memory.messages.content')}
+        <Dialog
           open={showMessageContentDialog}
           onOpenChange={setShowMessageContentDialog}
-          className="!w-[min(640px,calc(100vw-2rem))]"
-          footer={
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowMessageContentDialog(false)}
-                className={
-                  'px-2 py-1 border border-border-button rounded-md hover:bg-bg-card hover:text-text-primary '
-                }
-              >
-                {t('common.close')}
-              </button>
-            </div>
-          }
         >
-          <div className="flex flex-col gap-2.5">
-            <div className="text-text-secondary text-sm">
-              {t('memory.messages.sessionId')}:&nbsp;&nbsp;
-              {selectedMessage.session_id}
-            </div>
-            {selectedMessageContent?.content && (
-              <div className="w-full bg-accent-primary-5  whitespace-pre-line text-wrap rounded-lg h-fit max-h-[350px] overflow-y-auto scrollbar-auto px-2.5 py-1">
-                {replaceText(selectedMessageContent?.content || '')}
+          <DialogContent className="!w-[min(640px,calc(100vw-2rem))]">
+            <DialogHeader>
+              <DialogTitle>{t('memory.messages.content')}</DialogTitle>
+            </DialogHeader>
+            <div className="flex flex-col gap-2.5">
+              <div className="text-text-secondary text-sm">
+                {t('memory.messages.sessionId')}:&nbsp;&nbsp;
+                {selectedMessage.session_id}
               </div>
-            )}
-            {selectedMessageContent?.content_embed && (
-              <div className="flex gap-2 items-center">
-                <CopyToClipboard
-                  text={selectedMessageContent?.content_embed}
-                  onCopy={() => {
-                    setCopied(true);
-                    setTimeout(() => setCopied(false), 1000);
-                  }}
-                >
-                  <Button
-                    variant={'ghost'}
-                    className="border border-border-button "
+              {selectedMessageContent?.content && (
+                <div className="w-full bg-accent-primary-5  whitespace-pre-line text-wrap rounded-lg h-fit max-h-[350px] overflow-y-auto scrollbar-auto px-2.5 py-1">
+                  {replaceText(selectedMessageContent?.content || '')}
+                </div>
+              )}
+              {selectedMessageContent?.content_embed && (
+                <div className="flex gap-2 items-center">
+                  <CopyToClipboard
+                    text={selectedMessageContent?.content_embed}
+                    onCopy={() => {
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 1000);
+                    }}
                   >
-                    {t('memory.messages.contentEmbed')}
-                    <Copy />
-                  </Button>
-                </CopyToClipboard>
-                {copied && (
-                  <span className="text-xs text-text-secondary">
-                    {t('memory.messages.copied')}
-                  </span>
-                )}
+                    <Button
+                      variant={'ghost'}
+                      className="border border-border-button "
+                    >
+                      {t('memory.messages.contentEmbed')}
+                      <Copy />
+                    </Button>
+                  </CopyToClipboard>
+                  {copied && (
+                    <span className="text-xs text-text-secondary">
+                      {t('memory.messages.copied')}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+            <DialogFooter>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowMessageContentDialog(false)}
+                  className={
+                    'px-2 py-1 border border-border-button rounded-md hover:bg-bg-card hover:text-text-primary '
+                  }
+                >
+                  {t('common.close')}
+                </button>
               </div>
-            )}
-          </div>
-        </Modal>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
 
       {isModalVisible && (
