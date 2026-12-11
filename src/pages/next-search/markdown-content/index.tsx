@@ -224,7 +224,7 @@ const MarkdownContent = ({
         return (
           <Popover>
             <PopoverTrigger>
-              <span className="text-text-secondary bg-bg-card rounded-2xl px-1 mx-1 text-nowrap">
+              <span className="text-text-secondary bg-bg-card rounded-xl px-1 mx-1 text-nowrap">
                 Fig. {chunkIndex + 1}
               </span>
             </PopoverTrigger>

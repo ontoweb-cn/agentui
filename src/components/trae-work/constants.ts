@@ -7,16 +7,16 @@ import type { TaskStatus, ProgressNodeStatus, WorkMode } from './types';
 export const TASK_STATUS_COLOR: Record<TaskStatus, string> = {
   running: 'var(--trae-green)',
   completed: 'var(--trae-green-dim)',
-  failed: 'rgb(var(--trae-error))',
+  failed: 'var(--trae-error)',
   cancelled: 'var(--trae-grey-2)',
   pending: 'var(--trae-grey-2)',
 };
 
 /** TaskStatus → 文本色映射(浅色背景保证对比度,深色主题用亮绿) */
 export const TASK_STATUS_TEXT_COLOR: Record<TaskStatus, string> = {
-  running: 'rgb(var(--accent-primary-text))',
-  completed: 'rgb(var(--accent-primary-text))',
-  failed: 'rgb(var(--trae-error-text))',
+  running: 'var(--accent-primary-text)',
+  completed: 'var(--accent-primary-text)',
+  failed: 'var(--trae-error-text)',
   cancelled: 'var(--trae-grey-2)',
   pending: 'var(--trae-grey-2)',
 };
@@ -32,9 +32,9 @@ export const TASK_STATUS_LABEL_KEY: Record<TaskStatus, string> = {
 
 /** ProgressNodeStatus → 圆点色 token 映射 */
 export const PROGRESS_NODE_COLOR: Record<ProgressNodeStatus, string> = {
-  running: 'rgb(var(--accent-primary-text))',
-  completed: 'rgb(var(--accent-primary-text))',
-  failed: 'rgb(var(--trae-error))',
+  running: 'var(--accent-primary-text)',
+  completed: 'var(--accent-primary-text)',
+  failed: 'var(--trae-error)',
   skipped: 'var(--trae-grey-2)',
 };
 

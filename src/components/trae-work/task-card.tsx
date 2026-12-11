@@ -92,7 +92,7 @@ export const TaskCard = React.forwardRef<HTMLDivElement, TaskCardProps>(
               : undefined,
           }}
           className={cn(
-            'relative border border-trae-line rounded-trae-xl',
+            'relative border border-trae-line rounded-xl',
             'bg-trae-card transition-all duration-trae-base',
             // spec-013 P2-Q6: cursor-pointer 仅在可点击时生效
             onClick && 'cursor-pointer',
@@ -213,7 +213,7 @@ export const TaskCard = React.forwardRef<HTMLDivElement, TaskCardProps>(
               <button
                 type="button"
                 onClick={handleRetry}
-                className="inline-flex size-6 items-center justify-center rounded-trae-sm text-trae-grey transition-colors hover:bg-trae-green-soft hover:text-accent-primary-text focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-primary-text"
+                className="inline-flex size-6 items-center justify-center rounded-md text-trae-grey transition-colors hover:bg-trae-green-soft hover:text-accent-primary-text focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-primary-text"
                 aria-label={t('taskCard.retry')}
                 title={t('taskCard.retry')}
               >
@@ -224,7 +224,7 @@ export const TaskCard = React.forwardRef<HTMLDivElement, TaskCardProps>(
               <button
                 type="button"
                 onClick={handleDelete}
-                className="inline-flex size-6 items-center justify-center rounded-trae-sm text-trae-grey transition-colors hover:bg-trae-error/10 hover:text-trae-error focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-primary-text"
+                className="inline-flex size-6 items-center justify-center rounded-md text-trae-grey transition-colors hover:bg-trae-error/10 hover:text-trae-error focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-primary-text"
                 aria-label={t('taskCard.delete')}
                 title={t('taskCard.delete')}
               >

@@ -2,26 +2,24 @@
 /**
  * check-skins — 皮肤变量包校验(P0 内置多套配色)。
  *
- * 皮肤只通过 CSS 变量覆盖实现、不触碰 Tailwind class,但变量有三层名称空间,
- * 且消费侧取值格式不一致(--bg-base 是完整色值、--text-primary 是 rgb 三元组、
- * --primary 是 hsl 三元组),靠人工评审极易漏改或写错格式。本脚本把这些约束固化:
+ * T6 改造后(2026-12-11):根层 = shadcn 官方变量,皮肤只覆盖官方根层子集加项目
+ * 扩展变量,全部完整色值;品牌色/状态色等由 tailwind.css 与 less/variable.less
+ * 从根层别名或派生。本脚本把这些约束固化:
  *
  *   1. manifest:id 唯一且为小写短横线,defaultSkinId 必须存在,preview 为 2 个色值;
  *   2. 结构:每个非默认皮肤必须有 <id>.css,且同时含
  *        :root[data-skin='id'] 与 :root[data-skin='id'].dark 两个块;
  *   3. 完整:两块都必须覆盖 L1_REQUIRED 全部键(缺键 = 该区域回落到别的配色);
- *   4. 格式:取值必须匹配声明格式(color / rgb / hsl),禁止混用;
- *   5. 死键:禁止覆盖 DEAD_KEYS —— 它们在 tailwind.css `@theme inline` 中被映射到别的变量,覆盖不生效;
- *   6. 品牌镜像:覆盖 --accent-primary 就必须同时覆盖 --trae-green 系列
- *      (TRAE 组件读 --trae-*,不读 accent,漏改会残留绿色);
- *   7. 装配:src/skins/index.ts 必须静态 import 每个皮肤 CSS,否则样式不被打包;
- *   8. 孤儿:src/skins 下不允许多余的 .css(未在 manifest 注册);
- *   9. 色板:manifest.palette 若声明,必须 light/dark 两段齐全、四色合法,且与皮肤
- *      CSS 的 --bg-base / --bg-component / --accent-primary / --text-primary 一致
+ *   4. 格式:取值必须是完整色值;
+ *   5. 死键:禁止覆盖 DEAD_KEYS —— 别名/派生变量,覆盖会破坏跟随链;
+ *   6. 装配:src/skins/index.ts 必须静态 import 每个皮肤 CSS,否则样式不被打包;
+ *   7. 孤儿:src/skins 下不允许多余的 .css(未在 manifest 注册);
+ *   8. 色板:manifest.palette 若声明,必须 light/dark 两段齐全、四色合法,且与皮肤
+ *      CSS 的 --background / --bg-component / --primary / --foreground 一致
  *      (缩略图色值不能与真实皮肤脱节)。
  *
  * 新增/修改皮肤后运行:node scripts/check-skins.mjs
- * 变量清单与格式示例见 src/skins/ocean.css 顶部注释。
+ * 变量清单见脚本内 L1_REQUIRED,取值示例见 src/skins/tgc.css。
  */
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -36,78 +34,61 @@ const INDEX_FILE = path.join(SKIN_DIR, 'index.ts');
 const TAILWIND_CSS = path.join(ROOT, 'tailwind.css');
 
 const COLOR = 'color';
-const RGB = 'rgb';
-const HSL = 'hsl';
 
-/** L1:两段都必须覆盖。取值来源为 src/tailwind.css 的 :root 与 .dark。 */
+/**
+ * L1 必填变量（T6 改造后）：官方根层子集 + 项目扩展变量。
+ * 全部完整色值；皮肤只覆盖这些，其余经 tailwind.css 的别名/派生自动跟随。
+ */
 const L1_REQUIRED = {
-  // 背景
-  '--bg-base': COLOR,
-  '--bg-component': COLOR,
-  '--bg-card': COLOR,
-  '--bg-canvas': RGB,
-  '--bg-list': RGB,
+  '--background': COLOR,
+  '--foreground': COLOR,
+  '--popover': COLOR,
+  '--primary': COLOR,
+  '--primary-foreground': COLOR,
+  '--muted': COLOR,
+  '--muted-foreground': COLOR,
+  '--accent': COLOR,
+  '--destructive': COLOR,
+  '--state-error': COLOR,
+  '--sidebar': COLOR,
+  '--sidebar-foreground': COLOR,
   '--background-inverse-standard': COLOR,
   '--background-inverse-strong': COLOR,
-  // 文本
-  '--text-primary': RGB,
-  '--text-secondary': RGB,
+  '--bg-component': COLOR,
+  '--bg-canvas': COLOR,
+  '--bg-list': COLOR,
   '--text-disabled': COLOR,
-  '--colors-text-neutral-strong': COLOR,
-  // 描边
-  '--border-default': COLOR,
   '--border-accent': COLOR,
   '--border-button': COLOR,
-  // 强调色
-  '--accent-primary': RGB,
-  '--accent-primary-text': RGB,
-  // shadcn 兼容层(只列仍然生效的键)
-  '--primary': HSL,
-  '--muted': HSL,
-  '--accent': HSL,
-  '--popover': HSL,
-  '--destructive': HSL,
-  '--sidebar-background': HSL,
-  '--sidebar-foreground': HSL,
+  '--accent-primary-text': COLOR,
 };
 
-/** 品牌镜像:改 --accent-primary 时连带的 TRAE 令牌 */
-const BRAND_MIRROR = {
-  '--trae-green': COLOR,
-  '--trae-green-bright': COLOR,
-  '--trae-green-glow': COLOR,
-  '--trae-green-soft': COLOR,
-};
-
-/** 禁止覆盖:tailwind.css @theme inline 已把这些名字映射到别的变量,覆盖是无效的 */
+/** 死键：皮肤里覆盖了也不生效或破坏派生链，禁止覆盖。 */
 const DEAD_KEYS = new Map([
-  ['--background', 'bg-background 直接 var() 取值,浅色值为 HSL 三元组(非法),待迁移后再纳入'],
-  ['--foreground', 'text-foreground 实际映射 --colors-text-neutral-strong'],
-  ['--card', 'bg-card 实际映射 --background-inverse-standard'],
-  ['--secondary', 'bg-secondary 实际映射 --background-inverse-strong'],
-  ['--border', 'border-border 实际映射 --border-default'],
+  ['--bg-base', 'T6 别名:等于 --background,改 --background'],
+  ['--bg-card', 'T6 别名:等于 --muted,改 --muted'],
+  ['--text-primary', 'T6 别名:等于 --foreground,改 --foreground'],
+  ['--text-secondary', 'T6 别名:等于 --muted-foreground,改 --muted-foreground'],
+  ['--border-default', 'T6 别名:等于 --border,改 --border'],
+  ['--accent-primary', 'T7 别名:等于 --primary,改 --primary'],
+  ['--trae-green', '品牌派生:由 --primary 经 color-mix 派生(less/variable.less),不要手写'],
+  ['--trae-green-bright', '品牌派生:由 --primary 经 color-mix 派生(less/variable.less),不要手写'],
+  ['--trae-green-glow', '品牌派生:由 --primary 经 color-mix 派生(less/variable.less),不要手写'],
+  ['--trae-green-soft', '品牌派生:由 --primary 经 color-mix 派生(less/variable.less),不要手写'],
+  ['--card', '经 --background-inverse-standard 跟随,改 --background-inverse-standard'],
+  ['--secondary', '经 --background-inverse-strong 跟随,改 --background-inverse-strong'],
+  ['--sidebar-background', '已更名 --sidebar(T6),改 --sidebar'],
 ]);
 
-/** 内置默认强调色(rgb 三元组);与此不同即视为自定义品牌色 */
-const DEFAULT_ACCENT_PRIMARY = '17 197 102';
-
 const FORMAT_TEST = {
-  [COLOR]: (v) =>
-    /^(#[0-9a-f]{3,8}|(?:rgb|rgba|hsl|hsla)\(.*\)|transparent|var\(--[\w-]+\))$/i.test(
-      v,
+  [COLOR]: (value) =>
+    /^(#[0-9a-f]{3,8}|(?:rgb|rgba|hsl|hsla)\(.*\)|transparent|color-mix\(.*\)|var\(--[\w-]+\))$/i.test(
+      value,
     ),
-  [RGB]: (v) => {
-    if (!/^\d{1,3}\s+\d{1,3}\s+\d{1,3}$/.test(v)) return false;
-    return v.split(/\s+/).every((n) => Number(n) <= 255);
-  },
-  [HSL]: (v) =>
-    /^-?\d{1,3}(?:\.\d+)?\s+\d{1,3}(?:\.\d+)?%\s+\d{1,3}(?:\.\d+)?%$/.test(v),
 };
 
 const FORMAT_HINT = {
   [COLOR]: '完整色值,如 #ffffff / rgba(0,0,0,.2)',
-  [RGB]: 'rgb 三元组,如 22 22 24(消费侧写 rgb(var(--x)))',
-  [HSL]: 'hsl 三元组,如 222.2 47.4% 11.2%(消费侧写 hsl(var(--x)))',
 };
 
 const errors = [];
@@ -157,10 +138,10 @@ const PALETTE_KEYS = ['base', 'surface', 'accent', 'text'];
  * 用户看到的预览就是假的,因此逐模式比对(仅对可归一化的取值生效)。
  */
 const PALETTE_SOURCES = {
-  base: '--bg-base',
+  base: '--background',
   surface: '--bg-component',
-  accent: '--accent-primary',
-  text: '--text-primary',
+  accent: '--primary',
+  text: '--foreground',
 };
 
 /**
@@ -418,23 +399,9 @@ function checkSkinFile(skin, css, indexSource) {
       }
     }
 
-    // 6. 品牌镜像
-    const accent = decls.get('--accent-primary');
-    const customBrand = accent !== undefined && accent !== DEFAULT_ACCENT_PRIMARY;
-    if (customBrand) {
-      for (const [key, format] of Object.entries(BRAND_MIRROR)) {
-        const value = decls.get(key);
-        if (value === undefined) {
-          fail(`${label} 覆盖了 --accent-primary,必须同步 ${key}(TRAE 组件不读 accent)`);
-        } else if (!FORMAT_TEST[format](value)) {
-          fail(`${label} ${key} 格式应为${FORMAT_HINT[format]},实际 "${value}"`);
-        }
-      }
-    }
-
-    // 未在白名单内的键只提示,便于皮肤扩展图表/状态色
+    // 6. 未在白名单内的键只提示,便于皮肤扩展图表/状态色
     for (const key of decls.keys()) {
-      if (L1_REQUIRED[key] || BRAND_MIRROR[key] || DEAD_KEYS.has(key)) continue;
+      if (L1_REQUIRED[key] || DEAD_KEYS.has(key)) continue;
       warn(`${label} 覆盖了非白名单变量 ${key}(确认确有必要)`);
     }
   }

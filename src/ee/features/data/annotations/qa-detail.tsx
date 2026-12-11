@@ -172,7 +172,7 @@ export default function AnnotationTaskDetail() {
             <h2 className="text-lg font-medium">{task.title}</h2>
             <span
               className={cn(
-                'rounded px-1.5 py-0.5 text-xs',
+                'rounded-md px-1.5 py-0.5 text-xs',
                 STATUS_BADGE[task.status] ?? STATUS_BADGE.draft,
               )}
             >

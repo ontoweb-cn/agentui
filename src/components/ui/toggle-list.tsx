@@ -204,7 +204,7 @@ export function ToggleList<V = unknown>({
           })
         }
         className={cn(
-          'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded text-sm',
+          'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm',
           'h-8 px-3 bg-bg-card text-text-secondary border border-border-button self-start',
           'hover:bg-border-button hover:text-text-primary',
           'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-primary/40',

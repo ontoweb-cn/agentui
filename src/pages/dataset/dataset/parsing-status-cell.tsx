@@ -28,7 +28,7 @@ const IconMap = {
     <IconFontFill name="play" className="text-accent-primary-text size-[1em]" />
   ),
   [RunningStatus.RUNNING]: (
-    <CircleX color="rgba(var(--state-error))" className="size-[1em]" />
+    <CircleX color="var(--state-error)" className="size-[1em]" />
   ),
   [RunningStatus.CANCEL]: (
     <IconFontFill name="reparse" className="text-accent-primary-text" />

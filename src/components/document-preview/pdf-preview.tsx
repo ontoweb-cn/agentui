@@ -70,7 +70,7 @@ const PdfPreview = ({
   return (
     <div
       className={cn(
-        'relative size-full rounded overflow-hidden',
+        'relative size-full rounded-md overflow-hidden',
         '[&_.pdfViewer.removePageBorders_.page]:last-of-type:mb-0',
         className,
       )}

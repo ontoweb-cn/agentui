@@ -149,7 +149,7 @@ export const ToolPanel = React.forwardRef<HTMLDivElement, ToolPanelProps>(
                 disabled={disabled}
                 onClick={() => handleOpenChange(!expanded)}
                 className={cn(
-                  'inline-flex size-5 items-center justify-center rounded text-trae-grey',
+                  'inline-flex size-5 items-center justify-center rounded-md text-trae-grey',
                   'transition-colors duration-trae-fast',
                   disabled
                     ? 'cursor-not-allowed opacity-50'

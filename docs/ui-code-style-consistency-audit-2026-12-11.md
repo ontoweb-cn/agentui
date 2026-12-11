@@ -16,7 +16,7 @@
 3. 另有 42 种类名从来没有生效过（T4、T5），例如 `bg-bg-secondary` 在 43 处用了但令牌不存在，登录页翻转卡片用的 `perspective-1000`、`transform-style-3d` 也不是有效的类名；`bg-background` 能生成规则，但在浅色模式下解析成非法颜色（T3）。
 4. 没有任何环节拦这些问题：没有提交钩子，CI 只跑 type-check 和 jest，lint 和 Prettier 哪里都不跑，lint 范围只到 `src`，守卫脚本只拦新增（6.1 节）。
 5. 口径类问题（颜色、字号、圆角、提示条、弹层）数量最大，需要先定口径再改（6.2、6.4 节）。
-6. 2026-12-11 已定七项：门户页面要支持英文（I1），弹层统一用 shadcn `dialog`（U2），颜色以 shadcn 标准变量为根、设计令牌做别名（T6），新代码写 shadcn 标准名、存量的类名不批量改（命名策略），主按钮改成品牌色（T7），错误色用 TRAE 那组红的数值（T8），字号只留 Tailwind 六档（T11），圆角留四档加全圆（T12）。T3 和 T9 随 T6 解决。整改一项都还没开始。
+6. 2026-12-11 已定七项（见上）；同日在分支 `feat/style-tokens-shadcn-root` 完成 T2/T3/T6/T7/T8/T9/T12 的实施并通过回归，报告在 `tests/e2e-tests/reports/REPORT-style-tokens-2026-12-11.md`。门户页面要支持英文（I1），弹层统一用 shadcn `dialog`（U2），颜色以 shadcn 标准变量为根、设计令牌做别名（T6），新代码写 shadcn 标准名、存量的类名不批量改（命名策略），主按钮改成品牌色（T7），错误色用 TRAE 那组红的数值（T8），字号只留 Tailwind 六档（T11），圆角留四档加全圆（T12）。T3 和 T9 随 T6 解决。整改一项都还没开始。
 
 ## 2. 评审结论
 
@@ -74,6 +74,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 | 5.2、7.7 | 皮肤必填的 27 个变量里有 7 个是 shadcn 标准名 | `--sidebar-background` 在官方主题里叫 `--sidebar` | 6 个同名 |
 | 5.2、T3 | 把 `src/components/jsonjoy-builder/index.css` 当成在用的文件 | 全仓库没有任何地方引用它 | 记入 F3，可以直接删 |
 | 5.2、T6 | 别名表 8 个令牌全部并入官方名 | 实施设计复核发现 `bg-input`/`bg-component` 与官方 `--input`/`--card` 值不同，并入会改变官方名用法的外观 | 别名落地 6 个、合计 2297 处，两个保留为扩展变量 |
+| 5.2、T8 | `--destructive`/`--state-error`/`--trae-error*` 全指向一个值 | 截图比对发现暗色 destructive 按钮白字压 #F87171 只有 2.54（改前 4.28），填充和文字对红的需求相反 | 拆成填充/文字成对：填充 #DC2626 两模式同值，文字深色 #F87171；tgc/graphite 各按设计包与对比度定值 |
 
 ## 3. 口径与复核方法
 
@@ -119,13 +120,13 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 | T3 | P0 | `bg-background` 在浅色模式下无效 | 29 处、24 个文件 | 随 T6 解决 |
 | T4 | P0 | 引用了不存在的令牌 | 约 80 处 | 是 |
 | T5 | P1 | 工具类拼错或动画名未定义 | 24 处 | 是 |
-| T6 | P1 | 四种颜色口径并存 | 117 个文件混用 | 已决策：shadcn 为根 |
-| T7 | P1 | 「主色」有四个值 | 约 300 个文件（有重叠） | 已决策：品牌色主按钮 |
-| T8 | P1 | 「错误色」有三个值 | 约 135 个文件（有重叠） | 已决策 |
+| T6 | P1 | 四种颜色口径并存 | 117 个文件混用 | 已完成 |
+| T7 | P1 | 「主色」有四个值 | 约 300 个文件（有重叠） | 已完成 |
+| T8 | P1 | 「错误色」有三个值 | 约 135 个文件（有重叠） | 已完成 |
 | T9 | P2 | 令牌值格式三种，品牌色靠手工双镜像 | `tailwind.css`、`src/skins/` | 随 T6 解决 |
 | T10 | P2 | 8 个令牌只在暗色段定义 | 1 处使用 | 否 |
 | T11 | P1 | 字号三套刻度，同名不同值 | 约 1900 处 | 已决策 |
-| T12 | P2 | 圆角档位混用，相邻档只差 1px | 约 900 处 | 已决策 |
+| T12 | P2 | 圆角档位混用，相邻档只差 1px | 约 900 处 | 已完成 |
 | T13 | P1 | Tailwind 默认调色板硬编码 | 49 个文件 | 否 |
 | T14 | P1 | 裸色值存量 | 63 个文件 298 处 | 否 |
 | S1 | P2 | Tailwind、CSS Modules、全局 less、内联样式混用 | 711 个组件 | 是 |
@@ -185,7 +186,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 | T3 | `bg-background` 浅色无效，修复后会出现显式白底 | 不单独改，随 T6 解决；29 处的底色放进 T6 的验收 | 2026-12-11 | 随 T6 解决 |
 | T9 | 令牌值统一成哪种格式 | 随 T6 解决：根层存完整色值，品牌色只留 `--accent-primary` 一个来源 | 2026-12-11 | 随 T6 解决 |
 | T7 | 主色用哪个值 | 主按钮改成品牌色（推荐的是保持黑白，用户没有采纳），文字色按皮肤配套，见 5.2 | 2026-12-11 | 已决策 |
-| T8 | 错误色用哪个值 | TRAE 那组红的数值，见 5.2 | 2026-12-11 | 已决策 |
+| T8 | 错误色用哪个值 | TRAE 那组红的数值；实施时细化为填充/文字成对（`--destructive` 填充 #DC2626 两模式同值，`--state-error` 文字安全值深色 #F87171），见 5.2 | 2026-12-11 | 已决策 |
 | T11 | 字号留几档 | Tailwind 六档，见 5.2 | 2026-12-11 | 已决策 |
 | T12 | 圆角留几档 | 4、6、8、12px 加全圆，见 5.2 | 2026-12-11 | 已决策 |
 | T6、T7 动工前 | 锁定目录 `src/components/ui/` 里有 5 个文件要改：`button.tsx`、`sidebar.tsx`、`date-picker.tsx`、`radio-group.tsx`、`radio.tsx` | | | 待你同意 |
@@ -247,9 +248,10 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 
 - 三个候选当文字用都不达标。`--state-error` 的 #D8494B 在八种皮肤和明暗组合里是 3.87 到 4.61，只有 ocean 暗色过 4.5。`--destructive` 在默认皮肤暗色下只有 1.83，graphite 暗色下 2.79，基本看不见。
 - TRAE 的错误色是唯一接近达标的：浅色 #DC2626 是 4.43 到 4.83（只有 graphite 浅色差一点），深色 #F87171 是 6.21 到 7.03。它自带暗色变体，`src/less/variable.less:17-19` 的注释写明了是按对比度调出来的。
-- 决策（2026-12-11 用户确认）：`--state-error` 浅色改成 #DC2626、深色改成 #F87171；`--destructive`、`--trae-error`、`--trae-error-text` 都指向它。名字保留 `state-error`，因为它有 97 个文件在用，`destructive` 只有 22 个。
-- 错误按钮的底色也用这个值：白字压在 #DC2626 上是 4.83，压在 #EF4444 上只有 3.76。
-- tgc 皮肤的错误色是学校设计包给定的（浅色 #BC4F3D，深色 #C77768 是它调亮后的值），保留，改挂到 `--state-error` 上。
+- 决策（2026-12-11 用户确认按推荐，实施时按填充/文字成对细化）：`--destructive` 定为**填充**色，#DC2626 两种模式同值（白字压底 4.83 达标）；`--state-error` 定为**文字安全**值，浅色同填充，深色 #F87171（深色底上 6.21 到 7.03）。名字保留 `state-error`，因为它有 97 个文件在用（都是文字用法），`destructive` 只有 22 个。`--trae-error` 指向填充、`--trae-error-text` 指向文字值。
+  - 成对的原因：实施截图比对发现最初的「三者都指向一个值」在暗色下有回归——destructive 按钮是白字压底，压 #F87171 只有 2.54，比改前的 #D8494B（4.28）还差。填充需要深红保白字，文字需要亮红保深底，一个值满足不了两个方向，所以拆开。
+- 错误按钮的底色用填充值：白字压 #DC2626 是 4.83（浅、深两种模式相同），压 #EF4444 只有 3.76。
+- tgc 皮肤用学校设计包：填充 `--destructive` #BC4F3D 两种模式（白字压底 4.61）；文字 `--state-error` 浅色同填充，深色用设计包为文字调亮的 #C77768。graphite 浅色填充加深为 #CC2424（#DC2626 在 graphite 底上只有 4.43）。
 - 成功色和警告色当文字用同样不达标：`--state-success` 浅色 3.03 到 3.30，`--state-warning` 浅色 1.74 到 1.90。建议这次一并按「填充色加文字色」成对定义，做法和 `accent-primary`、`accent-primary-text` 一样。
 
 **字号留几档（T11）：只留 Tailwind 六档。**
@@ -327,7 +329,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 - 做法（已用编译器验证）：在 `tailwind.css` 的 `@theme inline` 里加 `--border-width-0\.5: 0.5px;`，可以恢复 `border-0.5`、四个单边变体和 `hover:border-0.5`。`divide-x-0.5`（3 处）用这个办法仍不生成规则，需要改成显式边框或任意值写法。
 - 验收：编译产物里 `.border-0\.5` 的宽度是 `0.5px`；浅色和暗色模式下，按钮 outline 变体在浏览器里有细边框。
 
-#### T2 裸 `rounded` 从 6px 变成 4px（迁移回归） `[ ]` P0
+#### T2 裸 `rounded` 从 6px 变成 4px（迁移回归） `[x]` P0 已完成（并入 T12 实施）
 
 - 现状：21 处、16 个文件：`src/components/next-message-item/clarify-card.tsx`（3 处）、`src/components/ui/button.tsx`（3 处）、`src/ee/features/data/annotations/qa-annotate.tsx`（2 处），其余 13 个文件各 1 处。
 - 证据：v3 配置里 `DEFAULT: '0.375rem'`（6px），迁移前的产物是 `.rounded{border-radius:.375rem}`；现在编译出来是 `0.25rem`（4px），与 `rounded-xs` 同值。
@@ -335,7 +337,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 - 做法：把 21 处改成 `rounded-md`，这也是迁移注释的原意。不建议用 `@theme { --radius: … }` 去补：`tailwind.css:445` 已经有一个运行时的 `--radius: 0.5rem`，两层会互相干扰。
 - 验收：全仓库没有作为完整类名的 `rounded`；按钮各尺寸档位的圆角是 6px。
 
-#### T3 `bg-background` 在浅色模式下无效 `[ ]` P0 随 T6 解决
+#### T3 `bg-background` 在浅色模式下无效 `[x]` P0 已随 T6 解决
 
 - 现状：`tailwind.css:41` 把 `--color-background` 映射成 `var(--background)`，而 `:416` 的 `--background` 值是裸的 hsl 三元组 `0 0% 100%`。编译结果是 `.bg-background { background-color: var(--background) }`，代入后 `background-color: 0 0% 100%` 不是合法颜色，按 CSS 规范该属性回到初始值，也就是透明。暗色段（`:583`）的值是 `rgba(11, 10, 18, 1)`，所以暗色下有效。
 - 位置：24 个文件、29 处。`src/components/ui/sidebar.tsx`（3 处）、`src/components/ui/avatar.tsx`、`src/components/ui/transfer-list.tsx`、`src/components/avatar-upload.tsx`（各 2 处）等。`src/components/jsonjoy-builder/index.css:192` 也定义了 `--background`，但这个文件没有任何地方引用，见 F3。
@@ -378,7 +380,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 - 做法：拼错的按原意改成正确的类名（`hyphens-auto`、`p-0`、`transition-colors`、`truncate`、`break-words` 或 `whitespace-normal`）。动画要么补 `@keyframes` 和 `--animate-*` 令牌，要么删掉类名，需要先确认这些位置原本是否该有动效。
 - 验收：G5 的类名校验通过；登录页背景、检索页入场在浏览器里确认。
 
-#### T6 四种颜色口径并存，按模块各用一套 `[ ]` P1 已决策：shadcn 为根，设计令牌做别名
+#### T6 四种颜色口径并存，按模块各用一套 `[x]` P1 已完成（2026-12-11 实施）
 
 - 现状：711 个组件文件里，设计令牌（`bg-bg-*`、`text-text-*`、`text-state-*`）397 个，shadcn 语义色（`bg-background`、`text-muted-foreground`、`text-destructive`）134 个，trae 令牌（`*-trae-*`）13 个，Tailwind 默认调色板 49 个。117 个文件在同一文件里混用两种以上，29 个混用三种以上。
 - 按出现次数看差距更大：设计令牌 3491 处，shadcn 语义色 774 处，trae 颜色类约 60 处（7.6）。`src/ee/features/models` 60 个组件没有一个用 shadcn 语义色。
@@ -387,7 +389,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 - 决策（2026-12-11，用户确认）：以 shadcn 官方主题的 31 个颜色变量为根层，设计令牌在 `tailwind.css` 里改成引用根层的别名，组件里的类名不动；trae 的颜色令牌退役；36 个无人引用的颜色令牌删掉。同时定了命名策略：新代码写 shadcn 标准名，存量的设计令牌类名作为别名长期保留，不批量改。T3、T9 随本条解决。
 - 做法（2026-12-11 决策后按脚本盘点，类名使用量的口径同 7.6）：
 
-  1. 根层，`tailwind.css` 的 `@layer base`（浅色 `:415-580`，深色 `:582-719`）：按官方主题的 31 个颜色变量加 `--radius` 重写，值存完整色值。现在有对应令牌的是 26 个，缺 `--chart-1` 到 `--chart-5`，`tailwind.css:552-568` 的 `--chart-*` 现在是从设计令牌派生的；`--sidebar-background`（`:484`）改成官方名 `--sidebar`。
+  1. 根层，`tailwind.css` 的 `@layer base`（浅色 `:323-436`，深色 `:438-514`；实施后行号，改动前是 415-580/582-719）：按官方主题的 31 个颜色变量加 `--radius` 重写，值存完整色值。现在有对应令牌的是 26 个，缺 `--chart-1` 到 `--chart-5`，`tailwind.css:552-568` 的 `--chart-*` 现在是从设计令牌派生的；`--sidebar-background`（`:484`）改成官方名 `--sidebar`。
   2. `@theme inline`（`tailwind.css:32-299`）：122 个颜色令牌里有 37 行是函数包变量的写法，去掉 `rgb()`、`hsl()` 包装。4 个浅底令牌（`accent-primary-5`、`state-success-5`、`state-warning-5`、`state-error-5`）改成 `color-mix(in oklab, … 5%, transparent)`，已用编译器验证。别名表里的 6 个令牌改成引用根层；`bg-input` 和 `bg-component` 与官方 `--input`/`--card` 值不同（见 5.2 表下注），保留自有运行时变量。建议让 `--text-primary` 这些运行时的名字留着，值指向根层，这样直接写 `var(--bg-base)`、`var(--bg-card)` 的地方不用动。
   3. 扩展变量：标准集里没有的角色继续由项目自己定义，共 45 个令牌、1001 处，构成见 5.2。trae 颜色令牌和 `--colors-*` 别名改成引用根层或品牌色，能算的用 `color-mix()` 算，`--trae-green` 系列不再手工双镜像。
   4. 皮肤：`src/skins/graphite.css`、`ocean.css`、`tgc.css` 改成覆盖官方变量加扩展变量，值存完整色值。`scripts/check-skins.mjs` 的 `L1_REQUIRED`、`BRAND_MIRROR`、`DEAD_KEYS` 和三种格式的校验（`:94-110`）随之改写；`tests/e2e-tests/fixtures/tgc-skin/contrast-check.mjs:43` 的 `parseColor` 只认十六进制、`rgb(r, g, b)` 和三元组，要补新的写法。
@@ -406,7 +408,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 
 - 验收：皮肤文件里只剩 shadcn 标准变量和少数扩展变量；贴一份 shadcn 官方主题后页面整体跟随；`text-text-secondary` 这类别名类名在新皮肤下取值正确；四种皮肤、明暗两种模式与改动前逐张截图比对，除了 T3 那 29 处出现显式底色之外没有差异，T3 的差异逐处看过。类名混用降级为代码风格问题，按模块慢慢改。
 
-#### T7 「主色」有四个值 `[ ]` P1 已决策：主按钮用品牌色
+#### T7 「主色」有四个值 `[x]` P1 已完成（2026-12-11 实施）
 
 - `--primary` 是近黑色（`tailwind.css:431`），`bg-primary` 在 18 个文件里当强调色用。
 - `--accent-primary` 是绿色（`tailwind.css:539`），`bg-accent-primary` 在 33 个文件里用，`text-accent-primary` 在 48 个文件里用。
@@ -441,15 +443,15 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
   - 所有主按钮的观感一起变，门户、用户设置这些面向用户的页面也在内。改完要四种皮肤、明暗两种模式各过一遍。
 - 验收：主操作只有一个来源（`--primary`），品牌强调色与它同值；主按钮文字在八种皮肤和明暗组合里都不低于 4.5；链接和强调文字用 `--accent-primary-text`；四种皮肤、明暗两种模式下各看一遍主按钮、链接和开关。
 
-#### T8 「错误色」有三个值、三种写法 `[ ]` P1 已决策：按推荐
+#### T8 「错误色」有三个值、三种写法 `[x]` P1 已完成（2026-12-11 实施，填充/文字成对）
 
 - 令牌层：`--destructive` 是纯红 `0 100% 50%`（`tailwind.css:440`），`--state-error` 是 `216 73 75`（`:549`），`--trae-error` 是 `239 68 68`，文字色另有一个 `--trae-error-text`（`src/less/variable.less:17-19`）。
 - 用法层：`text-state-error` 97 个文件，`text-destructive` 22 个文件，`text-red-*` 16 个文件。
 - 对比度（7.5）：三种红当文字用都不达标。`--state-error` 在八种皮肤和明暗组合里是 3.87 到 4.61，只有 ocean 暗色过 4.5。`--destructive` 在默认皮肤暗色下只有 1.83，graphite 暗色下 2.79，基本看不见。
-- 决策（2026-12-11，用户确认按推荐）：数值用 TRAE 那组红，名字保留使用最多的 `state-error`。成功色和警告色当文字用同样不达标，一并按「填充色加文字色」成对处理。
+- 决策（2026-12-11，用户确认按推荐）：数值用 TRAE 那组红，名字保留使用最多的 `state-error`；实施时按「填充/文字成对」细化，见 5.2。成功色和警告色当文字用同样不达标，一并按「填充色加文字色」成对处理。
 - 验收：错误色只有一个来源；`text-red-*` 降到 0；错误文字在各皮肤、各明暗模式下的对比度不低于 4.5。
 
-#### T9 令牌值格式三种，品牌色靠手工双镜像 `[ ]` P2 随 T6 解决
+#### T9 令牌值格式三种，品牌色靠手工双镜像 `[x]` P2 已随 T6 解决
 
 - 完整色值（`bg-bg-base`）、rgb 三元组（`rgb(var(--text-primary))`）、hsl 三元组（`hsl(var(--primary))`）三种格式并存，消费侧写法各不相同。T3 的根因就是格式不一致。
 - 品牌色有两份镜像：`--accent-primary` 和 `--trae-green` 系列，靠人工同步（`src/skins/ocean.css:39-41`、`src/skins/tgc.css:36-38`），只有 `scripts/check-skins.mjs` 在管。
@@ -458,7 +460,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 
 #### T10 8 个令牌只在暗色段定义 `[ ]` P2
 
-- `--background-inverse-weak`、`--background-core-standard`、`--background-core-weak`、`--colors-background-neutral-weak` 等及其前景色，只在 `tailwind.css:617-636` 的 `.dark` 段有定义，`:root` 段没有。
+- `--background-inverse-weak`、`--background-core-standard`、`--background-core-weak`、`--colors-background-neutral-weak` 等及其前景色，只在 `.dark` 段有定义（实施前 `:617-636`，实施后在 `:475-481` 一带），`:root` 段没有。
 - 实际只有一处使用：`src/layouts/components/language-menu.tsx:72` 的 `bg-background-core-weak`，浅色模式下没有底色。
 - 做法：给这 8 个令牌补浅色值，或者删掉没有使用的 7 个。`scripts/check-theme-tokens.mjs` 只检查「某处有定义」，查不出「只在暗色段定义」，可以顺手补上这条检查。
 - 验收：语言菜单里的语言简称徽标在浅色模式下有底色。
@@ -473,7 +475,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 - 决策（2026-12-11，用户确认按推荐）：只留 Tailwind 六档，界面文字用 12、14、16，标题用 18、20、24。归并规则见 5.2。
 - 验收：`text-[Npx]`、`text-trae-*`、less 里写死的字号都降到 0。
 
-#### T12 圆角档位混用，相邻档只差 1px `[ ]` P2 已决策：按推荐
+#### T12 圆角档位混用，相邻档只差 1px `[x]` P2 已完成（2026-12-11 实施）
 
 - 编译后的实际值：裸 `rounded` 和 `rounded-xs` 是 4px，`rounded-sm` 是 5px，`rounded-md` 是 6px，`rounded-lg` 是 7px，`rounded-xl` 是 8px。
 - 使用分布（`src` 加画布插件）：`rounded-md` 421 处、`rounded-lg` 237 处、`rounded-full` 122 处、`rounded-sm` 73 处、裸 `rounded` 和 `rounded-xs` 24 处、`rounded-xl` 15 处、`rounded-2xl` 14 处、`rounded-3xl` 3 处、`rounded-4xl` 零使用，另有 `rounded-trae-*` 8 处、`rounded-[..]` 27 处（其中 14 处是画布插件的 `var(--cell-radius)`）。

@@ -4,7 +4,7 @@ export function AgentBackground() {
   return (
     <Background
       color="var(--text-primary)"
-      bgColor="rgb(var(--bg-canvas))"
+      bgColor="var(--bg-canvas)"
       className="rounded-lg"
     />
   );

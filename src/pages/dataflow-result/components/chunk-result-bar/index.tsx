@@ -36,7 +36,7 @@ export default function ChunkResultBar({
             className={cn(
               'flex items-center cursor-pointer px-4 py-1 rounded-md',
               {
-                'text-primary bg-bg-base': option.value === textSelectValue,
+                'text-accent-primary-text bg-bg-base': option.value === textSelectValue,
                 'text-text-primary': option.value !== textSelectValue,
               },
             )}

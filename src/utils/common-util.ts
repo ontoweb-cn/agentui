@@ -163,81 +163,76 @@ function getCSSVariableValue(variableName: string): string {
 
 /**Parse the color and convert to RGB,
  * #fff -> [255, 255, 255]
- * var(--text-primary) -> [var(--text-primary-r), var(--text-primary-g), var(--text-primary-b)]
+ * var(--accent-primary) -> resolve the variable then parse (T6 2026-12-11: 变量自起为完整色值)
+ * rgb(var(--x)) / hsl(210 40% 96%) -> parsed
+ * Unsupported formats (e.g. oklch from pasted themes) fall back to [0, 0, 0].
  * */
 export function parseColorToRGB(color: string): [number, number, number] {
-  // Handling CSS variables (e.g. var(--accent-primary))
-  let colorStr = color;
-  if (colorStr.startsWith('var(')) {
-    const varMatch = color.match(/var\(([^)]+)\)/);
-    if (!varMatch) {
+  // Resolve var() references (possibly nested like rgb(var(--x))); bounded against cycles
+  let colorStr = color.trim();
+  for (let i = 0; i < 8 && colorStr.includes('var('); i++) {
+    const varMatch = colorStr.match(/var\(([^)]+)\)/);
+    if (!varMatch || !varMatch[1]) {
       console.error(`Invalid CSS variable: ${color}`);
       return [0, 0, 0];
     }
-    const varName = varMatch[1];
-    if (!varName) {
-      console.error(`Invalid CSS variable: ${colorStr}`);
-      return [0, 0, 0];
-    }
-    colorStr = getCSSVariableValue(varName);
+    colorStr = colorStr.replace(varMatch[0], getCSSVariableValue(varMatch[1].trim()));
+  }
+  colorStr = colorStr.trim();
+
+  // var() 解析后可能剩下 rgb(#11C566) 这类「包装着完整色值」的形态：剥壳递归解析
+  const wrapped = colorStr.match(/^rgba?\(\s*([^)]+)\s*\)$/i);
+  if (wrapped && !/^[\d.]+[,\s]/.test(wrapped[1])) {
+    return parseColorToRGB(wrapped[1]);
   }
 
-  // Handle rgb(var(--accent-primary)) format
-  if (colorStr.startsWith('rgb(var(')) {
-    const varMatch = colorStr.match(/rgb\(var\(([^)]+)\)\)/);
-    if (!varMatch) {
-      console.error(`Invalid nested CSS variable: ${color}`);
-      return [0, 0, 0];
-    }
-    const varName = varMatch[1];
-    if (!varName) {
-      console.error(`Invalid nested CSS variable: ${colorStr}`);
-      return [0, 0, 0];
-    }
-    // Get the CSS variable value which should be in format "r, g, b"
-    const rgbValues = getCSSVariableValue(varName);
-    const rgbMatch = rgbValues.match(/^(\d+),?\s*(\d+),?\s*(\d+)$/);
-    if (rgbMatch) {
-      return [
-        parseInt(rgbMatch[1]),
-        parseInt(rgbMatch[2]),
-        parseInt(rgbMatch[3]),
-      ];
-    }
-    console.error(`Unsupported RGB CSS variable format: ${rgbValues}`);
-    return [0, 0, 0];
-  }
-
-  // Handles hexadecimal colors (e.g. #FF5733)
+  // Handles hexadecimal colors (e.g. #FF5733, #FFF, #FF5733AA)
   if (colorStr.startsWith('#')) {
     const cleanedHex = colorStr.replace(/^#/, '');
-    if (cleanedHex.length === 3) {
+    if (cleanedHex.length === 3 || cleanedHex.length === 4) {
+      const full = cleanedHex
+        .slice(0, 3)
+        .split('')
+        .map((c) => c + c)
+        .join('');
       return [
-        parseInt(cleanedHex[0] + cleanedHex[0], 16),
-        parseInt(cleanedHex[1] + cleanedHex[1], 16),
-        parseInt(cleanedHex[2] + cleanedHex[2], 16),
+        parseInt(full.slice(0, 2), 16),
+        parseInt(full.slice(2, 4), 16),
+        parseInt(full.slice(4, 6), 16),
       ];
     }
-    return [
-      parseInt(cleanedHex.slice(0, 2), 16),
-      parseInt(cleanedHex.slice(2, 4), 16),
-      parseInt(cleanedHex.slice(4, 6), 16),
-    ];
-  }
-
-  // Handling RGB colors (e.g., rgb(255, 87, 51))
-  if (colorStr.startsWith('rgb')) {
-    const rgbMatch = colorStr.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
-    if (rgbMatch) {
+    if (cleanedHex.length === 6 || cleanedHex.length === 8) {
       return [
-        parseInt(rgbMatch[1]),
-        parseInt(rgbMatch[2]),
-        parseInt(rgbMatch[3]),
+        parseInt(cleanedHex.slice(0, 2), 16),
+        parseInt(cleanedHex.slice(2, 4), 16),
+        parseInt(cleanedHex.slice(4, 6), 16),
       ];
     }
-    console.error(`Unsupported RGB format: ${colorStr}`);
+    console.error(`Unsupported hex format: ${colorStr}`);
     return [0, 0, 0];
   }
+
+  // Handling RGB colors (e.g. rgb(255, 87, 51) / rgb(255 87 51) / rgba(..., 0.5))
+  const rgbMatch = colorStr.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+[\d.%]+)?\s*\)$/i);
+  if (rgbMatch) {
+    return [+rgbMatch[1], +rgbMatch[2], +rgbMatch[3]];
+  }
+
+  // Handling HSL colors (e.g. hsl(210 40% 96.1%) / hsl(210, 40%, 96.1%))
+  const hslMatch = colorStr.match(/^hsla?\(\s*([\d.]+)(?:deg)?[,\s]+([\d.]+)%[,\s]+([\d.]+)%(?:[,\s/]+[\d.%]+)?\s*\)$/i);
+  if (hslMatch) {
+    const h = +hslMatch[1];
+    const s = +hslMatch[2] / 100;
+    const l = +hslMatch[3] / 100;
+    const k = (n: number) => (n + h / 30) % 12;
+    const a = s * Math.min(l, 1 - l);
+    const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+    const r = Math.round(f(0) * 255);
+    const g = Math.round(f(8) * 255);
+    const b = Math.round(f(4) * 255);
+    return [r, g, b];
+  }
+
   console.error(`Unsupported colorStr format: ${colorStr}`);
   return [0, 0, 0];
 }

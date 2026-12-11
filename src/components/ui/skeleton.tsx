@@ -27,7 +27,7 @@ function ParagraphSkeleton() {
 function CardSkeleton() {
   return (
     <div className="w-64">
-      <Skeleton className="mb-3 h-28 rounded-xl" />
+      <Skeleton className="mb-3 h-28 rounded-lg" />
       <Skeleton className="mb-2 h-4" />
       <Skeleton className="h-4 w-4/5" />
     </div>

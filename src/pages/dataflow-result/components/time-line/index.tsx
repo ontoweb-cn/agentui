@@ -80,12 +80,12 @@ const TimelineDataFlow = ({
           onStepChange={handleStepChange}
           orientation="horizontal"
           lineStyle="solid"
-          lineColor="rgb(var(--))"
+          lineColor="var(--text-secondary)"
           nodeSize={24}
           activeStyle={{
             nodeSize: 30,
-            iconColor: 'rgb(var(--accent-primary))',
-            textColor: 'rgb(var(--accent-primary))',
+            iconColor: 'var(--accent-primary)',
+            textColor: 'var(--accent-primary)',
           }}
         />
       </div>

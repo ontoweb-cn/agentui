@@ -3,7 +3,7 @@ import { RunningStatus } from '@/constants/knowledge';
 export const RunningStatusMap = {
   [RunningStatus.UNSTART]: {
     label: 'UNSTART',
-    color: 'rgba(var(--accent-primary))',
+    color: 'var(--accent-primary)',
   },
   [RunningStatus.RUNNING]: {
     label: 'Parsing',
@@ -11,13 +11,13 @@ export const RunningStatusMap = {
   },
   [RunningStatus.CANCEL]: {
     label: 'CANCEL',
-    color: 'rgba(var(--state-warning))',
+    color: 'var(--state-warning)',
   },
   [RunningStatus.DONE]: {
     label: 'SUCCESS',
-    color: 'rgba(var(--state-success))',
+    color: 'var(--state-success)',
   },
-  [RunningStatus.FAIL]: { label: 'FAIL', color: 'rgba(var(--state-error))' },
+  [RunningStatus.FAIL]: { label: 'FAIL', color: 'var(--state-error)' },
 };
 
 export * from '@/constants/knowledge';

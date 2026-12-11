@@ -44,7 +44,7 @@ function InnerButtonEdge({
   });
   const selectedStyle = useMemo(() => {
     return selected
-      ? { strokeWidth: 1, stroke: 'rgb(var(--accent-primary))' }
+      ? { strokeWidth: 1, stroke: 'var(--accent-primary)' }
       : {};
   }, [selected]);
 
@@ -55,7 +55,7 @@ function InnerButtonEdge({
   const placeholderHighlightStyle = useMemo(() => {
     const isHighlighted = isTargetPlaceholder;
     return isHighlighted
-      ? { strokeWidth: 2, stroke: 'rgb(var(--accent-primary))' }
+      ? { strokeWidth: 2, stroke: 'var(--accent-primary)' }
       : {};
   }, [isTargetPlaceholder]);
 
@@ -73,7 +73,7 @@ function InnerButtonEdge({
       let index = idx - 1;
       while (index >= 0) {
         if (path[index] === source) {
-          return { strokeWidth: 1, stroke: 'rgb(var(--accent-primary))' };
+          return { strokeWidth: 1, stroke: 'var(--accent-primary)' };
         }
         index--;
       }

@@ -63,7 +63,7 @@ function CustomAxisTick({ x, y, payload }: any) {
         dy={8}
         transform="rotate(60)"
         textAnchor="start"
-        fill="rgb(var(--text-secondary))"
+        fill="var(--text-secondary)"
       >
         {formatTime(payload.value)}
       </text>
@@ -121,7 +121,7 @@ function TaskExecutorDetail({ content }: TaskExecutorDetailProps) {
 
                   {/* <YAxis
                       type="number"
-                      tick={{ fill: 'rgb(var(--text-secondary))' }}
+                      tick={{ fill: 'var(--text-secondary)' }}
                     /> */}
 
                   <CartesianGrid
@@ -141,10 +141,10 @@ function TaskExecutorDetail({ content }: TaskExecutorDetailProps) {
 
                   <Bar
                     dataKey="done"
-                    fill="rgb(var(--state-success))"
+                    fill="var(--state-success)"
                     activeBar={
                       <Rectangle
-                        fill="rgb(var(--state-success))"
+                        fill="var(--state-success)"
                         stroke="var(--bg-base)"
                       />
                     }
@@ -152,10 +152,10 @@ function TaskExecutorDetail({ content }: TaskExecutorDetailProps) {
 
                   <Bar
                     dataKey="failed"
-                    fill="rgb(var(--state-error))"
+                    fill="var(--state-error)"
                     activeBar={
                       <Rectangle
-                        fill="rgb(var(--state-error))"
+                        fill="var(--state-error)"
                         stroke="var(--bg-base)"
                       />
                     }

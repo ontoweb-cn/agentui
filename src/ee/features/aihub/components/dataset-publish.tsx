@@ -126,7 +126,7 @@ export function DatasetPublish({
   }
 
   const inputClass =
-    'h-8 w-full rounded border border-border bg-bg-input px-2 text-sm text-text-primary outline-hidden focus:border-border-button';
+    'h-8 w-full rounded-md border border-border bg-bg-input px-2 text-sm text-text-primary outline-hidden focus:border-border-button';
 
   return (
     <section
