@@ -39,6 +39,10 @@ spec:
     metadata:
       labels:
         app: agentui
+        # rag-go NetworkPolicy 入站白名单按 app.kubernetes.io/component=bff 放行
+        # (2026-12-11 ns 迁移验收发现:NP 收窄后 BFF→rag-go:9382 直连被静默丢弃,
+        # config/models/datasets 等已切 rag-go 的前缀 504;本标签即白名单准入)
+        app.kubernetes.io/component: bff
       annotations:
         # 变更 ConfigMap 环境变量后用于触发滚动重启（更新该时间戳即可）
         kubectl.kubernetes.io/restartedAt: "2026-12-07T03:45:00Z"
@@ -49,7 +53,7 @@ spec:
       containers:
         - name: agentui
           # 内网制品库 hub.wust.edu.cn;tag 与插件 bundle 版本一一对应
-          image: hub.wust.edu.cn/intellect/agentui:0.8.0
+          image: hub.wust.edu.cn/intellect/agentui:0.8.1
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80
@@ -75,14 +79,14 @@ spec:
             # BFF 直连 RAG 的基址：跨命名空间必须用 FQDN，且 RAG 挂载在
             # /intellect-kb 基础路径下；缺省会回落 http://localhost:9380 导致 502。
             - name: INTELLECT_RAG_URL
-              value: http://intellect-rag.intellect-rag.svc.cluster.local/intellect-kb
+              value: http://intellect-rag.intellect.svc.cluster.local/intellect-kb
             # W3（E5 spec ③，2026-12-10）：platform 态单用户级联删除的专用上游——
             # kb-platform 恒 501（级联依赖对象存储+doc engine），BFF 把
             # DELETE /api/v1/admin/users/{email} 直发本址的 rag-go admin 面
             # （internal/adminusers 级联已完整实现）。FQDN 与 RAG_GO_RULES 同源。
             # 5s 同步窗口 + 202 受理语义见 bff/src/routes/admin-users.ts。
             - name: KB_PLATFORM_RAG_URL
-              value: http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382
+              value: http://intellect-rag-rag-go.intellect.svc.cluster.local:9382
             # D10 灰度切流（G5 RAG_GO_RULES 形态，前缀=上游，最长前缀胜出）：
             # 2026-12-05 P0#3 首批探针（version/ping）→ 2026-12-09/10 T5 跟切
             # config/models/datasets → 2026-12-10 E5 批次 B③ 扩 chats/connectors
@@ -91,7 +95,7 @@ spec:
             # users/files 刻意不切）。回滚 = 从本值删除对应前缀并滚动 Pod
             # （空值等价于全量 Python）。
             - name: RAG_GO_RULES
-              value: /api/v1/system/version=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382,/api/v1/system/ping=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382,/api/v1/system/config=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382,/api/v1/models=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382,/api/v1/datasets=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382,/api/v1/chats=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382,/api/v1/connectors=http://intellect-rag-rag-go.intellect-rag.svc.cluster.local:9382
+              value: /api/v1/system/version=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/system/ping=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/system/config=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/models=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/datasets=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/chats=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/connectors=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382
             # cognitive-wargame:wargamesrv 网关化到 /wargame(网关剥前缀前提,
             # 见 cluster-rollout.md §0.2);REST 通道(nginx)与 BFF 插件代理共用
             - name: WARGAME_UPSTREAM
