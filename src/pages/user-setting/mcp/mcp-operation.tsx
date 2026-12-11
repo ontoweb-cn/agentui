@@ -23,7 +23,7 @@ export function McpOperation({
   }, [deleteMcpServer, mcp.id]);
 
   return (
-    <div className="hidden gap-1  group-hover:flex text-text-secondary">
+    <div className="hidden gap-1  group-hover:flex pointer-coarse:flex text-text-secondary">
       {/* <IntellectTooltip tooltip={t('mcp.export')}> */}
       <Upload
         className="size-5 cursor-pointer p-1 rounded-sm hover:text-text-primary hover:bg-bg-card"

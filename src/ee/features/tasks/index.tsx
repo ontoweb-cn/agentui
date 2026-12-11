@@ -360,11 +360,11 @@ export default function TgcTaskCenterPage() {
           <TableHeader>
             <TableRow>
               <TableHead>{t('models.tasks.col.title')}</TableHead>
-              <TableHead className="w-24">{t('models.tasks.col.source')}</TableHead>
-              <TableHead className="w-28">{t('models.tasks.col.type')}</TableHead>
+              <TableHead className="hidden md:table-cell w-24">{t('models.tasks.col.source')}</TableHead>
+              <TableHead className="hidden md:table-cell w-28">{t('models.tasks.col.type')}</TableHead>
               <TableHead className="w-24">{t('models.tasks.col.status')}</TableHead>
-              <TableHead className="w-24">{t('models.tasks.col.progress')}</TableHead>
-              <TableHead className="w-40">{t('models.tasks.col.createdAt')}</TableHead>
+              <TableHead className="hidden md:table-cell w-24">{t('models.tasks.col.progress')}</TableHead>
+              <TableHead className="hidden md:table-cell w-40">{t('models.tasks.col.createdAt')}</TableHead>
               <TableHead className="w-44">{t('models.tasks.col.actions')}</TableHead>
             </TableRow>
           </TableHeader>
@@ -374,10 +374,10 @@ export default function TgcTaskCenterPage() {
                 <TableCell className="max-w-[28rem] truncate" title={task.title}>
                   {task.title || task.taskUid}
                 </TableCell>
-                <TableCell>
+                <TableCell className="hidden md:table-cell">
                   <Badge variant="secondary">{task.source}</Badge>
                 </TableCell>
-                <TableCell className="truncate text-text-secondary" title={task.bizType}>
+                <TableCell className="hidden md:table-cell truncate text-text-secondary" title={task.bizType}>
                   {task.bizType}
                 </TableCell>
                 <TableCell>
@@ -385,8 +385,8 @@ export default function TgcTaskCenterPage() {
                     {t(`models.tasks.status.${task.status}`, { defaultValue: task.status })}
                   </span>
                 </TableCell>
-                <TableCell>{task.progress ?? '—'}{task.progress != null ? '%' : ''}</TableCell>
-                <TableCell className="text-text-secondary">{formatTime(task.createdAt)}</TableCell>
+                <TableCell className="hidden md:table-cell">{task.progress ?? '—'}{task.progress != null ? '%' : ''}</TableCell>
+                <TableCell className="hidden md:table-cell text-text-secondary">{formatTime(task.createdAt)}</TableCell>
                 <TableCell>
                   <div className="flex gap-1">
                     <Button

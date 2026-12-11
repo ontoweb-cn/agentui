@@ -80,8 +80,8 @@ export function SideBar({
   };
 
   return (
-    <aside className="w-[303px] bg-text-title-invert border-r flex flex-col">
-      <div className="flex-1 overflow-auto">
+    <aside className="w-[303px] max-md:w-full max-md:border-r-0 max-md:border-b max-md:overflow-x-auto bg-text-title-invert border-r flex flex-col max-md:flex-row max-md:items-center">
+      <div className="flex-1 overflow-auto max-md:flex max-md:gap-2 max-md:overflow-x-auto max-md:overflow-y-hidden max-md:whitespace-nowrap max-md:p-3">
         {menuItems.map((section, idx) => (
           <div key={idx}>
             {section.section && (

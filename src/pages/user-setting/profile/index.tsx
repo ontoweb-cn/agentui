@@ -248,7 +248,7 @@ const ProfilePage: FC = () => {
               handleCancel();
             }
           }}
-          className="!w-[480px]"
+          className="!w-[min(480px,calc(100vw-2rem))]"
         >
           {/* <ModalContent /> */}
           <Form {...form}>

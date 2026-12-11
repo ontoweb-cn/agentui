@@ -239,7 +239,10 @@ export function ParseTypeItem({
                   <div
                     className={cn(
                       'flex gap-2 justify-between text-muted-foreground',
-                      line === 1 ? 'w-1/2' : 'w-3/4',
+                      // 手机上控件列占满宽度(见 global.less 的字段上下排规则),半宽的一行放不下两项
+                      line === 1
+                        ? 'w-1/2 max-md:w-full max-md:justify-start max-md:gap-6'
+                        : 'w-3/4',
                     )}
                   >
                     <Radio value={ParseType.BuiltIn}>{t('builtIn')}</Radio>

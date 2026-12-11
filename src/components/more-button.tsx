@@ -12,9 +12,10 @@ export const MoreButton = React.forwardRef<HTMLButtonElement, ButtonProps>(
         size={size || 'icon-xs'}
         className={cn(
           'opacity-0 size-3.5 transition-all bg-transparent group-hover:bg-transparent',
-          'group-focus-within:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100',
+          'group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 aria-expanded:opacity-100',
           className,
         )}
+        aria-label="更多操作"
         {...props}
       >
         <Ellipsis />

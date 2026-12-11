@@ -37,7 +37,8 @@ const DatasetFilter = (
       : 0;
   }, [value]);
   return (
-    <div className="flex items-center justify-between mb-4">
+    // 手机上一行放不下时,页签与「筛选 / 搜索」上下两排
+    <div className="flex flex-wrap items-center justify-between gap-y-3 mb-4">
       <div>
         <Segmented
           value={active}

@@ -151,7 +151,7 @@ export default function Chat() {
         className="pt-5 pb-14 h-[100vh] flex flex-col"
         data-testid="chat-detail-multimodel-root"
       >
-        <header className="px-10 pb-5">
+        <header className="px-10 pb-5 max-md:px-3">
           <div className="mb-5">
             <Button
               variant="outline"

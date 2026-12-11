@@ -269,10 +269,11 @@ export function MemoryTable({
           cellClassName: 'w-12',
         },
         cell: ({ row }) => (
-          <div className=" flex opacity-0 group-hover:opacity-100">
+          <div className=" flex opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100">
             <Button
               variant={'ghost'}
               className="bg-transparent"
+              aria-label="查看消息内容"
               onClick={() => {
                 handleClickMessageContentDialog(row.original);
               }}
@@ -283,7 +284,7 @@ export function MemoryTable({
               variant={'delete'}
               disabled={disabledRowFunc(row)}
               className="bg-transparent"
-              aria-label="Edit"
+              aria-label="抹除消息内容"
               onClick={() => {
                 handleClickDeleteMessage(row.original);
               }}
@@ -402,7 +403,7 @@ export function MemoryTable({
           title={t('memory.messages.content')}
           open={showMessageContentDialog}
           onOpenChange={setShowMessageContentDialog}
-          className="!w-[640px]"
+          className="!w-[min(640px,calc(100vw-2rem))]"
           footer={
             <div className="flex justify-end gap-2">
               <button

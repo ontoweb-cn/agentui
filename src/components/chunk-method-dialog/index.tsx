@@ -285,7 +285,7 @@ export function ChunkMethodDialog({
   }, [parseType, form]);
   return (
     <Dialog open onOpenChange={hideModal}>
-      <DialogContent className="max-w-[50vw] text-text-primary">
+      <DialogContent className="max-w-[50vw] max-md:max-w-[calc(100vw-2rem)] text-text-primary">
         <DialogHeader>
           <DialogTitle>{t('knowledgeDetails.chunkMethod')}</DialogTitle>
         </DialogHeader>
@@ -293,7 +293,7 @@ export function ChunkMethodDialog({
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
-            className="space-y-6 max-h-[70vh] overflow-auto -mx-6 px-10 py-5"
+            className="space-y-6 max-h-[70vh] overflow-auto max-md:-mx-2 max-md:px-5 -mx-6 px-10 py-5"
             id={FormId}
           >
             <div className="space-y-6">

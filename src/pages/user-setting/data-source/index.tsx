@@ -36,7 +36,7 @@ const AvailableSourceCard = ({
 
         <Button
           size="auto"
-          className="ml-auto px-1 py-0.5 gap-0.5 text-xs items-center opacity-0 transition-all group-hover:opacity-100 group-focus-within:opacity-100"
+          className="ml-auto px-1 py-0.5 gap-0.5 text-xs items-center opacity-0 transition-all group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100"
           onClick={(e: any) => {
             e.stopPropagation();
             onAdd();

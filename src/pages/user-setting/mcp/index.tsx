@@ -164,7 +164,7 @@ export default function McpServer() {
           </>
         ) : (
           <div
-            className="flex items-center justify-between border border-dashed border-border-button rounded-md p-10 cursor-pointer w-[590px]"
+            className="flex items-center justify-between border border-dashed border-border-button rounded-md p-10 cursor-pointer w-[590px] max-md:w-full max-md:p-5"
             onClick={showEditModal('')}
           >
             <div className="text-text-secondary text-sm">

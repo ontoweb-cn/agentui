@@ -65,7 +65,7 @@ export const AssistantGroupButton = ({
   return (
     <>
       <div
-        className="flex gap-1 opacity-0 transition-opacity group-hover:opacity-100"
+        className="flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100"
         role="toolbar"
       >
         <Clipboard text={content} onCopy={handleCopy}>
@@ -75,6 +75,7 @@ export const AssistantGroupButton = ({
                 variant="transparent"
                 size="icon-xs"
                 className="border-0"
+                aria-label={copied ? t('common.copied') : t('common.copy')}
               >
                 {copied ? <LucideCheck /> : <LucideCopy />}
               </Button>
@@ -93,6 +94,7 @@ export const AssistantGroupButton = ({
                   variant="transparent"
                   size="icon-xs"
                   className="border-0"
+                  aria-label={t('chat.read')}
                   onClick={handleRead}
                 >
                   <span>
@@ -112,6 +114,7 @@ export const AssistantGroupButton = ({
               variant="transparent"
               size="icon-xs"
               className="border-0"
+              aria-label="赞同"
               onClick={handleLike}
             >
               <LucideThumbsUp />
@@ -121,6 +124,7 @@ export const AssistantGroupButton = ({
               variant="transparent"
               size="icon-xs"
               className="border-0"
+              aria-label="不赞同"
               onClick={showModal}
             >
               <LucideThumbsDown />
@@ -133,6 +137,7 @@ export const AssistantGroupButton = ({
             variant="transparent"
             size="icon-xs"
             className="border-0"
+            aria-label="查看提示词"
           >
             <PromptIcon style={{ fontSize: '16px' }} />
           </Button>
@@ -184,7 +189,7 @@ export const UserGroupButton = ({
   }, []);
 
   return (
-    <div className="flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+    <div className="flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100">
       <Clipboard text={content} onCopy={handleCopy}>
         <Tooltip open={copied ? true : undefined}>
           <TooltipTrigger asChild>

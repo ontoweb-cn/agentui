@@ -46,7 +46,7 @@ export const AddOrEditModal = memo(function AddOrEditModal(props: IProps) {
     <Modal
       open={open}
       onOpenChange={onClose}
-      className="!w-[480px]"
+      className="!w-[min(480px,calc(100vw-2rem))]"
       title={
         <div className="flex flex-col">
           <div>

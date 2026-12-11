@@ -17,7 +17,7 @@ const RerunButton = (props: RerunButtonProps) => {
     console.log('click rerun button');
     Modal.show({
       visible: true,
-      className: '!w-[560px]',
+      className: '!w-[min(560px,calc(100vw-2rem))]',
       title: t('dataflowParser.confirmRerun'),
       children: (
         <div

@@ -8,6 +8,7 @@
 
 // Temporarily hidden: Discord & GitHub logos
 // import { IconFontFill } from '@/components/icon-font';
+import { TOPBAR_COMPACT_QUERY } from '@/components/hooks/use-mobile';
 import { useMediaQuery } from '@/components/hooks/use-media-query';
 import { IntellectAvatar } from '@/components/intellect-avatar';
 import { Button } from '@/components/ui/button';
@@ -30,6 +31,7 @@ import { GlobalSearch } from './global-search';
 import { LanguageMenu } from './language-menu';
 import { ServiceStatusButton } from './service-status-button';
 import SkinMenu from './skin-menu';
+import { usePublishTopbarBottom } from './use-publish-topbar-bottom';
 
 import { brandLogo, brandWordmark } from '@/utils/brand';
 
@@ -39,9 +41,12 @@ export function Header({
 }: React.HTMLAttributes<HTMLElement>) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  const isCompact = useMediaQuery('(max-width: 1023px)');
+  const isCompact = useMediaQuery(TOPBAR_COMPACT_QUERY);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  // 把顶栏实际的下沿发布出去,全局提示据此排到顶栏下方
+  usePublishTopbarBottom(headerRef);
 
   // 视口变宽(横屏、改窗口)后顶栏不再有抽屉,状态一并复位,免得再变窄时自己弹出来
   useEffect(() => {
@@ -68,6 +73,7 @@ export function Header({
   return (
     <header
       key="app-navbar"
+      ref={headerRef}
       className={cn(
         'w-full items-center gap-2',
         isCompact

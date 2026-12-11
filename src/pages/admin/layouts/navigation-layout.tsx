@@ -29,9 +29,9 @@ import { getSystemVersion, logout } from '@/services/admin-service';
 import authorizationUtil from '@/utils/authorization-util';
 
 import SkinMenu from '@/layouts/components/skin-menu';
+import { brandLogo } from '@/utils/brand';
 import { IS_ENTERPRISE } from '../utils';
 import { CurrentUserInfoContext } from './root-layout';
-import { brandLogo } from '@/utils/brand';
 
 const AdminNavigationLayout = () => {
   const { t } = useTranslation();
@@ -143,15 +143,16 @@ const AdminNavigationLayout = () => {
   });
 
   return (
-    <main className="w-screen h-screen flex flex-row px-6 pt-12 pb-6 dark:*:focus-visible:ring-white">
-      <aside className="w-72 mr-6 flex flex-col gap-6">
+    <main className="w-screen h-screen flex flex-row max-md:flex-col max-md:px-3 max-md:pt-4 max-md:pb-3 px-6 pt-12 pb-6 dark:*:focus-visible:ring-white">
+      <aside className="w-72 mr-6 max-md:w-full max-md:mr-0 max-md:mb-4 max-md:overflow-x-auto max-md:whitespace-nowrap flex flex-col gap-6">
         <div className="flex items-center mb-6">
           <img className="size-8 mr-5" src={brandLogo()} alt="logo" />
           <span className="text-xl font-bold">{t('admin.title')}</span>
         </div>
 
         <nav>
-          <ul className="space-y-4">
+          {/* 手机上:导航条横排可滑(w-full 的链接收窄),桌面纵排不变 */}
+          <ul className="space-y-4 max-md:flex max-md:flex-row max-md:items-center max-md:gap-1 max-md:overflow-x-auto max-md:space-y-0">
             {navItems.map((it) => (
               <li key={it.path}>
                 <NavLink
@@ -159,7 +160,7 @@ const AdminNavigationLayout = () => {
                   className={({ isActive }) =>
                     cn(
                       'px-4 py-3 rounded-lg',
-                      'text-base w-full flex items-center justify-start text-text-secondary',
+                      'text-base w-full max-md:w-auto max-md:shrink-0 flex items-center justify-start text-text-secondary',
                       'hover:bg-bg-card focus:bg-bg-card focus-visible:bg-bg-card',
                       'hover:text-text-primary focus:text-text-primary focus-visible:text-text-primary',
                       'active:text-text-primary',

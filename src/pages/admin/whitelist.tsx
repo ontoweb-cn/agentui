@@ -183,11 +183,12 @@ function AdminWhitelist() {
         id: 'actions',
         header: t('admin.actions'),
         cell: ({ row }) => (
-          <div className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+          <div className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity">
             <Button
               variant="transparent"
               size="icon"
               className="border-0"
+              aria-label="编辑"
               onClick={() => {
                 setItemToMakeAction(row.original);
                 setEditModalOpen(true);

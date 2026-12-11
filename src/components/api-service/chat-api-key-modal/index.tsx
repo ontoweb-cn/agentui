@@ -32,7 +32,7 @@ const ChatApiKeyModal = ({
   return (
     <>
       <Dialog open onOpenChange={hideModal}>
-        <DialogContent className="max-w-[50vw]">
+        <DialogContent className="max-w-[50vw] max-md:max-w-[calc(100vw-2rem)]">
           <DialogHeader>
             <DialogTitle>{t('apiKey')}</DialogTitle>
           </DialogHeader>

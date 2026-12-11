@@ -327,6 +327,8 @@ const SearchSetting: React.FC<SearchSettingProps> = ({
     <div
       className={cn(
         'text-text-primary border-l-0.5 p-4 pb-12',
+        // 手机上主区没有余量再并一栏:设置面板铺满整个内容区
+        'max-md:absolute max-md:inset-0 max-md:z-20 max-md:w-full max-md:bg-bg-base',
         {
           'animate-fade-in-right': open,
           'animate-fade-out-right': !open,

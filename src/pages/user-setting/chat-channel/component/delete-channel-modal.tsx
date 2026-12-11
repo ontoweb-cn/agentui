@@ -13,7 +13,7 @@ export const delChannelModal = (props: IDelChannelModalProps) => {
   const { data, onOk, chatChannelInfo, ...otherProps } = props;
   Modal.show({
     visible: true,
-    className: '!w-[560px]',
+    className: '!w-[min(560px,calc(100vw-2rem))]',
     ...otherProps,
     title: t('setting.deleteChannelModalTitle'),
     titleClassName: 'border-b border-border-button',
