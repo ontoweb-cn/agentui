@@ -45,7 +45,7 @@ export function TemplateCard({ data, showModal }: IProps) {
         <p className="break-words hypens-auto" lang={language}>
           {data?.description[language]}
         </p>
-        <div className="group-hover:bg-linear-to-t from-black/70 from-10% via-black/0 via-50% to-black/0 w-full h-full group-hover:block pointer-coarse:block absolute top-0 left-0 hidden rounded-xl">
+        <div className="group-hover:bg-linear-to-t from-black/70 from-10% via-black/0 via-50% to-black/0 w-full h-full group-hover:block pointer-coarse:block absolute top-0 left-0 hidden rounded-lg">
           <Button
             variant="default"
             className="w-1/3 absolute bottom-4 right-4 left-4 justify-center text-center m-auto"

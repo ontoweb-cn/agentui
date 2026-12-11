@@ -81,7 +81,7 @@ const ChunkCard = ({
         className="
         absolute top-0 right-0 px-4 py-1
         leading-none text-xs text-text-disabled
-        bg-bg-card rounded-bl-2xl rounded-tr-lg
+        bg-bg-card rounded-bl-xl rounded-tr-lg
         border-l-0.5 border-b-0.5 border-border-button"
       >
         {t(`chunk.docType.${chunkType}`)}

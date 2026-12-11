@@ -325,7 +325,7 @@ const FloatingChatWidgetMarkdown = ({
                   {...rest}
                   className={classNames(
                     className,
-                    'text-wrap text-xs bg-gray-200 dark:bg-gray-700 px-1 py-0.5 rounded',
+                    'text-wrap text-xs bg-gray-200 dark:bg-gray-700 px-1 py-0.5 rounded-md',
                   )}
                 >
                   {children}

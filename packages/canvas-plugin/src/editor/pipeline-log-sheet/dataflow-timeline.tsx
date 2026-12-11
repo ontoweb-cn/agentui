@@ -113,7 +113,8 @@ export function DataflowTimeline({ traceList }: DataflowTimelineProps) {
                   className={cn(
                     'border border-accent-primary group-data-completed/timeline-item:bg-primary group-data-completed/timeline-item:text-primary-foreground flex size-5 items-center justify-center group-data-[orientation=vertical]/timeline:-left-7',
                     {
-                      'rounded bg-accent-primary': nodeLabel === Operator.Begin,
+                      'rounded-md bg-accent-primary':
+                        nodeLabel === Operator.Begin,
                     },
                   )}
                 >

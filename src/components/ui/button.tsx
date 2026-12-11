@@ -9,7 +9,7 @@ import { Link, LinkProps } from 'react-router';
 const buttonVariants = cva(
   cn(
     'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm transition-colors outline-0',
-    'disabled:pointer-events-none disabled:opacity-50 rounded border-0.5 border-transparent',
+    'disabled:pointer-events-none disabled:opacity-50 rounded-md border-0.5 border-transparent',
     '[&_svg]:pointer-events-none [&_svg:not([class*="size-"])]:size-4 shrink-0 [&_svg]:shrink-0',
   ),
   {
@@ -101,15 +101,15 @@ const buttonVariants = cva(
 
         xl: 'h-12 rounded-xl px-5 gap-3',
         lg: 'h-10 rounded-lg px-4',
-        default: 'h-8 rounded px-3',
+        default: 'h-8 rounded-md px-3',
         sm: 'h-7 rounded-sm px-2 gap-1',
-        xs: 'h-6 rounded-xs px-1 gap-0.5',
+        xs: 'h-6 rounded-md px-1 gap-0.5',
 
         'icon-xl': 'size-12 rounded-xl',
         'icon-lg': 'size-10 rounded-lg',
-        icon: 'size-8 rounded',
+        icon: 'size-8 rounded-md',
         'icon-sm': 'size-7 rounded-sm',
-        'icon-xs': 'size-6 rounded-xs',
+        'icon-xs': 'size-6 rounded-md',
       },
     },
     defaultVariants: {

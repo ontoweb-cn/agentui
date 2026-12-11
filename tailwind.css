@@ -1,17 +1,17 @@
 /*
  * Tailwind CSS v4 CSS-first 入口(feat/react19-tailwind4 升级,替代 tailwind.config.js)。
  *
- * 架构约定:
- * - @theme inline:token 只内联进工具类、不落盘为 CSS 变量,避免与
- *   Less/皮肤定义的同名运行时变量(--font-sans、--trae-* 等)冲突,
- *   并保证皮肤(data-skin)与暗色(.dark)对设计变量的覆盖照常生效。
- * - token 键名与 v3 tailwind.config.js 的颜色/圆角键一一对应,存量工具类名零改动。
- *   两处例外(v3 驼峰键 → v4 kebab):buttonBlueText → button-blue-text(零使用)、
- *   backgroundCoreWeak → background-core-weak(header.tsx 单点已同步改)。
- * - source(none) + @source:复刻 v3 content globs(src/stories 仍不扫描,
- *   stories 依赖被扫描组件自身携带的类名,行为与 v3 一致)。
- * - 圆角档位沿用 v3 config 覆写值(xs=4px/sm=5px/md=6px…);v3 裸 `rounded`
- *   (DEFAULT=6px)在 v4 会落到 --radius-sm(5px),全部改为显式 rounded-md。
+ * 架构约定(ui 风格审计 2026-12-11 T6/T9/T12 落地):
+ * - 根层(@layer base 的 :root/.dark)以 shadcn 标准变量为根,全部存完整色值
+ *   (不再使用 hsl/rgb 三元组,T9);项目扩展变量与设计令牌别名跟在标准层之后。
+ * - 设计令牌按审计 §5.2 别名表指向根层标准变量(--bg-base: var(--background) 等),
+ *   存量类名(bg-bg-base / text-text-secondary …)零改动即跟随根层与皮肤;
+ *   透明度变体(-5)用 color-mix() 派生。
+ * - 皮肤(src/skins/*.css)只覆盖「根层标准变量 + 少量扩展变量(品牌色等)」;
+ *   品牌色单一来源 --accent-primary,--trae-green 系在 src/less/variable.less 派生。
+ * - 圆角四档(T12):--radius-sm/-md/-lg/-xl = calc(--radius ± n),即 4/6/8/12px;
+ *   xs/2xs/3xs/2xl/3xl/4xl 与 trae 圆角档已删除,裸 rounded / rounded-xs 已改写为
+ *   rounded-md,rounded-2xl/3xl 已改写为 rounded-xl。
  * - 动画插件 tailwindcss-animate → tw-animate-css(@import,提供 animate-in/out/
  *   enter/exit);line-clamp 与容器查询已是 v4 核心,不再需要插件。
  */
@@ -34,161 +34,101 @@
   --breakpoint-3xl: 1780px;
   --breakpoint-4xl: 1980px;
 
-  /* ===== colors(v3 theme.extend.colors,键名与 v3 完全一致)===== */
-  --color-border: var(--border-default);
-  --color-input: hsl(var(--input));
-  --color-ring: hsl(var(--ring));
+  /* ===== colors =====
+     shadcn 语义层直指根层同名变量;设计令牌按 §5.2 别名表指向根层;
+     完整色值后消费侧一律 var() 直取,透明度变体用 color-mix()。
+     36 个无人引用的颜色令牌已删(审计 §7.6),trae 颜色别名保留(trae-work 在用)。 */
   --color-background: var(--background);
-  --color-foreground: var(--colors-text-neutral-strong);
-  --color-button-blue-text: var(--button-blue-text);
+  --color-foreground: var(--foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 
-  --color-colors-outline-sentiment-primary: var(
-    --colors-outline-sentiment-primary
-  );
-  --color-colors-outline-neutral-strong: var(--colors-outline-neutral-strong);
-  --color-colors-outline-neutral-standard: var(
-    --colors-outline-neutral-standard
-  );
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
 
-  --color-colors-text-core-standard: var(--colors-text-core-standard);
-  --color-colors-text-neutral-strong: var(--colors-text-neutral-strong);
-  --color-colors-text-neutral-standard: var(--colors-text-neutral-standard);
-  --color-colors-text-neutral-weak: var(--colors-text-neutral-weak);
-  --color-colors-text-functional-danger: var(--colors-text-functional-danger);
-  --color-colors-text-inverse-strong: var(--colors-text-inverse-strong);
-  --color-colors-text-persist-light: var(--colors-text-persist-light);
-  --color-colors-text-inverse-weak: var(--colors-text-inverse-weak);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
 
-  /* Semantic role aliases(Intellect --colors-* 命名)覆盖设计色变量,
-     见下方 :root/.dark;v3 config 同源注释。 */
-  --color-colors-background-neutral-card: var(
-    --colors-background-neutral-card
+  /* 设计令牌别名(v3 theme.extend.colors 平面化键名,存量类名依赖这些键) */
+  --color-bg-title: var(--bg-title);
+  --color-bg-base: var(--background);
+  --color-bg-card: var(--muted);
+  --color-bg-component: var(--card);
+  --color-bg-input: var(--input);
+  --color-bg-canvas: var(--bg-canvas);
+  --color-bg-list: var(--bg-list);
+  --color-text-primary: var(--foreground);
+  --color-text-primary-inverse: var(--text-primary-inverse);
+  --color-text-secondary: var(--muted-foreground);
+  --color-text-secondary-inverse: var(--text-secondary-inverse);
+  --color-text-disabled: var(--text-disabled);
+  --color-border-default: var(--border);
+  --color-border-accent: var(--border-accent);
+  --color-border-button: var(--border-button);
+  --color-accent-primary: var(--accent-primary);
+  --color-accent-primary-5: color-mix(
+    in srgb,
+    var(--accent-primary) 5%,
+    transparent
   );
-  --color-colors-background-neutral-component: var(
-    --colors-background-neutral-component
+  --color-accent-primary-text: var(--accent-primary-text);
+  --color-bg-accent: var(--bg-accent);
+  --color-state-success: var(--state-success);
+  --color-state-success-5: color-mix(
+    in srgb,
+    var(--state-success) 5%,
+    transparent
   );
-  --color-colors-background-neutral-input: var(
-    --colors-background-neutral-input
-  );
-  --color-colors-background-neutral-list: var(
-    --colors-background-neutral-list
-  );
-  --color-colors-text-neutral-disabled: var(--colors-text-neutral-disabled);
-  --color-colors-text-title: var(--colors-text-title);
-  --color-colors-text-subtitle: var(--colors-text-subtitle);
-  --color-colors-outline-neutral-button: var(--colors-outline-neutral-button);
-  --color-colors-outline-sentiment-accent: var(
-    --colors-outline-sentiment-accent
-  );
+  --color-state-success-text: var(--state-success-text);
+  --color-state-warning: var(--state-warning);
+  --color-state-warning-text: var(--state-warning-text);
+  --color-state-error: var(--destructive);
+  --color-state-error-5: color-mix(in srgb, var(--destructive) 5%, transparent);
+  --color-team-member: var(--team-member);
+  --color-bg-member: var(--bg-member);
 
-  --color-background-badge: var(--background-badge);
+  --color-background-header-bar: var(--background-header-bar);
+  --color-background-card: var(--background-card);
+  --color-background-highlight: var(--background-highlight);
+  --color-input-border: var(--input-border);
   --color-text-badge: var(--text-badge);
   --color-text-title: var(--text-title);
   --color-text-sub-title: var(--text-sub-title);
   --color-text-sub-title-invert: var(--text-sub-title-invert);
   --color-text-title-invert: var(--text-title-invert);
-  --color-background-header-bar: var(--background-header-bar);
-  --color-background-card: var(--background-card);
-  --color-background-note: var(--background-note);
-  --color-background-highlight: var(--background-highlight);
 
-  --color-input-border: var(--input-border);
-
-  /* design colors */
-  --color-bg-title: var(--bg-title);
-  --color-bg-base: var(--bg-base);
-  --color-bg-card: var(--bg-card);
-  --color-bg-component: var(--bg-component);
-  --color-bg-input: var(--bg-input);
-  --color-bg-canvas: rgb(var(--bg-canvas));
-  --color-bg-list: rgb(var(--bg-list));
-  --color-text-primary: rgb(var(--text-primary));
-  --color-text-primary-inverse: rgb(var(--text-primary-inverse));
-  --color-text-secondary: rgb(var(--text-secondary));
-  --color-text-secondary-inverse: rgb(var(--text-secondary-inverse));
-  --color-text-disabled: var(--text-disabled);
-  --color-text-input-tip: var(--text-input-tip);
-  --color-border-default: var(--border-default);
-  --color-border-accent: var(--border-accent);
-  --color-border-button: var(--border-button);
-  --color-accent-primary: rgb(var(--accent-primary));
-  --color-accent-primary-5: rgba(var(--accent-primary) / 0.05);
-  --color-accent-primary-text: rgb(var(--accent-primary-text));
-  --color-bg-accent: var(--bg-accent);
-  --color-state-success: rgb(var(--state-success));
-  --color-state-success-5: rgba(var(--state-success) / 0.05);
-  --color-state-warning: rgb(var(--state-warning));
-  --color-state-warning-5: rgba(var(--state-warning) / 0.05);
-  --color-state-error: rgb(var(--state-error));
-  --color-state-error-5: rgba(var(--state-error) / 0.05);
-  --color-team-group: var(--team-group);
-  --color-team-member: var(--team-member);
-  --color-team-department: var(--team-department);
-  --color-bg-group: var(--bg-group);
-  --color-bg-member: var(--bg-member);
-  --color-bg-department: var(--bg-department);
-
-  /* shadcn 语义层(v3 嵌套对象 DEFAULT/foreground 的平面化) */
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
-  --color-secondary: var(--background-inverse-strong);
-  --color-secondary-foreground: var(--background-inverse-strong-foreground);
-  --color-destructive: hsl(var(--destructive));
-  --color-destructive-foreground: hsl(var(--destructive-foreground));
-  --color-muted: hsl(var(--muted));
-  --color-muted-foreground: hsl(var(--muted-foreground));
-  --color-accent: hsl(var(--accent));
-  --color-accent-foreground: hsl(var(--accent-foreground));
-  --color-popover: hsl(var(--popover));
-  --color-popover-foreground: hsl(var(--popover-foreground));
-  --color-card: var(--background-inverse-standard);
-  --color-card-foreground: var(--background-inverse-standard-foreground);
-  /* v3 驼峰键 backgroundCoreWeak → kebab(header.tsx 使用点已同步) */
-  --color-background-core-weak: var(--background-core-weak);
-  --color-background-core-weak-foreground: var(
-    --background-core-weak-foreground
-  );
-
-  --color-colors-background-inverse-standard: var(
-    --colors-background-inverse-standard
-  );
-  /* v3 config 此处误写为 var(--colors-background-inverse-standard-foreground)
-     (该变量从未定义,兄弟条目均引用无前缀的 --background-inverse-standard-foreground);
-     升级翻译时由 check-theme-tokens 守卫发现,按同组意图修正。 */
-  --color-colors-background-inverse-standard-foreground: var(
-    --background-inverse-standard-foreground
-  );
-  --color-colors-background-inverse-strong: var(
-    --colors-background-inverse-strong
-  );
-  --color-colors-background-inverse-strong-foreground: var(
-    --background-inverse-standard-foreground
+  /* Intellect --colors-* 命名仍被 chunk-card 等使用的子集 */
+  --color-colors-text-title: var(--colors-text-title);
+  --color-colors-text-neutral-strong: var(--colors-text-neutral-strong);
+  --color-colors-text-neutral-standard: var(--colors-text-neutral-standard);
+  --color-colors-outline-neutral-strong: var(--colors-outline-neutral-strong);
+  --color-colors-outline-neutral-standard: var(
+    --colors-outline-neutral-standard
   );
   --color-colors-background-neutral-standard: var(
     --colors-background-neutral-standard
   );
-  --color-colors-background-neutral-standard-foreground: var(
-    --background-inverse-standard-foreground
-  );
-  --color-colors-background-neutral-strong: var(
-    --colors-background-neutral-strong
-  );
-  --color-colors-background-neutral-strong-foreground: var(
-    --background-inverse-standard-foreground
-  );
-  --color-colors-background-neutral-weak: var(--colors-background-neutral-weak);
-  --color-colors-background-neutral-weak-foreground: var(
-    --background-inverse-standard-foreground
-  );
-
-  --color-sidebar: hsl(var(--sidebar-background));
-  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
-  --color-sidebar-primary: hsl(var(--sidebar-primary));
-  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
-  --color-sidebar-accent: hsl(var(--sidebar-accent));
-  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
-  --color-sidebar-border: hsl(var(--sidebar-border));
-  --color-sidebar-ring: hsl(var(--sidebar-ring));
+  /* header 语言菜单在用(T10 存量) */
+  --color-background-core-weak: var(--background-core-weak);
 
   /* spec-013 P0-2: TRAE Work Token 颜色映射(权威源 var(--trae-xxx)) */
   --color-trae-green: var(--trae-green);
@@ -197,7 +137,6 @@
   --color-trae-green-glow: var(--trae-green-glow);
   --color-trae-green-soft: var(--trae-green-soft);
   --color-trae-green-tint: var(--trae-green-tint);
-  --color-trae-green-border: var(--trae-green-border);
   --color-trae-ink: var(--trae-ink);
   --color-trae-ink-2: var(--trae-ink-2);
   --color-trae-grey: var(--trae-grey);
@@ -205,11 +144,10 @@
   --color-trae-line: var(--trae-line);
   --color-trae-line-strong: var(--trae-line-strong);
   --color-trae-card: var(--trae-card-bg);
-  --color-trae-nav: var(--trae-nav-bg);
   --color-trae-surface: var(--trae-surface);
   /* Route B 补充:错误态与强调色前景色 */
-  --color-trae-error: rgb(var(--trae-error));
-  --color-trae-error-text: rgb(var(--trae-error-text));
+  --color-trae-error: var(--trae-error);
+  --color-trae-error-text: var(--trae-error-text);
   --color-trae-on-accent: var(--trae-on-accent);
 
   /* ===== borderWidth(v3 theme.extend.borderWidth 的唯一键)=====
@@ -219,30 +157,12 @@
      走此令牌,源码已改任意值写法 divide-x-[0.5px]。 */
   --border-width-0.5: 0.5px;
 
-  /* ===== borderRadius(v3 theme.extend.borderRadius 档位覆写)=====
-     注意:xs=4px/sm=5px/md=6px…为 v3 覆写值,非 v4 默认档;裸 `rounded`
-     在 v4 读 --radius-sm,源码已全部改为显式 rounded-md(同值 6px)。 */
+  /* ===== borderRadius(T12:四档加全圆,4/6/8/12px,跟随 --radius)===== */
   --radius-px: 1px;
-  --radius-4xl: 1rem;
-  --radius-3xl: 0.75rem;
-  --radius-2xl: 0.625rem;
-  --radius-xl: 0.5rem;
-  --radius-lg: 0.4375rem;
-  --radius-md: 0.375rem;
-  --radius-sm: 0.3125rem;
-  --radius-xs: 0.25rem;
-  --radius-2xs: 0.1875rem;
-  /* v3 config 此键缺单位('0.125')是死键、从未生成工具类;此处补全为合法值 */
-  --radius-3xs: 0.125rem;
-  /* spec-013 P0-2: TRAE Work 圆角映射 */
-  --radius-trae-xs: var(--trae-radius-xs);
-  --radius-trae-sm: var(--trae-radius-sm);
-  --radius-trae-md: var(--trae-radius-md);
-  --radius-trae-lg: var(--trae-radius-lg);
-  --radius-trae-xl: var(--trae-radius-xl);
-  --radius-trae-2xl: var(--trae-radius-2xl);
-  --radius-trae-3xl: var(--trae-radius-3xl);
-  --radius-trae-full: var(--trae-radius-full);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
 
   /* ===== fontSize(spec-013 P0-2: TRAE Work 字号映射,含行高)===== */
   --text-trae-xs: var(--trae-text-xs);
@@ -368,9 +288,9 @@
 @utility bg-metallic-gradient {
   background-image: linear-gradient(
     104deg,
-    rgb(var(--text-primary)) 30%,
+    var(--text-primary) 30%,
     var(--metallic) 50%,
-    rgb(var(--text-primary)) 70%
+    var(--text-primary) 70%
   );
 }
 /* spec-013 P2-B3: TRAE Work 卡片悬停渐变(替代任意值语法 bg-[image:var(...)]) */
@@ -399,7 +319,8 @@
  */
 @utility scrollbar {
   scrollbar-width: auto;
-  scrollbar-color: var(--scrollbar-thumb, initial) var(--scrollbar-track, initial);
+  scrollbar-color: var(--scrollbar-thumb, initial)
+    var(--scrollbar-track, initial);
 
   &::-webkit-scrollbar {
     display: block;
@@ -409,7 +330,8 @@
 }
 @utility scrollbar-thin {
   scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-thumb, initial) var(--scrollbar-track, initial);
+  scrollbar-color: var(--scrollbar-thumb, initial)
+    var(--scrollbar-track, initial);
 
   &::-webkit-scrollbar {
     display: block;
@@ -419,60 +341,112 @@
 }
 
 @layer base {
+  /*
+   * 根层 = shadcn 标准变量(完整色值)+ 项目扩展变量 + 设计令牌别名。
+   * 取值口径(ui-audit 2026-12-11 T6,parity-first):
+   * - 标准变量从既有生效值换算:--background 浅色取自 bg-base(#ffffff)、深色取自
+   *   原 shadcn --background(#0b0a12);--foreground/--muted-foreground 取 text-primary/
+   *   text-secondary;--muted 取 bg-card;--card 取 background-inverse-standard;
+   *   --border 取 border-default;--primary/--secondary/--popover/--accent 等从
+   *   原 hsl 三元组换完整色值。
+   * - T8:--destructive 浅 #dc2626 / 深 #f87171(TRAE 那组红,对比度达标),
+   *   --state-error 别名指向它。
+   * - 状态色按「填充色 + 文字色」成对:--state-success-text/--state-warning-text
+   *   取 Tailwind 调色板 green-800 #166534 / yellow-800 #854d0e(浅)与
+   *   green-400 #4ade80 / amber-400 #fbbf24(深),保证正文对比度 ≥4.5。
+   * - 别名变量(--bg-base: var(--background) 等)只声明一次即可:var() 在计算值
+   *   阶段逐元素求值,html.dark 下代入的是 .dark 的值(chart-* 同此先例)。
+   * - 皮肤(data-skin)只覆盖本段的标准变量与标注为扩展的变量。
+   */
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 47.4% 11.2%;
+    /* ===== shadcn 标准层(浅色)===== */
+    --background: #ffffff;
+    --foreground: #161618;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: rgba(0, 0, 0, 0.05);
+    --muted-foreground: #75787a;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 47.4% 11.2%;
+    --popover: #ffffff;
+    --popover-foreground: #0f172a;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
+    --border: rgba(0, 0, 0, 0.2);
+    --input: #e2e8f0;
 
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 47.4% 11.2%;
+    --card: rgba(230, 227, 246, 0.15);
+    --card-foreground: #5c5151;
 
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
+    --primary: #0f172a;
+    --primary-foreground: #f8fafc;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --secondary: rgba(255, 255, 255, 0.15);
+    --secondary-foreground: #161618;
 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --accent: #f1f5f9;
+    --accent-foreground: #0f172a;
 
-    --destructive: 0 100% 50%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: #dc2626;
+    --destructive-foreground: #f8fafc;
 
-    --ring: 215 20.2% 65.1%;
+    --ring: #94a3b8;
 
     --radius: 0.5rem;
 
-    --background-inverse-standard: rgba(230, 227, 246, 0.15);
-    --background-inverse-standard-foreground: rgb(92, 81, 81);
-    --colors-background-inverse-standard: rgba(29, 26, 44, 0.1);
-    --colors-background-inverse-strong: rgba(11, 10, 18, 0.8);
-    --colors-background-inverse-weak: rgba(17, 16, 23, 0.1);
-    --colors-background-neutral-standard: white;
-    --colors-background-neutral-strong: rgba(226, 223, 246, 1);
+    --sidebar: #fafafa;
+    --sidebar-foreground: #3f3f46;
+    --sidebar-primary: #18181b;
+    --sidebar-primary-foreground: #fafafa;
+    --sidebar-accent: #f4f4f5;
+    --sidebar-accent-foreground: #18181b;
+    --sidebar-border: #e5e7eb;
+    --sidebar-ring: #3b82f6;
 
-    --button-blue-text: rgb(22, 119, 255);
+    /* ===== 项目扩展:状态色(填充 + 文字成对)===== */
+    /* --state-success: #3ba05c */
+    --state-success: #3ba05c;
+    --state-success-text: #166534;
+    /* --state-warning: #faad14 */
+    --state-warning: #faad14;
+    --state-warning-text: #854d0e;
 
-    --colors-outline-sentiment-primary: rgba(127, 105, 255, 1);
-    --colors-outline-neutral-strong: rgba(112, 107, 107, 0.15);
-    --colors-outline-neutral-standard: rgba(53, 51, 65, 0.1);
+    /* ===== 项目扩展:品牌强调色(T7:主操作色=黑白,品牌强调色=绿)===== */
+    /* Route B: accent 切换为 TRAE Work green #11C566(与 --trae-green 同源) */
+    --accent-primary: #11c566;
+    /* accent 用于浅色背景文字时使用更深的绿,保证 WCAG AA(5.43:1) */
+    --accent-primary-text: #0a7a40;
 
-    --colors-text-core-standard: rgba(127, 105, 255, 1);
-    --colors-text-neutral-strong: rgba(17, 16, 23, 1);
-    --colors-text-neutral-standard: rgba(152, 148, 176, 1);
-    --colors-text-neutral-weak: rgba(170, 160, 197, 1);
-    --colors-text-functional-danger: rgba(255, 81, 81, 1);
-    --colors-text-inverse-strong: rgba(255, 255, 255, 1);
-    --colors-text-persist-light: rgba(255, 255, 255, 1);
-    --colors-text-inverse-weak: rgba(184, 181, 203, 1);
+    /* ===== 项目扩展:画布/列表底色、标题、金属渐变 ===== */
+    --bg-canvas: #f6f6f7;
+    --bg-list: #f6f6f7;
+    --bg-title: #f6f6f7;
+    --bg-accent: rgba(76, 164, 231, 0.05);
+    --metallic: #46464a;
+
+    /* ===== 项目扩展:描边 ===== */
+    /* Input accent color(派生自前景色,皮肤随 --foreground 自动跟随) */
+    --border-accent: var(--foreground);
+    /* 细边框(前景色 10% 派生;浅色等效 rgba(0,0,0,0.1),深色等效 rgba(255,255,255,0.1)) */
+    --border-button: color-mix(in srgb, var(--foreground) 10%, transparent);
+
+    /* ===== 项目扩展:文本 ===== */
+    /* 正文/次级文字(别名指向标准层,供 less/@utility 与运行时直取) */
+    --text-primary: var(--foreground);
+    --text-secondary: var(--muted-foreground);
+    --text-disabled: #b2b5b7;
+    /* *-inverse: 与明暗相反模式的文字色 */
+    --text-primary-inverse: #f6f6f7;
+    --text-secondary-inverse: #b2b5b7;
+
+    /* ===== 设计令牌别名(指向根层,值随明暗/皮肤自动跟随)===== */
+    /* design colors */
+    --bg-base: var(--background);
+    /* card color, dividing line */
+    --bg-card: var(--muted);
+    --bg-component: var(--card);
+    --bg-input: var(--input);
+    /* Input default color */
+    --border-default: var(--border);
+    /* T8: 错误色唯一来源 = --destructive(浅 #dc2626 / 深 #f87171) */
+    --state-error: var(--destructive);
 
     /* Semantic role aliases: expose the design-color roles under the
        Intellect --colors-* naming. Values reference the design-color
@@ -481,23 +455,55 @@
     --colors-background-neutral-card: var(--bg-card);
     --colors-background-neutral-component: var(--bg-component);
     --colors-background-neutral-input: var(--bg-input);
-    --colors-background-neutral-list: rgb(var(--bg-list));
+    --colors-background-neutral-list: var(--bg-list);
     --colors-text-neutral-disabled: var(--text-disabled);
     --colors-text-title: var(--text-title);
     --colors-text-subtitle: var(--text-sub-title);
     --colors-outline-neutral-button: var(--border-button);
     --colors-outline-sentiment-accent: var(--border-accent);
+    --colors-text-neutral-strong: var(--foreground);
 
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    /* ===== 项目扩展:图表令牌(组件经 var(--chart-*) 直取)===== */
+    --chart-gpu: var(--accent-primary);
+    --chart-cpu: var(--state-warning);
+    --chart-ram: var(--text-secondary);
+    --chart-vram: var(--state-error);
+    --chart-1: var(--accent-primary);
+    --chart-2: var(--state-success);
+    --chart-3: var(--state-warning);
+    --chart-4: var(--state-error);
+    --chart-5: var(--text-secondary);
+    --chart-6: var(--text-primary);
+    --chart-axis-text: var(--text-secondary);
+    --chart-accent-text: var(--accent-primary-text);
+    --chart-grid: color-mix(in srgb, var(--text-secondary) 18%, transparent);
+    --chart-track: color-mix(in srgb, var(--text-secondary) 18%, transparent);
+    --chart-tooltip-bg: var(--bg-base);
+    --chart-tooltip-border: var(--border-button);
+    --chart-tooltip-text: var(--text-primary);
 
+    /* ===== 项目扩展:团队/徽标/标题/高亮等(保留,有类名或直取在用)===== */
+    --team-member: #5c96c8;
+    --bg-member: rgba(92, 150, 200, 0.1);
+
+    --background-inverse-standard: rgba(230, 227, 246, 0.15);
+    --background-inverse-standard-foreground: rgb(92, 81, 81);
     --background-inverse-strong: rgba(255, 255, 255, 0.15);
+    --colors-background-inverse-standard: rgba(29, 26, 44, 0.1);
+    --colors-background-inverse-strong: rgba(11, 10, 18, 0.8);
+    --colors-background-inverse-weak: rgba(17, 16, 23, 0.1);
+    --colors-background-neutral-standard: white;
+    --colors-background-neutral-strong: rgba(226, 223, 246, 1);
+
+    --colors-outline-neutral-strong: rgba(112, 107, 107, 0.15);
+    --colors-outline-neutral-standard: rgba(53, 51, 65, 0.1);
+
+    --colors-text-neutral-standard: rgba(152, 148, 176, 1);
+    --colors-text-neutral-weak: rgba(170, 160, 197, 1);
+    --colors-text-functional-danger: rgba(255, 81, 81, 1);
+    --colors-text-inverse-strong: rgba(255, 255, 255, 1);
+    --colors-text-persist-light: rgba(255, 255, 255, 1);
+    --colors-text-inverse-weak: rgba(184, 181, 203, 1);
 
     --background-badge: rgba(22, 22, 24, 0.5);
     --text-badge: rgba(151, 154, 171, 1);
@@ -515,109 +521,70 @@
     --background-highlight: rgba(76, 164, 231, 0.1);
 
     --input-border: rgba(22, 22, 24, 0.2);
-
-    --metallic: #46464a;
-
-    --bg-title: #f6f6f7;
-    /* design colors */
-
-    --bg-base: #ffffff;
-    /* card color , dividing line */
-    --bg-card: rgba(0, 0, 0, 0.05);
-    --bg-component: #ffffff;
-    --bg-input: rgba(255, 255, 255, 0);
-    --bg-canvas: 246 246 247;
-    --bg-list: 246 246 247;
-    /* Button ,Body text, Input completed text */
-
-    /* #161618 */
-    --text-primary: 22 22 24;
-    --text-secondary: 117 120 122;
-    --text-disabled: #b2b5b7;
-    /* input placeholder color */
-    --text-input-tip: #b2b5b7;
-    /* Input  default color */
-    --border-default: rgba(0, 0, 0, 0.2);
-    /* Input accent color */
-    --border-accent: #000000;
-    --border-button: rgba(0, 0, 0, 0.1);
-    /* Regulators, parsing, switches, variables */
-    /* Route B: accent 切换为 TRAE Work green #11C566(与 --trae-green 同源) */
-    --accent-primary: 17 197 102;
-    /* accent 用于浅色背景文字时使用更深的绿,保证 WCAG AA(5.43:1) */
-    --accent-primary-text: 10 122 64;
-    /* Output Variables Box */
-    --bg-accent: rgba(76, 164, 231, 0.05);
-
-    /* --state-success: #3ba05c; */
-    --state-success: 59 160 92;
-    /* --state-warning: #767573; */
-    --state-warning: 250 173 20;
-    --state-error: 216 73 75;
-
-    /* Chart tokens: components reference these variables without raw colors. */
-    --chart-gpu: rgb(var(--accent-primary));
-    --chart-cpu: rgb(var(--state-warning));
-    --chart-ram: rgb(var(--text-secondary));
-    --chart-vram: rgb(var(--state-error));
-    --chart-1: rgb(var(--accent-primary));
-    --chart-2: rgb(var(--state-success));
-    --chart-3: rgb(var(--state-warning));
-    --chart-4: rgb(var(--state-error));
-    --chart-5: rgb(var(--text-secondary));
-    --chart-6: rgb(var(--text-primary));
-    --chart-axis-text: rgb(var(--text-secondary));
-    --chart-accent-text: rgb(var(--accent-primary-text));
-    --chart-grid: rgb(var(--text-secondary) / 0.18);
-    --chart-track: rgb(var(--text-secondary) / 0.18);
-    --chart-tooltip-bg: var(--bg-base);
-    --chart-tooltip-border: var(--border-button);
-    --chart-tooltip-text: rgb(var(--text-primary));
-
-    --team-group: #5ab77e;
-    --team-member: #5c96c8;
-    --team-department: #8866d3;
-    --bg-group: rgba(90, 183, 126, 0.1);
-    --bg-member: rgba(92, 150, 200, 0.1);
-    --bg-department: rgba(136, 102, 211, 0.1);
-
-    /* --*-inverse: colors in dark mode */
-    --text-primary-inverse: 246 246 247;
-    --text-secondary-inverse: 178 181 183;
   }
 
   .dark {
-    --background: rgba(11, 10, 18, 1);
-    --foreground: 213 31% 91%;
+    /* ===== shadcn 标准层(深色)===== */
+    --background: #0b0a12;
+    --foreground: #f6f6f7;
 
-    --muted: 223 47% 11%;
-    --muted-foreground: 215.4 16.3% 56.9%;
+    --muted: rgba(255, 255, 255, 0.05);
+    --muted-foreground: #b2b5b7;
 
-    --accent: 216 34% 17%;
-    --accent-foreground: 210 40% 98%;
+    --popover: #030711;
+    --popover-foreground: #94a3b8;
 
-    --popover: 224 71% 4%;
-    --popover-foreground: 215 20.2% 65.1%;
+    --border: rgba(255, 255, 255, 0.2);
+    --input: #1d283a;
 
-    --border: 216 34% 17%;
-    --input: 216 34% 17%;
+    --card: rgba(230, 227, 246, 0.15);
+    --card-foreground: #ffffff;
 
-    --card: 224 71% 4%;
-    --card-foreground: 213 31% 91%;
+    --primary: #f8fafc;
+    --primary-foreground: #020205;
 
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 1.2%;
+    --secondary: rgba(255, 255, 255, 0.15);
+    --secondary-foreground: #ffffff;
 
-    --secondary: 222.2 47.4% 11.2%;
-    --secondary-foreground: 210 40% 98%;
+    --accent: #1d283a;
+    --accent-foreground: #f8fafc;
 
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: #f87171;
+    --destructive-foreground: #f8fafc;
 
-    --ring: 216 34% 17%;
+    --ring: #1d283a;
 
-    --radius: 0.5rem;
+    --sidebar: #18181b;
+    --sidebar-foreground: #f4f4f5;
+    --sidebar-primary: #1d4ed8;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #27272a;
+    --sidebar-accent-foreground: #18181b;
+    --sidebar-border: #27272a;
+    --sidebar-ring: #3b82f6;
 
+    /* ===== 项目扩展:状态色文字(深色亮字,保证对比度)===== */
+    --state-success-text: #4ade80;
+    --state-warning-text: #fbbf24;
+
+    /* ===== 项目扩展:品牌强调色 ===== */
+    /* 与浅色同值:品牌绿在深色底上对比度已达标,显式声明避免依赖 .dark 继承 */
+    --accent-primary: #11c566;
+    /* 深色背景使用亮绿以保证对比度(12:1) */
+    --accent-primary-text: #50f08c;
+
+    /* ===== 项目扩展:画布/列表底色、标题、金属渐变 ===== */
+    --bg-canvas: #000000;
+    --bg-list: #38383a;
+    --bg-title: #38383a;
+    --metallic: #fafafa;
+
+    /* ===== 项目扩展:文本 ===== */
+    --text-disabled: #75787a;
+    --text-primary-inverse: #161618;
+    --text-secondary-inverse: #75787a;
+
+    /* ===== 项目扩展:图表/团队/徽标/标题等(保留,有类名或直取在用)===== */
     --background-inverse-standard: rgba(230, 227, 246, 0.15);
     --background-inverse-standard-foreground: rgba(255, 255, 255, 1);
 
@@ -642,42 +609,15 @@
     --colors-background-neutral-strong: rgba(29, 26, 44, 1);
     --colors-background-neutral-weak: rgba(17, 16, 23, 1);
 
-    --colors-outline-sentiment-primary: rgba(146, 118, 255, 1);
     --colors-outline-neutral-strong: rgba(255, 255, 255, 0.15);
     --colors-outline-neutral-standard: rgba(230, 227, 246, 0.1);
 
-    --colors-text-core-standard: rgba(137, 126, 255, 1);
-    --colors-text-neutral-strong: rgba(255, 255, 255, 1);
     --colors-text-neutral-standard: rgba(230, 227, 246, 1);
     --colors-text-neutral-weak: rgba(170, 160, 197, 1);
     --colors-text-functional-danger: rgba(255, 81, 81, 1);
     --colors-text-inverse-strong: rgba(17, 16, 23, 1);
     --colors-text-persist-light: rgba(255, 255, 255, 1);
     --colors-text-inverse-weak: rgba(84, 80, 106, 1);
-
-    /* Same role aliases re-declared under .dark so each alias re-resolves
-       against the dark design-color values (chained var() references are
-       substituted at computed-value time and do not re-evaluate across
-       the .dark override otherwise).
-       [agentui-only] 同上,子树同步时按块保留本段。 */
-    --colors-background-neutral-card: var(--bg-card);
-    --colors-background-neutral-component: var(--bg-component);
-    --colors-background-neutral-input: var(--bg-input);
-    --colors-background-neutral-list: rgb(var(--bg-list));
-    --colors-text-neutral-disabled: var(--text-disabled);
-    --colors-text-title: var(--text-title);
-    --colors-text-subtitle: var(--text-sub-title);
-    --colors-outline-neutral-button: var(--border-button);
-    --colors-outline-sentiment-accent: var(--border-accent);
-
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
 
     --text-title: rgba(255, 255, 255, 1);
     --text-sub-title: rgba(91, 93, 106, 1);
@@ -692,37 +632,6 @@
     --background-highlight: rgba(76, 164, 231, 0.1);
 
     --input-border: rgba(255, 255, 255, 0.2);
-
-    --metallic: #fafafa;
-
-    --bg-title: #38383a;
-    /* design colors */
-
-    --bg-base: #161618;
-    --bg-card: rgba(255, 255, 255, 0.05);
-    --bg-component: #202025;
-    --bg-input: rgba(255, 255, 255, 0.05);
-    --bg-canvas: 0 0 0;
-    --bg-list: 56 56 58;
-
-    /* 与浅色同值:品牌绿在深色底上对比度已达标,显式声明避免依赖 .dark 继承 */
-    --accent-primary: 17 197 102;
-
-    /* 深色背景使用亮绿以保证对比度(12:1) */
-    --accent-primary-text: 50 240 140;
-
-    /* #f6f6f7 */
-    --text-primary: 246 246 247;
-    --text-secondary: 178 181 183;
-    --text-disabled: #75787a;
-    --text-input-tip: #75787a;
-    --border-default: rgba(255, 255, 255, 0.2);
-    --border-accent: #ffffff;
-    --border-button: rgba(255, 255, 255, 0.1);
-
-    /* *-inverse: colors in light mode */
-    --text-primary-inverse: 22 22 24;
-    --text-secondary-inverse: 117 120 122;
   }
 }
 

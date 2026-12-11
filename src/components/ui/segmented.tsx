@@ -23,9 +23,9 @@ const segmentedVariants = {
     sm: 'rounded-sm',
     md: 'rounded-md',
     lg: 'rounded-lg',
-    xl: 'rounded-xl',
-    xxl: 'rounded-2xl',
-    xxxl: 'rounded-3xl',
+    xl: 'rounded-lg',
+    xxl: 'rounded-xl',
+    xxxl: 'rounded-xl',
     full: 'rounded-full',
   },
   size: {

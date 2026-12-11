@@ -150,7 +150,7 @@ function AdminRoles() {
 
   return (
     <>
-      <Card className="!shadow-none relative w-full h-full border-0.5 border-border-button bg-transparent rounded-xl">
+      <Card className="!shadow-none relative w-full h-full border-0.5 border-border-button bg-transparent rounded-lg">
         <Spotlight />
 
         <ScrollArea className="size-full">

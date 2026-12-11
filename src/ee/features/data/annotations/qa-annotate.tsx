@@ -224,7 +224,7 @@ export default function AnnotationAnnotate() {
               onClick={() => setActiveId(it.id)}
               data-testid={`annotation-item-${it.id}`}
               className={cn(
-                'flex items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-sm',
+                'flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm',
                 it.id === activeId
                   ? 'bg-bg-secondary'
                   : 'hover:bg-bg-secondary',
@@ -235,7 +235,7 @@ export default function AnnotationAnnotate() {
               </span>
               <span
                 className={cn(
-                  'shrink-0 rounded px-1 text-xs',
+                  'shrink-0 rounded-md px-1 text-xs',
                   ITEM_STATUS_BADGE[it.status] ?? '',
                 )}
               >

@@ -205,7 +205,7 @@ function ApprovalCardImpl({ approval, onSubmit }: ApprovalCardProps) {
                 disabled={submitting}
                 onClick={() => handleSubmit(choice)}
                 className={cn(
-                  'inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition-colors',
+                  'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors',
                   'disabled:cursor-not-allowed disabled:opacity-50',
                   isDanger
                     ? 'bg-destructive/10 text-destructive hover:bg-destructive/20'

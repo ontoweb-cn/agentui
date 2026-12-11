@@ -166,7 +166,7 @@ function ClarifyCardImpl({ clarify, onSubmit }: ClarifyCardProps) {
                         disabled={submitting}
                         onClick={() => handleChoiceSubmit(choice)}
                         className={cn(
-                          'inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition-colors',
+                          'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors',
                           'bg-primary/10 text-primary hover:bg-primary/20',
                           'disabled:cursor-not-allowed disabled:opacity-50',
                           isFailed && 'ring-2 ring-destructive',
@@ -203,7 +203,7 @@ function ClarifyCardImpl({ clarify, onSubmit }: ClarifyCardProps) {
                   disabled={submitting}
                   placeholder={t('clarify.inputPlaceholder')}
                   className={cn(
-                    'flex-1 rounded border bg-background px-2 py-1 text-xs',
+                    'flex-1 rounded-md border bg-background px-2 py-1 text-xs',
                     'focus:outline-hidden focus:ring-1 focus:ring-primary',
                     'disabled:cursor-not-allowed disabled:opacity-50',
                     inputFailed && 'ring-2 ring-destructive',
@@ -214,7 +214,7 @@ function ClarifyCardImpl({ clarify, onSubmit }: ClarifyCardProps) {
                   disabled={submitting || !inputValue.trim()}
                   onClick={handleInputSubmit}
                   className={cn(
-                    'inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition-colors',
+                    'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors',
                     'bg-primary/10 text-primary hover:bg-primary/20',
                     'disabled:cursor-not-allowed disabled:opacity-50',
                   )}

@@ -290,7 +290,7 @@ function AgentCanvas({ drawerVisible, hideDrawer }: IProps) {
       >
         <defs>
           <marker
-            fill="rgb(var(--accent-primary))"
+            fill="var(--accent-primary)"
             id="selected-marker"
             viewBox="0 0 40 40"
             refX="8"

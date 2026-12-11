@@ -94,8 +94,8 @@ export const ModeSwitcher = React.forwardRef<HTMLDivElement, ModeSwitcherProps>(
         ref={ref}
         className={cn(
           isVertical
-            ? 'inline-flex flex-col items-stretch gap-0.5 rounded-trae-md'
-            : 'inline-flex items-center gap-0.5 rounded-trae-md',
+            ? 'inline-flex flex-col items-stretch gap-0.5 rounded-lg'
+            : 'inline-flex items-center gap-0.5 rounded-lg',
           'bg-trae-card-hover',
           disabled && 'opacity-50',
         )}
@@ -127,7 +127,7 @@ export const ModeSwitcher = React.forwardRef<HTMLDivElement, ModeSwitcherProps>(
               onClick={() => handleSelect(mode)}
               onKeyDown={(e) => handleKeyDown(e, mode)}
               className={cn(
-                'inline-flex items-center justify-center gap-1.5 rounded-trae-sm relative',
+                'inline-flex items-center justify-center gap-1.5 rounded-md relative',
                 'font-semibold tracking-trae-wide transition-all duration-trae-base',
                 'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-primary-text',
                 sizePadding,

@@ -243,7 +243,7 @@ const MarkdownContent = ({
         return (
           <HoverCard key={i}>
             <HoverCardTrigger>
-              <bdi className="text-text-secondary bg-bg-card rounded-2xl px-1 mx-1 text-nowrap inline-block">
+              <bdi className="text-text-secondary bg-bg-card rounded-xl px-1 mx-1 text-nowrap inline-block">
                 Fig. {chunkIndex + 1}
               </bdi>
             </HoverCardTrigger>

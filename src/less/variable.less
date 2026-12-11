@@ -6,17 +6,18 @@
 
 :root {
   // ---- 品牌色 ----
-  --trae-green: #11c566;
+  // T9 单一来源:品牌绿唯一权威源是 tailwind.css 的 --accent-primary,
+  // 皮肤只需覆盖 --accent-primary,trae 组件自动跟随。
+  --trae-green: var(--accent-primary);
   --trae-green-dim: #0e9e52;
   --trae-green-bright: #32f08c;
-  --trae-green-glow: rgba(17, 197, 102, 0.5);
-  --trae-green-soft: rgba(17, 197, 102, 0.12);
-  --trae-green-tint: rgba(17, 197, 102, 0.06);
-  --trae-green-border: rgba(20, 178, 104, 0.28);
-  // AgentUI 补充:错误态语义色(RGB 三元组,便于 Tailwind 透明度修饰)
-  --trae-error: 239 68 68;
-  // 错误态文本色(浅色背景 #dc2626 4.83:1;深色主题覆盖为亮红)
-  --trae-error-text: 220 38 38;
+  --trae-green-glow: color-mix(in srgb, var(--accent-primary) 50%, transparent);
+  --trae-green-soft: color-mix(in srgb, var(--accent-primary) 12%, transparent);
+  --trae-green-tint: color-mix(in srgb, var(--accent-primary) 6%, transparent);
+  // AgentUI 补充:错误态语义色(T8:与 --state-error/--destructive 同值,
+  // 浅 #dc2626 / 深 #f87171,文字对比度达标)
+  --trae-error: var(--destructive);
+  --trae-error-text: var(--destructive);
   // AgentUI 补充:强调色上的前景色(bright green 背景用深色文字)
   --trae-on-accent: #0d0f0e;
 
@@ -137,8 +138,8 @@
     rgba(255, 255, 255, 0.022),
     rgba(255, 255, 255, 0.004)
   );
-  // 深色背景错误文本用亮红(#f87171 6.53:1)
-  --trae-error-text: 248 113 113;
+  // 错误态文本色随 --destructive 自动切换深浅(深色 #f87171 6.53:1),
+  // 不再需要单独的深色覆盖。
 }
 
 // =============================================================================
