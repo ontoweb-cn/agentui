@@ -246,7 +246,7 @@ const ProviderModal = ({
               href={config.docLink}
               target="_blank"
               rel="noreferrer"
-              className={cn('text-primary hover:underline', {
+              className={cn('text-accent-primary-text hover:underline', {
                 'ml-24': !verifyResult,
               })}
             >

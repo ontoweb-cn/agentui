@@ -223,7 +223,7 @@ function AdminServiceStatus() {
 
   return (
     <>
-      <Card className="!shadow-none relative h-full bg-transparent rounded-xl overflow-hidden">
+      <Card className="!shadow-none relative h-full bg-transparent rounded-lg overflow-hidden">
         <Spotlight />
 
         <ScrollArea className="size-full">

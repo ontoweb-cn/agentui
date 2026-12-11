@@ -32,7 +32,7 @@ export function ChatTaskCard({ data, showChatRenameModal }: ChatTaskCardProps) {
             navigateToChat(data.id)();
           }
         }}
-        className="relative flex h-full min-h-[116px] cursor-pointer flex-col rounded-trae-xl border border-trae-line bg-trae-card p-[18px] ps-[22px] transition-all duration-trae-base group-hover:border-trae-line-strong group-hover:bg-trae-card-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-primary-text"
+        className="relative flex h-full min-h-[116px] cursor-pointer flex-col rounded-xl border border-trae-line bg-trae-card p-[18px] ps-[22px] transition-all duration-trae-base group-hover:border-trae-line-strong group-hover:bg-trae-card-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-primary-text"
         data-testid="chat-task-card"
         data-chat-id={data.id}
       >

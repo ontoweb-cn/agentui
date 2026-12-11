@@ -559,7 +559,7 @@ const FloatingChatWidget = () => {
     return (
       <>
         <div
-          className={`fixed top-0 left-0 z-50 rounded-2xl transition-all duration-300 ease-out h-[500px] w-[min(380px,calc(100vw - 2rem))] overflow-hidden ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
+          className={`fixed top-0 left-0 z-50 rounded-xl transition-all duration-300 ease-out h-[500px] w-[min(380px,calc(100vw - 2rem))] overflow-hidden ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
           style={{ backgroundColor: widgetAccentColor }}
         >
           {/* Header */}
@@ -618,7 +618,7 @@ const FloatingChatWidget = () => {
                   className={`flex ${message.role === MessageType.User ? 'justify-end' : 'justify-start'}`}
                 >
                   <div
-                    className={`group max-w-[280px] px-4 py-2 rounded-2xl ${
+                    className={`group max-w-[280px] px-4 py-2 rounded-xl ${
                       message.role === MessageType.User
                         ? 'text-white rounded-br-md'
                         : 'rounded-bl-md'
@@ -713,7 +713,7 @@ const FloatingChatWidget = () => {
                     onKeyPress={handleKeyPress}
                     placeholder={t('chat.typeYourMessage')}
                     rows={1}
-                    className="w-full resize-none border border-gray-300 rounded-2xl px-4 py-3 text-sm focus:outline-hidden focus:ring-2 focus:border-transparent"
+                    className="w-full resize-none border border-gray-300 rounded-xl px-4 py-3 text-sm focus:outline-hidden focus:ring-2 focus:border-transparent"
                     style={inputStyle}
                     disabled={hasError || sendLoading}
                   />
@@ -752,7 +752,7 @@ const FloatingChatWidget = () => {
       {/* Chat Widget Container */}
       {isOpen && (
         <div
-          className={`fixed bottom-24 right-6 z-50 rounded-2xl transition-all duration-300 ease-out ${
+          className={`fixed bottom-24 right-6 z-50 rounded-xl transition-all duration-300 ease-out ${
             isMinimized ? 'h-16' : 'h-[500px]'
           } w-[min(380px,calc(100vw - 2rem))] overflow-hidden`}
           style={{ backgroundColor: widgetAccentColor }}
@@ -833,7 +833,7 @@ const FloatingChatWidget = () => {
                     className={`flex ${message.role === MessageType.User ? 'justify-end' : 'justify-start'}`}
                   >
                     <div
-                      className={`group max-w-[280px] px-4 py-2 rounded-2xl ${
+                      className={`group max-w-[280px] px-4 py-2 rounded-xl ${
                         message.role === MessageType.User
                           ? 'text-white rounded-br-md'
                           : 'rounded-bl-md'
@@ -885,7 +885,7 @@ const FloatingChatWidget = () => {
                 {/* Typing Indicator */}
                 {sendLoading && (
                   <div className="flex justify-start">
-                    <div className="bg-gray-100 rounded-2xl rounded-bl-md px-4 py-3">
+                    <div className="bg-gray-100 rounded-xl rounded-bl-md px-4 py-3">
                       <div className="flex space-x-1">
                         <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
                         <div
@@ -919,7 +919,7 @@ const FloatingChatWidget = () => {
                       onKeyPress={handleKeyPress}
                       placeholder={t('chat.typeYourMessage')}
                       rows={1}
-                      className="w-full resize-none border border-gray-300 rounded-2xl px-4 py-3 text-sm focus:outline-hidden focus:ring-2 focus:border-transparent"
+                      className="w-full resize-none border border-gray-300 rounded-xl px-4 py-3 text-sm focus:outline-hidden focus:ring-2 focus:border-transparent"
                       style={inputStyle}
                       disabled={hasError || sendLoading}
                     />

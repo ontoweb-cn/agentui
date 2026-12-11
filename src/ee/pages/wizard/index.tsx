@@ -259,7 +259,7 @@ function Stepper({ current }: { current: number }) {
                 isCurrent
                   ? 'bg-primary text-primary-foreground'
                   : isDone
-                    ? 'bg-primary/10 text-primary'
+                    ? 'bg-primary/10 text-accent-primary-text'
                     : 'bg-bg-muted text-text-secondary'
               }`}
             >

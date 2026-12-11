@@ -98,15 +98,15 @@ export default function SearchingView({
         ></IntellectLogo>
         <div
           className={cn(
-            ' rounded-lg text-primary text-xl sticky flex flex-col justify-center  transform scale-100 ml-16 h-full flex-1 3xl:w-2/3 3xl:flex-none',
+            ' rounded-lg text-accent-primary-text text-xl sticky flex flex-col justify-center  transform scale-100 ml-16 h-full flex-1 3xl:w-2/3 3xl:flex-none',
           )}
         >
           <div className={cn('flex flex-col justify-start items-start w-full')}>
-            <div className="relative w-full text-primary">
+            <div className="relative w-full text-accent-primary-text">
               <Input
                 placeholder={t('search.searchGreeting')}
                 className={cn(
-                  'w-full rounded-full py-6 pl-4 !pr-[8rem] text-primary text-lg bg-bg-base',
+                  'w-full rounded-full py-6 pl-4 !pr-[8rem] text-accent-primary-text text-lg bg-bg-base',
                 )}
                 value={searchText}
                 onChange={(e) => {

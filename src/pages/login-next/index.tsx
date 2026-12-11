@@ -74,7 +74,7 @@ function LoginFormContent({
           {title === 'login' ? t('loginTitle') : t('signUpTitle')}
         </h2>
       </div>
-      <div className=" w-full max-w-[540px] bg-bg-component backdrop-blur-xs rounded-2xl shadow-xl pt-14 pl-10 pr-10 pb-2 border border-border-button ">
+      <div className=" w-full max-w-[540px] bg-bg-component backdrop-blur-xs rounded-xl shadow-xl pt-14 pl-10 pr-10 pb-2 border border-border-button ">
         {!disablePasswordLogin && (
           <Form {...form}>
             <form

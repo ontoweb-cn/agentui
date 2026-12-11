@@ -1108,7 +1108,7 @@ function FileUploadItemPreview(props: FileUploadItemPreviewProps) {
       data-slot="file-upload-preview"
       {...previewProps}
       className={cn(
-        'relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded border bg-accent/50 [&>svg]:size-10',
+        'relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-accent/50 [&>svg]:size-10',
         className,
       )}
     >
@@ -1243,7 +1243,7 @@ function FileUploadItemProgress(props: FileUploadItemProgressProps) {
               r={(size - 4) / 2}
             />
             <circle
-              className="text-primary transition-[stroke-dashoffset] duration-300 ease-linear"
+              className="text-accent-primary-text transition-[stroke-dashoffset] duration-300 ease-linear"
               strokeWidth="2"
               strokeLinecap="round"
               strokeDasharray={circumference}

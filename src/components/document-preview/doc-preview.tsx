@@ -172,7 +172,7 @@ export const DocPreviewer: React.FC<DocPreviewerProps> = ({
 
         {error && !loading && (
           <div className="flex items-center justify-center h-full p-8">
-            <div className="border border-dashed border-border-normal rounded-xl p-8 max-w-2xl text-center">
+            <div className="border border-dashed border-border-normal rounded-lg p-8 max-w-2xl text-center">
               <p className="text-2xl font-bold mb-4">
                 Preview is not available for this Word document
               </p>

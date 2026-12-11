@@ -83,7 +83,7 @@ function Radio({
       >
         <div
           className={cn(
-            'h-2 w-2 fill-primary text-primary bg-text-primary rounded-full opacity-0 scale-0 transition-all',
+            'h-2 w-2 fill-primary text-accent-primary-text bg-text-primary rounded-full opacity-0 scale-0 transition-all',
             isChecked && 'opacity-100 scale-100',
           )}
         />

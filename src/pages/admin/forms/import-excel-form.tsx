@@ -62,7 +62,7 @@ export const ImportExcelForm = ({
                 >
                   <div
                     className="
-                    h-6 px-2 py-1 flex items-center justify-center text-sm text-text-primary rounded
+                    h-6 px-2 py-1 flex items-center justify-center text-sm text-text-primary rounded-md
                     bg-bg-input border-0.5 border-border-default transition-colors
                     group-hover:bg-border-button group-focus-visible:bg-border-button"
                   >

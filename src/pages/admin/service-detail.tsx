@@ -44,7 +44,7 @@ function ServiceDetail({ content }: ServiceDetailProps) {
 
     if (isPlainObject(content)) {
       return (
-        <dl className="text-sm text-text-primary grid grid-cols-[minmax(20%,_auto)_1fr] rounded-xl overflow-hidden bg-bg-card">
+        <dl className="text-sm text-text-primary grid grid-cols-[minmax(20%,_auto)_1fr] rounded-lg overflow-hidden bg-bg-card">
           {Object.entries<any>(content).map(([key, value]) => (
             <div
               key={key}
@@ -68,7 +68,7 @@ function ServiceDetail({ content }: ServiceDetailProps) {
 
     if (typeof content === 'string') {
       return (
-        <div className="rounded-xl p-4 bg-bg-card text-sm text-text-primary">
+        <div className="rounded-lg p-4 bg-bg-card text-sm text-text-primary">
           <pre>
             <code>
               {typeof content === 'string'

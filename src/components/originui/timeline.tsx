@@ -252,7 +252,7 @@ const CustomTimeline = ({
   orientation = 'horizontal',
   lineStyle = 'solid',
   lineColor: _lineColor = 'var(--text-secondary)',
-  indicatorColor = 'rgb(var(--accent-primary))',
+  indicatorColor = 'var(--accent-primary)',
   defaultValue = 1,
   className,
   activeStyle,
