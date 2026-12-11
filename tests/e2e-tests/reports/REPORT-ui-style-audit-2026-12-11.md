@@ -43,3 +43,40 @@
 ## 5. 九步闭环声明
 
 步骤 1 调研（七项+css 逐项实测）→ 2/3 手册口径以审计清单+约定文档承载（R6 注记）→ 4 大纲/用例/spec → 5 现状盘点（编号并入 spec）→ 批准门（用户指令即预授权）→ 6 修复（八笔提交，每项独立可回滚）→ 7 门禁（tsc+全量 jest+prettier+grep）→ 8 回归（1355 用例全绿；1 处旧断言按新口径修订并单独成提交）→ 9 本报告+审计勾选+记忆。
+
+## 6. 补章（同日深夜第二轮）：G1/G2/U3 + 视觉口径五项实施 + R6 部分补录
+
+用户指令「继续实施」+ AskUserQuestion 拍板（五项推荐全部采纳并实施、主按钮保持黑白单色）。
+
+### 提交清单
+
+| 提交 | 项 | 内容 |
+|---|---|---|
+| （G1） | G1 P0 | .husky/pre-commit 启用 lint-staged；验收：暂存未格式化文件提交被自动改写（lint-staged "Applying modifications" 日志） |
+| （G2） | G2 P1 | Jenkinsfile 宿主验证段加 npm run lint（本地 0 错误验证；prettier --check 待流水线观察后加） |
+| （U3） | U3 P1 | 21 处原生弹窗清零：20 处 confirm→confirmDialog（破坏性红 OK 口径统一）、prompt→新增 promptDialog 输入对话框、alert→message.error；task-center 测试 confirm 桩迁移 |
+| （token） | T6/T3/T7/T8/T9/T12/T2 | 65 文件根层改造：27 shadcn 标准变量完整色值+别名表落地（类名 3491 处零改动）、T3 合法色值、T8 错误红 #DC2626/#F87171+状态文字配对色、T9 单源、T12 四档 calc+69 处类名归并（含 T2 21 处）、删死令牌 50 个（棘轮 183→135 悬空 0）、皮肤三文件收敛+check-skins 顺修 .dark 解析 bug、22 文件 43 处三元组包装拆除 |
+
+### 真机/产物证据（results/ui-style-audit/2026-12-11/）
+
+- r6-01 登录页截图：I1 英文 UI 直接可见 ✓
+- r6-02 T1 computed=0.5px（真实页面 CSSOM）✓
+- r6-03 生产构建断言：四档圆角 calc（4/6/8/12px）、border-0.5=.5px、bg-background 合法色值+深色 #0b0a12、裸三元组=0、text-state-error→destructive ✓；浏览器实测新深色 token 热生效 ✓
+
+### R6 现状
+
+- ✅ 环境恢复（上游+BFF+vite 全 UP）；✅ 可离凭据项全部补录（登录页英文 UI、T1 细边框、令牌真值——生产构建断言为最权威证据）
+- ⛔ 深层走查（门户内 toast 位置/弹层观感/英文逐页）仍阻塞：**无登录测试账号**（/login 引导后即 302 至 ai.wust.edu.cn SSO；HANDOVER 2026-12-07 已记录此缺口）+ .env 缺 UID 四要素 → 需用户提供测试账号后按 TC-UA.md 清单执行
+
+### 刻意视觉变化（浏览器复查重点）
+
+1. 错误红全局：state-error/destructive/trae-error → #DC2626(浅)/#F87171(深)
+2. 圆角：rounded-lg +1px（8px）、rounded-sm -1px（4px）、rounded-xl +4px（12px）、裸 rounded 恢复 6px
+3. bg-bg-input 80 处由透明底变实底（#e2e8f0/#1d283a，与 shadcn input 统一）——输入类表单重点走查
+4. 深色 body 底 #161618→#0b0a12
+5. 新增可用类：text-state-success-text / text-state-warning-text（暂无存量用法）
+6. U3 弹窗：AlertDialog 多行文案 \n 折叠为空白；确认期间页面不再被 JS 阻塞
+
+### 遗留（不阻塞）
+
+- trae 颜色类名（~60 处）退役迁移；`*-modal.tsx` 文件名重命名；T4/T5/T13/T14/S 系与约定文档条目按审计 7.4 后续节奏。

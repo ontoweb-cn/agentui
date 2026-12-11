@@ -1,0 +1,8 @@
+令牌层真值验证（生产构建 dist/assets/css/main-CptZRj7_.css，2026-12-11）
+- .rounded-sm = calc(var(--radius) - 4px) → 4px；md = calc(-2px) → 6px；lg = var(--radius)(0.5rem) → 8px；xl = calc(+4px) → 12px（T12 四档 ✓）
+- .border-0\.5 { border-width: .5px }（T1 令牌保留 ✓）
+- .bg-background { background-color: var(--background) }，--background:#ffffff/#0b0a12 完整色值（T3 ✓，全产物 `0 0% 100%` 裸三元组计数=0）
+- .text-state-error { color: var(--destructive) }（T8 单源 ✓；--destructive=#dc2626/#f87171）
+- text-state-success-text 类未生成=源码零使用（新文字配对色待消费，符合预期）
+- 浏览器实测：localhost:9391 登录页 body 背景=rgb(11,10,18)（新深色 token 热生效 ✓）+ T1 computed 0.5px（见 r6-02）
+- 深层走查（门户内 toast/弹层/英文逐页）阻塞项不变：无登录测试账号（/login 引导后即 302 至 ai.wust.edu.cn SSO）+ .env 缺 UID 四要素

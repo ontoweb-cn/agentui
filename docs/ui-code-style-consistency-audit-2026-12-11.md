@@ -181,7 +181,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 
 五项都是先给结论，再给依据。对比度的原始数据见 7.5，使用量见 7.6。确认后把对应条目标题里的「已有推荐，待确认」改成「已决策」。
 
-**颜色口径留哪套（T6）：以 shadcn 标准变量为根，设计令牌变成别名。（2026-12-11 二次分析后修正，原先推荐的方向相反。）**
+**颜色口径留哪套（T6）：以 shadcn 标准变量为根，设计令牌变成别名。（2026-12-11 用户确认采纳并实施。）**
 
 起因是用户问：「全换成 shadcn 语义色之后，新皮肤能不能直接贴别人的方案？」结论是这个好处是真的，但它取决于「变量以谁为根」，不取决于「组件里写哪个类名」。皮肤只覆盖 CSS 变量、不碰类名，所以推荐改成下面这样。
 
@@ -216,7 +216,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
    - 需要一起改的还有直接读变量的地方：less 和 css 里 39 处（6 个文件），tsx 和 ts 里 63 处（16 个文件），主要是 `rgb(var(--x))` 这种按三元组取值的写法。
 4. 这样做之后一个新皮肤的工作：贴一份 shadcn 主题，选一个品牌色，跑一遍守卫，再人工排查漏网的硬编码。
 
-**主色用哪个值（T7）：拆成两个角色。**
+**主色用哪个值（T7）：拆成两个角色。（2026-12-11 用户确认：主按钮保持黑白单色。）**
 
 - 主操作色用 `--text-primary`，也就是现在的黑白单色（浅色 #161618，深色 #F6F6F7）。
   - 现状就是它。全站的主按钮用的是 `Button` 的默认变体 `bg-text-primary`：`src/ee/features/models` 和 `src/ee/features/data` 里 146 处 `<Button>` 不带 variant，0 处用绿色变体；向导页的「下一步」也是默认变体。
@@ -228,7 +228,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 
 如果产品上确实想要品牌绿的 CTA，那是另一个决定：需要新立一个主操作色令牌，让 `Button` 的默认变体改用它，并把按钮文字换成深色。
 
-**错误色用哪个值（T8）：数值用 TRAE 那组红，名字保留 `state-error`。**
+**错误色用哪个值（T8）：数值用 TRAE 那组红，名字保留 `state-error`。（2026-12-11 已确认并实施。）**
 
 - 三个候选当文字用都不达标。`--state-error` 的 #D8494B 在八种皮肤和明暗组合里是 3.87 到 4.61，只有 ocean 暗色过 4.5。`--destructive` 在默认皮肤暗色下只有 1.83，graphite 暗色下 2.79，基本看不见。
 - TRAE 的错误色是唯一接近达标的：浅色 #DC2626 是 4.43 到 4.83（只有 graphite 浅色差一点），深色 #F87171 是 6.21 到 7.03。它自带暗色变体，`src/less/variable.less:17-19` 的注释写明了是按对比度调出来的。
@@ -244,7 +244,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 - 归并规则：10px 和 11px 的 33 处归到 `text-xs`；13px、13.5px、14.5px、15px 归到 `text-sm`；trae 刻度的 21 处按同一规则归并；less 里写死的 12 处一并处理。
 - 10px 集中在徽章和元信息上，归到 12px 后行高会涨 1 到 2px，改的时候看一眼密集表格。确实放不下的话，新增一个正式的 11px 档，不要再写任意值。
 
-**圆角留几档（T12）：四档加全圆，4、6、8、12px。**
+**圆角留几档（T12）：四档加全圆，4、6、8、12px。（2026-12-11 已确认并实施。）**
 
 - 使用量（`src` 加画布插件）：`rounded-md`（6px）421 处、`rounded-lg`（7px）237 处、`rounded-full` 122 处、`rounded-sm`（5px）73 处、裸 `rounded` 和 `rounded-xs`（4px）24 处、`rounded-xl`（8px）15 处、`rounded-2xl`（10px）14 处、`rounded-3xl`（12px）3 处、`rounded-4xl` 零使用，trae 圆角 8 处。
 - 推荐：`sm` 4、`md` 6、`lg` 8、`xl` 12，外加 `rounded-full`。这是 shadcn 的默认四档，其中的 6、8、12 和 TRAE Work 的档位一致；TRAE 独有的 3px 和 10px 没有使用量支撑。
@@ -262,14 +262,14 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 
 ### 6.1 门禁与工具链
 
-#### G1 没有提交钩子，lint-staged 是死配置 `[ ]` P0
+#### G1 没有提交钩子，lint-staged 是死配置 `[x]` P0（2026-12-11 深夜实施：.husky/pre-commit 启用，F1 先行顺序合规，暂存自动改写验收通过）
 
 - 现状：`package.json` 配了 lint-staged（对暂存的 ts、tsx 跑 Prettier 和 ESLint），但 `.husky/` 下没有任何用户钩子脚本，git 也没跟踪该目录下的文件，`core.hooksPath` 指向的 `.husky/_` 里只有 husky 自带的壳。这份配置没有任何东西调用它。
 - 影响：提交时不格式化、不跑 ESLint，是 F1 里 449 个文件漂移的直接原因。
 - 做法：先做 F1 的整体格式化提交，再执行 `npx husky .husky/pre-commit "npx lint-staged"`。顺序不能反，否则每个提交都会混进无关的格式化改动。
 - 验收：`git ls-files .husky` 能看到 `pre-commit`；暂存一个未格式化的文件再提交，文件会被自动改写。
 
-#### G2 CI 不跑 lint 和 Prettier `[ ]` P1
+#### G2 CI 不跑 lint 和 Prettier `[x]` P1（2026-12-11 实施验证段加 npm run lint；prettier --check 待流水线观察一轮后加）
 
 - 现状：`Jenkinsfile:183-199` 的「验证」段只有 `npm run type-check` 和 `npm test`；`.github/workflows/bff.yml` 只管 BFF。lint 和 Prettier 在提交和 CI 两个环节都不跑。
 - 做法：在「宿主」验证段加 `npm run lint`。F1 完成后可以再加 `prettier --check`。
@@ -312,7 +312,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 - 做法（已用编译器验证）：在 `tailwind.css` 的 `@theme inline` 里加 `--border-width-0\.5: 0.5px;`，可以恢复 `border-0.5`、四个单边变体和 `hover:border-0.5`。`divide-x-0.5`（3 处）用这个办法仍不生成规则，需要改成显式边框或任意值写法。
 - 验收：编译产物里 `.border-0\.5` 的宽度是 `0.5px`；浅色和暗色模式下，按钮 outline 变体在浏览器里有细边框。
 
-#### T2 裸 `rounded` 从 6px 变成 4px（迁移回归） `[ ]` P0
+#### T2 裸 `rounded` 从 6px 变成 4px（迁移回归） `[x]` P0（2026-12-11 随 T12 实施：21 处 → rounded-md）
 
 - 现状：21 处、16 个文件：`src/components/next-message-item/clarify-card.tsx`（3 处）、`src/components/ui/button.tsx`（3 处）、`src/ee/features/data/annotations/qa-annotate.tsx`（2 处），其余 13 个文件各 1 处。
 - 证据：v3 配置里 `DEFAULT: '0.375rem'`（6px），迁移前的产物是 `.rounded{border-radius:.375rem}`；现在编译出来是 `0.25rem`（4px），与 `rounded-xs` 同值。
@@ -320,7 +320,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 - 做法：把 21 处改成 `rounded-md`，这也是迁移注释的原意。不建议用 `@theme { --radius: … }` 去补：`tailwind.css:445` 已经有一个运行时的 `--radius: 0.5rem`，两层会互相干扰。
 - 验收：全仓库没有作为完整类名的 `rounded`；按钮各尺寸档位的圆角是 6px。
 
-#### T3 `bg-background` 在浅色模式下无效 `[ ]` P0 需决策
+#### T3 `bg-background` 在浅色模式下无效 `[x]` P0（2026-12-11 随 T6 根层改造解决：完整色值后 hsl() 包裹不再需要；生产产物断言裸三元组=0）
 
 - 现状：`tailwind.css:41` 把 `--color-background` 映射成 `var(--background)`，而 `:416` 的 `--background` 值是裸的 hsl 三元组 `0 0% 100%`。编译结果是 `.bg-background { background-color: var(--background) }`，代入后 `background-color: 0 0% 100%` 不是合法颜色，按 CSS 规范该属性回到初始值，也就是透明。暗色段（`:583`）的值是 `rgba(11, 10, 18, 1)`，所以暗色下有效。
 - 位置：24 个文件、29 处。`src/components/ui/sidebar.tsx`（3 处）、`src/components/ui/avatar.tsx`、`src/components/ui/transfer-list.tsx`、`src/components/avatar-upload.tsx`（各 2 处）等。`src/components/jsonjoy-builder/index.css:192` 在自己的作用域里把 `--background` 定义成了完整颜色，那里不受影响。
@@ -362,7 +362,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 - 做法：拼错的按原意改成正确的类名（`hyphens-auto`、`p-0`、`transition-colors`、`truncate`、`break-words` 或 `whitespace-normal`）。动画要么补 `@keyframes` 和 `--animate-*` 令牌，要么删掉类名，需要先确认这些位置原本是否该有动效。
 - 验收：G5 的类名校验通过；登录页背景、检索页入场在浏览器里确认。
 
-#### T6 四种颜色口径并存，按模块各用一套 `[ ]` P1 已有推荐，待确认
+#### T6 四种颜色口径并存，按模块各用一套 `[x]` P1 已确认并实施（2026-12-11 用户拍板全部采纳：根层 27 shadcn 标准变量完整色值 + 设计令牌别名，类名 3491 处零改动；trae 颜色映射保留、类名退役列后续）
 
 - 现状：711 个组件文件里，设计令牌（`bg-bg-*`、`text-text-*`、`text-state-*`）397 个，shadcn 语义色（`bg-background`、`text-muted-foreground`、`text-destructive`）134 个，trae 令牌（`*-trae-*`）13 个，Tailwind 默认调色板 49 个。117 个文件在同一文件里混用两种以上，29 个混用三种以上。
 - 按出现次数看差距更大：设计令牌 3491 处，shadcn 语义色 774 处，trae 颜色类约 60 处（7.6）。`src/ee/features/models` 60 个组件没有一个用 shadcn 语义色。
@@ -372,7 +372,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 - 做法：改 `tailwind.css` 的 `@theme inline`（33 行按三元组取值的映射）、三个皮肤文件和 `scripts/check-skins.mjs`；再改直接读变量的 22 个文件（less、css 6 个，tsx、ts 16 个）。
 - 验收：皮肤文件里只剩 shadcn 标准变量和少数扩展变量；贴一份 shadcn 官方主题后页面整体跟随；`text-text-secondary` 这类别名类名在新皮肤下取值正确。类名混用降级为代码风格问题，按模块慢慢改。
 
-#### T7 「主色」有四个值 `[ ]` P1 已有推荐，待确认
+#### T7 「主色」有四个值 `[x]` P1 已确认并实施（2026-12-11：主操作黑白保持【用户裁决】、品牌强调 accent-primary；蓝紫 3 令牌删除）
 
 - `--primary` 是近黑色（`tailwind.css:431`），`bg-primary` 在 18 个文件里当强调色用。
 - `--accent-primary` 是绿色（`tailwind.css:539`），`bg-accent-primary` 在 33 个文件里用，`text-accent-primary` 在 48 个文件里用。
@@ -382,7 +382,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 - 推荐方案（5.2）：拆成「主操作色」和「品牌强调色」两个角色。主操作色用 `--text-primary` 的黑白单色，品牌强调色用 `--accent-primary`，当文字用时用 `--accent-primary-text`。蓝、紫三个无人引用的令牌删掉。
 - 验收：主操作只有一个来源，品牌强调色只有一个来源；四种皮肤、明暗两种模式下各看一遍主按钮和链接色。
 
-#### T8 「错误色」有三个值、三种写法 `[ ]` P1 已有推荐，待确认
+#### T8 「错误色」有三个值、三种写法 `[x]` P1 已确认并实施（2026-12-11：#DC2626/#F87171 数值+state-error 名字；destructive/trae-error 单源；success/warning 文字配对色新增）
 
 - 令牌层：`--destructive` 是纯红 `0 100% 50%`（`tailwind.css:440`），`--state-error` 是 `216 73 75`（`:549`），`--trae-error` 是 `239 68 68`，文字色另有一个 `--trae-error-text`（`src/less/variable.less:17-19`）。
 - 用法层：`text-state-error` 97 个文件，`text-destructive` 22 个文件，`text-red-*` 16 个文件。
@@ -390,7 +390,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 - 推荐方案（5.2）：数值用 TRAE 那组红，名字保留使用最多的 `state-error`。成功色和警告色当文字用同样不达标，一并处理。
 - 验收：错误色只有一个来源；`text-red-*` 降到 0；错误文字在各皮肤、各明暗模式下的对比度不低于 4.5。
 
-#### T9 令牌值格式三种，品牌色靠手工双镜像 `[ ]` P2 需决策
+#### T9 令牌值格式三种，品牌色靠手工双镜像 `[x]` P2（2026-12-11 随 T6 解决：统一完整色值；BRAND_MIRROR 删除改 color-mix 单源派生）
 
 - 完整色值（`bg-bg-base`）、rgb 三元组（`rgb(var(--text-primary))`）、hsl 三元组（`hsl(var(--primary))`）三种格式并存，消费侧写法各不相同。T3 的根因就是格式不一致。
 - 品牌色有两份镜像：`--accent-primary` 和 `--trae-green` 系列，靠人工同步（`src/skins/ocean.css:39-41`、`src/skins/tgc.css:36-38`），只有 `scripts/check-skins.mjs` 在管。
@@ -414,7 +414,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
 - 推荐方案（5.2）：只留 Tailwind 六档，界面文字用 12、14、16，标题用 18、20、24。
 - 验收：`text-[Npx]`、`text-trae-*`、less 里写死的字号都降到 0。
 
-#### T12 圆角档位混用，相邻档只差 1px `[ ]` P2 已有推荐，待确认
+#### T12 圆角档位混用，相邻档只差 1px `[x]` P2 已确认并实施（2026-12-11：四档 calc 跟随 --radius（4/6/8/12px）+69 处类名归并；生产产物断言通过）
 
 - 编译后的实际值：裸 `rounded` 和 `rounded-xs` 是 4px，`rounded-sm` 是 5px，`rounded-md` 是 6px，`rounded-lg` 是 7px，`rounded-xl` 是 8px。
 - 使用分布（`src` 加画布插件）：`rounded-md` 421 处、`rounded-lg` 237 处、`rounded-full` 122 处、`rounded-sm` 73 处、裸 `rounded` 和 `rounded-xs` 24 处、`rounded-xl` 15 处、`rounded-2xl` 14 处、`rounded-3xl` 3 处、`rounded-4xl` 零使用，另有 `rounded-trae-*` 8 处、`rounded-[..]` 27 处（其中 14 处是画布插件的 `var(--cell-radius)`）。
@@ -504,7 +504,7 @@ Prettier 漂移 388 个文件、ESLint 107 条告警是工具原始输出。目�
   - `ui/modal` 的命令式接口（`Modal.warning`、`Modal.success`、`Modal.info`、`modalIns.show`、`modalIns.hide`、`modalIns.destroy`，共 11 处）`dialog` 没有对应物。用 `src/components/ui/alert-dialog.tsx` 包一个命令式的确认框，U3 的 21 处原生 `confirm` 一并用它。
 - 验收：`git grep "ui/modal" src` 无结果，`src/components/ui/modal/` 整体删除。
 
-#### U3 确认框用浏览器原生弹窗 `[ ]` P1
+#### U3 确认框用浏览器原生弹窗 `[x]` P1（2026-12-11 实施：21 处 confirm/prompt/alert 清零；prompt→promptDialog 输入对话框、alert→message.error；破坏性确认统一红 OK）
 
 - `window.confirm`、`window.prompt`、`window.alert` 在 13 个文件里用了 21 处，集中在 `src/ee/features/models`（5 个文件）、`src/ee/features/data`（3 个文件）和 `src/pages/portal`（3 个文件）。风格化的 `Modal.warning` 只有 `src/hooks/use-warn-empty-model.tsx:28` 一处在用。
 - 影响：原生弹窗不跟随主题和皮肤，按钮文案也没法国际化。
