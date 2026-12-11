@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { promptDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import {
   Sheet,
@@ -95,7 +96,9 @@ export function AnnotationReviewPanel({ taskId }: { taskId: number }) {
     try {
       const comment =
         decision === 'rejected'
-          ? (window.prompt(t('data.annotations.review.rejectReason'), '') ?? '')
+          ? ((await promptDialog({
+              title: t('data.annotations.review.rejectReason'),
+            })) ?? '')
           : '';
       if (decision === 'rejected' && !comment.trim()) {
         return;

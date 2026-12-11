@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 import {
   Table,
   TableBody,
@@ -198,19 +199,19 @@ export function ModelJobPage({ kind }: { kind: 'fineTuning' | 'evaluation' }) {
                           size="sm"
                           className="text-state-error"
                           disabled={operateMutation.isPending}
-                          onClick={() => {
-                            if (
-                              window.confirm(
-                                t('models.center.jobs.cancelConfirm', {
-                                  name: task.title,
-                                }),
-                              )
-                            ) {
-                              operateMutation.mutate({
-                                taskUid: task.id,
-                                operation: 'cancel',
-                              });
-                            }
+                          onClick={async () => {
+                            const ok = await confirmDialog({
+                              title: t('models.center.jobs.cancelConfirm', {
+                                name: task.title,
+                              }),
+                              okClassName:
+                                'bg-state-error text-white hover:bg-state-error hover:text-white',
+                            });
+                            if (!ok) return;
+                            operateMutation.mutate({
+                              taskUid: task.id,
+                              operation: 'cancel',
+                            });
                           }}
                         >
                           {t('models.center.jobs.cancel')}

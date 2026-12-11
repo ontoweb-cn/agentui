@@ -11,6 +11,7 @@ import { useNavigate, useParams } from 'react-router';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -703,15 +704,15 @@ export default function AnnotationTaskDetail() {
               variant="outline"
               size="sm"
               disabled={busy || !canWrite}
-              onClick={() => {
-                if (
-                  window.confirm(t('data.annotations.settings.stopConfirm'))
-                ) {
-                  void run(
-                    () => stopAnnotationTask(taskId),
-                    t('data.annotations.settings.stopped'),
-                  );
-                }
+              onClick={async () => {
+                const ok = await confirmDialog({
+                  title: t('data.annotations.settings.stopConfirm'),
+                });
+                if (!ok) return;
+                void run(
+                  () => stopAnnotationTask(taskId),
+                  t('data.annotations.settings.stopped'),
+                );
               }}
               data-testid="annotation-settings-stop"
             >
@@ -721,14 +722,16 @@ export default function AnnotationTaskDetail() {
               variant="outline"
               size="sm"
               disabled={busy}
-              onClick={() => {
-                if (
-                  window.confirm(t('data.annotations.settings.deleteConfirm'))
-                ) {
-                  void deleteAnnotationTask(taskId)
-                    .then(() => navigate('..'))
-                    .catch((e) => setError((e as Error).message || String(e)));
-                }
+              onClick={async () => {
+                const ok = await confirmDialog({
+                  title: t('data.annotations.settings.deleteConfirm'),
+                  okClassName:
+                    'bg-state-error text-white hover:bg-state-error hover:text-white',
+                });
+                if (!ok) return;
+                void deleteAnnotationTask(taskId)
+                  .then(() => navigate('..'))
+                  .catch((e) => setError((e as Error).message || String(e)));
               }}
               data-testid="annotation-settings-delete"
             >

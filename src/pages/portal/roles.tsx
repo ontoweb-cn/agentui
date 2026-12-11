@@ -14,8 +14,10 @@ import { useNavigate } from 'react-router';
 
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import message from '@/components/ui/message';
 import {
   Select,
   SelectContent,
@@ -413,20 +415,23 @@ async function toggleRole(
   refresh: () => void,
 ) {
   const enable = role.status !== 'active';
-  const ok = window.confirm(
-    enable
+  const ok = await confirmDialog({
+    title: enable
       ? t('portal.roles.confirmEnable', { name: role.name })
       : t('portal.roles.confirmDisable', {
           count: role.assigned_person_count,
           name: role.name,
         }),
-  );
+    okClassName: enable
+      ? undefined
+      : 'bg-state-error text-white hover:bg-state-error hover:text-white',
+  });
   if (!ok) return;
   try {
     await api.setRoleEnabled(role.code, enable);
     refresh();
   } catch (err) {
-    window.alert(errorMessage(err));
+    message.error(errorMessage(err));
   }
 }
 
@@ -646,13 +651,13 @@ export function RoleEditor({
       const removalWarning = removed.includes('role:admin')
         ? t('portal.roles.removeAdminWarning')
         : '';
-      const ok = window.confirm(
-        t('portal.roles.confirmRiskyChange', {
+      const ok = await confirmDialog({
+        title: t('portal.roles.confirmRiskyChange', {
           added: riskyAdded.length,
           removed: riskyRemoved.length,
           removalWarning,
         }),
-      );
+      });
       if (!ok) return;
     }
     setBusy(true);
@@ -1001,12 +1006,14 @@ function RoleAssignmentsPanel({
   }, [load]);
 
   async function revoke(row: RoleAssignmentDetail) {
-    const ok = window.confirm(
-      t('portal.roles.confirmRevoke', {
+    const ok = await confirmDialog({
+      title: t('portal.roles.confirmRevoke', {
         person: row.person_name || row.person_no,
         role: row.role_name,
       }),
-    );
+      okClassName:
+        'bg-state-error text-white hover:bg-state-error hover:text-white',
+    });
     if (!ok) return;
     setBusyRow(row.id);
     try {

@@ -4,6 +4,7 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -339,9 +340,12 @@ export default function SmtpSettingsPage() {
     if (!tplReady) {
       return;
     }
-    if (!window.confirm(t('portal.smtp.confirmReset'))) {
-      return;
-    }
+    const ok = await confirmDialog({
+      title: t('portal.smtp.confirmReset'),
+      okClassName:
+        'bg-state-error text-white hover:bg-state-error hover:text-white',
+    });
+    if (!ok) return;
     setFormError('');
     setMessage('');
     setBusy(true);
@@ -388,22 +392,28 @@ export default function SmtpSettingsPage() {
   };
 
   // 切换事件/语言前确认是否丢弃未保存草稿；取消时不更新受控值，选择保持原样。
-  const changeTplKind = (next: string) => {
+  const changeTplKind = async (next: string) => {
     if (next === tplKind) {
       return;
     }
-    if (tplDirty && !window.confirm(t('portal.smtp.confirmDiscard'))) {
-      return;
+    if (tplDirty) {
+      const ok = await confirmDialog({
+        title: t('portal.smtp.confirmDiscard'),
+      });
+      if (!ok) return;
     }
     setTplKind(next);
   };
 
-  const changeTplLocale = (next: string) => {
+  const changeTplLocale = async (next: string) => {
     if (next === tplLocale) {
       return;
     }
-    if (tplDirty && !window.confirm(t('portal.smtp.confirmDiscard'))) {
-      return;
+    if (tplDirty) {
+      const ok = await confirmDialog({
+        title: t('portal.smtp.confirmDiscard'),
+      });
+      if (!ok) return;
     }
     setTplLocale(next);
   };

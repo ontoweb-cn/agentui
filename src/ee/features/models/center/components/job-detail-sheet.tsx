@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 import {
   Sheet,
   SheetContent,
@@ -242,16 +243,16 @@ export function JobDetailSheet({
                     cancelMutation.isPending ||
                     detailQuery.data?.capabilities?.cancel !== true
                   }
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        t('models.center.jobs.cancelConfirm', {
-                          name: task?.title ?? taskUid,
-                        }),
-                      )
-                    ) {
-                      cancelMutation.mutate();
-                    }
+                  onClick={async () => {
+                    const ok = await confirmDialog({
+                      title: t('models.center.jobs.cancelConfirm', {
+                        name: task?.title ?? taskUid,
+                      }),
+                      okClassName:
+                        'bg-state-error text-white hover:bg-state-error hover:text-white',
+                    });
+                    if (!ok) return;
+                    cancelMutation.mutate();
                   }}
                 >
                   {t('models.center.jobs.cancel')}

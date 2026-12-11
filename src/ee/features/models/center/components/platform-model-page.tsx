@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { useFeatureFlags } from '@/hooks/use-feature-flags';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LucidePlus, LucideRefreshCw } from 'lucide-react';
@@ -197,16 +198,16 @@ export function PlatformModelPage() {
               onDelete={
                 !canManageModel(model)
                   ? undefined
-                  : (item) => {
-                      if (
-                        window.confirm(
-                          t('models.center.myModels.deleteConfirm', {
-                            name: item.name,
-                          }),
-                        )
-                      ) {
-                        deleteMutation.mutate(item);
-                      }
+                  : async (item) => {
+                      const ok = await confirmDialog({
+                        title: t('models.center.myModels.deleteConfirm', {
+                          name: item.name,
+                        }),
+                        okClassName:
+                          'bg-state-error text-white hover:bg-state-error hover:text-white',
+                      });
+                      if (!ok) return;
+                      deleteMutation.mutate(item);
                     }
               }
             />

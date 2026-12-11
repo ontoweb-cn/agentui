@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { SearchInput } from '@/components/ui/input';
 import {
   Select,
@@ -252,11 +253,13 @@ export default function TgcTaskCenterPage() {
   const runOp = useCallback(
     async (uid: string, op: TaskCapabilityKey) => {
       // 破坏性操作先确认（评审 P2-F3，镜像 d896888 移植）。
-      if (
-        op === 'cancel' &&
-        !window.confirm(t('models.tasks.confirm.cancel'))
-      ) {
-        return;
+      if (op === 'cancel') {
+        const ok = await confirmDialog({
+          title: t('models.tasks.confirm.cancel'),
+          okClassName:
+            'bg-state-error text-white hover:bg-state-error hover:text-white',
+        });
+        if (!ok) return;
       }
       setOpBusy(`${uid}:${op}`);
       setError('');

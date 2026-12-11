@@ -7,6 +7,7 @@
  */
 
 import type { ReactNode } from 'react';
+import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useTranslation } from 'react-i18next';
 
@@ -85,6 +86,86 @@ function ConfirmDialogBody({
           <AlertDialogAction
             className={okClassName}
             onClick={() => onSettle(true)}
+          >
+            {okText ?? t('common.confirm')}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+export interface PromptDialogOptions {
+  title?: ReactNode;
+  /** 输入框上方说明。 */
+  label?: ReactNode;
+  initialValue?: string;
+  placeholder?: string;
+  okText?: string;
+  okClassName?: string;
+}
+
+/**
+ * 命令式输入对话框（U3）：替代 window.prompt——主题/皮肤跟随、可国际化。
+ * 确定返回输入值（原样，未裁剪）；取消/Esc 返回 null（调用方按需 `?? ''` 保持旧语义）。
+ */
+export function promptDialog(
+  options: PromptDialogOptions,
+): Promise<string | null> {
+  return new Promise((resolve) => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    let done = false;
+    const cleanup = (ret: string | null) => {
+      if (done) return;
+      done = true;
+      root.unmount();
+      host.remove();
+      resolve(ret);
+    };
+    root.render(<PromptDialogBody {...options} onSettle={cleanup} />);
+  });
+}
+
+function PromptDialogBody({
+  title,
+  label,
+  initialValue = '',
+  placeholder,
+  okText,
+  okClassName,
+  onSettle,
+}: PromptDialogOptions & { onSettle: (ret: string | null) => void }) {
+  const { t } = useTranslation();
+  const [value, setValue] = useState(initialValue);
+  return (
+    <AlertDialog open onOpenChange={(open) => !open && onSettle(null)}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          {title != null ? <AlertDialogTitle>{title}</AlertDialogTitle> : null}
+          {label != null ? (
+            <AlertDialogDescription>{label}</AlertDialogDescription>
+          ) : null}
+        </AlertDialogHeader>
+        <input
+          autoFocus
+          value={value}
+          placeholder={placeholder}
+          onChange={(event) => setValue(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') onSettle(value);
+          }}
+          className="h-8 w-full rounded-md border-0.5 border-border-button bg-bg-input px-2 text-sm text-text-primary outline-hidden transition-colors focus-visible:ring-1 focus-visible:ring-accent-primary"
+          data-testid="prompt-dialog-input"
+        />
+        <AlertDialogFooter>
+          <AlertDialogCancel onClick={() => onSettle(null)}>
+            {t('common.cancel')}
+          </AlertDialogCancel>
+          <AlertDialogAction
+            className={okClassName}
+            onClick={() => onSettle(value)}
           >
             {okText ?? t('common.confirm')}
           </AlertDialogAction>

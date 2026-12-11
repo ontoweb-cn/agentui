@@ -30,6 +30,12 @@ jest.mock('../api', () => ({
   },
 }));
 
+const mockConfirm = jest.fn();
+
+jest.mock('@/components/ui/confirm-dialog', () => ({
+  confirmDialog: (...args: unknown[]) => mockConfirm(...args),
+}));
+
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (k: string, opts?: { defaultValue?: string }) => opts?.defaultValue ?? k,
@@ -87,8 +93,9 @@ beforeEach(() => {
   mockStats.mockRejectedValue(
     new TgcTaskApiError('仅管理员可查看统计', 'FORBIDDEN', 403),
   );
-  // 停止操作现在有二次确认（d896888 移植）；测试里默认同意。
-  jest.spyOn(window, 'confirm').mockReturnValue(true);
+  // 停止操作现在有二次确认（d896888 移植；U3 起 confirmDialog AlertDialog）；
+  // 测试里默认同意。
+  mockConfirm.mockResolvedValue(true);
 });
 
 describe('B6c 任务中心页', () => {
@@ -182,7 +189,7 @@ describe('B6c 任务中心页', () => {
   });
 
   it('停止操作前弹出二次确认，取消确认则不发请求（d896888）', async () => {
-    const confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(false);
+    mockConfirm.mockResolvedValueOnce(false);
     mockList.mockResolvedValue({
       items: [task],
       nextCursor: '',
@@ -192,9 +199,8 @@ describe('B6c 任务中心页', () => {
     render(<TgcTaskCenterPage />);
     await screen.findByText('知识抽取 #1');
     await userEvent.click(screen.getByTestId('tgc-task-cancel-kg:task:1'));
-    expect(confirmSpy).toHaveBeenCalled();
+    expect(mockConfirm).toHaveBeenCalled();
     expect(mockOperate).not.toHaveBeenCalled();
-    confirmSpy.mockRestore();
   });
 
   it('操作后详情刷新失败时保留旧行能力快照（宁误灰勿误点，评审 P3）', async () => {

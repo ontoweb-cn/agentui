@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import {
   Sheet,
@@ -501,20 +502,20 @@ export function ModelPlaygroundSheet({
               variant="ghost"
               size="sm"
               className="mt-3 w-full text-state-error"
-              onClick={() => {
-                if (
-                  window.confirm(
-                    t('models.center.playground.clearHistoryConfirm'),
-                  )
-                ) {
-                  const reset = createSession(1);
-                  setSessions([reset]);
-                  setActiveSessionId(reset.id);
-                  try {
-                    localStorage.removeItem(storageKey(model!.id));
-                  } catch {
-                    // Ignore storage failures.
-                  }
+              onClick={async () => {
+                const ok = await confirmDialog({
+                  title: t('models.center.playground.clearHistoryConfirm'),
+                  okClassName:
+                    'bg-state-error text-white hover:bg-state-error hover:text-white',
+                });
+                if (!ok) return;
+                const reset = createSession(1);
+                setSessions([reset]);
+                setActiveSessionId(reset.id);
+                try {
+                  localStorage.removeItem(storageKey(model!.id));
+                } catch {
+                  // Ignore storage failures.
                 }
               }}
               disabled={!model}

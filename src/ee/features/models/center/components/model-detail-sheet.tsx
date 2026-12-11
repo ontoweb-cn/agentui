@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import {
   Sheet,
@@ -384,14 +385,14 @@ export function ModelDetailSheet({
                         variant="outline"
                         size="sm"
                         disabled={publishMutation.isPending}
-                        onClick={() => {
-                          if (
-                            window.confirm(
-                              t('models.center.detail.unpublishConfirm'),
-                            )
-                          ) {
-                            publishMutation.mutate();
-                          }
+                        onClick={async () => {
+                          const ok = await confirmDialog({
+                            title: t('models.center.detail.unpublishConfirm'),
+                            okClassName:
+                              'bg-state-error text-white hover:bg-state-error hover:text-white',
+                          });
+                          if (!ok) return;
+                          publishMutation.mutate();
                         }}
                       >
                         {t('models.center.detail.unpublish')}
@@ -416,16 +417,14 @@ export function ModelDetailSheet({
                         <Button
                           size="sm"
                           disabled={publishMutation.isPending}
-                          onClick={() => {
-                            if (
-                              window.confirm(
-                                t('models.center.detail.publishConfirm', {
-                                  version: publishVersion,
-                                }),
-                              )
-                            ) {
-                              publishMutation.mutate();
-                            }
+                          onClick={async () => {
+                            const ok = await confirmDialog({
+                              title: t('models.center.detail.publishConfirm', {
+                                version: publishVersion,
+                              }),
+                            });
+                            if (!ok) return;
+                            publishMutation.mutate();
                           }}
                         >
                           {t('models.center.detail.publish')}
@@ -514,19 +513,17 @@ export function ModelDetailSheet({
                               size="sm"
                               className="text-state-error"
                               disabled={deleteFileMutation.isPending}
-                              onClick={() => {
-                                if (
-                                  window.confirm(
-                                    t(
-                                      'models.center.detail.deleteFileConfirm',
-                                      {
-                                        name: file.name,
-                                      },
-                                    ),
-                                  )
-                                ) {
-                                  deleteFileMutation.mutate(file.id);
-                                }
+                              onClick={async () => {
+                                const ok = await confirmDialog({
+                                  title: t(
+                                    'models.center.detail.deleteFileConfirm',
+                                    { name: file.name },
+                                  ),
+                                  okClassName:
+                                    'bg-state-error text-white hover:bg-state-error hover:text-white',
+                                });
+                                if (!ok) return;
+                                deleteFileMutation.mutate(file.id);
                               }}
                             >
                               {t('models.center.common.delete')}

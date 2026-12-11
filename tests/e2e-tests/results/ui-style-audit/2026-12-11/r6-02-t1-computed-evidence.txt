@@ -1,0 +1,4 @@
+T1 真机验证（localhost:9391 登录页 CSSOM，2026-12-11）
+- 探针 div.border-0.5 → getComputedStyle().borderTopWidth = "0.5px" ✓（迁移前该值为 0，规则不生成）
+- 结论：border-0.5 家族规则已在真实构建产物中生效（buttons outline/dashed 变体随之恢复细边框）
+- 配套截图：r6-01-login-en-ui.png（登录页整体渲染 + I1 英文 UI 直接可见证据）

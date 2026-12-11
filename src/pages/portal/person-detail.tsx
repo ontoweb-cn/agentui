@@ -20,6 +20,7 @@ import { useParams } from 'react-router';
 
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -343,15 +344,15 @@ export default function PersonDetailPage() {
     const name =
       roleOptions.find((role) => role.code === row.role_code)?.name ??
       row.role_code;
-    if (
-      !window.confirm(
-        t('portal.personDetail.roles.revokeConfirm', {
-          name: person.name,
-          role: name,
-        }),
-      )
-    )
-      return;
+    const ok = await confirmDialog({
+      title: t('portal.personDetail.roles.revokeConfirm', {
+        name: person.name,
+        role: name,
+      }),
+      okClassName:
+        'bg-state-error text-white hover:bg-state-error hover:text-white',
+    });
+    if (!ok) return;
     setBusy(true);
     setFormError(null);
     try {

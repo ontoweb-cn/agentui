@@ -10,6 +10,7 @@ import { useNavigate, useParams } from 'react-router';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 
@@ -309,14 +310,12 @@ export default function AnnotationAnnotate() {
                 <Button
                   size="sm"
                   disabled={busy || readOnly}
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        t('data.annotations.annotate.submitConfirm'),
-                      )
-                    ) {
-                      void save(true);
-                    }
+                  onClick={async () => {
+                    const ok = await confirmDialog({
+                      title: t('data.annotations.annotate.submitConfirm'),
+                    });
+                    if (!ok) return;
+                    void save(true);
                   }}
                   data-testid="annotation-submit"
                 >

@@ -9,6 +9,7 @@ import { LucideCopy, LucidePlus, LucideRotateCcw } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import message from '@/components/ui/message';
 import {
@@ -177,10 +178,14 @@ export default function Invites() {
                         size="sm"
                         variant="outline"
                         disabled={revokeMutation.isPending}
-                        onClick={() => {
-                          if (window.confirm(t('admin.inviteRevokeConfirm'))) {
-                            revokeMutation.mutate(item.code);
-                          }
+                        onClick={async () => {
+                          const ok = await confirmDialog({
+                            title: t('admin.inviteRevokeConfirm'),
+                            okClassName:
+                              'bg-state-error text-white hover:bg-state-error hover:text-white',
+                          });
+                          if (!ok) return;
+                          revokeMutation.mutate(item.code);
                         }}
                       >
                         <LucideRotateCcw className="mr-1 size-4" />
