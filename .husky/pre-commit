@@ -1,0 +1,2 @@
+# 禁止格式化漂移与 lint 违规入库（G1，ui-audit 2026-12-11；F1 全量格式化已先行）
+npx lint-staged
