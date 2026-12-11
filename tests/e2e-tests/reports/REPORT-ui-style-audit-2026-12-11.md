@@ -123,7 +123,7 @@
 
 1. 登录：Clash 代理根因修复 → SSO 真实登录成功（第一账号未开通）
 2. UID 四要素：集群访问链 wstunnel 2215→host15（ssh 经 wust-b_root_rsa，kg-cluster_ed25519 缺失改用之）→ 26444 API → Secret agentui-uid-assertion（kid=uid-1 + PEM，不回显）写入 **bff/.env**（首轮误写根 .env——dev:bff 用 --env-file=bff/.env）→ BFF 重启 → **intellect-uid=true**
-3. uid API 本地可达：svc/uid ClusterIP 经 host15 节点转发 **18099**（kubectl port-forward 需 pod 内 socat，uid 镜像无 → 节点网络转发替代）；本地 8099 被 dsl-service 占用（端口图冲突已记录）
+3. uid API 本地可达：~~节点转发 18099~~ → **改公网 ingress `https://ai.wust.edu.cn/uid-api`**（用户指正；本地 8099 被 dsl-service 占用的端口冲突随之消失；kubectl port-forward 的 socat 缺失问题亦不再相关）
 4. 403 external identity not bound：uid 库唯一绑定=生产 member(mem_a4e3…→person 1 Simon Gu)，本地 BFF sub=intellect:mem_52b7…（本地 team 网关哈希）不匹配 → **external_identity 补绑行**（用户拍板）→ 门户全开
 
 ### 走查结果（截图 r6-04..08）
