@@ -519,6 +519,11 @@ authRoutes.get('/auth/me', async (c) => {
   const authMode = getAuthMode(backendStore, tenantId);
 
   if (authMode !== 'intellect-enterprise') {
+    // 刻意不走 resolveRagBaseUrl/RAG_GO_RULES（评审十七轮 P2-1）：这里携带的是
+    // python 登录会话的 Authorization 令牌，只有 python /users/me 能解析会话身份
+    // （rag-go withIdentity 只认 X-Intellect-* 身份头，不认 imt_ 会话）。该分支在
+    // intellect-enterprise（prod 现态）下不执行；python users 面退役（E5 删码）时
+    // 随登录面一起消亡。
     const ragBaseUrl = getRagBaseUrl();
     const authHeader = c.req.header('Authorization');
     if (!authHeader) {
