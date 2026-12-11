@@ -15,8 +15,11 @@
 
 /** 共享面契约版本(独立于窄面 HOST_API_VERSION 演进)。
  * 1.1.0(2026-10-16,S2):加法增量——jsxRuntime/router/reactI18next/i18nModule/
- * themeProvider 五槽位(canvas 独立构建的单例外部化面,spec §9.1),既有槽位不变。 */
-export const SHARED_API_VERSION = '1.1.0';
+ * themeProvider 五槽位(canvas 独立构建的单例外部化面,spec §9.1),既有槽位不变。
+ * 2.0.0(2026-12-11,U2/ui-audit):破坏性删减——ui 白名单移除 `modal`
+ * (ui/modal 整体退役);针对 1.x 构建且 import 'modal' 的旧插件包将在
+ * 版本协商处被拒(而非运行时缺模块崩溃),需按新宿主重新构建。 */
+export const SHARED_API_VERSION = '2.0.0';
 
 /**
  * ui 白名单模块键清单(单源)。
@@ -131,7 +134,9 @@ export interface HostPluginDefinition {
 }
 
 /** Tier B host 插件入口 helper(带类型;零运行时逻辑,与 definePlugin 对称)。 */
-export function defineHostPlugin(def: HostPluginDefinition): HostPluginDefinition {
+export function defineHostPlugin(
+  def: HostPluginDefinition,
+): HostPluginDefinition {
   return def;
 }
 

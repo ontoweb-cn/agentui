@@ -20,7 +20,7 @@ describe('Tier B 共享面(__AGENTUI_SHARED__,canvas 档)', () => {
   it('SHARED_API_VERSION 三处同源(SDK 声明 = 安装值 = 快照锁定值)', () => {
     const shared = buildAgentUISharedHost();
     expect(shared.SHARED_API_VERSION).toBe(SHARED_API_VERSION);
-    expect(shared.SHARED_API_VERSION).toBe('1.1.0');
+    expect(shared.SHARED_API_VERSION).toBe('2.0.0'); // U2 删 modal=破坏性 major
   });
 
   it('ui 白名单模块清单锁定(canvas 实际消费集;新增走 minor,删除=major)', () => {
