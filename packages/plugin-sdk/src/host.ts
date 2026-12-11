@@ -10,7 +10,8 @@
  *
  * 契约纪律:SHARED_API_VERSION 与宿主 src/plugins/host-externals.ts 安装的
  * 版本同步演进(快照测试锁定模块清单与导出名);只加不改删——改签名/删
- * 导出 = 破坏性,必须 bump major 并同步本包 version 的 host 段。
+ * 导出 = 破坏性,必须 bump SHARED_API_VERSION major(spec §二:白名单快照+独立版本号演进,
+ * 与窄面 HOST_API_VERSION/本包 version 分开,无需动 plugin-sdk 包版本)。
  */
 
 /** 共享面契约版本(独立于窄面 HOST_API_VERSION 演进)。
