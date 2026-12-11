@@ -56,7 +56,7 @@ export const AgentLogDetailModal: React.FC<CustomModalProps> = ({
       showfooter={false}
       footer={null}
       title={shortMessage || ''}
-      className="!w-[900px]"
+      className="!w-[min(900px,calc(100vw-2rem))]"
     >
       <div className="flex items-start mb-4 flex-col gap-4 justify-start">
         <div className="w-full">

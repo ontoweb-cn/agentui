@@ -180,7 +180,7 @@ function InstanceRow({
               </Button>
             </CollapsibleTrigger>
             <ConfirmDeleteDialog onOk={handleDelete}>
-              <Button size="icon" variant="danger-hover">
+              <Button size="icon" variant="danger-hover" aria-label="删除实例">
                 <Trash2 size={16} />
               </Button>
             </ConfirmDeleteDialog>
@@ -266,7 +266,12 @@ function InstanceModelList({
             ))}
           </div>
           {onEditInstance ? (
-            <Button size="icon" variant="ghost" onClick={handleSettingsClick}>
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label="实例设置"
+              onClick={handleSettingsClick}
+            >
               <Settings size={12} />
             </Button>
           ) : null}
@@ -381,7 +386,7 @@ function ModelListItem({
         <Button
           size="icon"
           variant="ghost"
-          className={cn('h-6 w-6 hidden', 'group-hover:flex')}
+          className={cn('h-6 w-6 hidden', 'group-hover:flex pointer-coarse:flex')}
           onClick={(e: any) => {
             e.stopPropagation();
             setEditOpen(true);

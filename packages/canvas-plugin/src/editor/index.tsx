@@ -3,6 +3,7 @@ import EmbedDialog, {
   type WidgetSettings,
 } from '@/components/embed-dialog';
 import { useShowEmbedModal } from '@/components/embed-dialog/use-show-embed-dialog';
+import { DesktopHint } from '@/components/desktop-hint';
 import { PageHeader } from '@/components/page-header';
 import {
   Breadcrumb,
@@ -259,6 +260,7 @@ export default function Agent() {
 
   return (
     <section className="h-full" data-testid="agent-detail">
+      <DesktopHint />
       <PageHeader>
         <section>
           <Breadcrumb>

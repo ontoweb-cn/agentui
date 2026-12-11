@@ -665,11 +665,12 @@ const SkillsPage: React.FC = () => {
                               {space.name}
                             </h3>
                           </div>
-                          <div className="flex opacity-0 group-hover:opacity-100 transition-opacity">
+                          <div className="flex opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 transition-opacity">
                             <Button
                               variant="ghost"
                               size="icon"
                               className="h-8 w-8 text-text-secondary hover:text-accent-primary-text"
+                              aria-label="重命名空间"
                               onClick={(e: React.MouseEvent) =>
                                 openRenameSpaceModal(space, e)
                               }
@@ -680,6 +681,7 @@ const SkillsPage: React.FC = () => {
                               variant="ghost"
                               size="icon"
                               className="h-8 w-8 text-text-secondary hover:text-red-500"
+                              aria-label="删除空间"
                               onClick={(e: React.MouseEvent) =>
                                 openDeleteSpaceModal(space, e)
                               }
@@ -796,6 +798,7 @@ const SkillsPage: React.FC = () => {
                               variant="ghost"
                               size="icon"
                               className="h-8 w-8 text-text-secondary hover:text-accent-primary-text"
+                              aria-label="重命名空间"
                               onClick={(e: React.MouseEvent) =>
                                 openRenameSpaceModal(space, e)
                               }
@@ -806,6 +809,7 @@ const SkillsPage: React.FC = () => {
                               variant="ghost"
                               size="icon"
                               className="h-8 w-8 text-text-secondary hover:text-red-500"
+                              aria-label="删除空间"
                               onClick={(e: React.MouseEvent) =>
                                 openDeleteSpaceModal(space, e)
                               }

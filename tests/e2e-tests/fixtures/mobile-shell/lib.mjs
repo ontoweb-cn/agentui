@@ -446,6 +446,30 @@ function bffStub(pathname, res, search = '') {
   // ---- 知识库详情子页（阶段二）。-fail 知识库的列表类接口报错，页面据此弹出两种全局提示：
   // 文件与日志返回 500（走 notification，右上角）；统计返回业务错误码 100（走 message，顶部居中） ----
   const isFail = (id) => id.endsWith('-fail');
+  // agent 模板(阶段二第二批:模板页的「使用模板」触屏常显与卡片布局)
+  // bffStub 进来前已剥掉 /api/bff 前缀,这里匹配剥完的路径
+  if (route === '/canvas/templates') {
+    return envelope([
+      {
+        id: 'e2e-tpl-1',
+        avatar: '',
+        title: { zh: 'E2E 智能体模板', en: 'E2E Agent Template' },
+        description: {
+          zh: '用于触屏可见性验证的模板。',
+          en: 'Template for touch visibility checks.',
+        },
+      },
+      {
+        id: 'e2e-tpl-2',
+        avatar: '',
+        title: { zh: 'E2E 数据流模板', en: 'E2E Dataflow Template' },
+        description: {
+          zh: '第二个模板,验证卡片布局。',
+          en: 'Second template for layout checks.',
+        },
+      },
+    ]);
+  }
   const documents = route.match(/^\/proxy\/v1\/datasets\/([^/]+)\/documents$/);
   if (documents) {
     if (isFail(documents[1])) return fail(500);

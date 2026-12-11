@@ -208,7 +208,7 @@ export const TaskCard = React.forwardRef<HTMLDivElement, TaskCardProps>(
 
         {/* 操作区:卡片主体 sibling,避免 role="button" 内嵌 button */}
         {!compact && (
-          <div className="absolute bottom-[18px] end-[18px] z-10 flex items-center gap-1 opacity-0 transition-opacity duration-trae-fast group-hover:opacity-100 group-focus-within:opacity-100">
+          <div className="absolute bottom-[18px] end-[18px] z-10 flex items-center gap-1 opacity-0 transition-opacity duration-trae-fast group-hover:opacity-100 pointer-coarse:opacity-100 group-focus-within:opacity-100">
             {isFailed && onRetry && (
               <button
                 type="button"

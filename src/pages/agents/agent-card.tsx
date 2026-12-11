@@ -137,7 +137,7 @@ export function AgentCard({ data, showAgentRenameModal }: DatasetCardProps) {
       </article>
 
       {/* 操作区:卡片主体 sibling,避免 role=button 内嵌 button */}
-      <div className="absolute end-[14px] top-[14px] z-10 opacity-0 transition-opacity duration-trae-fast group-hover:opacity-100 group-focus-within:opacity-100">
+      <div className="absolute end-[14px] top-[14px] z-10 opacity-0 transition-opacity duration-trae-fast group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100">
         <AgentDropdown showAgentRenameModal={showAgentRenameModal} agent={data}>
           <MoreButton />
         </AgentDropdown>

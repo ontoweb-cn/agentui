@@ -284,7 +284,7 @@ export function SingleChatBox({
         <div ref={scrollRef} />
       </div>
 
-      <div className="p-5 pt-0">
+      <div className="p-5 pt-0 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         <NextMessageInput
           disabled={disabled}
           sendDisabled={sendDisabled}

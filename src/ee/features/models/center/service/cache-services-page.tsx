@@ -281,19 +281,19 @@ export default function CacheServicesPage() {
                 <TableHead>
                   {t('models.center.service.cacheServices.provider')}
                 </TableHead>
-                <TableHead>
+                <TableHead className="hidden md:table-cell">
                   {t(
                     'models.center.service.cacheServices.providerVersion',
                   )}
                 </TableHead>
-                <TableHead>
+                <TableHead className="hidden md:table-cell">
                   {t('models.center.service.cluster')}
                 </TableHead>
                 <TableHead>{t('models.center.common.status')}</TableHead>
-                <TableHead>
+                <TableHead className="hidden md:table-cell">
                   {t('models.center.service.cacheServices.healthy')}
                 </TableHead>
-                <TableHead>
+                <TableHead className="hidden md:table-cell">
                   {t('models.center.common.updatedAt')}
                 </TableHead>
                 <TableHead className="text-end">
@@ -436,21 +436,21 @@ function CacheRows({
           </span>
         </TableCell>
         <TableCell>{service.providerName || '-'}</TableCell>
-        <TableCell>{service.providerVersion || '-'}</TableCell>
-        <TableCell>
+        <TableCell className="hidden md:table-cell">{service.providerVersion || '-'}</TableCell>
+        <TableCell className="hidden md:table-cell">
           {service.clusterId ? `#${service.clusterId}` : '-'}
         </TableCell>
         <TableCell>
           <ServiceStateBadge state={service.state} healthy={service.healthy} />
         </TableCell>
-        <TableCell>
+        <TableCell className="hidden md:table-cell">
           {service.healthy === true
             ? t('models.center.service.cacheServices.healthyYes')
             : service.healthy === false
               ? t('models.center.service.cacheServices.healthyNo')
               : '-'}
         </TableCell>
-        <TableCell className="whitespace-nowrap text-text-secondary">
+        <TableCell className="hidden md:table-cell whitespace-nowrap text-text-secondary">
           {formatServiceDate(service.updatedAt)}
         </TableCell>
         <TableCell className="text-end">

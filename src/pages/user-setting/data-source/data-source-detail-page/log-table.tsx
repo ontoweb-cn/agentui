@@ -25,6 +25,7 @@ import {
 import { t } from 'i18next';
 import { pick } from 'lodash';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useIsMobile } from '@/components/hooks/use-mobile';
 import { useNavigate } from 'react-router';
 import { useLogListDataSource } from '../hooks';
 import { IDataSourceLog } from '../interface';
@@ -97,6 +98,9 @@ const getSummary = (row: IDataSourceLog, now: number) => {
     (row.total_docs_indexed || 0) - (row.new_docs_indexed || 0),
   )}, error=${row.error_count || 0}`;
 };
+
+// 手机上不显示的两列:任务类型与摘要(摘要最宽,留它会把表撑到 1280px)
+const COLUMNS_HIDDEN_ON_MOBILE = { task_type: false, summary: false };
 
 const columns = ({
   handleToDataSetDetail,
@@ -203,6 +207,7 @@ export const DataSourceLogsTable = ({
     [navigate],
   );
 
+  const isMobile = useIsMobile();
   const table = useReactTable<any>({
     data: data || [],
     columns: columns({ handleToDataSetDetail, now }),
@@ -218,6 +223,7 @@ export const DataSourceLogsTable = ({
       //   sorting,
       //   columnFilters,
       //   rowSelection,
+      columnVisibility: isMobile ? COLUMNS_HIDDEN_ON_MOBILE : {},
       pagination: currentPagination,
     },
     // pageCount: pagination.total
@@ -245,7 +251,7 @@ export const DataSourceLogsTable = ({
             </TableRow>
           ))}
         </TableHeader>
-        <TableBody className="relative min-w-[1280px] overflow-auto">
+        <TableBody className="relative max-md:min-w-0 md:min-w-[1280px] overflow-auto">
           {table.getRowModel().rows?.length ? (
             table.getRowModel().rows.map((row) => (
               <TableRow

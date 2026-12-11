@@ -365,7 +365,7 @@ const FloatingChatWidget = () => {
         i.id = 'chat-win';
         i.src = window.location.href.replace('mode=master', 'mode=window');
         i.style.cssText =
-          'position:fixed;bottom:104px;right:24px;width:380px;height:500px;border:none;background:transparent;z-index:9998;display:none';
+          'position:fixed;bottom:104px;right:24px;width:min(380px,calc(100vw - 2rem));height:500px;border:none;background:transparent;z-index:9998;display:none';
         i.frameBorder = '0';
         i.allow = 'microphone;camera';
         document.body.appendChild(i);
@@ -559,7 +559,7 @@ const FloatingChatWidget = () => {
     return (
       <>
         <div
-          className={`fixed top-0 left-0 z-50 rounded-2xl transition-all duration-300 ease-out h-[500px] w-[380px] overflow-hidden ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
+          className={`fixed top-0 left-0 z-50 rounded-2xl transition-all duration-300 ease-out h-[500px] w-[min(380px,calc(100vw - 2rem))] overflow-hidden ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
           style={{ backgroundColor: widgetAccentColor }}
         >
           {/* Header */}
@@ -754,7 +754,7 @@ const FloatingChatWidget = () => {
         <div
           className={`fixed bottom-24 right-6 z-50 rounded-2xl transition-all duration-300 ease-out ${
             isMinimized ? 'h-16' : 'h-[500px]'
-          } w-[380px] overflow-hidden`}
+          } w-[min(380px,calc(100vw - 2rem))] overflow-hidden`}
           style={{ backgroundColor: widgetAccentColor }}
         >
           {/* Header */}

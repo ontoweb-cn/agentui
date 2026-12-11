@@ -2,6 +2,7 @@ import {
   useFetchNextChunkList,
   useSwitchChunk,
 } from '@/hooks/use-chunk-request';
+import { DesktopHint } from '@/components/desktop-hint';
 import { useGetKnowledgeSearchParams } from '@/hooks/route-hook';
 import { useModelCenterPermissions } from '@/ee/features/models/center/use-permissions';
 import {
@@ -227,10 +228,11 @@ const Chunk = () => {
           {t('common.back')}
         </Button>
       </PageHeader>
+      <DesktopHint />
 
       <Card className="mx-5 mb-5 flex-1 h-0 p-0 bg-transparent shadow-none">
-        <CardContent className="p-0 h-full flex flex-row divide-x-0.5 rtl:divide-x-reverse">
-          <article className="w-2/5 flex flex-col">
+        <CardContent className="p-0 h-full flex flex-row max-md:flex-col divide-x-0.5 rtl:divide-x-reverse max-md:divide-x-0 max-md:divide-y-0.5">
+          <article className="w-2/5 max-md:w-full flex flex-col">
             <DocumentHeader className="flex-0 p-5 pb-0" {...documentInfo} />
 
             <div className="flex-1 h-0 min-h-0 overflow-hidden p-5 pt-2.5 [&>section]:h-full [&>section]:min-h-0">
@@ -247,7 +249,7 @@ const Chunk = () => {
           <article
             className={classNames(
               { [styles.pagePdfWrapper]: isPdf },
-              'flex flex-col w-3/5',
+              'flex flex-col w-3/5 max-md:w-full',
             )}
           >
             <header className="flex-0 p-5 pb-2.5 border-b-0.5 border-b-border-button">

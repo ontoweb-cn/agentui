@@ -25,7 +25,7 @@ export const LLMHeader = ({ name }: { name: string }) => {
           </Button>
         )}
       </div>
-      <Button className=" px-2 items-center gap-0 text-xs h-6  rounded-md transition-colors hidden group-hover:flex">
+      <Button className=" px-2 items-center gap-0 text-xs h-6  rounded-md transition-colors hidden group-hover:flex pointer-coarse:flex">
         <Plus size={12} />
         {t('addTheModel')}
       </Button>

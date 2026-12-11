@@ -56,7 +56,7 @@ export const delSourceModal = <T extends IDataSourceBase>(
   };
   Modal.show({
     visible: true,
-    className: '!w-[560px]',
+    className: '!w-[min(560px,calc(100vw-2rem))]',
     ...otherProps,
     title: config.title,
     children: config.content,

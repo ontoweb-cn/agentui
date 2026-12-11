@@ -283,6 +283,7 @@ function SessionPanel({
             <Button
               onClick={showEmbedModal}
               size="icon-xs"
+              aria-label={"嵌入到网站"}
               data-testid="chat-detail-embed-open"
             >
               <LucideSend />

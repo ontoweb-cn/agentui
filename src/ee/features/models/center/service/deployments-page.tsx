@@ -641,11 +641,11 @@ function DeploymentModelTable({
           <TableHead className="w-10" />
           <TableHead>{t('models.center.service.name')}</TableHead>
           <TableHead>{t('models.center.service.type')}</TableHead>
-          <TableHead>{t('models.center.service.cluster')}</TableHead>
-          <TableHead>{t('models.center.service.source')}</TableHead>
-          <TableHead>{t('models.center.service.replicas')}</TableHead>
+          <TableHead className="hidden md:table-cell">{t('models.center.service.cluster')}</TableHead>
+          <TableHead className="hidden md:table-cell">{t('models.center.service.source')}</TableHead>
+          <TableHead className="hidden md:table-cell">{t('models.center.service.replicas')}</TableHead>
           <TableHead>{t('models.center.common.status')}</TableHead>
-          <TableHead>{t('models.center.common.createdAt')}</TableHead>
+          <TableHead className="hidden md:table-cell">{t('models.center.common.createdAt')}</TableHead>
           <TableHead className="text-end">
             {t('models.center.service.actions')}
           </TableHead>
@@ -740,8 +740,8 @@ function FragmentRow({
             )}
           </div>
         </TableCell>
-        <TableCell>{model.clusterId ? `#${model.clusterId}` : '-'}</TableCell>
-        <TableCell>
+        <TableCell className="hidden md:table-cell">{model.clusterId ? `#${model.clusterId}` : '-'}</TableCell>
+        <TableCell className="hidden md:table-cell">
           <span className="text-text-primary">{sourceLabel(model.source)}</span>
           {model.sourceRef ? (
             <p
@@ -752,13 +752,13 @@ function FragmentRow({
             </p>
           ) : null}
         </TableCell>
-        <TableCell>
+        <TableCell className="hidden md:table-cell">
           {model.readyReplicas} / {model.replicas}
         </TableCell>
         <TableCell>
           <ServiceStateBadge state={model.state} />
         </TableCell>
-        <TableCell className="whitespace-nowrap text-text-secondary">
+        <TableCell className="hidden md:table-cell whitespace-nowrap text-text-secondary">
           {formatServiceDate(model.createdAt)}
         </TableCell>
         <TableCell className="text-end">
@@ -879,10 +879,10 @@ function DeploymentInstanceTable({
             {t('models.center.service.deployments.model')}
           </TableHead>
           <TableHead>{t('models.center.common.status')}</TableHead>
-          <TableHead>
+          <TableHead className="hidden md:table-cell">
             {t('models.center.service.deployments.worker')}
           </TableHead>
-          <TableHead>{t('models.center.common.createdAt')}</TableHead>
+          <TableHead className="hidden md:table-cell">{t('models.center.common.createdAt')}</TableHead>
           <TableHead className="text-end">
             {t('models.center.service.actions')}
           </TableHead>
@@ -903,8 +903,8 @@ function DeploymentInstanceTable({
             <TableCell>
               <ServiceStateBadge state={instance.state ?? 'unknown'} />
             </TableCell>
-            <TableCell>{instance.worker || '-'}</TableCell>
-            <TableCell className="whitespace-nowrap text-text-secondary">
+            <TableCell className="hidden md:table-cell">{instance.worker || '-'}</TableCell>
+            <TableCell className="hidden md:table-cell whitespace-nowrap text-text-secondary">
               {formatServiceDate(instance.createdAt)}
             </TableCell>
             <TableCell className="text-end">

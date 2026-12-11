@@ -255,7 +255,7 @@ export default function AgentTemplatesPanel() {
       >
         <SheetContent
           side="right"
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-4 max-md:w-full"
           data-testid="dev-agent-template-preview"
         >
           {selected && (

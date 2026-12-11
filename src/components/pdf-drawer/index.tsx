@@ -29,7 +29,7 @@ export const PdfSheet = ({
   return (
     <Sheet open onOpenChange={hideModal}>
       <SheetContent
-        className={cn(`max-w-full`)}
+        className={cn('max-w-full max-md:!w-[calc(100vw-2rem)]')}
         style={{
           width: width,
           height: height ? height : undefined,

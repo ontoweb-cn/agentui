@@ -275,16 +275,16 @@ export default function ProvidersPage() {
                 <TableHead>
                   {t('models.center.service.providers.type')}
                 </TableHead>
-                <TableHead>
+                <TableHead className="hidden md:table-cell">
                   {t('models.center.service.providers.baseUrl')}
                 </TableHead>
-                <TableHead>
+                <TableHead className="hidden md:table-cell">
                   {t('models.center.service.providers.models')}
                 </TableHead>
-                <TableHead>
+                <TableHead className="hidden md:table-cell">
                   {t('models.center.service.providers.modelCount')}
                 </TableHead>
-                <TableHead>
+                <TableHead className="hidden md:table-cell">
                   {t('models.center.common.updatedAt')}
                 </TableHead>
                 <TableHead className="text-end">
@@ -429,7 +429,7 @@ function ProviderRow({
           {provider.providerType || '-'}
         </span>
       </TableCell>
-      <TableCell>
+      <TableCell className="hidden md:table-cell">
         <span
           className="block max-w-64 text-text-secondary"
           title={provider.baseUrl ?? undefined}
@@ -437,7 +437,7 @@ function ProviderRow({
           {provider.baseUrl ? truncateMiddle(provider.baseUrl, 44) : '-'}
         </span>
       </TableCell>
-      <TableCell>
+      <TableCell className="hidden md:table-cell">
         <div className="flex max-w-64 flex-wrap gap-1">
           {visibleModels.length
             ? visibleModels.map((model) => (
@@ -456,8 +456,8 @@ function ProviderRow({
           ) : null}
         </div>
       </TableCell>
-      <TableCell>{provider.models.length}</TableCell>
-      <TableCell className="whitespace-nowrap text-text-secondary">
+      <TableCell className="hidden md:table-cell">{provider.models.length}</TableCell>
+      <TableCell className="hidden md:table-cell whitespace-nowrap text-text-secondary">
         {formatServiceDate(provider.updatedAt)}
       </TableCell>
       <TableCell className="text-end">

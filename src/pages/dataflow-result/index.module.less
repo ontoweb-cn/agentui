@@ -37,6 +37,12 @@
     // width: 40%;
     height: calc(100vh - 180px);
     overflow: auto;
+
+    // 手机上两栏改上下堆叠:预览不再占一屏高,跟随内容
+    @media (max-width: 767px) {
+      height: auto;
+      max-height: calc(100vh - 180px);
+    }
   }
 
   .chunkContainer {

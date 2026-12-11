@@ -34,8 +34,8 @@ export function SideBar() {
   }, [t]);
 
   return (
-    <aside className="relative p-5 space-y-8">
-      <div className="flex gap-2.5 max-w-[200px] items-center">
+    <aside className="relative p-5 space-y-8 max-md:p-3 max-md:space-y-4 max-md:overflow-x-auto max-md:whitespace-nowrap max-md:shrink-0">
+      <div className="flex gap-2.5 max-w-[200px] max-md:max-w-none items-center">
         <IntellectAvatar
           avatar={data.avatar}
           name={data.name}
@@ -55,7 +55,7 @@ export function SideBar() {
         </div>
       </div>
 
-      <div className="w-[200px] flex flex-col gap-5">
+      <div className="w-[200px] max-md:w-auto max-md:flex max-md:gap-4 max-md:flex-row flex flex-col gap-5">
         {items.map((item, itemIdx) => {
           const active =
             pathname.includes(`${item.key}/`) || pathname.endsWith(item.key);
