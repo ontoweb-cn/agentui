@@ -144,3 +144,39 @@
 - 生产 uid 库新增 external_identity 一行（mem_52b7…→person 1，用户拍板"写入绑定行"；本地调试期后可 DELETE 清理）
 - 502 toasts = aistack 上游 9384 未运行（环境）
 - dev server（9391）feature-i18n 裸 key 为 dev-only 既有问题（生产 preview 正常）；本轮临时 debug 补丁已全部还原
+
+## 10. 生产状态生命周期与收敛方案（第三轮评审保留项落地）
+
+### 10.1 uid 库绑定行（external_identity id=2）
+
+- 内容：`mem_52b7f3b5bebee4a3`（本地 team 网关成员哈希）→ person 1（Simon Gu，管理员）
+- 用途：本地 BFF 断言 `sub=intellect:mem_52b7…` 的身份映射（缺失即 403 not bound）
+- **清理语句**（本地走查期结束后执行；清理后本地 /uid 回到 403 未开通，属预期）：
+
+```sql
+-- 经 26444 API 隧道 + uid-postgres 转发（或跳板 psql）
+DELETE FROM external_identity
+WHERE external_id = 'mem_52b7f3b5bebee4a3' AND person_id = 1;
+```
+
+- 碰撞风险：member id 为本地网关哈希派生（provider=wust-sso, subject=simon），与生产成员 id
+  （mem_a4e3…）不同源，撞行概率可忽略；清理即彻底消除。
+
+### 10.2 生产签名私钥的 dev 隔离收敛（遗留建议）
+
+现状：本地 `bff/.env` 持有生产签名私钥（uid-1，600 权限、gitignored）——本地签发的断言
+与生产 BFF 同权（uid 全权管理）。收敛方案（需要一次性集群操作）：
+
+1. 生成 dev 密钥对：`openssl genpkey -algorithm ED25519 -out uid-dev.key`
+2. 在 uid-signer 侧登记 dev 公钥（新 kid，如 `uid-dev`；uid 经 JWKS 验签，
+   `https://ai.wust.edu.cn/uid-assertion/.well-known/jwks.json` 会随之发布）
+3. 本地 `bff/.env` 改 `UID_BFF_ASSERT_KID=uid-dev` + dev 私钥；生产 `kid=uid-1` 不变
+4. 效果：本地签发身份与生产签名隔离，泄露影响面从「生产 uid 全权」收敛到「可被吊销的 dev kid」
+
+> 注：BFF 既有 `UID_BFF_ASSERT_KID_NEXT/…_NEXT` 双密钥槽（uid-assertion.ts）为轮换机制，
+> 不适用于 dev 隔离；隔离应以「独立 kid + uid-signer 白名单」实现。
+
+### 10.3 文档
+
+- 运维台账 `~/workspace/dev-loop/SERVICES.md` 已追加「UID 门户」段（访问链/绑定行/清理语句/密钥警示），
+  供后续会话直接复用。
