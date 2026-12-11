@@ -95,3 +95,24 @@
 **遗留提醒**（非缺陷）：`color-mix()` 需 2023+ 浏览器；`bg-bg-input` 80 处透明→实底为重点走查项；alert→toast 后错误 4s 自动消失（关键失败场景如需驻留可按通道调时长）。
 
 **门禁**：修复后复跑 tsc + 全量 jest 157 套件/1355 用例绿。
+
+## 8. R6 补录会话（用户提供凭据登录，2026-12-11 深夜）
+
+### 已验证
+
+| 项 | 结果 |
+|---|---|
+| 登录链路修复 | 根因=系统代理 127.0.0.1:7890（Clash）未运行 → 浏览器加载 ai.wust.edu.cn 报 ERR_PROXY_CONNECTION_FAILED；用户启动 Clash 后 SSO 登录**成功**（真实 IdP + PKCE 全流程 ✓） |
+| T1 细边框真机 | `div.border-0.5` computed borderTopWidth=**0.5px** ✓ |
+| I1 词条（生产构建） | **vite build + preview 真机验证：门户门控页中文正常渲染、无裸 key** ✓（含三段拼接的 code 元素版式正确）；生产 CSS 断言见 r6-03 |
+| 顶栏/导航中文 | 首页/任务/开发/知识/系统 ✓ |
+
+### 新发现的阻塞与问题
+
+1. **门户能力门控关闭**：`features['intellect-uid']=false`（本地 .env 无 UID_BASE_URL/UID_AUTH_MODE=gateway+KID/私钥 四要素，fail-closed）→ 门户内部分走查（三分组菜单/TAB/英文逐页）需**用户提供 UID 四要素**写入 .env 并重启 BFF 后执行。
+2. **dev server feature-i18n 装载失败（既有问题，非本批回归）**：干净重启的 dev server 上，既有 data.* 词条同样裸 key（`data.zones.title`），生产构建正常——dev-only 全局性问题，需浏览器控制台做后续排查；不影响交付物。
+3. 环境杂项：aistack 上游 9384 未运行（/dev 页 502 proxy/v1/users/me/models）；系统代理与 Clash 启停是本机常态坑（复用 §GitHub 网络坑记忆）。
+
+### 走查证据
+
+- r6-01 登录页 EN UI 截图；r6-02 T1 computed 证据；r6-03 生产构建令牌断言；r6-04（本会话）登录成功回跳 + /uid 门控中文渲染（生产 preview）。
