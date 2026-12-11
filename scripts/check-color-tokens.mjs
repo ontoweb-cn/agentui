@@ -32,6 +32,10 @@ const WHITELIST = [
   'src/stories/',
   // 皮肤色板的断言必须与被测 token 逐字比对,裸 hex 是断言目标而非样式取值
   'src/skins/__tests__/',
+  // 颜色解析工具的单测:输入字面量(hex/rgb/hsl)是被测对象,非样式取值
+  'src/utils/__tests__/',
+  // 颜色解析工具(T6 后解析完整色值):源码注释与正则必须书写颜色语法示例,非样式取值
+  'src/utils/common-util.ts',
 ];
 
 const SCAN_EXTENSIONS = new Set(['.ts', '.tsx']);

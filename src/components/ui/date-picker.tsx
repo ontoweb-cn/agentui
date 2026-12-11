@@ -297,7 +297,7 @@ const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
             <ChevronLeftIcon className="size-4" />
           </Button>
           <span
-            className="text-sm font-medium cursor-pointer hover:text-primary"
+            className="text-sm font-medium cursor-pointer hover:text-accent-primary-text"
             onClick={() => picker !== 'month' && setView('year')}
           >
             {currentYear}
@@ -386,7 +386,7 @@ const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
           }}
         />
         {/* <div
-          className="text-center py-1 text-sm cursor-pointer hover:text-primary"
+          className="text-center py-1 text-sm cursor-pointer hover:text-accent-primary-text"
           onClick={() => setView('month')}
         >
           {dayjs(new Date(currentYear, currentMonth)).format('MMMM YYYY')}

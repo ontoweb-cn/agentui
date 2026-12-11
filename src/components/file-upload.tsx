@@ -1243,7 +1243,7 @@ function FileUploadItemProgress(props: FileUploadItemProgressProps) {
               r={(size - 4) / 2}
             />
             <circle
-              className="text-primary transition-[stroke-dashoffset] duration-300 ease-linear"
+              className="text-accent-primary-text transition-[stroke-dashoffset] duration-300 ease-linear"
               strokeWidth="2"
               strokeLinecap="round"
               strokeDasharray={circumference}

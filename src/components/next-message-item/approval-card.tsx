@@ -209,7 +209,7 @@ function ApprovalCardImpl({ approval, onSubmit }: ApprovalCardProps) {
                   'disabled:cursor-not-allowed disabled:opacity-50',
                   isDanger
                     ? 'bg-destructive/10 text-destructive hover:bg-destructive/20'
-                    : 'bg-primary/10 text-primary hover:bg-primary/20',
+                    : 'bg-primary/10 text-accent-primary-text hover:bg-primary/20',
                   isFailed && 'ring-2 ring-destructive',
                 )}
                 aria-label={choiceLabel(choice)}

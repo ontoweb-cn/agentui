@@ -31,7 +31,7 @@ export const AdvancedSettingsForm = () => {
     <>
       <div
         className={cn('flex items-center gap-1 w-full cursor-pointer', {
-          'text-primary': showAdvancedSettings,
+          'text-accent-primary-text': showAdvancedSettings,
         })}
         onClick={() => setShowAdvancedSettings(!showAdvancedSettings)}
       >

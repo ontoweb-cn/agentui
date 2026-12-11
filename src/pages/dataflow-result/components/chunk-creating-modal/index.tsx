@@ -124,69 +124,29 @@ const ChunkCreatingModal: React.FC<IModalProps<any> & kFProps> = ({
           </DialogTitle>
         </DialogHeader>
         <Form {...form}>
-        <div className="flex flex-col gap-4">
-          <FormField
-            control={form.control}
-            name="content_with_weight"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('chunk.chunk')}</FormLabel>
-                <FormControl>
-                  <Textarea {...field} autoSize={{ minRows: 4, maxRows: 10 }} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="important_kwd"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('chunk.keyword')}</FormLabel>
-                <FormControl>
-                  <EditTag {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="question_kwd"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="flex justify-start items-start">
-                  <div className="flex items-center gap-0">
-                    <span>{t('chunk.question')}</span>
-                    <HoverCard>
-                      <HoverCardTrigger asChild>
-                        <span className="text-xs mt-[-3px] text-center scale-[90%] font-thin text-primary cursor-pointer rounded-full w-[16px] h-[16px] border-muted-foreground/50 border">
-                          ?
-                        </span>
-                      </HoverCardTrigger>
-                      <HoverCardContent className="w-80" side="top">
-                        {t('chunk.questionTip')}
-                      </HoverCardContent>
-                    </HoverCard>
-                  </div>
-                </FormLabel>
-                <FormControl>
-                  <EditTag {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          {isTagParser && (
+          <div className="flex flex-col gap-4">
             <FormField
               control={form.control}
-              name="tag_kwd"
+              name="content_with_weight"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>{t('knowledgeConfiguration.tagName')}</FormLabel>
+                  <FormLabel>{t('chunk.chunk')}</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      {...field}
+                      autoSize={{ minRows: 4, maxRows: 10 }}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="important_kwd"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('chunk.keyword')}</FormLabel>
                   <FormControl>
                     <EditTag {...field} />
                   </FormControl>
@@ -194,39 +154,82 @@ const ChunkCreatingModal: React.FC<IModalProps<any> & kFProps> = ({
                 </FormItem>
               )}
             />
-          )}
 
-          {!isTagParser && (
-            <FormProvider {...form}>
-              <TagFeatureItem />
-            </FormProvider>
-          )}
-        </div>
-      </Form>
+            <FormField
+              control={form.control}
+              name="question_kwd"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="flex justify-start items-start">
+                    <div className="flex items-center gap-0">
+                      <span>{t('chunk.question')}</span>
+                      <HoverCard>
+                        <HoverCardTrigger asChild>
+                          <span className="text-xs mt-[-3px] text-center scale-[90%] font-thin text-accent-primary-text cursor-pointer rounded-full w-[16px] h-[16px] border-muted-foreground/50 border">
+                            ?
+                          </span>
+                        </HoverCardTrigger>
+                        <HoverCardContent className="w-80" side="top">
+                          {t('chunk.questionTip')}
+                        </HoverCardContent>
+                      </HoverCard>
+                    </div>
+                  </FormLabel>
+                  <FormControl>
+                    <EditTag {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-      {chunkId && (
-        <section>
-          <Divider />
-          <Space size={'large'}>
-            <div className="flex items-center gap-2">
-              {t('chunk.enabled')}
-              <Switch checked={checked} onCheckedChange={handleCheck} />
-            </div>
-            <div className="flex items-center gap-1" onClick={handleRemove}>
-              <Trash2 size={16} /> {t('common.delete')}
-            </div>
-          </Space>
-        </section>
-      )}
+            {isTagParser && (
+              <FormField
+                control={form.control}
+                name="tag_kwd"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('knowledgeConfiguration.tagName')}</FormLabel>
+                    <FormControl>
+                      <EditTag {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
 
-      <DialogFooter>
-        <Button variant="outline" onClick={closeWithCancel}>
-          {t('modal.cancelText')}
-        </Button>
-        <Button loading={loading} onClick={handleOk}>
-          {t('modal.okText')}
-        </Button>
-      </DialogFooter>
+            {!isTagParser && (
+              <FormProvider {...form}>
+                <TagFeatureItem />
+              </FormProvider>
+            )}
+          </div>
+        </Form>
+
+        {chunkId && (
+          <section>
+            <Divider />
+            <Space size={'large'}>
+              <div className="flex items-center gap-2">
+                {t('chunk.enabled')}
+                <Switch checked={checked} onCheckedChange={handleCheck} />
+              </div>
+              <div className="flex items-center gap-1" onClick={handleRemove}>
+                <Trash2 size={16} /> {t('common.delete')}
+              </div>
+            </Space>
+          </section>
+        )}
+
+        <DialogFooter>
+          <Button variant="outline" onClick={closeWithCancel}>
+            {t('modal.cancelText')}
+          </Button>
+          <Button loading={loading} onClick={handleOk}>
+            {t('modal.okText')}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

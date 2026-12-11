@@ -94,10 +94,31 @@ spec:
             # exact 后切割；前缀边界不误吃 chats_openai，未装配面 agents/bots/
             # files 刻意不切）→ 2026-12-11 十七轮切 users（rag-go 活体 200 实证：
             # users/me+users/me/models 读 RAG 原生表；agents/tenants 挂起——
+<<<<<<< HEAD
+            # prod identity 投影空置，kb-platform joined 路由 500，待身份模式轮）
+            # → 2026-12-11 r18 批次 B③ 续批切 chat-channels+chatbots（BFF pod
+            # 直探 rag-go v0.41.11 装配判别 401=挂载，台账 chat_channel 6/bot
+            # 族 exact）→ 2026-12-11 r19 补批切 providers（直探 401=挂载，18 条
+            # exact；机器客户端 providers+instances 调用面随之全走 rag-go）。
+            # 【归属订正】agentbots 直探 404 非装配缺口——rag-go bot_routes.go
+            # 注释明示 /agentbots/* 在 kb-app agentflow 面（kb-platform :9381，
+            # kbapp_routes 实证挂载），与 agents/tenants 同被 D-KC-01 门控；
+            # files 404 刻意不切（writer/bucket 依赖）。
+            # → 2026-12-12 r20 身份翻转轮切 agents+agentbots→kb-platform
+            # 9381（翻转后 joined 路由活体：agents 200 code:0/agentbots
+            # 200 code:103 权限门；**tenants 维持 python**——membership 投
+            # 影=0（uid 同步 users=9 teams=4 memberships=0），200+code:500
+            # 不切，解锁=membership 投影修复；上游=svc intellect-rag-api
+            # :9381 带 /intellect-kb 基路径，先例同 INTELLECT_RAG_URL）。
+            # 回滚 = 从本值删除对应前缀并滚动 Pod（空值等价于全量 Python）。
+            - name: RAG_GO_RULES
+              value: /api/v1/system/version=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/system/ping=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/system/config=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/models=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/datasets=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/chats=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/connectors=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/users=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/chat-channels=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/chatbots=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/providers=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/agents=http://intellect-rag-api.intellect.svc.cluster.local:9381/intellect-kb,/api/v1/agentbots=http://intellect-rag-api.intellect.svc.cluster.local:9381/intellect-kb
+=======
             # prod identity 投影空置，kb-platform joined 路由 500，待身份模式轮）。
             # 回滚 = 从本值删除对应前缀并滚动 Pod（空值等价于全量 Python）。
             - name: RAG_GO_RULES
               value: /api/v1/system/version=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/system/ping=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/system/config=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/models=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/datasets=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/chats=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/connectors=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/users=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382
+>>>>>>> feat/style-tokens-shadcn-root
             # cognitive-wargame:wargamesrv 网关化到 /wargame(网关剥前缀前提,
             # 见 cluster-rollout.md §0.2);REST 通道(nginx)与 BFF 插件代理共用
             - name: WARGAME_UPSTREAM
