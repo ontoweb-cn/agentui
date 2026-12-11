@@ -10,6 +10,7 @@ export function BellButton() {
       variant="ghost"
       size="icon"
       className="group"
+      aria-label="团队邀请通知"
       dot
     >
       <BellRing className="size-4 animate-bell-shake group-hover:animate-none" />

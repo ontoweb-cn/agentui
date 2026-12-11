@@ -93,7 +93,7 @@ export default function AgentTemplates() {
 
   return (
     <section>
-      <div className="flex flex-1 h-dvh">
+      <div className="flex flex-1 h-dvh max-md:flex-col">
         <SideBar
           change={handleSiderBarChange}
           selected={selectMenuItem}

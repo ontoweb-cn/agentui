@@ -153,7 +153,7 @@ export default function Dataset() {
   return (
     <Card
       as="article"
-      className="mb-5 mr-5 min-w-[880px] bg-transparent shadow-none"
+      className="mb-3 ml-3 mr-3 min-w-0 bg-transparent shadow-none md:mb-5 md:ml-0 md:mr-5 md:min-w-[880px]"
     >
       <CardHeader as="header" className="p-5 space-y-0">
         <ListFilterBar
@@ -164,7 +164,8 @@ export default function Dataset() {
           onChange={handleFilterSubmit}
           onOpenChange={onOpenChange}
           filters={filters}
-          className="items-end"
+          // 手机上标题与工具栏上下排，工具栏放不下时换行
+          className="items-end max-md:flex-col max-md:items-stretch max-md:gap-3 [&_[role=toolbar]]:max-md:flex-wrap"
           leftPanel={
             <div>
               <h1 className="leading-normal font-medium">
@@ -210,7 +211,8 @@ export default function Dataset() {
         >
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button size="default">
+              {/* 手机上工具栏会换行：主操作「新增文件」排到第一行最前面 */}
+              <Button size="default" className="max-md:order-first">
                 <LucidePlus />
                 {t('knowledgeDetails.addFile')}
               </Button>

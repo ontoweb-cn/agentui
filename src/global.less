@@ -75,3 +75,33 @@ body,
   scrollbar-width: thin;
   scrollbar-color: initial;
 }
+
+// 手机上的横排表单字段(目前用于知识库配置页)。
+// 这套表单的字段写成「标签 w-1/4 | 控件 w-3/4」,报错行前面再垫一个空的 w-1/4,
+// 散在四五个文件里几十处。768px 以下在容器上统一改成「标签在上、控件在下」:
+// 表单占满屏宽后标签列只剩 82px,长标签会贴住甚至压进控件。
+// 给需要这样排的表单容器加上 data-field-stack-below-md 即可,桌面上不生效。
+// 依赖 :has()(Chrome 105 / Safari 15.4 / Firefox 121 起)。整套包进 @supports:
+// 不支持的老浏览器里三条规则都不生效,完全退回桌面的「标签 1/4 | 控件 3/4」横排;
+// 若只把 :has() 那条包进去,宽度规则会照常生效,老浏览器反而得到一个变形的 50/50 横排。
+[data-field-stack-below-md] {
+  @media (max-width: 767px) {
+    @supports selector(:has(*)) {
+      .flex:has(> .w-1\/4:not(:empty)) {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+      }
+
+      .w-1\/4,
+      .w-3\/4 {
+        width: 100%;
+      }
+
+      // 报错行前面那个占位用的空标签列
+      .w-1\/4:empty {
+        display: none;
+      }
+    }
+  }
+}

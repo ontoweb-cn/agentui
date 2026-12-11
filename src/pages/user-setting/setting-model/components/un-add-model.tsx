@@ -191,7 +191,7 @@ export const AvailableModels: FC<{
 
               <Button
                 size="xs"
-                className="px-2 opacity-0 transition-all group-hover:opacity-100 group-focus-within:opacity-100"
+                className="px-2 opacity-0 transition-all group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100"
               >
                 <Plus size={12} />
                 {t('setting.addTheModel')}

@@ -319,13 +319,13 @@ export default function RoutesPage() {
                 <TableHead className="w-10" />
                 <TableHead>{t('models.center.service.name')}</TableHead>
                 <TableHead>{t('models.center.service.type')}</TableHead>
-                <TableHead>
+                <TableHead className="hidden md:table-cell">
                   {t('models.center.service.routes.targets')}
                 </TableHead>
-                <TableHead>
+                <TableHead className="hidden md:table-cell">
                   {t('models.center.service.routes.accessPolicy')}
                 </TableHead>
-                <TableHead>
+                <TableHead className="hidden md:table-cell">
                   {t('models.center.common.updatedAt')}
                 </TableHead>
                 <TableHead className="text-end">
@@ -554,11 +554,11 @@ function RouteRows({
               : '-'}
           </div>
         </TableCell>
-        <TableCell>
+        <TableCell className="hidden md:table-cell">
           {route.readyTargets} / {route.targets}
         </TableCell>
-        <TableCell>{route.accessPolicy || '-'}</TableCell>
-        <TableCell className="whitespace-nowrap text-text-secondary">
+        <TableCell className="hidden md:table-cell">{route.accessPolicy || '-'}</TableCell>
+        <TableCell className="hidden md:table-cell whitespace-nowrap text-text-secondary">
           {formatServiceDate(route.updatedAt)}
         </TableCell>
         <TableCell className="text-end">

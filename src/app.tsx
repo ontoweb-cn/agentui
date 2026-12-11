@@ -1,6 +1,6 @@
 import { OfflineBanner } from '@/components/offline-banner';
-import { Toaster as Sonner } from '@/components/ui/sonner';
 import { Toaster } from '@/components/ui/toaster';
+import { GlobalToaster } from '@/layouts/components/global-toaster';
 import { changeLanguageAsync } from '@/locales/config';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { configResponsive } from 'ahooks';
@@ -66,7 +66,8 @@ function Root({ children }: React.PropsWithChildren) {
 
       {children}
 
-      <Sonner position="top-right" expand richColors closeButton />
+      {/* 全局提示：顶栏为紧凑形态时排到顶栏下方，不盖住菜单按钮与头像 */}
+      <GlobalToaster />
 
       <Toaster />
     </>

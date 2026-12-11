@@ -1,4 +1,5 @@
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog';
+import { useMediaQuery } from '@/components/hooks/use-media-query';
 import { Button } from '@/components/ui/button';
 import {
   HoverCard,
@@ -13,7 +14,7 @@ import { formatFileSize } from '@/utils/common-util';
 import { formatDate } from '@/utils/date';
 import { downloadFileFromBlob } from '@/utils/file-util';
 import { Download, Eye, PenLine, Trash2 } from 'lucide-react';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { UseRenameDocumentShowType } from './use-rename-document';
 import { isParserRunning } from './utils';
 
@@ -56,27 +57,47 @@ export function DatasetActionCell({
     removeDocument(id);
   }, [id, removeDocument]);
 
+  // 触屏没有悬停:指针不精细的设备上改受控点按(忽略 Radix 自己的开合事件),
+  // 桌面保持纯悬停,行为与改前一致
+  const isCoarse = useMediaQuery('(pointer: coarse)');
+  const [open, setOpen] = useState(false);
+  const handleToggle = useCallback(() => setOpen((o) => !o), []);
+
   const handleRename = useCallback(() => {
     showRenameModal(record);
   }, [record, showRenameModal]);
 
   return (
+    // 触屏没有悬停:指针不精细的设备上常显,否则这四个按钮在手机上永远看不见
     <div
       className="
       flex gap-2 items-center opacity-0
-      transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+      transition-opacity group-hover:opacity-100 group-focus-within:opacity-100
+      pointer-coarse:opacity-100"
     >
       <Button
         size="icon-xs"
         variant="ghost"
         disabled={isRunning}
+        aria-label="重命名"
         onClick={handleRename}
       >
         <PenLine className="size-[1em]" />
       </Button>
-      <HoverCard>
+      {/* 触屏没有悬停:受控开关让点按也能展开文档详情,悬停行为保留 */}
+      <HoverCard
+        // 触屏只认点按(再点一次收起);不接 onOpenChange——Radix 的悬停开合在触屏上会立刻把卡片关掉
+        {...(isCoarse ? { open } : {})}
+      >
         <HoverCardTrigger>
-          <Button size="icon-xs" variant="ghost" disabled={isRunning}>
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            disabled={isRunning}
+            onClick={isCoarse ? handleToggle : undefined}
+            aria-label="查看文档详情"
+            aria-expanded={isCoarse ? open : undefined}
+          >
             <Eye className="size-[1em]" />
           </Button>
         </HoverCardTrigger>
@@ -105,6 +126,7 @@ export function DatasetActionCell({
         <Button
           size="icon-xs"
           variant="ghost"
+          aria-label="下载"
           onClick={onDownloadDocument}
           disabled={isRunning}
         >
@@ -117,6 +139,7 @@ export function DatasetActionCell({
           size="icon-xs"
           variant="ghost"
           disabled={isRunning}
+          aria-label="删除"
         >
           <Trash2 className="size-[1em]" />
         </Button>

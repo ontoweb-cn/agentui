@@ -1,3 +1,4 @@
+import { DesktopHint } from '@/components/desktop-hint';
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -18,6 +19,7 @@ const KnowledgeGraph: React.FC = () => {
       as="article"
       className="relative me-5 mb-5 p-0 bg-transparent shadow-none overflow-hidden"
     >
+      <DesktopHint />
       <ConfirmDeleteDialog onOk={handleDeleteKnowledgeGraph}>
         <Button
           variant="outline"

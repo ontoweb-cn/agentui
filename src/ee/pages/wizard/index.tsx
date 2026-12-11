@@ -247,7 +247,7 @@ function Stepper({ current }: { current: number }) {
     [t],
   );
   return (
-    <div className="flex items-center justify-center gap-2 mb-8">
+    <div className="flex items-center justify-center gap-2 mb-8 max-md:justify-start max-md:overflow-x-auto max-md:w-[calc(100vw-4rem)] max-md:px-1">
       {labels.map((label, i) => {
         const stepNum = i + 1;
         const isCurrent = stepNum === current;
@@ -285,7 +285,7 @@ function Stepper({ current }: { current: number }) {
 function StepWelcome({ onNext }: { onNext: () => void }) {
   const { t } = useTranslation();
   return (
-    <Card className="max-w-2xl mx-auto">
+    <Card className="max-w-2xl max-md:max-w-full max-md:w-full mx-auto">
       <CardHeader>
         <CardTitle>
           {t('wizard.welcome.title', { defaultValue: 'Welcome to Setup' })}
@@ -335,7 +335,7 @@ function StepSelectType({
 }) {
   const { t } = useTranslation();
   return (
-    <Card className="max-w-4xl mx-auto">
+    <Card className="max-w-4xl max-md:max-w-full max-md:w-full mx-auto">
       <CardHeader>
         <CardTitle>
           {t('wizard.selectType.title', {
@@ -497,7 +497,7 @@ function StepConnectionForm({
   }, [draft, isEnterprise, isSso]);
 
   return (
-    <Card className="max-w-2xl mx-auto">
+    <Card className="max-w-2xl max-md:max-w-full max-md:w-full mx-auto">
       <CardHeader>
         <CardTitle>
           {t('wizard.connection.title', {
@@ -712,7 +712,7 @@ function StepProbeResult({
 }) {
   const { t } = useTranslation();
   return (
-    <Card className="max-w-2xl mx-auto">
+    <Card className="max-w-2xl max-md:max-w-full max-md:w-full mx-auto">
       <CardHeader>
         <CardTitle>
           {t('wizard.probe.title', { defaultValue: 'Connection Probe' })}
@@ -768,7 +768,7 @@ function StepProbeResult({
         )}
         {probeResult && !probeResult.healthy && (
           <div className="space-y-2">
-            <p className="text-sm text-destructive">
+            <p className="text-sm text-destructive break-words">
               {t('wizard.probe.failed', { defaultValue: 'Probe failed' })}
             </p>
             <p className="text-xs text-text-secondary">{probeResult.error}</p>
@@ -810,7 +810,7 @@ function StepConfirm({
 }) {
   const { t } = useTranslation();
   return (
-    <Card className="max-w-2xl mx-auto">
+    <Card className="max-w-2xl max-md:max-w-full max-md:w-full mx-auto">
       <CardHeader>
         <CardTitle>
           {t('wizard.confirm.title', { defaultValue: 'Confirm Setup' })}
@@ -900,7 +900,7 @@ function StepDone({
   const checks = setupResult?.checks ?? [];
   const isSsoMode = draft.selectedOptionId === 'enterprise-sso';
   return (
-    <Card className="max-w-2xl mx-auto">
+    <Card className="max-w-2xl max-md:max-w-full max-md:w-full mx-auto">
       <CardHeader>
         <CardTitle>
           {t('wizard.done.title', { defaultValue: 'Setup Complete' })}
@@ -1345,7 +1345,7 @@ function WizardPage() {
   // ----- Render -----
   return (
     <ScrollArea className="w-screen h-screen">
-      <div className="min-h-screen flex flex-col items-center justify-center p-6">
+      <div className="min-h-screen flex flex-col items-center justify-center p-6 max-md:p-4">
         <div className="w-full max-w-5xl">
           <h1 className="text-2xl font-bold text-center mb-2">
             {t('wizard.title', { defaultValue: 'Setup Wizard' })}

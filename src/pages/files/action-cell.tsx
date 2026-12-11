@@ -93,12 +93,13 @@ export function ActionCell({
   }
 
   return (
-    <section className="flex gap-2 items-center text-text-sub-title-invert opacity-0 group-hover:opacity-100 transition-opacity">
+    <section className="flex gap-2 items-center text-text-sub-title-invert opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 transition-opacity">
       {isKnowledgeBase || (
         <Button
           variant="transparent"
           className="border-none hover:bg-bg-card text-text-primary"
           size="icon-sm"
+          aria-label="连接到知识库"
           onClick={handleShowConnectToKnowledgeModal}
         >
           <Link2 />
@@ -109,6 +110,7 @@ export function ActionCell({
           variant="transparent"
           className="border-none hover:bg-bg-card text-text-primary"
           size="icon-sm"
+          aria-label="移动文件"
           onClick={handleShowMoveFileModal}
         >
           <FolderInput />
@@ -119,6 +121,7 @@ export function ActionCell({
           variant="transparent"
           className="border-none hover:bg-bg-card text-text-primary"
           size="icon-sm"
+          aria-label="重命名"
           onClick={handleShowFileRenameModal}
         >
           <FolderPen />
@@ -140,6 +143,7 @@ export function ActionCell({
           variant="transparent"
           className="border-none hover:bg-bg-card text-text-primary"
           size="icon-sm"
+          aria-label="下载"
           onClick={onDownloadDocument}
         >
           <ArrowDownToLine />
