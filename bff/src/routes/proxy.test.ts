@@ -676,3 +676,65 @@ describe('proxy 服务令牌 read-only 模式 (D2 回退档)', () => {
     );
   });
 });
+
+describe('proxy chats 410 摘除（D-PYF-14，pyf14-15-fixes 2026-12-13）', () => {
+  let stores: TestStores;
+  let fetchMock: ReturnType<typeof vi.fn>;
+  let warnMock: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    delete process.env.BFF_ENABLE_IMT_CANVAS_AGENTS;
+    stores = createStores();
+    fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    warnMock = vi.fn();
+    vi.spyOn(console, 'warn').mockImplementation(warnMock);
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('POST /proxy/v1/chats 不再 410：按 RULES 转发 rag-go（chats→9382）', async () => {
+    process.env.RAG_GO_RULES = '/api/v1/chats=http://127.0.0.1:9382';
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ code: 0, data: { id: 'dlg-1' } }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    const app = createTestApp(stores, { session: true });
+
+    const res = await app.request('/proxy/v1/chats', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'd1', llm_id: 'm1' }),
+    });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.code).toBe(0);
+    expect(String(fetchMock.mock.calls[0][0])).toBe(
+      'http://127.0.0.1:9382/api/v1/chats',
+    );
+  });
+
+  it('GET /proxy/v1/sessions 同样放行（不再 410）', async () => {
+    process.env.RAG_GO_RULES = '/api/v1/chats=http://127.0.0.1:9382';
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ code: 0, data: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    const app = createTestApp(stores, { session: true });
+
+    const res = await app.request('/proxy/v1/chats/c1/sessions');
+    expect(res.status).toBe(200);
+    expect(String(fetchMock.mock.calls[0][0])).toContain(
+      '/api/v1/chats/c1/sessions',
+    );
+  });
+});

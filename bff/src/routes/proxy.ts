@@ -125,28 +125,12 @@ proxyRoutes.all('/proxy/v1/*', async (c) => {
   // the live team tenant, so tenant/rag split is still detected.
   const injectableTenantId = intellectTenantId || undefined;
 
-  // R5.1: chat 路由已迁移到 Rust Gateway。前端 use-chat-request.ts 已全部转向
-  // gatewayChatService(BFF /agents/* 路由),不再调用 /proxy/v1/chats。
-  // 对 chats/sessions 路径返回 410 Gone,作为明确的废弃信号。
-  // 其他 chat 子路径(chat/audio/speech, chat/mindmap, chat/recommendation)保留透传,
-  // 因为前端 useFetchMindMap/useFetchRelatedQuestions/useSpeech 仍在使用。
-  const deprecatedChatPaths = ['chats', 'sessions'];
-  const isDeprecatedChatPath = deprecatedChatPaths.some((p) =>
-    relativePath.startsWith(p),
-  );
-  if (isDeprecatedChatPath) {
-    console.warn(
-      `[proxy] R5.1 deprecated: ${method} /proxy/v1/${relativePath} — use Gateway native API (/api/bff/agents/chat/sessions) instead`,
-    );
-    return c.json(
-      {
-        code: 410,
-        message:
-          'Chat routes have migrated to Gateway native API. Use /api/bff/agents/chat/sessions instead.',
-      },
-      410,
-    );
-  }
+  // R5.1: chat 路由迁移到 Rust Gateway 的 410 短路已于 D-PYF-14 摘除
+  // (pyexit-final 评审轮 2026-12-13)：rag-go 已挂完整 chats CRUD
+  // (chat_routes.go:39-58) 且 RAG_GO_RULES 的 /api/v1/chats→9382 生效，
+  // 410 会把已承接面挡在 RULES 之外（前端零调用方，审计见
+  // outline/pyf14-15-fixes-spec.md）。chat 子路径(chat/audio/speech,
+  // chat/mindmap, chat/recommendation)本就透传，行为不变。
 
   // 方案 B: 从 AuthSession 提取会话 token (imt_*),优先于 admin JWT 传递给 intellect-rag。
   const authSession = getAuthSession(c);
