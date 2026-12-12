@@ -47,6 +47,33 @@
 
 1. F-S1 产品决策；2. 9 影子文件按各自阻塞逐批收口（mcp/searches/searchbots/tasks 四个只差规则一条）；3. dataflow 方案 B 待用量触发；4. webui 9380 直连重指向（本批未动）
 
-## 6. 九步闭环声明
+## 6. 质量与安全评审（评审轮，当场修复）
+
+**评审范围**：rag internal/ingest/context.go（F-D1 闸）｜ kb-app internal/memory/{client,handler,routes}.go（F-M1/F-M3）+ 4 文件删除 ｜ BFF 规则两条
+
+### 安全结论（无阻断项）
+
+| 维度 | 结论 |
+|---|---|
+| 越权/租户隔离 | ✅ F-M3 逐租户尝试**不削弱隔离**：mem-server 侧按所呈租户作用域读+kb-platform 侧 memoryAccessible 判定仍在 fetch 之后（双层防御保留）；私有记忆 owner-only 分支未动 |
+| 凭据处理 | ✅ 伴签仅在身份头在场时成对下发；ServiceToken 缺失时不下发（守卫 fail-closed 拒绝）=**无静默降级**；令牌不进错误信息/日志（Call 错误串仅 status+截断 body） |
+| 注入面 | ✅ dataflow 失败文案的 task_type 来自队列 payload（内网信任域，非用户可控）；FailWorkerTaskUnscoped 参数化写入 |
+| fail-open 检查 | ✅ 伴签缺失→401→500 化（保守方向）；dataflow 闸→诚实失败+ACK 丢弃（同 R6-B4-2 先例，不留悬挂任务） |
+| 删码面 | ✅ 四文件无导入方残留（grep 证）；_generation_params 随 chat_api 保留 |
+
+### 质量发现（F-Q 系列，当场修复）
+
+| 编号 | 发现 | 处置 |
+|---|---|---|
+| F-Q1 | isDataflowTaskType 精确匹配两常量，Python collect 按前缀分派（task_executor.py:263）——dataflow_debug 等变体漏闸继续静默误执行 | ✅修复：改前缀匹配（rag 仓 **6d33da982**）+补 TestLoaderFailsDataflowTaskHonestly 四变体单测（dataflow/rerun/debug/大写） |
+| F-Q2 | F-D1 闸与 F-M3 多租户回退无专属单测 | ✅闸单测已补；getMemory 多租户单测需扩展 fake harness（canned 按 path 键控不支持按租户变响应）→R6-D2：真机 E2E 已覆盖（detail 404→200） |
+| F-Q3 | getMemory 尾部 lastNotFound 标志与恒同返回等价（冗余分支） | ✅化简（kb-app 仓 **63664a3**），gofmt/vet/test 三连绿 |
+| R-C2 | ServiceToken() 回退名比管理适配器宽（多 MEM_SERVICE_TOKEN 别名） | 🔵可接受：与 AdminAPIKey/ServiceURL 多回退风格一致，配对要求=两侧同值 |
+
+### 评审后提交
+
+rag **6d33da982**、kb-app **63664a3**（均未推送，叠于 053f4e15f/1e22299 之上）。
+
+## 7. 九步闭环声明
 
 三路调研→手册大纲（并入 spec/调研笔记）→基线（F-M1 对照实验）→spec 预授权门→实施（F-D1/F-M1/F-M2/F-Del + F-M3 现场修复 + R-C 诚实回退）→部署（四服务）→回归全绿→本报告。
