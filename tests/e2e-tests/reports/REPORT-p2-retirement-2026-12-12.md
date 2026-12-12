@@ -39,7 +39,7 @@
 ## 4. 受限注记（R6）
 
 - **R-D1** dataflow 活体入队探针未做（会造孤儿任务违 R3）；闸以单测+代码为证
-- **R-D2** getMemory 逐租户尝试在最坏情况（N 租户全 miss）多 N-1 次 mem-server 往返；本地 2 租户量级无感
+- **R-D2** ~~getMemory 多租户单测缺~~（修复轮已补 TestGetMemoryTriesJoinedTenantsInOrder/TestGetMemoryCompanionTokenPairedWithIdentity，harness 扩展 respsByTenant/newHarnessWithJoined）；逐租户尝试最坏 N 次往返本地 2 租户量级无感
 - **R-D3** 运维事故三连（go run 挂起/双实例并存/worker 名冲突）全程收口，教训入记忆：**进程判活必须 `ps -ax -o pid,command` 全量枚举，`head -1` 杀进程会漏杀并存实例**
 - **R-D4** start-rag-worker.sh 改 build+exec（go run 挂起一次实例）；二进制落 dev-loop/.rag-worker-bin
 
@@ -66,13 +66,13 @@
 | 编号 | 发现 | 处置 |
 |---|---|---|
 | F-Q1 | isDataflowTaskType 精确匹配两常量，Python collect 按前缀分派（task_executor.py:263）——dataflow_debug 等变体漏闸继续静默误执行 | ✅修复：改前缀匹配（rag 仓 **6d33da982**）+补 TestLoaderFailsDataflowTaskHonestly 四变体单测（dataflow/rerun/debug/大写） |
-| F-Q2 | F-D1 闸与 F-M3 多租户回退无专属单测 | ✅闸单测已补；getMemory 多租户单测需扩展 fake harness（canned 按 path 键控不支持按租户变响应）→R6-D2：真机 E2E 已覆盖（detail 404→200） |
+| F-Q2 | F-D1 闸与 F-M3 多租户回退无专属单测 | ✅全部补齐（修复轮）：闸四变体单测 + **getMemory 多租户回退单测**（fake harness 扩展 respsByTenant 按租户 canned + newHarnessWithJoined 参数化；联合语义发现=joined={user}∪memberships，user 租户在前）+ 伴签成对单测（GAP-11 缺失不下发断言） |
 | F-Q3 | getMemory 尾部 lastNotFound 标志与恒同返回等价（冗余分支） | ✅化简（kb-app 仓 **63664a3**），gofmt/vet/test 三连绿 |
 | R-C2 | ServiceToken() 回退名比管理适配器宽（多 MEM_SERVICE_TOKEN 别名） | 🔵可接受：与 AdminAPIKey/ServiceURL 多回退风格一致，配对要求=两侧同值 |
 
 ### 评审后提交
 
-rag **6d33da982**、kb-app **63664a3**（均未推送，叠于 053f4e15f/1e22299 之上）。
+rag **6d33da982**、kb-app **63664a3**→**（修复轮追加 harness+两单测，提交见 git log）**（均未推送，叠于 053f4e15f/1e22299 之上）。
 
 ## 7. 九步闭环声明
 

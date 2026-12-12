@@ -16,10 +16,15 @@
   `ingest stage unavailable reason=…` 逐段给出缺配。
 
 **已知边界（重要）**：
-1. te.* 混流三类任务：parse（Go 接）/ dataflow（canvas 管线重跑）/ memory（save-to-memory）。**Go worker 不接
-   dataflow/memory**，Python task_executor 已停 → 这两类任务暂无消费方：本地 Ingestion pipeline 型 agent
-   （dataflow 重跑）暂停；save-to-memory 入队源（Python dialog completions 钩子）本地已切 rag-go，实际休眠。
-   恢复=Go 侧产能对齐（战略 P2 endgame）。
+1. te.* 混流任务现状（P2 批 2026-12-12 修正，原 R-1 表述已推翻）：
+   - **memory 任务已灭绝**——`queue_save_to_memory_task` 是纯 REST 替代（直调 mem-server
+     `POST /api/v1/messages`，持久 task 行+幂等键），te.* 零 memory 生产者；消费等价物=mem-worker
+     （memory_task 表租约+唤醒+reconciler）。无需任何消费实现。
+   - **dataflow 任务有防误执行闸**——rag-worker internal/ingest/context.go `isDataflowTaskType`
+     （前缀匹配，对齐 Python collect 分派）→ 诚实失败（progress=-1 附"dataflow pipeline runner"原因），
+     **绝不静默当普通 parse**。本地 Ingestion pipeline 型 agent（dataflow 重跑）暂停；恢复=Go 管线
+     runner 落地（方案 B：dsl-service 转发+worker 收尾，组件 Go 版已在 intellect-dsl
+     internal/ingestion/component 未注册；方案 C：内联重建）——触发条件=实际用量出现。
 2. **CGO 原生模式（实测可达）**：worker 需 CGO=1（rag_analyzer 分词本体依赖 CGO，CGO=0 时 chunk=false→生产闸门拒启）。
    start-rag-worker.sh 经 `build-native.sh --env` 自足输出配方（office_oxide 头/四库/ORT rpath/-tags=static/
    W2_MODEL_DIR），env 文件落 dev-loop/.native-env.sh（属主可控，约定 §4）。原生模式下 **DeepDoc PDF 版面路径可用**
