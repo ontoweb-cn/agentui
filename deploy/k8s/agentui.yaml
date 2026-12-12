@@ -109,9 +109,18 @@ spec:
             # 影=0（uid 同步 users=9 teams=4 memberships=0），200+code:500
             # 不切，解锁=membership 投影修复；上游=svc intellect-rag-api
             # :9381 带 /intellect-kb 基路径，先例同 INTELLECT_RAG_URL）。
+            # → 2026-12-12 r33 回滚 models→python（⚠️r33 事故处置——rag-go
+            # v0.41.11 batch3 handleListModels 契约断裂：信封 data:{models:[…]}
+            # 对象（python=裸数组）且内容错装默认模型（与 /models/default 同用
+            # TenantDefaultModels），前端模型页 SystemSetting 6×ModelTreeSelect
+            # 挂载即崩（buildModelTree 对对象调 .filter）→路由 ErrorBoundary
+            # v.some/v.filter；rag-go 活体日志实证真实用户 200+对象体。providers/
+            # datasets/models/default 形状活体验证正确，唯 /models 断）。
+            # 恢复切流前置=rag-go handleListModels 按 python 契约重写（裸数组+
+            # list_tenant_added_models 全语义）后按 T5 规程活体验证再切。
             # 回滚 = 从本值删除对应前缀并滚动 Pod（空值等价于全量 Python）。
             - name: RAG_GO_RULES
-              value: /api/v1/system/version=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/system/ping=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/system/config=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/models=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/datasets=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/chats=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/connectors=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/users=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/chat-channels=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/chatbots=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/providers=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382
+              value: /api/v1/system/version=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/system/ping=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/system/config=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/datasets=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/chats=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/connectors=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/users=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/chat-channels=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/chatbots=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/providers=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382
             # cognitive-wargame:wargamesrv 网关化到 /wargame(网关剥前缀前提,
             # 见 cluster-rollout.md §0.2);REST 通道(nginx)与 BFF 插件代理共用
             - name: WARGAME_UPSTREAM
