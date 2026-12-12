@@ -50,6 +50,18 @@ TC-PYF-1~6 共 24 验证点：23 PASS + 1 R6（auth login RSA 全链留 T6 走�
 - rag-go chats/completions SSE 帧建议带 code/message 信封（现为裸对象），或 kb-platform 侧保持本批的兼容解码——两侧择一固化契约。
 - gen:api-types 的工件随 Python 面冻结；Go 面路由演进后工件不再自动更新（一次性契约快照）。
 
+## 5b. 评审轮（2026-12-13，质量+安全评审后修复）
+
+| 级别 | 发现 | 处置 |
+|---|---|---|
+| P1 | kb-app 误提交本地 `.zcode/plans/` 会话文件（git add -A 扫入） | 摘除+`.gitignore` 补 `.zcode/`（b5c0692） |
+| P2 | completion_rag SSE 体无上限读取 | io.LimitReader 32MB 上限 |
+| P2 | Python 反代兜底已成死路 | **摘除**（completionProxy 仅 rag 路径；Options.PythonBaseURL/KB_PYTHON_API_BASE 接线/proxySearchCompletion 全清；未配 KB_RAG_API_BASE=显式 503；proxy 两测删除+harness 简化） |
+| P2 | RULES 感知切流无契约钉子 | rag-base-url.test.ts 增 3 测（五前缀分流/段边界/回落旧行为）36/36 |
+| P3 | decoded 标志冗余/worker 失败日志/IToken 孤儿/i18n 孤儿键（16 语言 70 行） | 全清 |
+
+回归：tsc 0 错、locales jest 141/141、searchapp 测试绿。教训：多形态词条键清扫须先回滚重做——首轮行级脚本误伤 487 行合法多行值（git checkout 挽回），二轮按 key 锚定+多行值闭合检测精准清除。
+
 ## 6. 九步闭环声明
 
 调研（三路深挖+四真源核对）→手册→检视→大纲用例→执行→spec 批准门（Q1/Q4 用户拍板）→修复→构建部署（产物反查：9380 路由 404、BFF 日志零命中、KB_RAG_API_BASE env、SSE 帧真 data）→回归全通（含停机演练）→报告归档记忆。三仓提交见 git log，推送待用户指令。

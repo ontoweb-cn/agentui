@@ -7,7 +7,7 @@
 
 - [ ] 生产 helm values：`RAG_GO_RULES` 扩至本地终态 23 条（补 searches→9381、searchbots→9382、mcp→9381、tasks→9382、auth→9382、thumbnails→9382、files→9382、retrieval→9382、memories/messages/tenants/agents/agentbots→9381——以 agentui bff/.env:90 为准逐条抄）
 - [ ] kb-platform（combined 镜像已含）部署使能：helm `intellect_config.yaml` 的 9381 出站接线（DB_DSN/DSL/MEM/RAG_API_KEY）
-- [ ] env 清单：`KB_RAG_API_BASE`（rag-server 服务地址，searches completion 直连腿）、`KB_PLATFORM_RAG_API_KEY`、`KB_PLATFORM_DSL_*`、`KB_PLATFORM_MEM_*`、网关 `MEM_SERVICE_TOKEN`（继承 REPORT-e2erecheck-fixes R6-8）
+- [ ] env 清单：`KB_RAG_API_BASE`（**必配**——评审轮已摘 Python 兜底，缺失=completion 显式 503）、`KB_PLATFORM_RAG_API_KEY`、`KB_PLATFORM_DSL_*`、`KB_PLATFORM_MEM_*`、网关 `MEM_SERVICE_TOKEN`（继承 REPORT-e2erecheck-fixes R6-8）
 - [ ] 模型目录核对：`tenant_model_instance`（Intellect-Team 实例）`extra.base_url` 必须指向**真实 OpenAI 兼容端点且带 `/v1`**——本地实证 base_url 指网关根（无 /v1）时 kcompiler 404、模型名与网关/上游注册表一致（本地教训：deepseek-v4-pro 不存在于网关与 aistack→改 Qwen3）；`tenant.llm_id` 同步
 - [ ] catalog 中 9380 旧实例行退役（kb-platform catalog ping 会持续探活 `/api/v1/system/healthz`→404 标 stale）
 
@@ -15,7 +15,7 @@
 
 1. helm 扩 `RAG_GO_RULES` → agentui 滚动重启（BFF 进程内分流生效；生产 nginx 无 go-split，无需动）。
 2. 浏览器走查：搜索页/分享页问答/MCP 设置/任务取消/记忆页/文档缩略图（对应本地 TC-PYF-2 清单）。
-3. combined 镜像 entrypoint 收尾（rag 仓 docker/entrypoint.sh）：停 `python api/intellect_server.py` 启动段（9380 空壳）——**在前缀观察 ≥1 周后**做。
+3. combined 镜像 entrypoint 收尾（rag 仓 docker/entrypoint.sh）：停 `python api/intellect_server.py` 启动段（9380 空壳）——**在前缀观察 ≥1 周后**做。注：Python 反代兜底已在评审轮摘除（D-PYF-13），entrypoint 无需再保 KB_PYTHON_API_BASE。
 4. D10 双跑观察 ≥1 周（endgame 判据）；监控点=agentui BFF 日志零 9380 命中、kb-platform/rag-go 5xx 无激增。
 
 ## 2. 删码镜像门

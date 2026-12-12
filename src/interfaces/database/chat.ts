@@ -201,16 +201,6 @@ export interface Docagg {
 //   vector_similarity: number;
 // }
 
-export interface IToken {
-  create_date: string;
-  create_time: number;
-  tenant_id: string;
-  token: string;
-  update_date?: any;
-  update_time?: any;
-  beta: string;
-}
-
 export interface IStats {
   pv: [string, number][];
   uv: [string, number][];
