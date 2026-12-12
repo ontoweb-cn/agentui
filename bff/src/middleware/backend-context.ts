@@ -50,7 +50,7 @@ export const backendContextMiddleware: MiddlewareHandler = async (c, next) => {
     if (!userId) missing.push('X-User-Id');
     console.warn(
       `[backend-context] Using defaults for missing header(s): ${missing.join(', ')} ` +
-      `(req ${c.req.path})`,
+        `(req ${c.req.path})`,
     );
   }
 
@@ -58,7 +58,8 @@ export const backendContextMiddleware: MiddlewareHandler = async (c, next) => {
   // 仅企业版 (authMode=intellect-enterprise) 下解析,RAG 版不调用。
   // 解析失败不阻塞(留空),由下游 adapter 按需处理。
   try {
-    const { resolveMemberInfoFromContext } = await import('../services/member-id-resolver');
+    const { resolveMemberInfoFromContext } =
+      await import('../services/member-id-resolver');
     const info = await resolveMemberInfoFromContext(c);
     if (info?.memberId) {
       ctx.intellectUserId = info.memberId;
@@ -69,7 +70,10 @@ export const backendContextMiddleware: MiddlewareHandler = async (c, next) => {
   } catch (err) {
     // D10-IDENTITY-01（2026-12-02）：原为静默 catch，使「身份头缺失 → Go 401」
     // 整条链不可诊断。仍不阻塞（单租户不需要 member_id），但必须留日志。
-    console.error('[backend-context] member resolve failed:', (err as Error).message);
+    console.error(
+      '[backend-context] member resolve failed:',
+      (err as Error).message,
+    );
     // member-id-resolver 不可用时静默跳过(intellect-rag 单租户场景)
   }
 
@@ -82,7 +86,7 @@ export const backendContextMiddleware: MiddlewareHandler = async (c, next) => {
     if (session?.token) {
       ctx.sessionToken = session.token;
     }
-  } catch (_err) {
+  } catch {
     // AuthSession 中间件未挂载时静默跳过
   }
 
@@ -90,7 +94,11 @@ export const backendContextMiddleware: MiddlewareHandler = async (c, next) => {
   // store 注入由 index.ts 的 context middleware 完成;此处防御性获取。
   const backendStore = c.get('backendStore');
   if (backendStore) {
-    const bffTenant = backendStore.getBackend(backendId);
+    // F-A3(2026-12-12):backendId 用与 ctx 相同的缺省 '0'——原裸 header 值在
+    // 前端不传 X-Backend-Id 时为 undefined → getBackend(undefined) 静默跳过 →
+    // Team/Tenant 双双不注入 → 适配器路径打 kb-platform 缺 X-Intellect-Tenant
+    // 被 401(切流回归根因)。proxy.ts 内联版用默认 '0' 故 proxy 路径无此问题。
+    const bffTenant = backendStore.getBackend(backendId || '0');
     if (bffTenant?.intellectTenantId) {
       // P4b (FR-006):缺省 TenantID="0" 时不注入 X-Intellect-Team 头。
       // intellect-team 侧 _resolve_member_context 检测到无此头时使用全局默认上下文,
@@ -115,7 +123,7 @@ export const backendContextMiddleware: MiddlewareHandler = async (c, next) => {
   // 与 BffTenant.intellectTenantId (实际是 team_id) 不同,这是 intellect-team 实例级标识。
   const harnessStore = c.get('harnessStore');
   if (backendStore && harnessStore) {
-    const bffTenant = backendStore.getBackend(backendId);
+    const bffTenant = backendStore.getBackend(backendId || '0');
     if (bffTenant) {
       const harnessBackend = harnessStore.get(bffTenant.intellectBackendId);
       if (harnessBackend?.intellectTenantId) {
