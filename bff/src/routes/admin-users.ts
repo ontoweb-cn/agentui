@@ -1,5 +1,8 @@
 import { Hono, type Context } from 'hono';
-import { getKbPlatformBaseUrl, getKbPlatformSelfUrl } from '../utils/kb-platform-base-url';
+import {
+  getKbPlatformBaseUrl,
+  getKbPlatformSelfUrl,
+} from '../utils/kb-platform-base-url';
 import { streamResponse } from '../utils/response';
 
 const UPSTREAM_TIMEOUT_MS = 30_000;
@@ -68,9 +71,13 @@ const SANDBOX_OWNED: OwnershipRule[] = [
   { methods: ['GET'], matches: (p) => p === '/api/v1/admin/sandbox/providers' },
   {
     methods: ['GET'],
-    matches: (p) => /^\/api\/v1\/admin\/sandbox\/providers\/[^/]+\/schema$/.test(p),
+    matches: (p) =>
+      /^\/api\/v1\/admin\/sandbox\/providers\/[^/]+\/schema$/.test(p),
   },
-  { methods: ['GET', 'POST'], matches: (p) => p === '/api/v1/admin/sandbox/config' },
+  {
+    methods: ['GET', 'POST'],
+    matches: (p) => p === '/api/v1/admin/sandbox/config',
+  },
   { methods: ['POST'], matches: (p) => p === '/api/v1/admin/sandbox/test' },
 ];
 
@@ -79,17 +86,22 @@ const SANDBOX_OWNED: OwnershipRule[] = [
  */
 export function sandboxOwned(method: string, path: string): boolean {
   const upper = method.toUpperCase();
-  return SANDBOX_OWNED.some((rule) => rule.methods.includes(upper) && rule.matches(path));
+  return SANDBOX_OWNED.some(
+    (rule) => rule.methods.includes(upper) && rule.matches(path),
+  );
 }
 
 const RAG_SERVER_OWNED: OwnershipRule[] = [
   {
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
-    matches: (p) => p === '/api/v1/admin/users' || p.startsWith('/api/v1/admin/users/'),
+    matches: (p) =>
+      p === '/api/v1/admin/users' || p.startsWith('/api/v1/admin/users/'),
   },
   {
     methods: ['GET'],
-    matches: (p) => p === '/api/v1/admin/services' || /^\/api\/v1\/admin\/services\/[^/]+$/.test(p),
+    matches: (p) =>
+      p === '/api/v1/admin/services' ||
+      /^\/api\/v1\/admin\/services\/[^/]+$/.test(p),
   },
   { methods: ['GET'], matches: (p) => p === '/api/v1/admin/configs' },
   { methods: ['GET'], matches: (p) => p === '/api/v1/admin/environments' },
@@ -117,11 +129,14 @@ const RAG_SERVER_OWNED: OwnershipRule[] = [
 const KB_APP_OWNED: OwnershipRule[] = [
   {
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
-    matches: (p) => p === '/api/v1/admin/users' || p.startsWith('/api/v1/admin/users/'),
+    matches: (p) =>
+      p === '/api/v1/admin/users' || p.startsWith('/api/v1/admin/users/'),
   },
   {
     methods: ['GET', 'PUT', 'DELETE'],
-    matches: (p) => p === '/api/v1/admin/services' || /^\/api\/v1\/admin\/services\/[^/]+$/.test(p),
+    matches: (p) =>
+      p === '/api/v1/admin/services' ||
+      /^\/api\/v1\/admin\/services\/[^/]+$/.test(p),
   },
   { methods: ['GET'], matches: (p) => p === '/api/v1/admin/configs' },
   { methods: ['GET'], matches: (p) => p === '/api/v1/admin/environments' },
@@ -134,7 +149,9 @@ const KB_APP_OWNED: OwnershipRule[] = [
  */
 export function kbAppOwned(method: string, path: string): boolean {
   const upper = method.toUpperCase();
-  return KB_APP_OWNED.some((rule) => rule.methods.includes(upper) && rule.matches(path));
+  return KB_APP_OWNED.some(
+    (rule) => rule.methods.includes(upper) && rule.matches(path),
+  );
 }
 
 /**
@@ -142,7 +159,9 @@ export function kbAppOwned(method: string, path: string): boolean {
  */
 export function platformOwned(method: string, path: string): boolean {
   const upper = method.toUpperCase();
-  return PLATFORM_OWNED.some((rule) => rule.methods.includes(upper) && rule.matches(path));
+  return PLATFORM_OWNED.some(
+    (rule) => rule.methods.includes(upper) && rule.matches(path),
+  );
 }
 
 /**
@@ -203,7 +222,8 @@ export function ownedByGo(method: string, path: string): boolean {
  * 基址两者共用 `KB_PLATFORM_URL`，切上游只改这一个开关。
  */
 export function goAdminUpstream(): 'platform' | 'rag-server' {
-  return process.env.KB_PLATFORM_ADMIN_UPSTREAM?.trim().toLowerCase() === 'rag-server'
+  return process.env.KB_PLATFORM_ADMIN_UPSTREAM?.trim().toLowerCase() ===
+    'rag-server'
     ? 'rag-server'
     : 'platform';
 }
@@ -252,11 +272,16 @@ export interface AdminUserRouteDeps {
   upstreamFetch?: AdminUserFetch;
 }
 
-function getFlaskAdminBaseUrl(): string {
-  return (process.env.INTELLECT_ADMIN_URL?.trim() || 'http://127.0.0.1:9381').replace(
-    /\/+$/,
-    '',
-  );
+export function getFlaskAdminBaseUrl(): string {
+  // F-ER-04b (e2erecheck 2026-12-12): "Flask"=kb-app Python API(:9380)。旧默认
+  // 9381 现为 Go kb-platform——未认领 admin 路径打过去只会 404。显式
+  // INTELLECT_ADMIN_URL 优先，其次复用 INTELLECT_RAG_URL（两者同指 Python 面），
+  // 最后字面缺省 9380。
+  return (
+    process.env.INTELLECT_ADMIN_URL?.trim() ||
+    process.env.INTELLECT_RAG_URL?.trim() ||
+    'http://127.0.0.1:9380'
+  ).replace(/\/+$/, '');
 }
 
 type ProxyRequest = {
@@ -355,10 +380,10 @@ function upstreamError(err: unknown): Response {
     err instanceof Error && err.name === 'AbortError'
       ? 'admin upstream timeout'
       : 'admin upstream unreachable';
-  return new Response(
-    JSON.stringify({ code: 50200, message, data: null }),
-    { status: 502, headers: { 'Content-Type': 'application/json' } },
-  );
+  return new Response(JSON.stringify({ code: 50200, message, data: null }), {
+    status: 502,
+    headers: { 'Content-Type': 'application/json' },
+  });
 }
 
 /**
@@ -380,7 +405,10 @@ function upstreamLabel(upstreamUrl?: string): string {
  * 踩坑形态是「归属表或 KB_PLATFORM_URL 指错，上游其实是 Flask / 网关返回 HTML」，
  * 原先只回一句 invalid 会把这条线索吞掉（2026-11-29 现网 502 复盘）。
  */
-function invalidUpstreamResponse(upstream: Response, upstreamUrl?: string): Response {
+function invalidUpstreamResponse(
+  upstream: Response,
+  upstreamUrl?: string,
+): Response {
   const contentType = upstream.headers.get('content-type') || 'missing';
   return new Response(
     JSON.stringify({
@@ -406,7 +434,8 @@ export async function adaptV2ToFlask(
   if (typeof payload.code !== 'number' || typeof payload.message !== 'string') {
     return invalidUpstreamResponse(upstream, upstreamUrl);
   }
-  const success = upstream.status >= 200 && upstream.status < 300 && payload.code === 0;
+  const success =
+    upstream.status >= 200 && upstream.status < 300 && payload.code === 0;
   const headers = new Headers({ 'Content-Type': 'application/json' });
   // 服务端分页的总数：Go 把匹配行数放在 X-Total-Count，body 保持 Flask 的裸数组
   // 形状，BFF 重写响应时把这个头带下去（同源请求，前端可直接读取）。
@@ -420,7 +449,8 @@ export async function adaptV2ToFlask(
   // /services 的逐后端探测耗时由 Go 写在 X-Probe-Duration-Ms（1b-residual C4），
   // 原样透传，便于从浏览器侧核对慢后端。
   const probeDuration = upstream.headers.get('x-probe-duration-ms');
-  if (success && probeDuration) headers.set('X-Probe-Duration-Ms', probeDuration);
+  if (success && probeDuration)
+    headers.set('X-Probe-Duration-Ms', probeDuration);
   return new Response(
     JSON.stringify({
       code: payload.code,
@@ -512,8 +542,10 @@ export function createAdminUserRoutes(deps: AdminUserRouteDeps = {}): Hono {
     if (method === 'DELETE' && SINGLE_USER_DELETE.test(req.path)) {
       // 级联只有 rag-server 一家实现：rag-server 态用当前上游，platform 态用
       // 专供级联的 KB_PLATFORM_RAG_URL；都没有时才按通用规则问 kb-app。
-      const cascadeBase = goAdminUpstream() === 'rag-server' ? baseUrl : ragCascadeBaseUrl();
-      if (cascadeBase) return deleteUserWithAcceptWindow(upstreamFetch, cascadeBase, req);
+      const cascadeBase =
+        goAdminUpstream() === 'rag-server' ? baseUrl : ragCascadeBaseUrl();
+      if (cascadeBase)
+        return deleteUserWithAcceptWindow(upstreamFetch, cascadeBase, req);
     }
     try {
       go = await fetchUpstream(upstreamFetch, baseUrl, req);
@@ -615,7 +647,11 @@ async function forwardToFlask(
   req: ProxyRequest,
 ): Promise<Response> {
   try {
-    const flask = await fetchUpstream(upstreamFetch, getFlaskAdminBaseUrl(), req);
+    const flask = await fetchUpstream(
+      upstreamFetch,
+      getFlaskAdminBaseUrl(),
+      req,
+    );
     return streamResponse(flask);
   } catch (err) {
     return upstreamError(err);

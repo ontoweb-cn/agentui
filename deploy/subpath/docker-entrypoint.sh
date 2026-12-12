@@ -14,7 +14,9 @@ export SUBPATH="${SUBPATH:-agentui}"
 # 后端地址
 export INTELLECT_RAG_HOST="${INTELLECT_RAG_HOST:-intellect-rag}"
 export PYTHON_API_PORT="${PYTHON_API_PORT:-9380}"
-export PYTHON_ADMIN_PORT="${PYTHON_ADMIN_PORT:-9381}"
+# F-ER-04f (e2erecheck 2026-12-12): admin 上游端口=kb-platform(Go, 9381)。
+# 旧名 PYTHON_ADMIN_PORT 保留为兼容回退（老 manifests 不破坏）。
+export KB_PLATFORM_ADMIN_PORT="${KB_PLATFORM_ADMIN_PORT:-${PYTHON_ADMIN_PORT:-9381}}"
 export BFF_PORT="${BFF_PORT:-9390}"
 export INTELLECT_RAG_URL="${INTELLECT_RAG_URL:-http://intellect-rag:9380}"
 
@@ -37,7 +39,7 @@ export BFF_COOKIE_PATH="${BFF_COOKIE_PATH:-/${SUBPATH}}"
 
 # 注入 Nginx 配置
 # 评审 P2-21：模板移到 /app/nginx，输出目录由 k8s emptyDir 挂载（非 root 可写）。
-envsubst '${SUBPATH} ${INTELLECT_RAG_HOST} ${PYTHON_API_PORT} ${PYTHON_ADMIN_PORT} ${BFF_PORT} ${WARGAME_HOST} ${WARGAME_PORT}' \
+envsubst '${SUBPATH} ${INTELLECT_RAG_HOST} ${PYTHON_API_PORT} ${KB_PLATFORM_ADMIN_PORT} ${BFF_PORT} ${WARGAME_HOST} ${WARGAME_PORT}' \
   < /app/nginx/default.conf.template \
   > /etc/nginx/http.d/default.conf
 

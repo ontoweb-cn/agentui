@@ -4,7 +4,9 @@ set -e
 # Inject backend address into Nginx config via envsubst
 export INTELLECT_RAG_HOST="${INTELLECT_RAG_HOST:-intellect-rag}"
 export PYTHON_API_PORT="${PYTHON_API_PORT:-9380}"
-export PYTHON_ADMIN_PORT="${PYTHON_ADMIN_PORT:-9381}"
+# F-ER-04f (e2erecheck 2026-12-12): admin 上游端口=kb-platform(Go, 9381)。
+# 旧名 PYTHON_ADMIN_PORT 保留为兼容回退（老 manifests 不破坏）。
+export KB_PLATFORM_ADMIN_PORT="${KB_PLATFORM_ADMIN_PORT:-${PYTHON_ADMIN_PORT:-9381}}"
 export BFF_PORT="${BFF_PORT:-9390}"
 export INTELLECT_RAG_URL="${INTELLECT_RAG_URL:-http://intellect-rag:9380}"
 # cognitive-wargame 管理服务(REST 通道,nginx /api/v1/wargame/)
@@ -17,9 +19,9 @@ export WARGAME_PORT="${WARGAME_PORT:-9385}"
 # - RAG_API_UPSTREAM / RAG_ADMIN_UPSTREAM 不带路径(原样透传请求路径)。
 export WARGAME_UPSTREAM="${WARGAME_UPSTREAM:-http://${WARGAME_HOST}:${WARGAME_PORT}/api/v1/}"
 export RAG_API_UPSTREAM="${RAG_API_UPSTREAM:-http://${INTELLECT_RAG_HOST}:${PYTHON_API_PORT}}"
-export RAG_ADMIN_UPSTREAM="${RAG_ADMIN_UPSTREAM:-http://${INTELLECT_RAG_HOST}:${PYTHON_ADMIN_PORT}}"
+export RAG_ADMIN_UPSTREAM="${RAG_ADMIN_UPSTREAM:-http://${INTELLECT_RAG_HOST}:${KB_PLATFORM_ADMIN_PORT}}"
 
-envsubst '${INTELLECT_RAG_HOST} ${PYTHON_API_PORT} ${PYTHON_ADMIN_PORT} ${BFF_PORT} ${WARGAME_HOST} ${WARGAME_PORT} ${WARGAME_UPSTREAM} ${RAG_API_UPSTREAM} ${RAG_ADMIN_UPSTREAM}' \
+envsubst '${INTELLECT_RAG_HOST} ${PYTHON_API_PORT} ${KB_PLATFORM_ADMIN_PORT} ${BFF_PORT} ${WARGAME_HOST} ${WARGAME_PORT} ${WARGAME_UPSTREAM} ${RAG_API_UPSTREAM} ${RAG_ADMIN_UPSTREAM}' \
   < /etc/nginx/http.d/default.conf.template \
   > /etc/nginx/http.d/default.conf
 

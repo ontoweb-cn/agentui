@@ -58,7 +58,8 @@ spec:
               value: "intellect-rag"
             - name: PYTHON_API_PORT
               value: "9380"
-            - name: PYTHON_ADMIN_PORT
+            # F-ER-04f：admin 上游端口=kb-platform(Go)；旧名 PYTHON_ADMIN_PORT 由 entrypoint 兼容回退
+            - name: KB_PLATFORM_ADMIN_PORT
               value: "9381"
             - name: INTELLECT_RAG_URL
               value: "http://intellect-rag:9380"

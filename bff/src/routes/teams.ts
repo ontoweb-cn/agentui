@@ -28,10 +28,14 @@
  */
 
 import { Hono } from 'hono';
-import { IntellectTeamAdminClient, IntellectAdminError } from '../services/intellect-team-admin-client';
-import type { BackendStore } from '../types/stores';
-import type { AuthSession } from '../types/auth';
 import { AUTH_SESSION_KEY } from '../middleware/auth-session';
+import {
+  IntellectAdminError,
+  IntellectTeamAdminClient,
+  resolveEnterpriseAdminBase,
+} from '../services/intellect-team-admin-client';
+import type { AuthSession } from '../types/auth';
+import type { BackendStore } from '../types/stores';
 import type { CreateTeamRequest } from '../types/team';
 
 interface TeamAppVariables {
@@ -54,24 +58,17 @@ function fail(code: number, message: string) {
  * 解析(env 显式设置时仍优先,保持向后兼容)——原先硬编码 env 名绕开
  * backendStore/vault 体系,后端配置到新地址后这两个管理路由仍指向
  * localhost:9381,且 token 不随 store 凭证更新(与 token 排查事故同源)。
+ *
+ * F-ER-04a (e2erecheck 2026-12-12):解析逻辑收敛到
+ * resolveEnterpriseAdminBase(单一真源,兜底默认 8642),projects.ts 同步复用。
  */
-function createAdminClient(
-  c?: { get: (key: string) => unknown },
-): IntellectTeamAdminClient {
-  let baseUrl = process.env.INTELLECT_ENTERPRISE_BASE_URL;
-  let apiServerKey = process.env.HARNESS_INTELLECT_ENTERPRISE_API_SERVER_KEY;
-  if (!baseUrl || !apiServerKey) {
-    const store = c?.get('harnessStore') as
-      | {
-          listConfigs?: () => Array<{ type?: string; endpoint?: string }>;
-          list?: () => Array<{ type?: string; endpoint?: string; adminToken?: string }>;
-        }
-      | undefined;
-    const cfg = store?.listConfigs?.().find((b) => b.type === 'intellect-enterprise');
-    const ready = store?.list?.().find((b) => b.type === 'intellect-enterprise');
-    baseUrl = baseUrl || cfg?.endpoint || 'http://localhost:9381';
-    apiServerKey = apiServerKey || ready?.adminToken || '';
-  }
+function createAdminClient(c?: {
+  get: (key: string) => unknown;
+}): IntellectTeamAdminClient {
+  const store = c?.get('harnessStore') as
+    | Parameters<typeof resolveEnterpriseAdminBase>[0]
+    | undefined;
+  const { baseUrl, apiServerKey } = resolveEnterpriseAdminBase(store);
   return new IntellectTeamAdminClient(baseUrl, apiServerKey);
 }
 
@@ -81,7 +78,9 @@ function createAdminClient(
  */
 function findTenantsBoundToTeam(backendStore: BackendStore, teamRef: string) {
   // intellect-team 的 team_ref 可能是 slug 或内部 id;BffTenant.intellectTenantId 存的是 slug
-  return backendStore.listBackends().filter((t) => t.intellectTenantId === teamRef);
+  return backendStore
+    .listBackends()
+    .filter((t) => t.intellectTenantId === teamRef);
 }
 
 // ---------------------------------------------------------------------------
@@ -99,7 +98,10 @@ teamRoutes.post('/admin/teams', async (c) => {
   const createdBy = req.created_by || c.get(AUTH_SESSION_KEY)?.memberId;
   if (!req.slug || !req.display_name || !createdBy) {
     return c.json(
-      fail(400, 'slug, display_name and created_by are required (created_by auto-injected from session if logged in)'),
+      fail(
+        400,
+        'slug, display_name and created_by are required (created_by auto-injected from session if logged in)',
+      ),
       400,
     );
   }
@@ -114,9 +116,15 @@ teamRoutes.post('/admin/teams', async (c) => {
     return c.json(ok(team), 201);
   } catch (err) {
     if (err instanceof IntellectAdminError) {
-      return c.json(fail(err.status, err.message), err.status as 400 | 409 | 500 | 502 | 503);
+      return c.json(
+        fail(err.status, err.message),
+        err.status as 400 | 409 | 500 | 502 | 503,
+      );
     }
-    return c.json(fail(500, `Unexpected error: ${(err as Error).message}`), 500);
+    return c.json(
+      fail(500, `Unexpected error: ${(err as Error).message}`),
+      500,
+    );
   }
 });
 
@@ -131,9 +139,15 @@ teamRoutes.get('/admin/teams', async (c) => {
     return c.json(ok(teams));
   } catch (err) {
     if (err instanceof IntellectAdminError) {
-      return c.json(fail(err.status, err.message), err.status as 401 | 500 | 502 | 503);
+      return c.json(
+        fail(err.status, err.message),
+        err.status as 401 | 500 | 502 | 503,
+      );
     }
-    return c.json(fail(500, `Unexpected error: ${(err as Error).message}`), 500);
+    return c.json(
+      fail(500, `Unexpected error: ${(err as Error).message}`),
+      500,
+    );
   }
 });
 
@@ -149,9 +163,15 @@ teamRoutes.get('/admin/teams/:ref', async (c) => {
     return c.json(ok(team));
   } catch (err) {
     if (err instanceof IntellectAdminError) {
-      return c.json(fail(err.status, err.message), err.status as 404 | 500 | 502);
+      return c.json(
+        fail(err.status, err.message),
+        err.status as 404 | 500 | 502,
+      );
     }
-    return c.json(fail(500, `Unexpected error: ${(err as Error).message}`), 500);
+    return c.json(
+      fail(500, `Unexpected error: ${(err as Error).message}`),
+      500,
+    );
   }
 });
 
@@ -167,9 +187,14 @@ teamRoutes.delete('/admin/teams/:ref', async (c) => {
   if (backendStore) {
     const boundTenants = findTenantsBoundToTeam(backendStore, ref);
     if (boundTenants.length > 0) {
-      const tenantNames = boundTenants.map((t) => `${t.id}(${t.name})`).join(', ');
+      const tenantNames = boundTenants
+        .map((t) => `${t.id}(${t.name})`)
+        .join(', ');
       return c.json(
-        fail(409, `Team is bound to tenant(s): ${tenantNames}. Unbind before archiving.`),
+        fail(
+          409,
+          `Team is bound to tenant(s): ${tenantNames}. Unbind before archiving.`,
+        ),
         409,
       );
     }
@@ -181,8 +206,14 @@ teamRoutes.delete('/admin/teams/:ref', async (c) => {
     return c.json(ok({ archived: true }));
   } catch (err) {
     if (err instanceof IntellectAdminError) {
-      return c.json(fail(err.status, err.message), err.status as 403 | 404 | 500 | 502 | 503);
+      return c.json(
+        fail(err.status, err.message),
+        err.status as 403 | 404 | 500 | 502 | 503,
+      );
     }
-    return c.json(fail(500, `Unexpected error: ${(err as Error).message}`), 500);
+    return c.json(
+      fail(500, `Unexpected error: ${(err as Error).message}`),
+      500,
+    );
   }
 });

@@ -1,6 +1,6 @@
 import { inspectorServer } from '@react-dev-inspector/vite-plugin';
-import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
 import fs from 'node:fs';
 import path from 'path';
 import { defineConfig, loadEnv, type ProxyOptions } from 'vite';
@@ -9,7 +9,8 @@ import { viteStaticCopy } from 'vite-plugin-static-copy';
 import { appName } from './src/conf.json';
 
 // Inject code location data attributes for react-dev-inspector
-const inspectorBabelPlugin = (): import('vite').Plugin => ({  name: 'inspector-babel',
+const inspectorBabelPlugin = (): import('vite').Plugin => ({
+  name: 'inspector-babel',
   enforce: 'pre' as const,
   async transform(code: string, id: string) {
     if (id.includes('node_modules')) return;
@@ -47,16 +48,47 @@ function resolveMinify(value: string | undefined): MinifyValue {
 export default defineConfig(({ mode }) => {
   // Load env from .env file (also loads .env.local, .env.[mode], .env.[mode].local)
   const env = loadEnv(mode, process.cwd(), '');
+  // F-ER-04d: RAG_GO_RULES 的真源在 bff/.env（BFF 与 docker gen-go-split 共用），
+  // 根目录 .env 没有——补一份 bff 目录的 env 读取，未设置时回落空（旧行为）。
+  const bffEnv = loadEnv(mode, path.resolve(process.cwd(), 'bff'), '');
+  const ragGoRulesRaw = env.RAG_GO_RULES || bffEnv.RAG_GO_RULES || '';
 
   // Backend proxy targets (configurable via env for remote/local dev)
   const apiHost = env.API_HOST || 'localhost';
   const pythonApiPort = env.PYTHON_API_PORT || '9380';
-  const ragUrl = (env.INTELLECT_RAG_URL || `http://${apiHost}:${pythonApiPort}`).replace(
-    /\/+$/,
-    '',
-  );
+  const ragUrl = (
+    env.INTELLECT_RAG_URL || `http://${apiHost}:${pythonApiPort}`
+  ).replace(/\/+$/, '');
+  // F-ER-04d (e2erecheck 2026-12-12): RAG_GO_RULES 前缀分流——与 BFF
+  // (rag-base-url.ts) 和 docker gen-go-split.sh 同源同格式：
+  //   /api/v1/system=http://127.0.0.1:9382,/api/v1/agents=http://127.0.0.1:9381,...
+  // 命中前缀的 /api、/v1 请求直送对应 Go 上游；未命中保持 ragUrl（Python）
+  // 旧行为。未设置该 env 时本段为空数组，完全等于修复前的 dev 旁路口径。
+  const ragGoProxy = ragGoRulesRaw
+    .split(',')
+    .map((rule) => rule.trim())
+    .filter(Boolean)
+    .map((rule) => {
+      const idx = rule.indexOf('=');
+      if (idx <= 0) return null;
+      const context = rule.slice(0, idx).trim();
+      const target = rule
+        .slice(idx + 1)
+        .trim()
+        .replace(/\/+$/, '');
+      if (!context || !target) return null;
+      return { context, target };
+    })
+    .filter(
+      (rule): rule is { context: string; target: string } => rule !== null,
+    )
+    .sort((a, b) => b.context.length - a.context.length)
+    .map(({ context, target }) => [
+      context,
+      { target, changeOrigin: true, ws: true },
+    ]);
   // admin 整段走 BFF（P2-9），Flask 地址由 BFF 的 INTELLECT_ADMIN_URL 决定，
-  // dev 侧不再需要 PYTHON_ADMIN_PORT。
+  // dev 侧不再需要 KB_PLATFORM_ADMIN_PORT（旧名 PYTHON_ADMIN_PORT）。
   const wargamePort = env.WARGAME_PORT || '9385';
   // wargame 可单独指向远程主机（不随 API_HOST），便于前端看板展示远程 wargame 资源
   const wargameHost = env.WARGAME_HOST || apiHost;
@@ -80,7 +112,8 @@ export default defineConfig(({ mode }) => {
   // - 两者皆空(全新 clone 未装插件)时返回空,请求降级走通用 /api/bff。
   const buildPluginProxyEntries = (): Record<string, ProxyOptions> => {
     const ids = new Set<string>();
-    const pluginsDirOverride = env.BFF_PLUGINS_DIR || process.env.BFF_PLUGINS_DIR;
+    const pluginsDirOverride =
+      env.BFF_PLUGINS_DIR || process.env.BFF_PLUGINS_DIR;
     const pluginsDir = pluginsDirOverride
       ? path.resolve(pluginsDirOverride)
       : path.resolve(process.cwd(), 'bff/data/plugins');
@@ -225,6 +258,9 @@ export default defineConfig(({ mode }) => {
       ws: true,
       rewrite: (path: string) => path.replace(/^\/api\/v1\/wargame/, '/api/v1'),
     },
+    // F-ER-04d: RAG_GO_RULES 命中前缀 → Go 上游（置于 /api、/v1 catch-all 之前；
+    // /api/v1/admin、/api/bff 等 BFF 专属条目在上文，优先级不受影响）。
+    ...Object.fromEntries(ragGoProxy),
     '/api': {
       target: ragUrl,
       changeOrigin: true,
@@ -292,9 +328,18 @@ export default defineConfig(({ mode }) => {
         // ee overlay 边界别名(T2.5):'@' 的前缀语义已覆盖 '@/ee/*',显式声明仅作文档化边界
         '@': path.resolve(__dirname, './src'),
         '@/ee': path.resolve(__dirname, './src/ee'),
-        '@agentui/canvas-plugin': path.resolve(__dirname, 'packages/canvas-plugin/src'),
-        '@agentui/plugin-sdk': path.resolve(__dirname, 'packages/plugin-sdk/src'),
-        '@agentui/plugin-sdk/host': path.resolve(__dirname, 'packages/plugin-sdk/src/host.ts'),
+        '@agentui/canvas-plugin': path.resolve(
+          __dirname,
+          'packages/canvas-plugin/src',
+        ),
+        '@agentui/plugin-sdk': path.resolve(
+          __dirname,
+          'packages/plugin-sdk/src',
+        ),
+        '@agentui/plugin-sdk/host': path.resolve(
+          __dirname,
+          'packages/plugin-sdk/src/host.ts',
+        ),
         '@intellect-docs': path.resolve(__dirname, './docs'),
       },
     },
@@ -302,7 +347,8 @@ export default defineConfig(({ mode }) => {
       modules: {
         localsConvention: 'camelCase',
       },
-      preprocessorOptions: {        less: {
+      preprocessorOptions: {
+        less: {
           javascriptEnabled: true,
           additionalData: `
             @import "@/less/variable.less";

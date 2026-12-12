@@ -24,9 +24,13 @@
  */
 
 import { Hono } from 'hono';
-import { IntellectTeamAdminClient, IntellectAdminError } from '../services/intellect-team-admin-client';
-import type { AuthSession } from '../types/auth';
 import { AUTH_SESSION_KEY } from '../middleware/auth-session';
+import {
+  IntellectAdminError,
+  IntellectTeamAdminClient,
+  resolveEnterpriseAdminBase,
+} from '../services/intellect-team-admin-client';
+import type { AuthSession } from '../types/auth';
 import type { CreateProjectRequest } from '../types/team';
 
 interface ProjectAppVariables {
@@ -48,24 +52,17 @@ function fail(code: number, message: string) {
  * 解析(env 显式设置时仍优先,保持向后兼容)——原先硬编码 env 名绕开
  * backendStore/vault 体系,后端配置到新地址后这两个管理路由仍指向
  * localhost:9381,且 token 不随 store 凭证更新(与 token 排查事故同源)。
+ *
+ * F-ER-04a (e2erecheck 2026-12-12):解析逻辑收敛到 resolveEnterpriseAdminBase
+ * (单一真源,兜底默认 8642),与 teams.ts 共用。
  */
-function createAdminClient(
-  c?: { get: (key: string) => unknown },
-): IntellectTeamAdminClient {
-  let baseUrl = process.env.INTELLECT_ENTERPRISE_BASE_URL;
-  let apiServerKey = process.env.HARNESS_INTELLECT_ENTERPRISE_API_SERVER_KEY;
-  if (!baseUrl || !apiServerKey) {
-    const store = c?.get('harnessStore') as
-      | {
-          listConfigs?: () => Array<{ type?: string; endpoint?: string }>;
-          list?: () => Array<{ type?: string; endpoint?: string; adminToken?: string }>;
-        }
-      | undefined;
-    const cfg = store?.listConfigs?.().find((b) => b.type === 'intellect-enterprise');
-    const ready = store?.list?.().find((b) => b.type === 'intellect-enterprise');
-    baseUrl = baseUrl || cfg?.endpoint || 'http://localhost:9381';
-    apiServerKey = apiServerKey || ready?.adminToken || '';
-  }
+function createAdminClient(c?: {
+  get: (key: string) => unknown;
+}): IntellectTeamAdminClient {
+  const store = c?.get('harnessStore') as
+    | Parameters<typeof resolveEnterpriseAdminBase>[0]
+    | undefined;
+  const { baseUrl, apiServerKey } = resolveEnterpriseAdminBase(store);
   return new IntellectTeamAdminClient(baseUrl, apiServerKey);
 }
 
@@ -84,7 +81,10 @@ projectRoutes.post('/admin/projects', async (c) => {
   const createdBy = req.created_by || c.get(AUTH_SESSION_KEY)?.memberId;
   if (!req.slug || !req.display_name || !createdBy) {
     return c.json(
-      fail(400, 'slug, display_name and created_by are required (created_by auto-injected from session if logged in)'),
+      fail(
+        400,
+        'slug, display_name and created_by are required (created_by auto-injected from session if logged in)',
+      ),
       400,
     );
   }
@@ -101,9 +101,15 @@ projectRoutes.post('/admin/projects', async (c) => {
     return c.json(ok(project), 201);
   } catch (err) {
     if (err instanceof IntellectAdminError) {
-      return c.json(fail(err.status, err.message), err.status as 400 | 404 | 409 | 500 | 502 | 503);
+      return c.json(
+        fail(err.status, err.message),
+        err.status as 400 | 404 | 409 | 500 | 502 | 503,
+      );
     }
-    return c.json(fail(500, `Unexpected error: ${(err as Error).message}`), 500);
+    return c.json(
+      fail(500, `Unexpected error: ${(err as Error).message}`),
+      500,
+    );
   }
 });
 
@@ -118,9 +124,15 @@ projectRoutes.get('/admin/projects', async (c) => {
     return c.json(ok(projects));
   } catch (err) {
     if (err instanceof IntellectAdminError) {
-      return c.json(fail(err.status, err.message), err.status as 401 | 500 | 502 | 503);
+      return c.json(
+        fail(err.status, err.message),
+        err.status as 401 | 500 | 502 | 503,
+      );
     }
-    return c.json(fail(500, `Unexpected error: ${(err as Error).message}`), 500);
+    return c.json(
+      fail(500, `Unexpected error: ${(err as Error).message}`),
+      500,
+    );
   }
 });
 
@@ -136,9 +148,15 @@ projectRoutes.get('/admin/projects/:ref', async (c) => {
     return c.json(ok(project));
   } catch (err) {
     if (err instanceof IntellectAdminError) {
-      return c.json(fail(err.status, err.message), err.status as 404 | 500 | 502);
+      return c.json(
+        fail(err.status, err.message),
+        err.status as 404 | 500 | 502,
+      );
     }
-    return c.json(fail(500, `Unexpected error: ${(err as Error).message}`), 500);
+    return c.json(
+      fail(500, `Unexpected error: ${(err as Error).message}`),
+      500,
+    );
   }
 });
 
@@ -154,8 +172,14 @@ projectRoutes.delete('/admin/projects/:ref', async (c) => {
     return c.json(ok({ archived: true }));
   } catch (err) {
     if (err instanceof IntellectAdminError) {
-      return c.json(fail(err.status, err.message), err.status as 403 | 404 | 500 | 502 | 503);
+      return c.json(
+        fail(err.status, err.message),
+        err.status as 403 | 404 | 500 | 502 | 503,
+      );
     }
-    return c.json(fail(500, `Unexpected error: ${(err as Error).message}`), 500);
+    return c.json(
+      fail(500, `Unexpected error: ${(err as Error).message}`),
+      500,
+    );
   }
 });

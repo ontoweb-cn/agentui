@@ -138,7 +138,7 @@ BFF_PORT=9390
 ```bash
 API_HOST=192.168.x.x
 PYTHON_API_PORT=9380
-PYTHON_ADMIN_PORT=9381
+KB_PLATFORM_ADMIN_PORT=9381   # kb-platform(Go) admin 端口;旧名 PYTHON_ADMIN_PORT 兼容回退
 ```
 
 > 所有代理变量参见 [.env.example](.env.example)。

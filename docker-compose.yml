@@ -7,11 +7,13 @@ services:
     environment:
       - INTELLECT_RAG_HOST=intellect-rag
       - PYTHON_API_PORT=9380
-      - PYTHON_ADMIN_PORT=9381
+      # F-ER-04f：admin 上游端口=kb-platform(Go)；旧名 PYTHON_ADMIN_PORT 已兼容回退
+      - KB_PLATFORM_ADMIN_PORT=9381
       - INTELLECT_RAG_URL=http://intellect-rag:9380
       - KB_PLATFORM_ADMIN=${KB_PLATFORM_ADMIN:-go}
       - KB_PLATFORM_URL=${KB_PLATFORM_URL:-http://intellect-rag:9381}
-      - INTELLECT_ADMIN_URL=${INTELLECT_ADMIN_URL:-http://intellect-rag:9381}
+      # F-ER-04b：未认领 admin 回落=kb-app Python(9380)，非 kb-platform
+      - INTELLECT_ADMIN_URL=${INTELLECT_ADMIN_URL:-http://intellect-rag:9380}
       - BFF_PORT=9390
       # D10 路径级灰度——2026-12-02 正式启用（用户裁决，含 R3-1/2 落定）：
       #   · 首批=检索类轻前缀 /api/v1/retrieval（R3-2：上传/长任务类经 BFF 有

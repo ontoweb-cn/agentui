@@ -245,10 +245,12 @@ export default {
     `${restAPIv1}/datasets/${datasetId}/documents?type=filter`,
 
   // chat
-  // 双路径架构（评审文档 chat-session-gateway-migration-review.md §3.2）：
-  // - 纯 LLM 对话（kb_ids 为空）→ 走 Gateway session API（bffAgents/*）
-  // - RAG 增强对话（kb_ids 非空）→ 走 intellect-kb-app（restAPIv1/chats/*）
-  // 前端按 chat.dataset_ids 是否为空选择路径。
+  // 双路径架构已收敛（F-ER-04e，e2erecheck 2026-12-12）：
+  // - 全部对话（含 KB 增强，kb_ids 经 Gateway session API PATCH 到会话行）
+  //   → Gateway session API（bffAgents/*）；RAG 检索在网关 run 内经
+  //   search_knowledge 工具走 RAG_SERVICE_URL。
+  // - 旧 intellect-kb-app chats 代理已退役（BFF /proxy/v1/chats* 返回 410），
+  //   下列 restAPIv1/chats* 常量仅存兼容引用，勿新增调用。
   // Gateway session 复用 agent session 路径（createAgentSession/fetchAgentSessions 等），
   // completions 路径为 agentChatCompletion。
   createChat: `${restAPIv1}/chats`,
