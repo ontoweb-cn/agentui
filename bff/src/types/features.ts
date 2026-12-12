@@ -41,6 +41,14 @@ export interface Features {
    * 管理员凭据齐备时为 true。生产用户 IdP 透传是后续阶段。
    */
   aidevops: boolean;
+  /**
+   * 网关托管模型供应商面板（user-setting/model 页 GatewayProviderPanel）。
+   * 仅当 BFF_MODEL_PROVIDER_SOURCE=gateway 时为 true——该模式下 llm-proxy
+   * 把 /proxy/v1/providers* 转发到网关 /v1/admin/*；默认 'rag' 模式下这些
+   * 路径归通用 RAG 代理（rag-go/python），面板应隐藏（评审 2026-12-12 P2：
+   * 无条件挂载会把网关语义的 CRUD 打到 RAG 上游）。
+   */
+  gatewayModelProviders: boolean;
 }
 
 export interface FeaturesResponse {

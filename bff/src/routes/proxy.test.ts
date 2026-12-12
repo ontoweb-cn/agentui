@@ -1,11 +1,11 @@
 // proxy 路由 401 诚实透传 / 占位租户过滤 / 诊断日志(P1-a)
 // docs/model-provider-empty-models-fix-design.md §8.1
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Hono } from 'hono';
-import { proxyRoutes, MODEL_MANAGEMENT_PATH_RE } from './proxy';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AUTH_SESSION_KEY } from '../middleware/auth-session';
 import type { BackendStore, HarnessStore } from '../types';
+import { MODEL_MANAGEMENT_PATH_RE, proxyRoutes } from './proxy';
 
 const RAG_401_ENVELOPE = {
   code: 401,
@@ -24,10 +24,13 @@ function upstream401() {
 
 /** 管理令牌/网关密钥失败：登录无法修复，BFF 必须继续改写以免登出循环。 */
 function adminToken401() {
-  return new Response(JSON.stringify({ code: 401, data: null, message: 'unauthorized' }), {
-    status: 401,
-    headers: { 'Content-Type': 'application/json' },
-  });
+  return new Response(
+    JSON.stringify({ code: 401, data: null, message: 'unauthorized' }),
+    {
+      status: 401,
+      headers: { 'Content-Type': 'application/json' },
+    },
+  );
 }
 
 function upstream200() {
@@ -58,7 +61,9 @@ function createStores(
     type: 'intellect-rag',
     endpoint: 'https://rag.test',
     adminToken:
-      opts.adminToken === undefined ? 'rag-api-key' : (opts.adminToken ?? undefined),
+      opts.adminToken === undefined
+        ? 'rag-api-key'
+        : (opts.adminToken ?? undefined),
     capabilities: {},
   };
   const backendStore = {
@@ -166,7 +171,11 @@ describe('proxy 401 handling (P1-a)', () => {
 
     const res = await app.request('/proxy/v1/files');
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ code: 0, data: null, message: 'success' });
+    expect(await res.json()).toEqual({
+      code: 0,
+      data: null,
+      message: 'success',
+    });
   });
 
   it('成员身份 + 数据集路径:透传 401,避免静默空下拉', async () => {
@@ -184,7 +193,11 @@ describe('proxy 401 handling (P1-a)', () => {
 
     const res = await app.request('/proxy/v1/models');
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ code: 0, data: null, message: 'success' });
+    expect(await res.json()).toEqual({
+      code: 0,
+      data: null,
+      message: 'success',
+    });
   });
 
   it('诊断日志包含上游 message 且不含任何令牌', async () => {
@@ -202,10 +215,13 @@ describe('proxy 401 handling (P1-a)', () => {
 
   it('非模型路径 + 身份失败(rag identity required):透传 401', async () => {
     fetchMock.mockResolvedValue(
-      new Response(JSON.stringify({ code: 401, data: null, message: 'identity required' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json' },
-      }),
+      new Response(
+        JSON.stringify({ code: 401, data: null, message: 'identity required' }),
+        {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      ),
     );
     const app = createTestApp(stores, { session: true });
 
@@ -225,16 +241,52 @@ describe('proxy 401 handling (P1-a)', () => {
 
   it('非模型路径 + 管理令牌失败(unauthorized):仍改写为空数据', async () => {
     fetchMock.mockResolvedValue(
-      new Response(JSON.stringify({ code: 401, data: null, message: 'unauthorized' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json' },
-      }),
+      new Response(
+        JSON.stringify({ code: 401, data: null, message: 'unauthorized' }),
+        {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      ),
     );
     const app = createTestApp(stores, { session: true });
 
     const res = await app.request('/proxy/v1/files');
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ code: 0, data: null, message: 'success' });
+    expect(await res.json()).toEqual({
+      code: 0,
+      data: null,
+      message: 'success',
+    });
+  });
+
+  it('BFF_PROXY_HONEST_401=true:关闭改写,401 原样透传(诊断逃生口)', async () => {
+    process.env.BFF_PROXY_HONEST_401 = 'true';
+    try {
+      fetchMock.mockResolvedValue(
+        new Response(
+          JSON.stringify({ code: 401, data: null, message: 'unauthorized' }),
+          {
+            status: 401,
+            headers: { 'Content-Type': 'application/json' },
+          },
+        ),
+      );
+      const app = createTestApp(stores, { session: true });
+
+      const res = await app.request('/proxy/v1/files');
+      expect(res.status).toBe(401);
+      const body = await res.json();
+      expect(body).toEqual({ code: 401, data: null, message: 'unauthorized' });
+      // 诊断日志仍应记录上游信封
+      expect(
+        warnMock.mock.calls.some((call) =>
+          String(call[0]).includes('[proxy] upstream 401'),
+        ),
+      ).toBe(true);
+    } finally {
+      delete process.env.BFF_PROXY_HONEST_401;
+    }
   });
 });
 
@@ -271,7 +323,9 @@ describe('proxy 占位租户过滤 (P1-a)', () => {
     await app.request('/proxy/v1/models');
 
     const headers = new Headers(fetchMock.mock.calls[0][1].headers);
-    expect(headers.get('X-Intellect-Tenant')).toBe('00000000000000000000000000000000');
+    expect(headers.get('X-Intellect-Tenant')).toBe(
+      '00000000000000000000000000000000',
+    );
   });
 
   it('正常 tenantId 注入 X-Intellect-Tenant', async () => {
@@ -314,16 +368,17 @@ describe('proxy 服务令牌强制与写门控 (P1-b)', () => {
         String(u).includes(urlNeedle) && !String(u).includes('/api/members/me'),
     );
     if (!call) throw new Error('upstream not called: ' + urlNeedle);
-    return new Headers((call as unknown as [string, { headers: Headers }])[1].headers);
+    return new Headers(
+      (call as unknown as [string, { headers: Headers }])[1].headers,
+    );
   }
 
   beforeEach(async () => {
     vi.clearAllMocks();
     delete process.env.BFF_ENABLE_IMT_CANVAS_AGENTS;
     delete process.env.BFF_MODEL_MGMT_SERVICE_TOKEN;
-    const { resetMemberIdCacheForTesting } = await import(
-      '../services/member-id-cache'
-    );
+    const { resetMemberIdCacheForTesting } =
+      await import('../services/member-id-cache');
     resetMemberIdCacheForTesting();
     fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
@@ -465,19 +520,21 @@ describe('proxy 身份头与服务令牌成对下发 (GAP-11)', () => {
   function upstreamHeaders() {
     const call = fetchMock.mock.calls.find(
       ([u]) =>
-        String(u).includes('rag.test') && !String(u).includes('/api/members/me'),
+        String(u).includes('rag.test') &&
+        !String(u).includes('/api/members/me'),
     );
     if (!call) throw new Error('upstream not called');
-    return new Headers((call as unknown as [string, { headers: Headers }])[1].headers);
+    return new Headers(
+      (call as unknown as [string, { headers: Headers }])[1].headers,
+    );
   }
 
   beforeEach(async () => {
     vi.clearAllMocks();
     delete process.env.BFF_ENABLE_IMT_CANVAS_AGENTS;
     delete process.env.BFF_RAG_SERVICE_TOKEN;
-    const { resetMemberIdCacheForTesting } = await import(
-      '../services/member-id-cache'
-    );
+    const { resetMemberIdCacheForTesting } =
+      await import('../services/member-id-cache');
     resetMemberIdCacheForTesting();
     fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
@@ -554,18 +611,21 @@ describe('proxy 服务令牌 read-only 模式 (D2 回退档)', () => {
 
   function upstreamHeaders() {
     const call = fetchMock.mock.calls.find(
-      ([u]) => String(u).includes('rag.test') && !String(u).includes('/api/members/me'),
+      ([u]) =>
+        String(u).includes('rag.test') &&
+        !String(u).includes('/api/members/me'),
     );
     if (!call) throw new Error('upstream not called');
-    return new Headers((call as unknown as [string, { headers: Headers }])[1].headers);
+    return new Headers(
+      (call as unknown as [string, { headers: Headers }])[1].headers,
+    );
   }
 
   beforeEach(async () => {
     vi.clearAllMocks();
     delete process.env.BFF_ENABLE_IMT_CANVAS_AGENTS;
-    const { resetMemberIdCacheForTesting } = await import(
-      '../services/member-id-cache'
-    );
+    const { resetMemberIdCacheForTesting } =
+      await import('../services/member-id-cache');
     resetMemberIdCacheForTesting();
     fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
@@ -611,6 +671,8 @@ describe('proxy 服务令牌 read-only 模式 (D2 回退档)', () => {
     const app = createTestApp(createStores(), { session: true });
     const res = await app.request('/proxy/v1/providers', { method: 'POST' });
     expect(res.status).toBe(200);
-    expect(upstreamHeaders().get('Authorization')).toBe('Bearer imt_test_token');
+    expect(upstreamHeaders().get('Authorization')).toBe(
+      'Bearer imt_test_token',
+    );
   });
 });

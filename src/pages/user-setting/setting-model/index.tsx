@@ -1,5 +1,6 @@
 import Spotlight from '@/components/spotlight';
 import { LLMFactory } from '@/constants/llm';
+import { useIsCapabilityEnabled } from '@/hooks/use-harness-capabilities';
 import {
   useAddInstanceModel,
   useAddProviderInstance,
@@ -66,6 +67,9 @@ const ModelProviders = () => {
   const { error: defaultsError, refetch: refetchDefaults } =
     useFetchDefaultModels();
   const loadError = providersError ?? modelsError ?? defaultsError;
+  // 评审 2026-12-12 P3：能力门关闭时三个查询全部不发、页面呈现「无错的空态」，
+  // 排查成本高（本地即因此误判 All 0 为数据缺失）。此处显式提示空态是刻意的。
+  const modelManagementEnabled = useIsCapabilityEnabled('modelManagement');
   const refetchAll = useCallback(() => {
     refetchProviders();
     refetchModels();
@@ -365,6 +369,11 @@ const ModelProviders = () => {
 
   return (
     <div className="flex flex-col w-full gap-2">
+      {!modelManagementEnabled && (
+        <div className="flex items-center gap-2 rounded-lg border border-border-button bg-bg-card px-4 py-2 text-sm text-text-secondary">
+          {t('setting.modelManagementCapabilityDisabled')}
+        </div>
+      )}
       {loadError && (
         <div className="flex items-center justify-between gap-3 rounded-lg border border-state-error/20 bg-state-error/10 px-4 py-2 text-sm">
           <span className="min-w-0 text-state-error">

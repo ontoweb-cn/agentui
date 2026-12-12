@@ -9,26 +9,22 @@
  * 避免每次请求重复解析 PEM。
  */
 
-import { loadUidConfig } from './uid-assertion';
-import type { UidConfigResult } from './uid-assertion';
-import { loadAihubConfig } from './aihub-assertion';
-import type { AihubConfigResult } from './aihub-assertion';
-import { loadKgConfig } from './kg-config';
-import type { KgConfigResult } from './kg-config';
-import { loadTgcAihubConfig } from './tgc-aihub-config';
-import type { TgcAihubConfigResult } from './tgc-aihub-config';
-import { loadAistackConfig } from './aistack-config';
-import type { AistackConfigResult } from './aistack-config';
-import { resolveServiceEnabledFlag } from './system-services-resolve';
 import type { Features } from '../types/features';
+import type { AihubConfigResult } from './aihub-assertion';
+import { loadAihubConfig } from './aihub-assertion';
+import type { AistackConfigResult } from './aistack-config';
+import { loadAistackConfig } from './aistack-config';
+import type { KgConfigResult } from './kg-config';
+import { loadKgConfig } from './kg-config';
+import { resolveServiceEnabledFlag } from './system-services-resolve';
+import type { TgcAihubConfigResult } from './tgc-aihub-config';
+import { loadTgcAihubConfig } from './tgc-aihub-config';
+import type { UidConfigResult } from './uid-assertion';
+import { loadUidConfig } from './uid-assertion';
 
-export type UidConfigLoader = (
-  env: NodeJS.ProcessEnv,
-) => UidConfigResult;
+export type UidConfigLoader = (env: NodeJS.ProcessEnv) => UidConfigResult;
 
-export type AihubConfigLoader = (
-  env: NodeJS.ProcessEnv,
-) => AihubConfigResult;
+export type AihubConfigLoader = (env: NodeJS.ProcessEnv) => AihubConfigResult;
 
 export type KgConfigLoader = (env: NodeJS.ProcessEnv) => KgConfigResult;
 
@@ -101,6 +97,11 @@ export function resolveFeatures(
     tgcAihub: tgcAihubEnabled && tgcAihubLoader(env).ok,
     aistack: aistackEnabled && aistackLoader(env).ok,
     aidevops: isAidevopsConfigured(env),
+    // 网关托管模型供应商面板开关（评审 2026-12-12 P2）：与 index.ts 的
+    // llm-proxy 条件挂载同一判定，保证「面板可见 ⇔ 转发路由已挂载」。
+    gatewayModelProviders:
+      (env.BFF_MODEL_PROVIDER_SOURCE ?? 'rag').trim().toLowerCase() ===
+      'gateway',
   };
 }
 

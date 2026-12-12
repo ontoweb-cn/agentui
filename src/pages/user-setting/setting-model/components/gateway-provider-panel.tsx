@@ -9,6 +9,7 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { IntellectTooltip } from '@/components/ui/tooltip';
+import { useIsFeatureEnabled } from '@/hooks/use-feature-flags';
 import { cn } from '@/lib/utils';
 import { gatewayAdmin, type Provider } from '@/services/gateway-admin';
 import {
@@ -24,6 +25,11 @@ import { useTranslation } from 'react-i18next';
 
 export function GatewayProviderPanel() {
   const { t } = useTranslation();
+  // 评审 2026-12-12 P2：本面板的请求语义是网关 /v1/admin/providers（经 llm-proxy），
+  // 仅在 BFF_MODEL_PROVIDER_SOURCE=gateway 时成立；默认 'rag' 模式下这些路径由
+  // 通用 RAG 代理承接（rag-go/python），网关语义的 CRUD 会错位打到 RAG 上游
+  // （GET 恒空、POST 必然 code:101）。因此非 gateway 模式整体不渲染。
+  const gatewayMode = useIsFeatureEnabled('gatewayModelProviders');
   const [providers, setProviders] = useState<Provider[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,8 +56,9 @@ export function GatewayProviderPanel() {
   }, []);
 
   useEffect(() => {
+    if (!gatewayMode) return;
     loadProviders();
-  }, [loadProviders]);
+  }, [gatewayMode, loadProviders]);
 
   const handleAddProvider = async () => {
     if (!newProvider.id) return;
@@ -109,6 +116,8 @@ export function GatewayProviderPanel() {
       setError(String(e));
     }
   };
+
+  if (!gatewayMode) return null;
 
   return (
     <section className="rounded-lg border border-border p-4">

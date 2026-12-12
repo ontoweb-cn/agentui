@@ -1,8 +1,12 @@
 /**
  * Gateway Admin API 客户端 — 经 BFF 代理访问 intellect-gateway Admin API。
  *
- * 所有请求发送到 /api/bff/proxy/v1/*，BFF 转发到 intellect-gateway /v1/admin/*
- * 并注入 admin token。前端不接触 admin token（Constitution Principle V）。
+ * 请求发送到 /api/bff/proxy/v1/providers* /health/keys；**仅当 BFF
+ * MODEL_PROVIDER_SOURCE=gateway 时** BFF 的 llm-proxy 才把 /proxy/v1/providers*
+ * 改写为 intellect-gateway /v1/admin/*（Bearer API_SERVER_KEY）。默认 'rag'
+ * 模式下这些路径由通用 RAG 代理承接（打到 rag-go/python），本客户端不可用——
+ * 前端面板须以 features.gatewayModelProviders 门控（评审 2026-12-12 P2/P3）。
+ * 前端不接触 admin token（Constitution Principle V）。
  */
 
 import { getAuthorization } from '@/utils/authorization-util';

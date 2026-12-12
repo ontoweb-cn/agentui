@@ -1431,6 +1431,8 @@ export default {
         'No models available. <br>Please add models from the panel on the right.',
       modelManagementLoadFailed:
         'Failed to load model management data. Check the BFF and RAG backend authentication.',
+      modelManagementCapabilityDisabled:
+        'Model management is disabled by backend capabilities (harness capabilities.modelManagement=false). Lists on this page are intentionally empty.',
       retry: 'Retry',
       sourceEmptyTip: 'No data sources added yet. Select one below to connect.',
       seconds: 'seconds',

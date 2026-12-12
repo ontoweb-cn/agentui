@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
 import { Hono } from 'hono';
+import { describe, expect, it } from 'vitest';
 import { createFeaturesRoutes } from './features';
 
 describe('GET /features', () => {
@@ -15,6 +15,7 @@ describe('GET /features', () => {
           tgcAihub: false,
           aistack: false,
           aidevops: false,
+          gatewayModelProviders: false,
         }),
       }),
     );
@@ -32,6 +33,7 @@ describe('GET /features', () => {
           tgcAihub: false,
           aistack: false,
           aidevops: false,
+          gatewayModelProviders: false,
         },
       },
     });
@@ -49,6 +51,7 @@ describe('GET /features', () => {
           tgcAihub: true,
           aistack: true,
           aidevops: true,
+          gatewayModelProviders: true,
         }),
       }),
     );
@@ -60,5 +63,6 @@ describe('GET /features', () => {
     expect(body.data.features.tgcAihub).toBe(true);
     expect(body.data.features.aistack).toBe(true);
     expect(body.data.features.aidevops).toBe(true);
+    expect(body.data.features.gatewayModelProviders).toBe(true);
   });
 });

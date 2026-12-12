@@ -77,7 +77,8 @@ export default {
     admin: {
       runtimeConfig: {
         title: '运行时配置',
-        description: '系统变量（值可编辑）、运行环境与服务配置（均为 kb-platform 端点）。',
+        description:
+          '系统变量（值可编辑）、运行环境与服务配置（均为 kb-platform 端点）。',
         refresh: '刷新',
         variablesTitle: '系统变量',
         filterByName: '按名称过滤',
@@ -1373,6 +1374,8 @@ NER：使用 spaCy NER 和基于规则的关键词提取来抽取实体和关系
       modelEmptyTip: '暂无可用模型,<br>请先在右侧面板添加模型。',
       modelManagementLoadFailed:
         '模型管理数据加载失败，请检查 BFF 与 RAG 后端的认证配置。',
+      modelManagementCapabilityDisabled:
+        '模型管理能力已被后端能力声明关闭（capabilities.modelManagement=false），本页列表为刻意的空态而非故障。',
       retry: '重试',
       sourceEmptyTip: '暂未添加任何数据源，请从下方选择一个进行连接。',
       seconds: '秒',

@@ -1,10 +1,10 @@
-import { describe, it, expect } from 'vitest';
-import { resolveFeatures } from '../services/features';
-import type { UidConfigResult } from '../services/uid-assertion';
+import { describe, expect, it } from 'vitest';
 import type { AihubConfigResult } from '../services/aihub-assertion';
+import type { AistackConfigResult } from '../services/aistack-config';
+import { resolveFeatures } from '../services/features';
 import type { KgConfigResult } from '../services/kg-config';
 import type { TgcAihubConfigResult } from '../services/tgc-aihub-config';
-import type { AistackConfigResult } from '../services/aistack-config';
+import type { UidConfigResult } from '../services/uid-assertion';
 
 const okConfig: UidConfigResult = {
   ok: true,
@@ -340,6 +340,32 @@ describe('resolveFeatures', () => {
         },
         ...loaders,
       ).aidevops,
+    ).toBe(false);
+  });
+
+  it('gatewayModelProviders 仅在 BFF_MODEL_PROVIDER_SOURCE=gateway 时开启', () => {
+    const loaders = [
+      () => okConfig,
+      () => okAihub,
+      () => okKg,
+      () => disabledTgcAihub,
+      () => disabledAistack,
+    ] as const;
+
+    // 显式 gateway（大小写/空白容忍）
+    expect(
+      resolveFeatures({ BFF_MODEL_PROVIDER_SOURCE: ' Gateway ' }, ...loaders)
+        .gatewayModelProviders,
+    ).toBe(true);
+    // 缺省与显式 rag/非法值一律 false（面板必须与 llm-proxy 挂载同源）
+    expect(resolveFeatures({}, ...loaders).gatewayModelProviders).toBe(false);
+    expect(
+      resolveFeatures({ BFF_MODEL_PROVIDER_SOURCE: 'rag' }, ...loaders)
+        .gatewayModelProviders,
+    ).toBe(false);
+    expect(
+      resolveFeatures({ BFF_MODEL_PROVIDER_SOURCE: 'bogus' }, ...loaders)
+        .gatewayModelProviders,
     ).toBe(false);
   });
 

@@ -1,16 +1,22 @@
 import { Hono } from 'hono';
 import { getCookie } from 'hono/cookie';
-import { proxy as proxyToUpstream, type ProxyRequest } from '../services/intellect-rag-client';
-import { streamResponse } from '../utils/response';
-import { resolveMemberInfoFromContext } from '../services/member-id-resolver';
 import { getAuthSession } from '../middleware/auth-session';
-import type { BackendStore, HarnessStore } from '../types';
+import {
+  proxy as proxyToUpstream,
+  type ProxyRequest,
+} from '../services/intellect-rag-client';
+import { resolveMemberInfoFromContext } from '../services/member-id-resolver';
 import { resolveRagBackendId } from '../services/rag-plugin-backend';
-import { IDP_SESSION_COOKIE, resolveUidAssertion } from '../services/uid-assertion-exchange';
+import {
+  IDP_SESSION_COOKIE,
+  resolveUidAssertion,
+} from '../services/uid-assertion-exchange';
+import type { BackendStore, HarnessStore } from '../types';
 import {
   getModelMgmtServiceTokenMode,
   isImtCanvasAgentsEnabled,
 } from '../utils/feature-flags';
+import { streamResponse } from '../utils/response';
 
 interface ProxyVariables {
   backendStore: BackendStore;
@@ -213,10 +219,10 @@ proxyRoutes.all('/proxy/v1/*', async (c) => {
   const idpSessionKey = getCookie(c, IDP_SESSION_COOKIE);
   const uidAssertion =
     idpSessionKey && !forceServiceToken
-      ? (await resolveUidAssertion(
+      ? ((await resolveUidAssertion(
           idpSessionKey,
           (process.env.BFF_UID_ASSERTION_AUD_RAG ?? '').trim() || 'kb-app',
-        )) ?? undefined
+        )) ?? undefined)
       : undefined;
 
   const proxyReq: ProxyRequest = {
@@ -254,7 +260,9 @@ proxyRoutes.all('/proxy/v1/*', async (c) => {
   }
 
   const elapsed = Date.now() - startedAt;
-  console.log(`[proxy] ${method} ${fullPath} - ${upstream.status} (${elapsed}ms)`);
+  console.log(
+    `[proxy] ${method} ${fullPath} - ${upstream.status} (${elapsed}ms)`,
+  );
 
   // 上游 401 处理(docs/model-provider-empty-models-fix-design.md §4.2):
   // - 一律记录诊断日志(上游响应体;信封不含令牌,日志语句本身不含 Authorization)
@@ -265,10 +273,22 @@ proxyRoutes.all('/proxy/v1/*', async (c) => {
   //   管理令牌失效无法靠重新登录解决,透传会形成登出循环;非模型路径的全局
   //   诚实化见设计文档 §7(后续项)。
   if (upstream.status === 401) {
-    const bodyText = await upstream.clone().text().catch(() => '');
+    const bodyText = await upstream
+      .clone()
+      .text()
+      .catch(() => '');
     console.warn(
       `[proxy] upstream 401 ${method} ${fullPath}: ${bodyText.slice(0, 500)}`,
     );
+    // 评审 2026-12-12 P2:BFF_PROXY_HONEST_401=true 关闭改写——401 一律原样
+    // 透传(诊断/联调模式)。默认关闭,保持「防社区模式登出循环」的历史语义;
+    // 该改写面即 r32 生产事故中「401 被改写成 200+data:null」的链路,给部署侧
+    // 留一键诚实化的逃生口。诊断日志不受开关影响(上行 warn 照记)。
+    if (
+      (process.env.BFF_PROXY_HONEST_401 ?? '').trim().toLowerCase() === 'true'
+    ) {
+      return streamResponse(upstream);
+    }
     const isDatasetPath =
       relativePath === 'datasets' || relativePath.startsWith('datasets/');
     // Identity failures are recoverable by re-authenticating, so surface the
@@ -278,7 +298,9 @@ proxyRoutes.all('/proxy/v1/*', async (c) => {
     // loop, so they keep the empty-data rewrite below.
     // 数据集路径与模型管理同属成员身份请求：静默改写会让前端拿到空下拉，
     // 因此同样透传 401。
-    const isIdentityFailure = /identity required|Unauthorized '401/i.test(bodyText);
+    const isIdentityFailure = /identity required|Unauthorized '401/i.test(
+      bodyText,
+    );
     if (
       (sessionToken && (isModelMgmtPath || isDatasetPath)) ||
       isIdentityFailure
