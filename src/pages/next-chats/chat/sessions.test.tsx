@@ -37,19 +37,7 @@ jest.mock('../hooks/use-chat-url', () => ({
   useChatUrlParams: () => ({ setConversationBoth: jest.fn() }),
 }));
 
-jest.mock('@/components/embed-dialog/use-show-embed-dialog', () => ({
-  useShowEmbedModal: () => ({
-    showEmbedModal: jest.fn(),
-    hideEmbedModal: jest.fn(),
-    embedVisible: false,
-    beta: undefined,
-  }),
-}));
-
-jest.mock('@/components/embed-dialog', () => ({
-  __esModule: true,
-  default: () => null,
-}));
+// 嵌入按钮与 EmbedDialog 已随 system tokens 面退役移除（D-PYF-05），mock 一并删除。
 
 jest.mock('./conversation-dropdown', () => ({
   ConversationDropdown: () => null,

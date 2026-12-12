@@ -11,9 +11,6 @@ const {
   userInfo,
   tenantInfo,
   getSystemVersion,
-  getSystemTokenList,
-  removeSystemToken,
-  createSystemToken,
   getSystemConfig,
 } = api;
 
@@ -46,18 +43,7 @@ const methods = {
     url: getSystemVersion,
     method: 'get',
   },
-  listToken: {
-    url: getSystemTokenList,
-    method: 'get',
-  },
-  createToken: {
-    url: createSystemToken,
-    method: 'post',
-  },
-  removeToken: {
-    url: removeSystemToken,
-    method: 'delete',
-  },
+  // system tokens 三项已随 tokens 面退役移除（D-PYF-05）
   getSystemConfig: {
     url: getSystemConfig,
     method: 'get',

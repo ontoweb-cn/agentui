@@ -301,9 +301,7 @@ export default {
 
   // system
   getSystemVersion: `${restAPIv1}/system/version`,
-  getSystemTokenList: `${restAPIv1}/system/tokens`,
-  createSystemToken: `${restAPIv1}/system/tokens`,
-  removeSystemToken: `${restAPIv1}/system/tokens`,
+  // system tokens 三项已随 tokens 面退役移除（D-PYF-05，rag-go W6 已删）
   getSystemConfig: `${restAPIv1}/system/config`,
 
   // flow — spec-008: 画布相关 endpoint 已迁到 bffCanvas

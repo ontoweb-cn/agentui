@@ -1,6 +1,4 @@
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog';
-import EmbedDialog from '@/components/embed-dialog';
-import { useShowEmbedModal } from '@/components/embed-dialog/use-show-embed-dialog';
 import { useIsMobile } from '@/components/hooks/use-mobile';
 import { IntellectAvatar } from '@/components/intellect-avatar';
 import { MoreButton } from '@/components/more-button';
@@ -8,12 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { SearchInput } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
-import { SharedFrom } from '@/constants/chat';
 import {
   useFetchChat,
   useGetChatSearchParams,
@@ -24,13 +16,11 @@ import {
   LucideListChecks,
   LucidePanelLeftClose,
   LucidePlus,
-  LucideSend,
   LucideTrash2,
   LucideUndo2,
 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router';
 import { useChatUrlParams } from '../hooks/use-chat-url';
 import { useHandleClickConversationCard } from '../hooks/use-click-card';
 import { useSelectDerivedConversationList } from '../hooks/use-select-conversation-list';
@@ -249,9 +239,9 @@ function SessionPanel({
 
   const selectedCount = useMemo(() => selectedIds.size, [selectedIds]);
 
-  const { id } = useParams();
-  const { showEmbedModal, hideEmbedModal, embedVisible, beta } =
-    useShowEmbedModal();
+  // 嵌入按钮与 EmbedDialog 已随 system tokens 面退役移除（F-S1/D-PYF-05，
+  // pyexit-final 2026-12-12）：tokens 面在 rag-go W6 已删，嵌入流程的
+  // token 前置校验恒失败（点击只会报 tokenError）。
 
   // 窄屏抽屉里选中会话即关闭;桌面侧栏保持展开
   const selectConversation = (conversationId: string, isNew: boolean) => {
@@ -273,29 +263,6 @@ function SessionPanel({
             {data.name || t('chat.newConversation')}
           </span>
         </div>
-
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              onClick={showEmbedModal}
-              size="icon-xs"
-              aria-label={'嵌入到网站'}
-              data-testid="chat-detail-embed-open"
-            >
-              <LucideSend />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{t('common.embedIntoSite')}</TooltipContent>
-        </Tooltip>
-
-        <EmbedDialog
-          visible={embedVisible}
-          hideModal={hideEmbedModal}
-          token={id!}
-          from={SharedFrom.Chat}
-          beta={beta}
-          isAgent={false}
-        />
 
         <Button
           variant="transparent"

@@ -19,7 +19,6 @@ import {
   LucideScrollText,
   LucideServer,
   LucideShieldAlert,
-  LucideUnplug,
   LucideUser,
   LucideUsers,
 } from 'lucide-react';
@@ -98,11 +97,8 @@ export const settingMenuItems = (t: TFunction, isAdmin: boolean) => {
       label: t('setting.profile'),
       key: Routes.Profile,
     },
-    {
-      icon: <LucideUnplug className="size-[1em]" />,
-      label: t('setting.api'),
-      key: Routes.Api,
-    },
+    // API 令牌页（Routes.Api）已随 system tokens 面退役移除（D-PYF-05，
+    // pyexit-final 2026-12-12）：rag-go W6 删 tokens 面后该页对 9382 已 404。
   ];
   return items;
 };

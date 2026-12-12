@@ -17,22 +17,12 @@
  * - 登出:setCookie(imt_token, '', {maxAge:0}) 清除
  */
 
-import { Hono } from 'hono';
 import type { Context } from 'hono';
-import { setCookie, deleteCookie, getCookie } from 'hono/cookie';
-import type { BackendStore, HarnessStore } from '../types/stores';
-import type { AuthSession } from '../types/auth';
-import { AUTH_COOKIE_NAME, AUTH_COOKIE_MAX_AGE, AUTH_COOKIE_PATH } from '../types/auth';
-import type { AuthMode } from '../types/tenant';
-import { getAuthSession, AUTH_SESSION_KEY } from '../middleware/auth-session';
-import { getRagBaseUrl } from '../utils/rag-base-url';
-import {
-  lookupImtSessions,
-  recordImtSession,
-  removeImtSessions,
-} from '../services/imt-session-map';
+import { Hono } from 'hono';
+import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
+import { createHash, randomBytes } from 'node:crypto';
+import { AUTH_SESSION_KEY, getAuthSession } from '../middleware/auth-session';
 import { verifyLogoutToken } from '../services/backchannel-logout';
-import { loadSsoConfig } from '../services/sso-config';
 import {
   BFF_OAUTH_CALLBACK_PATH,
   resolveFrontendBasePath,
@@ -42,6 +32,37 @@ import {
   resolveRouterHomePath,
   shouldUseSecureCookie,
 } from '../services/frontend-base';
+import { exchangeCodeForIdpTokens } from '../services/idp-client';
+import {
+  isIdpPassthroughUsable,
+  loadIdpPassthroughConfig,
+} from '../services/idp-config';
+import {
+  deleteIdpTokens,
+  idpSessionKey,
+  putIdpTokens,
+} from '../services/idp-token-store';
+import {
+  lookupImtSessions,
+  recordImtSession,
+  removeImtSessions,
+} from '../services/imt-session-map';
+import { loadSsoConfig } from '../services/sso-config';
+import { getLoginProviders } from '../services/sso-providers';
+import { clearSsoProviderCookie } from '../services/sso-state';
+import {
+  IDP_SESSION_COOKIE,
+  invalidateUidAssertions,
+} from '../services/uid-assertion-exchange';
+import type { AuthSession } from '../types/auth';
+import {
+  AUTH_COOKIE_MAX_AGE,
+  AUTH_COOKIE_NAME,
+  AUTH_COOKIE_PATH,
+} from '../types/auth';
+import type { BackendStore, HarnessStore } from '../types/stores';
+import type { AuthMode } from '../types/tenant';
+import { resolveRagBaseUrl } from '../utils/rag-base-url';
 
 // 兼容：历史上这些 helper 定义在本文件并被外部 import；现真源在 services/frontend-base。
 export {
@@ -51,23 +72,6 @@ export {
   resolvePublicOrigin,
   resolveRouterHomePath,
 };
-import { clearSsoProviderCookie } from '../services/sso-state';
-import { getLoginProviders } from '../services/sso-providers';
-import { createHash, randomBytes } from 'node:crypto';
-import {
-  isIdpPassthroughUsable,
-  loadIdpPassthroughConfig,
-} from '../services/idp-config';
-import { exchangeCodeForIdpTokens } from '../services/idp-client';
-import {
-  deleteIdpTokens,
-  idpSessionKey,
-  putIdpTokens,
-} from '../services/idp-token-store';
-import {
-  IDP_SESSION_COOKIE,
-  invalidateUidAssertions,
-} from '../services/uid-assertion-exchange';
 
 /**
  * OAuth state cookie 名(用于 CSRF 防护,在 /auth/login/:channel 时写入,
@@ -154,7 +158,10 @@ function fail(code: number, message: string) {
 /**
  * 获取 tenant 的 authMode,默认 intellect-community(向后兼容)。
  */
-export function getAuthMode(backendStore: BackendStore | undefined, tenantId: string): AuthMode {
+export function getAuthMode(
+  backendStore: BackendStore | undefined,
+  tenantId: string,
+): AuthMode {
   if (!backendStore) return 'intellect-community';
   const tenant = backendStore.getBackend(tenantId);
   return tenant?.authMode ?? 'intellect-community';
@@ -255,9 +262,11 @@ export function resolveOAuthRedirectUri(c: {
 }
 
 /** 登出链 IdP（A2）/back-channel 接收端（A1）的 env 读取。 */
-const getIdpLogoutUrl = () => process.env.BFF_OAUTH_IDP_LOGOUT_URL?.trim() || '';
+const getIdpLogoutUrl = () =>
+  process.env.BFF_OAUTH_IDP_LOGOUT_URL?.trim() || '';
 const getIdpIssuer = () => process.env.BFF_OAUTH_IDP_ISSUER?.trim() || '';
-const getExpectedAud = () => process.env.BFF_OAUTH_EXPECTED_AUD?.trim() || 'ia-intellect-team';
+const getExpectedAud = () =>
+  process.env.BFF_OAUTH_EXPECTED_AUD?.trim() || 'ia-intellect-team';
 
 /**
  * 登录流程失败回登录页+错误参数（B1）：浏览器导航 302，前端 login-next 读取
@@ -270,7 +279,10 @@ function ssoErrorRedirect(
   code: string,
 ) {
   const base = resolveFrontendBaseUrl(c);
-  return c.redirect(`${base}/login-next?ssoError=${encodeURIComponent(code)}`, 302);
+  return c.redirect(
+    `${base}/login-next?ssoError=${encodeURIComponent(code)}`,
+    302,
+  );
 }
 
 /**
@@ -293,23 +305,34 @@ function sanitizeReturnTo(raw: string | undefined): string {
   const value = (raw ?? '').trim();
   if (!value || !value.startsWith('/')) return '';
   if (value.startsWith('//') || value.startsWith('/\\')) return '';
-  if (/[\x00-\x1f\x7f\\]/.test(value)) return '';
+  // 控制字符检查用码点判断（no-control-regex 规则禁止 \x00-\x1f 字面量）。
+  const hasControlChar = [...value].some((ch) => {
+    const code = ch.charCodeAt(0);
+    return code < 0x20 || code === 0x7f || ch === '\\';
+  });
+  if (hasControlChar) return '';
   const path = value.split('?')[0];
   if (path === '/login' || path === '/login-next') return '';
   // 只允许回到页面路径：禁止跳回 API/网关端点，避免登录后被诱导触发同源 GET。
   if (path === '/api' || path.startsWith('/api/')) return '';
-  if (path === '/intellect-gateway' || path.startsWith('/intellect-gateway/')) return '';
+  if (path === '/intellect-gateway' || path.startsWith('/intellect-gateway/'))
+    return '';
   return value;
 }
 
 function encodeReturnTo(state: string, returnTo: string): string {
-  return Buffer.from(JSON.stringify({ s: state, r: returnTo }), 'utf-8').toString('base64url');
+  return Buffer.from(
+    JSON.stringify({ s: state, r: returnTo }),
+    'utf-8',
+  ).toString('base64url');
 }
 
 function decodeReturnTo(raw: string | undefined, state: string): string {
   if (!raw) return '';
   try {
-    const parsed = JSON.parse(Buffer.from(raw, 'base64url').toString('utf-8')) as {
+    const parsed = JSON.parse(
+      Buffer.from(raw, 'base64url').toString('utf-8'),
+    ) as {
       s?: string;
       r?: string;
     };
@@ -361,7 +384,9 @@ authRoutes.get('/auth/config', (c) => {
       sso: {
         enabled: ssoConfig.enabled,
         autoRedirect:
-          authMode === 'intellect-enterprise' && ssoConfig.enabled && ssoConfig.autoRedirect,
+          authMode === 'intellect-enterprise' &&
+          ssoConfig.enabled &&
+          ssoConfig.autoRedirect,
         defaultProvider: ssoConfig.defaultProvider,
       },
     }),
@@ -403,12 +428,22 @@ authRoutes.post('/auth/login', async (c) => {
     // email → login_name 映射(前端社区版字段兼容)
     const resolvedLoginName = login_name ?? email;
     if (!resolvedLoginName || !password) {
-      return c.json(fail(400, 'login_name (or email) and password are required'), 400);
+      return c.json(
+        fail(400, 'login_name (or email) and password are required'),
+        400,
+      );
     }
 
-    const backend = getEnterpriseBackend(backendStore, c.get('harnessStore'), tenantId);
+    const backend = getEnterpriseBackend(
+      backendStore,
+      c.get('harnessStore'),
+      tenantId,
+    );
     if (!backend) {
-      return c.json(fail(502, 'Enterprise backend not configured for tenant'), 502);
+      return c.json(
+        fail(502, 'Enterprise backend not configured for tenant'),
+        502,
+      );
     }
     let resp: Response;
     try {
@@ -417,7 +452,10 @@ authRoutes.post('/auth/login', async (c) => {
         body: JSON.stringify({ login_name: resolvedLoginName, password }),
       });
     } catch (err) {
-      console.error('[auth] intellect-team login fetch error:', (err as Error).message);
+      console.error(
+        '[auth] intellect-team login fetch error:',
+        (err as Error).message,
+      );
       return c.json(fail(502, 'intellect-team unreachable'), 502);
     }
 
@@ -426,8 +464,15 @@ authRoutes.post('/auth/login', async (c) => {
     }
     if (resp.status === 429) {
       // gateway brute-force 锁定:透传上游错误信息,避免前端误判为凭证错误
-      const body = await resp.json().catch(() => ({ message: 'Too many failed attempts. Try again later.' })) as { message?: string };
-      return c.json(fail(429, body.message ?? 'Too many failed attempts. Try again later.'), 429);
+      const body = (await resp
+        .json()
+        .catch(() => ({
+          message: 'Too many failed attempts. Try again later.',
+        }))) as { message?: string };
+      return c.json(
+        fail(429, body.message ?? 'Too many failed attempts. Try again later.'),
+        429,
+      );
     }
     if (!resp.ok) {
       const text = await resp.text().catch(() => '');
@@ -465,7 +510,12 @@ authRoutes.post('/auth/login', async (c) => {
   }
 
   // 社区版:透传到 intellect-rag /api/v1/auth/login
-  const ragBaseUrl = getRagBaseUrl();
+  // D-PYF-07 (pyexit-final 2026-12-12): 社区腿改 RULES 感知——RAG_GO_RULES 的
+  // /api/v1/auth 条目把登录链切 rag-go（withIdentity 含 itsdangerous 通道，
+  // 同钥同列，Python 签发的旧会话令牌同样可解析）；未配置规则时回落
+  // INTELLECT_RAG_URL（旧行为）。原「刻意不走 RULES」注释的前提
+  // （rag-go 只认身份头）已随 api-token 通道与其 dangerous 通道收编失效。
+  const ragBaseUrl = resolveRagBaseUrl('/api/v1/auth/login');
 
   let resp: Response;
   try {
@@ -475,7 +525,10 @@ authRoutes.post('/auth/login', async (c) => {
       body: JSON.stringify(body),
     });
   } catch (err) {
-    console.error('[auth] intellect-rag login fetch error:', (err as Error).message);
+    console.error(
+      '[auth] intellect-rag login fetch error:',
+      (err as Error).message,
+    );
     return c.json(fail(502, 'intellect-rag unreachable'), 502);
   }
 
@@ -490,7 +543,11 @@ authRoutes.post('/auth/login', async (c) => {
 
   // Intellect-RAG 响应已是 {code, data, message} 格式,直接透传,不再用 ok() 包装
   // (避免双层嵌套 {code:0, data:{code:0, data:{...}}})
-  const data = (await resp.json()) as RagLoginResponse & { code?: number; data?: unknown; message?: string };
+  const data = (await resp.json()) as RagLoginResponse & {
+    code?: number;
+    data?: unknown;
+    message?: string;
+  };
   const authorizationHeader = resp.headers.get('Authorization');
 
   // 若 Intellect-RAG 响应已是 {code:0, data:{...}} 格式,补充 access_token 到 data
@@ -519,15 +576,16 @@ authRoutes.get('/auth/me', async (c) => {
   const authMode = getAuthMode(backendStore, tenantId);
 
   if (authMode !== 'intellect-enterprise') {
-    // 刻意不走 resolveRagBaseUrl/RAG_GO_RULES（评审十七轮 P2-1）：这里携带的是
-    // python 登录会话的 Authorization 令牌，只有 python /users/me 能解析会话身份
-    // （rag-go withIdentity 只认 X-Intellect-* 身份头，不认 imt_ 会话）。该分支在
-    // intellect-enterprise（prod 现态）下不执行；python users 面退役（E5 删码）时
-    // 随登录面一起消亡。
-    const ragBaseUrl = getRagBaseUrl();
+    // D-PYF-07 (pyexit-final 2026-12-12): 社区 /auth/me 改 RULES 感知——
+    // rag-go withIdentity 含 itsdangerous 通道（同钥同列），Python 签发的
+    // 旧会话令牌与 rag-go 新签发令牌均可解析；未配规则回落旧行为。
+    const ragBaseUrl = resolveRagBaseUrl('/api/v1/users/me');
     const authHeader = c.req.header('Authorization');
     if (!authHeader) {
-      return c.json(fail(401, 'Unauthorized: missing Authorization header'), 401);
+      return c.json(
+        fail(401, 'Unauthorized: missing Authorization header'),
+        401,
+      );
     }
 
     let resp: Response;
@@ -539,7 +597,10 @@ authRoutes.get('/auth/me', async (c) => {
         },
       });
     } catch (err) {
-      console.error('[auth] intellect-rag /me fetch error:', (err as Error).message);
+      console.error(
+        '[auth] intellect-rag /me fetch error:',
+        (err as Error).message,
+      );
       return c.json(fail(502, 'intellect-rag unreachable'), 502);
     }
 
@@ -563,9 +624,16 @@ authRoutes.get('/auth/me', async (c) => {
   }
 
   // 企业版模式:调 intellect-team GET /api/members/me(用 member token 鉴权)
-  const backend = getEnterpriseBackend(backendStore, c.get('harnessStore'), tenantId);
+  const backend = getEnterpriseBackend(
+    backendStore,
+    c.get('harnessStore'),
+    tenantId,
+  );
   if (!backend) {
-    return c.json(fail(502, 'Enterprise backend not configured for tenant'), 502);
+    return c.json(
+      fail(502, 'Enterprise backend not configured for tenant'),
+      502,
+    );
   }
   const { baseUrl } = backend;
 
@@ -579,7 +647,10 @@ authRoutes.get('/auth/me', async (c) => {
       },
     });
   } catch (err) {
-    console.error('[auth] intellect-team /me fetch error:', (err as Error).message);
+    console.error(
+      '[auth] intellect-team /me fetch error:',
+      (err as Error).message,
+    );
     return c.json(fail(502, 'intellect-team unreachable'), 502);
   }
 
@@ -623,28 +694,39 @@ authRoutes.post('/auth/register', async (c) => {
 
   if (authMode === 'intellect-enterprise') {
     // 企业版:调 intellect-team POST /api/members/register
-    const { login_name, email, password, display_name, nickname, invite_code } = body as {
-      login_name?: string;
-      email?: string;
-      password?: string;
-      display_name?: string;
-      nickname?: string;
-      /** 邀请码(网关侧已实现该契约,生产部署要求时必填;是否必填由网关裁决) */
-      invite_code?: string;
-    };
+    const { login_name, email, password, display_name, nickname, invite_code } =
+      body as {
+        login_name?: string;
+        email?: string;
+        password?: string;
+        display_name?: string;
+        nickname?: string;
+        /** 邀请码(网关侧已实现该契约,生产部署要求时必填;是否必填由网关裁决) */
+        invite_code?: string;
+      };
     // 前端字段兼容:login_name 优先,其次 email;display_name 优先,其次 nickname
     const resolvedLoginName = login_name ?? email;
     const resolvedDisplayName = display_name ?? nickname;
     if (!resolvedLoginName || !password || !resolvedDisplayName) {
       return c.json(
-        fail(400, 'login_name (or email), password and display_name (or nickname) are required'),
+        fail(
+          400,
+          'login_name (or email), password and display_name (or nickname) are required',
+        ),
         400,
       );
     }
 
-    const backend = getEnterpriseBackend(backendStore, c.get('harnessStore'), tenantId);
+    const backend = getEnterpriseBackend(
+      backendStore,
+      c.get('harnessStore'),
+      tenantId,
+    );
     if (!backend) {
-      return c.json(fail(502, 'Enterprise backend not configured for tenant'), 502);
+      return c.json(
+        fail(502, 'Enterprise backend not configured for tenant'),
+        502,
+      );
     }
     let resp: Response;
     try {
@@ -663,12 +745,18 @@ authRoutes.post('/auth/register', async (c) => {
         }),
       });
     } catch (err) {
-      console.error('[auth] intellect-team register fetch error:', (err as Error).message);
+      console.error(
+        '[auth] intellect-team register fetch error:',
+        (err as Error).message,
+      );
       return c.json(fail(502, 'intellect-team unreachable'), 502);
     }
 
     if (resp.status === 409) {
-      return c.json(fail(409, 'Registration conflict: login_name already exists'), 409);
+      return c.json(
+        fail(409, 'Registration conflict: login_name already exists'),
+        409,
+      );
     }
     if (resp.status === 400) {
       // 400 细分:网关(≥2026-10 邀请码版)返回结构化 code(D6 契约),按 code
@@ -697,7 +785,10 @@ authRoutes.post('/auth/register', async (c) => {
       if (!code && /invite/i.test(text)) {
         // 旧网关兜底:文案提及 invite 时给出笼统邀请码指引。
         return c.json(
-          fail(400, '邀请码缺失或无效(Registration requires a valid invite code)'),
+          fail(
+            400,
+            '邀请码缺失或无效(Registration requires a valid invite code)',
+          ),
           400,
         );
       }
@@ -708,19 +799,25 @@ authRoutes.post('/auth/register', async (c) => {
     }
     if (!resp.ok) {
       const text = await resp.text().catch(() => '');
-      console.error(`[auth] intellect-team register failed: ${resp.status}`, text);
+      console.error(
+        `[auth] intellect-team register failed: ${resp.status}`,
+        text,
+      );
       return c.json(
         fail(resp.status, 'intellect-team register failed'),
         resp.status as 400 | 500 | 502 | 503,
       );
     }
 
-    const data = (await resp.json()) as { member_id: string; registration_pending: number };
+    const data = (await resp.json()) as {
+      member_id: string;
+      registration_pending: number;
+    };
     return c.json(ok(data), 201);
   }
 
-  // 社区版:透传到 intellect-rag /api/v1/users
-  const ragBaseUrl = getRagBaseUrl();
+  // 社区版:透传到 intellect-rag /api/v1/users（D-PYF-07: RULES 感知切 rag-go）
+  const ragBaseUrl = resolveRagBaseUrl('/api/v1/users');
 
   let resp: Response;
   try {
@@ -730,7 +827,10 @@ authRoutes.post('/auth/register', async (c) => {
       body: JSON.stringify(body),
     });
   } catch (err) {
-    console.error('[auth] intellect-rag register fetch error:', (err as Error).message);
+    console.error(
+      '[auth] intellect-rag register fetch error:',
+      (err as Error).message,
+    );
     return c.json(fail(502, 'intellect-rag unreachable'), 502);
   }
 
@@ -879,7 +979,8 @@ authRoutes.post('/auth/logout', async (c) => {
       return c.json(ok({ logged_out: true }));
     }
 
-    const ragBaseUrl = getRagBaseUrl();
+    // D-PYF-07: RULES 感知切 rag-go（同钥 itsdangerous 通道解析旧令牌）
+    const ragBaseUrl = resolveRagBaseUrl('/api/v1/auth/logout');
     let resp: Response;
     try {
       resp = await fetch(`${ragBaseUrl}/api/v1/auth/logout`, {
@@ -888,13 +989,18 @@ authRoutes.post('/auth/logout', async (c) => {
       });
     } catch (err) {
       // 网络错误仍返回成功(本地登出,用户视角已登出)
-      console.error('[auth] intellect-rag logout fetch error:', (err as Error).message);
+      console.error(
+        '[auth] intellect-rag logout fetch error:',
+        (err as Error).message,
+      );
       return c.json(ok({ logged_out: true }));
     }
 
     if (!resp.ok) {
       // 上游登出失败(token 已过期等),返回成功(用户视角已登出)
-      console.warn(`[auth] intellect-rag logout returned ${resp.status}, logged out locally anyway`);
+      console.warn(
+        `[auth] intellect-rag logout returned ${resp.status}, logged out locally anyway`,
+      );
     }
     return c.json(ok({ logged_out: true }));
   }
@@ -906,7 +1012,11 @@ authRoutes.post('/auth/logout', async (c) => {
     return respondLogout(c);
   }
 
-  const backend = getEnterpriseBackend(backendStore, c.get('harnessStore'), tenantId);
+  const backend = getEnterpriseBackend(
+    backendStore,
+    c.get('harnessStore'),
+    tenantId,
+  );
   if (!backend) {
     // backend 未配置也清 cookie(本地登出)
     deleteCookie(c, AUTH_COOKIE_NAME, { path: AUTH_COOKIE_PATH });
@@ -926,7 +1036,10 @@ authRoutes.post('/auth/logout', async (c) => {
   } catch (err) {
     // 网络错误仍清 cookie(本地登出,与社区版行为一致:用户视角已登出)
     deleteCookie(c, AUTH_COOKIE_NAME, { path: AUTH_COOKIE_PATH });
-    console.error('[auth] intellect-team logout fetch error:', (err as Error).message);
+    console.error(
+      '[auth] intellect-team logout fetch error:',
+      (err as Error).message,
+    );
     return c.json(ok({ logged_out: true }));
   }
 
@@ -935,7 +1048,9 @@ authRoutes.post('/auth/logout', async (c) => {
 
   if (!resp.ok) {
     // 上游登出失败(token 已过期等),但本地 cookie 已清,返回成功(用户视角已登出)
-    console.warn(`[auth] intellect-team logout returned ${resp.status}, cookie cleared anyway`);
+    console.warn(
+      `[auth] intellect-team logout returned ${resp.status}, cookie cleared anyway`,
+    );
   }
   return respondLogout(c);
 });
@@ -958,18 +1073,24 @@ authRoutes.post('/auth/logout', async (c) => {
  *
  * 只接受与前端同源的绝对地址，避免把已登出用户带去任意外部站点。
  */
-function resolvePostLogoutRedirect(c: Context<{ Variables: AuthVariables }>): string {
+function resolvePostLogoutRedirect(
+  c: Context<{ Variables: AuthVariables }>,
+): string {
   const fallback = `${resolveFrontendBaseUrl(c)}/login-next`;
   const configured = process.env.BFF_OAUTH_POST_LOGOUT_REDIRECT_URI?.trim();
   if (!configured) return fallback;
   try {
     if (new URL(configured).origin !== new URL(fallback).origin) {
-      console.warn('[auth] BFF_OAUTH_POST_LOGOUT_REDIRECT_URI 与前端不同源,已忽略');
+      console.warn(
+        '[auth] BFF_OAUTH_POST_LOGOUT_REDIRECT_URI 与前端不同源,已忽略',
+      );
       return fallback;
     }
     return configured;
   } catch {
-    console.warn('[auth] BFF_OAUTH_POST_LOGOUT_REDIRECT_URI 不是合法绝对 URL,已忽略');
+    console.warn(
+      '[auth] BFF_OAUTH_POST_LOGOUT_REDIRECT_URI 不是合法绝对 URL,已忽略',
+    );
     return fallback;
   }
 }
@@ -1015,7 +1136,13 @@ const backchannelLogoutHandler = async (
   const idpIssuer = loadSsoConfig().idpIssuer || getIdpIssuer();
   if (!idpIssuer) {
     // 未启用：503（IdP outbox 按退避重试；运维未配置时明确可见）
-    return c.json(fail(503, 'back-channel logout not configured (BFF_OAUTH_IDP_ISSUER missing)'), 503);
+    return c.json(
+      fail(
+        503,
+        'back-channel logout not configured (BFF_OAUTH_IDP_ISSUER missing)',
+      ),
+      503,
+    );
   }
 
   const bodyText = await c.req.text().catch(() => '');
@@ -1032,7 +1159,10 @@ const backchannelLogoutHandler = async (
     });
     sub = typeof claims.sub === 'string' ? claims.sub : '';
   } catch (err) {
-    console.error('[auth] back-channel logout token rejected:', (err as Error).message);
+    console.error(
+      '[auth] back-channel logout token rejected:',
+      (err as Error).message,
+    );
     return c.json(fail(400, 'invalid logout_token'), 400);
   }
   if (!sub) {
@@ -1043,11 +1173,19 @@ const backchannelLogoutHandler = async (
   // 评审 F-R1：先撤销、成功后才移除映射——撤销失败返回 503 让 IdP 重试，
   // 映射保留（原实现先清映射、失败即丢通知 → 会话残留至 TTL）。
   const tokens = lookupImtSessions(sub);
-  console.error(`[auth] back-channel logout: sub=${sub} tokens=${tokens.length}`);
+  console.error(
+    `[auth] back-channel logout: sub=${sub} tokens=${tokens.length}`,
+  );
   const backendStore = c.get('backendStore');
-  const backend = getEnterpriseBackend(backendStore, c.get('harnessStore'), '0');
+  const backend = getEnterpriseBackend(
+    backendStore,
+    c.get('harnessStore'),
+    '0',
+  );
   if (!backend) {
-    console.error('[auth] back-channel logout: enterprise backend not configured → 503 retryable');
+    console.error(
+      '[auth] back-channel logout: enterprise backend not configured → 503 retryable',
+    );
     return c.json(fail(503, 'enterprise backend not configured'), 503);
   }
 
@@ -1068,12 +1206,21 @@ const backchannelLogoutHandler = async (
       }
     } catch (err) {
       failed.push(token);
-      console.error('[auth] back-channel revoke fetch error:', (err as Error).message);
+      console.error(
+        '[auth] back-channel revoke fetch error:',
+        (err as Error).message,
+      );
     }
   }
   if (failed.length > 0) {
-    removeImtSessions(sub, tokens.filter((t) => !failed.includes(t)));
-    return c.json(fail(503, `revocation failed for ${failed.length} token(s)`), 503);
+    removeImtSessions(
+      sub,
+      tokens.filter((t) => !failed.includes(t)),
+    );
+    return c.json(
+      fail(503, `revocation failed for ${failed.length} token(s)`),
+      503,
+    );
   }
   removeImtSessions(sub, tokens);
   return c.json(ok({ revoked: tokens.length }));
@@ -1101,12 +1248,23 @@ authRoutes.get('/auth/login/channels', async (c) => {
       return c.json(ok([]));
     }
     // spec-014 P2:开关开启时走公开 provider 端点（不携带 API_SERVER_KEY）。
-    const backend = getEnterpriseBackend(backendStore, c.get('harnessStore'), tenantId);
+    const backend = getEnterpriseBackend(
+      backendStore,
+      c.get('harnessStore'),
+      tenantId,
+    );
     if (!backend) {
-      return c.json(fail(502, 'Enterprise backend not configured for tenant'), 502);
+      return c.json(
+        fail(502, 'Enterprise backend not configured for tenant'),
+        502,
+      );
     }
     try {
-      const { providers } = await getLoginProviders(backend.baseUrl, tenantId, ssoConfig);
+      const { providers } = await getLoginProviders(
+        backend.baseUrl,
+        tenantId,
+        ssoConfig,
+      );
       return c.json(
         ok(
           providers.map((provider) => ({
@@ -1119,13 +1277,16 @@ authRoutes.get('/auth/login/channels', async (c) => {
         ),
       );
     } catch (err) {
-      console.error('[auth] sso provider list fetch error:', (err as Error).message);
+      console.error(
+        '[auth] sso provider list fetch error:',
+        (err as Error).message,
+      );
       return c.json(fail(502, 'SSO provider list unavailable'), 502);
     }
   }
 
-  // 社区版:透传到 intellect-rag /api/v1/auth/login/channels
-  const ragBaseUrl = getRagBaseUrl();
+  // 社区版:透传到 intellect-rag /api/v1/auth/login/channels（D-PYF-07: RULES 感知）
+  const ragBaseUrl = resolveRagBaseUrl('/api/v1/auth/login/channels');
 
   let resp: Response;
   try {
@@ -1133,18 +1294,26 @@ authRoutes.get('/auth/login/channels', async (c) => {
       method: 'GET',
     });
   } catch (err) {
-    console.error('[auth] intellect-rag /login/channels fetch error:', (err as Error).message);
+    console.error(
+      '[auth] intellect-rag /login/channels fetch error:',
+      (err as Error).message,
+    );
     return c.json(fail(502, 'intellect-rag unreachable'), 502);
   }
 
   if (!resp.ok) {
     const text = await resp.text().catch(() => '');
-    console.error(`[auth] intellect-rag /login/channels failed: ${resp.status}`, text);
+    console.error(
+      `[auth] intellect-rag /login/channels failed: ${resp.status}`,
+      text,
+    );
     return c.json(fail(502, 'intellect-rag /login/channels failed'), 502);
   }
 
   // Intellect-RAG 响应已是 {code, data, message} 格式,直接透传(不用 ok() 包装)
-  const data = await resp.json().catch(() => ({ code: 0, data: [], message: 'success' }));
+  const data = await resp
+    .json()
+    .catch(() => ({ code: 0, data: [], message: 'success' }));
   return c.json(data);
 });
 
@@ -1172,19 +1341,29 @@ authRoutes.get('/auth/login/:channel', async (c) => {
     // 企业版:调 intellect-team GET /api/oauth/login/{provider}(P4a-4,直接 302 重定向)
     // 比 POST /api/oauth/authorize 更简单:intellect-team 直接返回 302 + Location,
     // BFF 透传 302 即可,无需先 POST 拿 redirect_uri 再 302。
-    const backend = getEnterpriseBackend(backendStore, c.get('harnessStore'), tenantId);
+    const backend = getEnterpriseBackend(
+      backendStore,
+      c.get('harnessStore'),
+      tenantId,
+    );
     if (!backend) {
-      return c.json(fail(502, 'Enterprise backend not configured for tenant'), 502);
+      return c.json(
+        fail(502, 'Enterprise backend not configured for tenant'),
+        502,
+      );
     }
     let resp: Response;
     // M2:probe=1 为无副作用联检(AgentUI 向导/管理页的登录跳转校验),
     // 透传给网关后不写 pending state;真实登录不受影响。
-    const isProbe = c.req.query('probe') === '1' || c.req.query('probe') === 'true';
+    const isProbe =
+      c.req.query('probe') === '1' || c.req.query('probe') === 'true';
     try {
       // D8:invite_code 透传(前端带 ?invite_code= 跳 OAuth 时随流携带,
       // 网关写入 state,callback 兑换注册;缺省不追加,保持 URL 干净)。
       const inviteCode = (c.req.query('invite_code') || '').trim();
-      const inviteQuery = inviteCode ? `&invite_code=${encodeURIComponent(inviteCode)}` : '';
+      const inviteQuery = inviteCode
+        ? `&invite_code=${encodeURIComponent(inviteCode)}`
+        : '';
       const probeQuery = isProbe ? '&probe=1' : '';
       // 登出后的首次登录：读取一次性 Cookie 强制 prompt=login；
       // 也允许显式传 prompt（仅固定枚举），Cookie 优先。
@@ -1206,7 +1385,10 @@ authRoutes.get('/auth/login/:channel', async (c) => {
         { method: 'GET', redirect: 'manual' },
       );
     } catch (err) {
-      console.error('[auth] intellect-team /oauth/login fetch error:', (err as Error).message);
+      console.error(
+        '[auth] intellect-team /oauth/login fetch error:',
+        (err as Error).message,
+      );
       // agentui-sso-logout-loop(B1):浏览器导航失败回登录页+提示（原 502 裸 JSON）
       return ssoErrorRedirect(c, 'idp_unavailable');
     }
@@ -1233,13 +1415,18 @@ authRoutes.get('/auth/login/:channel', async (c) => {
         // 深链回跳与 state 绑定，回调校验通过后才使用。
         const returnTo = sanitizeReturnTo(c.req.query('return_to'));
         if (returnTo) {
-          setCookie(c, OAUTH_RETURN_TO_COOKIE, encodeReturnTo(oauthState, returnTo), {
-            httpOnly: true,
-            sameSite: 'Lax',
-            path: '/',
-            maxAge: OAUTH_RETURN_TO_MAX_AGE,
-            secure: shouldUseSecureCookie(),
-          });
+          setCookie(
+            c,
+            OAUTH_RETURN_TO_COOKIE,
+            encodeReturnTo(oauthState, returnTo),
+            {
+              httpOnly: true,
+              sameSite: 'Lax',
+              path: '/',
+              maxAge: OAUTH_RETURN_TO_MAX_AGE,
+              secure: shouldUseSecureCookie(),
+            },
+          );
         }
       }
 
@@ -1249,7 +1436,10 @@ authRoutes.get('/auth/login/:channel', async (c) => {
     // 非 302 响应(intellect-team 返回错误 JSON,如 provider 禁用)
     if (!resp.ok) {
       const text = await resp.text().catch(() => '');
-      console.error(`[auth] intellect-team /oauth/login/${channel} failed: ${resp.status}`, text);
+      console.error(
+        `[auth] intellect-team /oauth/login/${channel} failed: ${resp.status}`,
+        text,
+      );
       return ssoErrorRedirect(c, 'idp_error');
     }
 
@@ -1257,9 +1447,9 @@ authRoutes.get('/auth/login/:channel', async (c) => {
     return ssoErrorRedirect(c, 'idp_invalid_response');
   }
 
-  // 社区版:302 重定向到 intellect-rag /api/v1/auth/login/{channel}
-  const ragBaseUrl = getRagBaseUrl();
-  // 社区版直接 302 透传(前端跟随重定向到 intellect-rag 的 OAuth 流程)
+  // 社区版:302 重定向（D-PYF-07: RULES 感知切 rag-go OAuth 起始腿）
+  const ragBaseUrl = resolveRagBaseUrl(`/api/v1/auth/login/${channel}`);
+  // 社区版直接 302 透传(前端跟随重定向到上游的 OAuth 流程)
   return c.redirect(`${ragBaseUrl}/api/v1/auth/login/${channel}`, 302);
 });
 
@@ -1274,7 +1464,10 @@ authRoutes.get('/auth/oauth/callback', async (c) => {
   // 登出兜底回跳：IdP 白名单只放行本回调时，登出后带 logged_out=1 落到这里，
   // 直接回登录页，不进入授权码流程（无 code/state 属预期）。
   if (c.req.query('logged_out')) {
-    return c.redirect(`${resolveFrontendBaseUrl(c)}/login-next?signed_out=1`, 302);
+    return c.redirect(
+      `${resolveFrontendBaseUrl(c)}/login-next?signed_out=1`,
+      302,
+    );
   }
 
   const code = c.req.query('code');
@@ -1299,9 +1492,16 @@ authRoutes.get('/auth/oauth/callback', async (c) => {
 
   if (authMode === 'intellect-enterprise') {
     // 企业版:调 intellect-team callback + token 签发
-    const backend = getEnterpriseBackend(backendStore, c.get('harnessStore'), tenantId);
+    const backend = getEnterpriseBackend(
+      backendStore,
+      c.get('harnessStore'),
+      tenantId,
+    );
     if (!backend) {
-      return c.json(fail(502, 'Enterprise backend not configured for tenant'), 502);
+      return c.json(
+        fail(502, 'Enterprise backend not configured for tenant'),
+        502,
+      );
     }
     // gap-audit P0-6：子路径实例的落点由 resolveFrontendHomePath 统一给出（含前缀）
     const frontendHome = resolveFrontendHomePath();
@@ -1315,13 +1515,19 @@ authRoutes.get('/auth/oauth/callback', async (c) => {
         { method: 'GET' },
       );
     } catch (err) {
-      console.error('[auth] intellect-team callback fetch error:', (err as Error).message);
+      console.error(
+        '[auth] intellect-team callback fetch error:',
+        (err as Error).message,
+      );
       return ssoFallbackRedirect(c, 'idp_unavailable');
     }
 
     if (!cbResp.ok) {
       const text = await cbResp.text().catch(() => '');
-      console.error(`[auth] intellect-team callback failed: ${cbResp.status}`, text);
+      console.error(
+        `[auth] intellect-team callback failed: ${cbResp.status}`,
+        text,
+      );
       // 403 member_disabled 单独提示，避免被禁用账号看到笼统的认证错误。
       let gatewayError = '';
       try {
@@ -1335,7 +1541,9 @@ authRoutes.get('/auth/oauth/callback', async (c) => {
       // 4xx 多为 code/state 失效（可重试登录）；5xx 归为认证服务错误。
       return ssoFallbackRedirect(
         c,
-        cbResp.status === 400 || cbResp.status === 401 ? 'sso_code_invalid' : 'idp_error',
+        cbResp.status === 400 || cbResp.status === 401
+          ? 'sso_code_invalid'
+          : 'idp_error',
       );
     }
 
@@ -1372,7 +1580,8 @@ authRoutes.get('/auth/oauth/callback', async (c) => {
     // 供 back-channel 登出通知按 sub 撤销（issuer 未配置时不记录）。
     // §14:与 back-channel 验签同源(运行时优先,env 兜底),避免只配管理页时漏记映射。
     const idpIssuer = loadSsoConfig().idpIssuer || getIdpIssuer();
-    const idpSub = typeof cbData.claims?.sub === 'string' ? cbData.claims.sub : '';
+    const idpSub =
+      typeof cbData.claims?.sub === 'string' ? cbData.claims.sub : '';
     if (idpIssuer && idpSub) {
       recordImtSession(idpSub, cbData.token);
     }
@@ -1392,6 +1601,14 @@ authRoutes.get('/auth/oauth/callback', async (c) => {
   // intellect-rag 处理后 302 到前端 /?auth=<token>,前端 useOAuthCallback hook 读取 query param。
   // BFF /auth/oauth/callback 仅企业版使用(需 BFF 主动调 intellect-team 交换 token + Set-Cookie)。
   // 社区版请求若到达此端点,说明 OAuth Provider redirect_uri 配置错误。
-  console.error('[auth] OAuth callback received in community mode — redirect_uri misconfigured');
-  return c.json(fail(400, 'OAuth callback is only available for enterprise mode (community OAuth redirects go directly to intellect-rag)'), 400);
+  console.error(
+    '[auth] OAuth callback received in community mode — redirect_uri misconfigured',
+  );
+  return c.json(
+    fail(
+      400,
+      'OAuth callback is only available for enterprise mode (community OAuth redirects go directly to intellect-rag)',
+    ),
+    400,
+  );
 });

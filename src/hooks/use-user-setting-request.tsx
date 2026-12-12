@@ -1,6 +1,5 @@
 import message from '@/components/ui/message';
 import { ResponseGetType } from '@/interfaces/database/base';
-import { IToken } from '@/interfaces/database/chat';
 import { ITenantInfo } from '@/interfaces/database/dataset';
 import {
   ITenant,
@@ -25,10 +24,7 @@ export const enum UserSettingApiAction {
   UserInfo = 'userInfo',
   TenantInfo = 'tenantInfo',
   SaveSetting = 'saveSetting',
-  FetchManualSystemTokenList = 'fetchManualSystemTokenList',
-  FetchSystemTokenList = 'fetchSystemTokenList',
-  RemoveSystemToken = 'removeSystemToken',
-  CreateSystemToken = 'createSystemToken',
+  // system tokens hooks 已随 tokens 面退役移除（D-PYF-05）
   ListTenantUser = 'listTenantUser',
   AddTenantUser = 'addTenantUser',
   DeleteTenantUser = 'deleteTenantUser',
@@ -193,90 +189,6 @@ export const useFetchSystemVersion = () => {
   }, []);
 
   return { fetchSystemVersion, version, loading };
-};
-
-export const useFetchManualSystemTokenList = () => {
-  const {
-    data,
-    isPending: loading,
-    mutateAsync,
-  } = useMutation({
-    mutationKey: [UserSettingApiAction.FetchManualSystemTokenList],
-    mutationFn: async () => {
-      const { data } = await userService.listToken();
-
-      return data?.data ?? [];
-    },
-  });
-
-  return { data, loading, fetchSystemTokenList: mutateAsync };
-};
-
-export const useFetchSystemTokenList = () => {
-  const {
-    data,
-    isFetching: loading,
-    refetch,
-  } = useQuery<IToken[]>({
-    queryKey: [UserSettingApiAction.FetchSystemTokenList],
-    initialData: [],
-    gcTime: 0,
-    queryFn: async () => {
-      const { data } = await userService.listToken();
-
-      return data?.data ?? [];
-    },
-  });
-
-  return { data, loading, refetch };
-};
-
-export const useRemoveSystemToken = () => {
-  const queryClient = useQueryClient();
-  const { t } = useTranslation();
-
-  const {
-    data,
-    isPending: loading,
-    mutateAsync,
-  } = useMutation({
-    mutationKey: [UserSettingApiAction.RemoveSystemToken],
-    mutationFn: async (token: string) => {
-      const { data } = await userService.removeToken({}, token);
-      if (data?.code === 0) {
-        message.success(t('message.deleted'));
-        queryClient.invalidateQueries({
-          queryKey: [UserSettingApiAction.FetchSystemTokenList],
-        });
-      }
-      return data?.data ?? [];
-    },
-  });
-
-  return { data, loading, removeToken: mutateAsync };
-};
-
-export const useCreateSystemToken = () => {
-  const queryClient = useQueryClient();
-
-  const {
-    data,
-    isPending: loading,
-    mutateAsync,
-  } = useMutation({
-    mutationKey: [UserSettingApiAction.CreateSystemToken],
-    mutationFn: async (params: Record<string, any>) => {
-      const { data } = await userService.createToken(params);
-      if (data?.code === 0) {
-        queryClient.invalidateQueries({
-          queryKey: [UserSettingApiAction.FetchSystemTokenList],
-        });
-      }
-      return data?.data ?? [];
-    },
-  });
-
-  return { data, loading, createToken: mutateAsync };
 };
 
 export const useListTenantUser = () => {

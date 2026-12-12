@@ -147,10 +147,8 @@ const routeConfigOptions = [
             path: `${Routes.UserSetting}/team`,
             Component: () => import('@/pages/user-setting/setting-team'),
           },
-          {
-            path: `${Routes.UserSetting}${Routes.Api}`,
-            Component: () => import('@/pages/user-setting/setting-api'),
-          },
+          // setting-api（API 令牌页）已随 system tokens 面退役移除（D-PYF-05，
+          // pyexit-final 2026-12-12）：rag-go W6 删 tokens 面后该页 404。
           {
             path: `${Routes.UserSetting}${Routes.Mcp}`,
             Component: () => import('@/pages/user-setting/mcp'),
