@@ -23,12 +23,14 @@ export const LIST_MODEL_PROVIDERS = new Set<string>([
   LLMFactory.Xinference,
   LLMFactory.LocalAI,
   LLMFactory.BaiduYiYan,
+  // GPUStack/AIStack serves an OpenAI-compatible /v1/models; the backend
+  // remote listing leg is R6-G3B3-2 (providers.go handleListProviderModels).
+  LLMFactory.GPUStack,
 
   // LLMFactory.HuggingFace,
   // LLMFactory.GoogleCloud,
   // LLMFactory.TencentCloud,
   // LLMFactory.XunFeiSpark,
-  // LLMFactory.GPUStack,
   // LLMFactory.FishAudio,
   // LLMFactory.MinerU,
   // LLMFactory.PaddleOCR,
