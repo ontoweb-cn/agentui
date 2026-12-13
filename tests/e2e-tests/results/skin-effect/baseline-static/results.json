@@ -1,0 +1,76 @@
+{
+  "label": "baseline-static",
+  "dist": ".tmp/dist-baseline",
+  "shots": ".tmp/skin-effect-shots/baseline-static",
+  "ranAt": "2026-12-09T09:15:47.619Z",
+  "summary": {
+    "PASS": 5,
+    "FAIL": 4,
+    "BLOCKED": 0
+  },
+  "checks": [
+    {
+      "case": "TC-SE-07",
+      "id": "TC-SE-07-01",
+      "title": "check-skins：皮肤结构、格式、色板一致、色差目标",
+      "status": "PASS",
+      "detail": "退出码 0"
+    },
+    {
+      "case": "TC-SE-07",
+      "id": "TC-SE-07-02",
+      "title": "check-color-tokens：裸色值基线未新增",
+      "status": "PASS",
+      "detail": "退出码 0"
+    },
+    {
+      "case": "TC-SE-07",
+      "id": "TC-SE-07-03",
+      "title": "check-theme-tokens：令牌无悬空引用、键集合不减",
+      "status": "PASS",
+      "detail": "退出码 0"
+    },
+    {
+      "case": "TC-SE-07",
+      "id": "TC-SE-07-04",
+      "title": "tsc --noEmit",
+      "status": "PASS",
+      "detail": "退出码 0"
+    },
+    {
+      "case": "TC-SE-07",
+      "id": "TC-SE-07-05",
+      "title": "jest 皮肤相关 4 套",
+      "status": "PASS",
+      "detail": "退出码 0"
+    },
+    {
+      "case": "TC-SE-07",
+      "id": "TC-SE-07-06",
+      "title": "启动脚本随 HTML 下发：首屏脚本读取外观记忆并写入 class / data-skin",
+      "status": "FAIL",
+      "detail": "HTML 含 data-default-skin=false / 含存储键=false"
+    },
+    {
+      "case": "TC-SE-07",
+      "id": "TC-SE-07-07",
+      "title": "皮肤样式进入主样式包（不再随懒加载 chunk 运行时插入）",
+      "status": "FAIL",
+      "detail": "含皮肤规则的样式文件：无"
+    },
+    {
+      "case": "TC-SE-07",
+      "id": "TC-SE-07-08",
+      "title": "主样式包含新增的侧栏面色 token",
+      "status": "FAIL",
+      "detail": "--bg-nav 出现 0 次"
+    },
+    {
+      "case": "TC-SE-07",
+      "id": "TC-SE-07-09",
+      "title": "--background 不再是 hsl 三元组（bg-background 取值合法）",
+      "status": "FAIL",
+      "detail": "--background 声明：--background:0 0% 100% | --background:#0b0a12"
+    }
+  ]
+}

@@ -505,6 +505,10 @@
     --colors-text-persist-light: rgba(255, 255, 255, 1);
     --colors-text-inverse-weak: rgba(184, 181, 203, 1);
 
+    /* 与深色段对齐:text-secondary-foreground 在浅色下不再回落到继承色
+       (皮肤分支修复,随合并保留;--color-secondary-foreground 映射消费本变量) */
+    --background-inverse-strong-foreground: rgb(22, 22, 24);
+
     --background-badge: rgba(22, 22, 24, 0.5);
     --text-badge: rgba(151, 154, 171, 1);
 
@@ -715,5 +719,30 @@
   .dark .scrollbar-auto:focus::-webkit-scrollbar-thumb,
   .dark .scrollbar-auto:active::-webkit-scrollbar-thumb {
     background-color: rgba(255, 255, 255, 0.3);
+  }
+}
+
+/*
+ * 换肤/换明暗过渡。ThemeProvider 在切换时(含悬停预览)给 <html> 临时加 .theme-transition,
+ * 约 300ms 后移除:只对颜色属性加短过渡,让整页配色「渐变过去」而不是硬切。
+ * - 放在层外:未分层的普通声明优先级高于 @layer utilities,能盖过组件自带的 transition;
+ *   内联样式与动画(animation)不受影响;
+ * - 只在系统未开启「减少动效」时生效。
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .theme-transition,
+  .theme-transition *,
+  .theme-transition *::before,
+  .theme-transition *::after {
+    transition:
+      color 240ms ease,
+      background-color 240ms ease,
+      border-color 240ms ease,
+      outline-color 240ms ease,
+      text-decoration-color 240ms ease,
+      fill 240ms ease,
+      stroke 240ms ease,
+      box-shadow 240ms ease;
+    transition-delay: 0ms;
   }
 }

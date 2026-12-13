@@ -6,6 +6,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -48,6 +49,35 @@ const initialState: ThemeProviderState = {
 
 const SYSTEM_DARK_QUERY = '(prefers-color-scheme: dark)';
 
+/** 切换外观时临时加在根节点上的类,样式见 tailwind.css 末尾(.theme-transition) */
+const TRANSITION_CLASS = 'theme-transition';
+/**
+ * 过渡类保留的时长。CSS 里的过渡是 240ms,类要等过渡结束后再移除:
+ * 过渡进行中撤掉 transition,颜色会直接跳到终值。
+ */
+const TRANSITION_HOLD_MS = 300;
+
+/**
+ * 读本地存储。存储被禁用(隐私模式、站点存储被禁)时访问 window.localStorage
+ * 本身就会抛 SecurityError,所以整体包在 try 里:读不到就当没有历史选择。
+ */
+function readStored(key: string): string | null {
+  try {
+    return window.localStorage?.getItem(key) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** 写本地存储。写不进去时静默:外观在本次使用中照常生效,只是不被记住 */
+function writeStored(key: string, value: string): void {
+  try {
+    window.localStorage?.setItem(key, value);
+  } catch {
+    // 存储被禁或已满
+  }
+}
+
 /**
  * 读取系统明暗;环境不支持 matchMedia(SSR / jsdom)时回落到给定偏好。
  * 回落到偏好而非硬编码深色,保证"跟随系统"在无媒体查询环境下可预测。
@@ -88,7 +118,7 @@ export function ThemeProvider({
   const skinStorageKey = `${storageKey}-skin`;
 
   const [themePreference, setThemePreferenceState] = useState<ThemeEnum>(() => {
-    const stored = localStorage.getItem(storageKey);
+    const stored = readStored(storageKey);
     // 旧版本只写 light/dark;system 是新增档位,非法值一律回落到默认偏好。
     if (
       stored === ThemeEnum.Light ||
@@ -106,7 +136,7 @@ export function ThemeProvider({
   );
 
   const [skin, setSkinState] = useState<string>(() => {
-    const stored = localStorage.getItem(skinStorageKey);
+    const stored = readStored(skinStorageKey);
     if (getSkin(stored)) {
       return stored as string;
     }
@@ -129,6 +159,47 @@ export function ThemeProvider({
       previewFrame.current = null;
     }
   }, []);
+
+  // 过渡类的移除定时器;换肤的过渡窗口由它收尾
+  const transitionTimer = useRef<number | null>(null);
+  // 挂载后的首次提交不过渡:外观已由 index.html 的启动脚本提前写好,这里只是对齐
+  const transitionReady = useRef(false);
+
+  const endRootTransition = useCallback(() => {
+    if (transitionTimer.current !== null) {
+      window.clearTimeout(transitionTimer.current);
+      transitionTimer.current = null;
+    }
+    window.document.documentElement.classList.remove(TRANSITION_CLASS);
+  }, []);
+
+  /**
+   * 在改根节点属性前调用:同一帧内先加过渡类、再改属性,浏览器才会从旧值过渡到新值。
+   * 连续切换时只顺延移除时间,进行中的过渡会从当前颜色接着变。
+   */
+  const beginRootTransition = useCallback(() => {
+    if (!transitionReady.current) return;
+    const root = window.document.documentElement;
+    root.classList.add(TRANSITION_CLASS);
+    if (transitionTimer.current !== null) {
+      window.clearTimeout(transitionTimer.current);
+    }
+    transitionTimer.current = window.setTimeout(() => {
+      transitionTimer.current = null;
+      root.classList.remove(TRANSITION_CLASS);
+    }, TRANSITION_HOLD_MS);
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      transitionReady.current = true;
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      transitionReady.current = false;
+      endRootTransition();
+    };
+  }, [endRootTransition]);
 
   // 皮肤限定明暗时在这里收敛解析结果,而不改写偏好:
   // 切回全模式皮肤后,用户原先选的"跟随系统"仍然保留。
@@ -153,17 +224,19 @@ export function ThemeProvider({
       setSystemTheme(pendingTheme);
     }
     const root = window.document.documentElement;
+    beginRootTransition();
     root.classList.remove(ThemeEnum.Light, ThemeEnum.Dark);
     root.classList.add(theme);
     // 默认皮肤不落 data-skin,回落到 tailwind.css 的内置取值。
     applySkinToRoot(skin);
-    localStorage.setItem(storageKey, themePreference);
-    localStorage.setItem(skinStorageKey, skin);
+    writeStored(storageKey, themePreference);
+    writeStored(skinStorageKey, skin);
     // 通知运行时插件跟随主题/皮肤切换(src/plugins 契约,HostEventMap.themechange)。
     // 事件里的 theme 是解析后的实际明暗:跟随系统时插件也应拿到真实生效值。
     // 注意:插件仓库(web/agentui)的 theme-provider 副本不含此行,同步源码时保留差异。
     emitHostEvent('themechange', { theme, skin });
   }, [
+    beginRootTransition,
     cancelPendingPreview,
     skin,
     skinStorageKey,
@@ -221,6 +294,27 @@ export function ThemeProvider({
     setSkinState(nextSkin.id);
   }, []);
 
+  // 其它标签页修改外观时跟随。storage 事件只在「别的文档」写入时触发,本页写同值不会再
+  // 触发,所以不会形成回环;记忆被清空(key 为 null)时保持现状,不强制跳回默认。
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === storageKey) {
+        const next = event.newValue;
+        if (
+          next === ThemeEnum.Light ||
+          next === ThemeEnum.Dark ||
+          next === ThemeEnum.System
+        ) {
+          setTheme(next);
+        }
+      } else if (event.key === skinStorageKey && event.newValue) {
+        setSkin(event.newValue);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [setSkin, setTheme, skinStorageKey, storageKey]);
+
   // 预览只动 DOM 属性,不落 storage、不发事件:离开后必须原样回到已提交皮肤。
   // 用 rAF 合并:快速划过一排卡片时不必每次触发全文档样式重算。
   const previewSkin = useCallback(
@@ -245,10 +339,11 @@ export function ThemeProvider({
 
       previewFrame.current = requestAnimationFrame(() => {
         previewFrame.current = null;
+        beginRootTransition();
         applySkinToRoot(next === null ? skinRef.current : next);
       });
     },
-    [cancelPendingPreview],
+    [beginRootTransition, cancelPendingPreview],
   );
 
   // 预览是临时态:卸载时兜底回到已提交皮肤,避免离开页面后残留配色。
@@ -262,33 +357,30 @@ export function ThemeProvider({
     [cancelPendingPreview],
   );
 
+  // value 加 memo:每次渲染新建对象会让所有 useTheme 使用方跟着重渲染
+  const value = useMemo<ThemeProviderState>(
+    () => ({
+      theme,
+      themePreference,
+      setTheme,
+      // 两个名字同一入口:themePreference 让调用点语义更明确
+      setThemePreference: setTheme,
+      skin,
+      setSkin,
+      previewSkin,
+    }),
+    [previewSkin, setSkin, setTheme, skin, theme, themePreference],
+  );
+
   return (
-    <ThemeProviderContext.Provider
-      {...props}
-      value={{
-        theme,
-        themePreference,
-        setTheme,
-        // 两个名字同一入口:themePreference 让调用点语义更明确
-        setThemePreference: setTheme,
-        skin,
-        setSkin,
-        previewSkin,
-      }}
-    >
+    <ThemeProviderContext.Provider {...props} value={value}>
       {children}
     </ThemeProviderContext.Provider>
   );
 }
 
-export const useTheme = () => {
-  const context = useContext(ThemeProviderContext);
-
-  if (context === undefined)
-    throw new Error('useTheme must be used within a ThemeProvider');
-
-  return context;
-};
+// 在 Provider 之外使用时得到 initialState(与 hooks 的默认值约定一致,不抛错)
+export const useTheme = () => useContext(ThemeProviderContext);
 
 /** 皮肤相关的便捷入口:切换 UI 与预览色块统一从这里取清单 */
 export const useSkin = () => {

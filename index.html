@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-default-skin="<%- defaultSkin %>">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" sizes="32x32" href="<%- favicon32 %>" />
@@ -11,6 +11,38 @@
     />
     <title><%- title %></title>
     <script src="<%- iconfont %>" defer></script>
+    <script>
+      (function () {
+        // 首屏外观预热:在第一帧绘制前写入明暗类与皮肤属性,避免"先白一下再变色"。
+        // 取值口径与 ThemeProvider 一致(非法明暗回落深色、跟随系统按当前系统明暗解析);
+        // 皮肤原样写入:未知 id 没有匹配的样式,自然呈现默认皮肤。
+        // 存储键与实例默认皮肤由构建注入,来源 src/skins/defaults.ts。
+        var root = document.documentElement;
+        var theme = '';
+        var skin = '';
+        try {
+          theme = localStorage.getItem('<%- themeStorageKey %>') || '';
+          skin = localStorage.getItem('<%- skinStorageKey %>') || '';
+        } catch (error) {
+          // 存储被禁:沿用实例默认外观
+        }
+        if (theme !== 'light' && theme !== 'dark' && theme !== 'system') {
+          theme = 'dark';
+        }
+        if (theme === 'system' && window.matchMedia) {
+          theme = window.matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light';
+        }
+        if (!skin) {
+          skin = root.getAttribute('data-default-skin') || 'default';
+        }
+        root.classList.add(theme);
+        if (skin !== 'default') {
+          root.setAttribute('data-skin', skin);
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

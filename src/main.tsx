@@ -4,6 +4,10 @@ import ReactDOM from 'react-dom/client';
 import '../tailwind.css';
 import './global.less';
 import { initLanguage } from './locales/config';
+// 皮肤样式必须进首屏样式包:index.html 的启动脚本在首帧前就写入了 data-skin,
+// 样式若随懒加载的 app chunk 运行时插入,首屏会先闪一下默认配色。
+// 这里只取 index.ts 的样式副作用,不依赖它导出的任何东西。
+import './skins';
 
 initLanguage()
   .then(async () => {

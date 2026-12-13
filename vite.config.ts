@@ -7,6 +7,11 @@ import { defineConfig, loadEnv, type ProxyOptions } from 'vite';
 import { createHtmlPlugin } from 'vite-plugin-html';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
 import { appName } from './src/conf.json';
+import {
+  resolveDefaultSkin,
+  SKIN_STORAGE_KEY,
+  THEME_STORAGE_KEY,
+} from './src/skins/defaults';
 
 // Inject code location data attributes for react-dev-inspector
 const inspectorBabelPlugin = (): import('vite').Plugin => ({
@@ -207,6 +212,10 @@ export default defineConfig(({ mode }) => {
       favicon180: favicon(180),
       favicon512: favicon(512),
       iconfont: asset('iconfont.js'),
+      // 首屏外观启动脚本用:存储键与实例默认皮肤,和 ThemeProvider 同源
+      themeStorageKey: THEME_STORAGE_KEY,
+      skinStorageKey: SKIN_STORAGE_KEY,
+      defaultSkin: resolveDefaultSkin(branded),
     };
   })();
 
