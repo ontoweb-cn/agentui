@@ -368,7 +368,7 @@ const ModelProviders = () => {
   }, []);
 
   return (
-    <div className="flex flex-col w-full gap-2">
+    <div className="flex flex-col w-full gap-2 min-h-0">
       {!modelManagementEnabled && (
         <div className="flex items-center gap-2 rounded-lg border border-border-button bg-bg-card px-4 py-2 text-sm text-text-secondary">
           {t('setting.modelManagementCapabilityDisabled')}
@@ -389,7 +389,7 @@ const ModelProviders = () => {
           </button>
         </div>
       )}
-      <div className="flex w-full border-[0.5px] border-border-button rounded-lg relative ">
+      <div className="flex w-full flex-1 min-h-0 border-[0.5px] border-border-button rounded-lg relative ">
         <Spotlight />
         <section className="flex flex-col gap-4 w-3/5 px-5 border-r-[0.5px] border-border-button overflow-auto scrollbar-auto">
           <SystemSetting />
