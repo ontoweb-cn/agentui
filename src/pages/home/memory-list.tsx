@@ -44,7 +44,7 @@ export function MemoryList({
   }, [data, setListLength, isLoading, setLoading]);
   return (
     <>
-      {data?.data.memory_list.slice(0, 10).map((x) => (
+      {(data?.data?.memory_list ?? []).slice(0, 10).map((x) => (
         <HomeCard
           key={x.id}
           data={{

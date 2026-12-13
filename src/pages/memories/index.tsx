@@ -92,7 +92,7 @@ export default function MemoryList() {
           {list?.data?.memory_list?.length ? (
             <>
               <CardContainer className="flex-1 overflow-auto px-5">
-                {list?.data.memory_list.map((x) => (
+                {(list?.data?.memory_list ?? []).map((x) => (
                   <MemoryCard
                     key={x.id}
                     data={x}

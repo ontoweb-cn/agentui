@@ -100,8 +100,16 @@ export const useFetchMemoryList = () => {
       if (response.code !== 0) {
         throw new Error(response.message || 'Failed to fetch memory list');
       }
-      console.log(response);
-      return response;
+      // 上游不可用/坏契约时 memory_list 可能缺失或非数组(2026-12-13 python 面挂死实证)——
+      // 归一成空数组,渲染层(.map/.filter)不再炸成整页 ErrorBoundary。
+      const memoryList = response.data?.memory_list;
+      return {
+        ...response,
+        data: {
+          ...response.data,
+          memory_list: Array.isArray(memoryList) ? memoryList : [],
+        },
+      };
     },
   });
 

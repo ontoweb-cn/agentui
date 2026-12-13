@@ -92,6 +92,20 @@ function unwrapEnvelope<T>(res?: {
 }
 
 /**
+ * unwrapEnvelope 的数组约束版(泛型取元素类型):上游坏契约(r33 实证:rag-go 曾把
+ * data 包成 {models:[…]} 对象)时诚实回落空数组,防下游 .filter/.some 崩成整页
+ * ErrorBoundary。
+ */
+function unwrapEnvelopeList<T>(res?: {
+  code?: number;
+  data?: T[];
+  message?: string;
+}): T[] {
+  const list = unwrapEnvelope<T[]>(res);
+  return Array.isArray(list) ? list : [];
+}
+
+/**
  * 401 是 axios 拦截器在企业模式下唯一静默的失败码(request.ts 对企业 401
  * 跳过登出与提示),mutation 层必须自行提示,否则鉴权故障下保存/删除表现为
  * 假成功。其他非零码(业务错误、HTTP 403)由拦截器统一提示,此处不重复。
@@ -120,8 +134,7 @@ export const useFetchAvailableProviders = () => {
       const params: IListProvidersRequestParams = { available: true };
       const { data } = await llmService.listProviders({ params }, true);
 
-      return (unwrapEnvelope<IAvailableProvider[]>(data) ??
-        []) as IAvailableProvider[];
+      return unwrapEnvelopeList<IAvailableProvider>(data);
     },
   });
 
@@ -143,8 +156,7 @@ export const useFetchAddedProviders = () => {
     queryFn: async () => {
       const { data } = await llmService.listProviders({ params: {} }, true);
 
-      return (unwrapEnvelope<IAvailableProvider[]>(data) ??
-        []) as IAvailableProvider[];
+      return unwrapEnvelopeList<IAvailableProvider>(data);
     },
   });
 
@@ -173,7 +185,7 @@ export const useFetchAllAddedModels = (modelType?: string) => {
       }
       const { data } = await llmService.listAllAddedModels({ params }, true);
 
-      return (unwrapEnvelope<IAddedModel[]>(data) ?? []) as IAddedModel[];
+      return unwrapEnvelopeList<IAddedModel>(data);
     },
   });
 
@@ -213,8 +225,7 @@ export const useFetchProviderInstances = (providerName: string) => {
         { provider_name: providerName },
         true,
       );
-      return (unwrapEnvelope<IProviderInstance[]>(data) ??
-        []) as IProviderInstance[];
+      return unwrapEnvelopeList<IProviderInstance>(data);
     },
   });
 
@@ -266,7 +277,7 @@ export const useFetchInstanceModels = (
         { provider_name: providerName, instance_name: instanceName },
         true,
       );
-      return (unwrapEnvelope<IInstanceModel[]>(data) ?? []) as IInstanceModel[];
+      return unwrapEnvelopeList<IInstanceModel>(data);
     },
   });
 

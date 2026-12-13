@@ -33,8 +33,12 @@ export function buildModelTree(
     model: IAddedModel,
   ) => React.ReactNode,
 ): TreeSelectNode[] {
-  const filtered = allModels.filter((m) =>
-    m.model_type?.some((t) => modelTypes.includes(t)),
+  // 上游坏契约/加载失败时给空树,而不是把 TypeError 抛成整页 ErrorBoundary(r33 实训)
+  const models = Array.isArray(allModels) ? allModels : [];
+  const filtered = models.filter(
+    (m) =>
+      Array.isArray(m.model_type) &&
+      m.model_type.some((t) => modelTypes.includes(t)),
   );
 
   const seenLeafIds = new Set<string>();

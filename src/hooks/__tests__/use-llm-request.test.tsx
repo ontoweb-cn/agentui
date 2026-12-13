@@ -49,6 +49,7 @@ jest.mock('@/locales/config', () => ({
 import message from '@/components/ui/message';
 import llmService from '@/services/llm-service';
 import {
+  useFetchAllAddedModels,
   useFetchAvailableProviders,
   useSetDefaultModel,
 } from '../use-llm-request';
@@ -172,5 +173,57 @@ describe('useSetDefaultModel 401 诚实化', () => {
 
     expect(mockedMessage.success).toHaveBeenCalled();
     expect(mockedMessage.error).not.toHaveBeenCalled();
+  });
+});
+
+describe('useFetchAllAddedModels 坏契约兜底(r33 回归钉)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('data 被 rag-go 包成 {models:[…]} 对象时(2026-12-12 生产事故原形),诚实回落空数组而非抛给下游 .filter', async () => {
+    (llmService.listAllAddedModels as jest.Mock).mockResolvedValue({
+      data: { code: 0, message: '', data: { models: [{ name: 'x' }] } },
+    });
+
+    const { result } = renderHook(() => useFetchAllAddedModels(), {
+      wrapper: makeWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.data).toEqual([]));
+    expect(result.current.isError).toBe(false);
+  });
+
+  it('data 为非数组裸值(null)时同样回落空数组', async () => {
+    (llmService.listAllAddedModels as jest.Mock).mockResolvedValue({
+      data: { code: 0, data: null },
+    });
+
+    const { result } = renderHook(() => useFetchAllAddedModels(), {
+      wrapper: makeWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.data).toEqual([]));
+  });
+
+  it('正常裸数组契约原样透传', async () => {
+    const models = [
+      {
+        name: 'm1',
+        model_type: ['llm'],
+        provider_name: 'p',
+        instance_name: 'i',
+      },
+    ];
+    (llmService.listAllAddedModels as jest.Mock).mockResolvedValue({
+      data: { code: 0, data: models },
+    });
+
+    const { result } = renderHook(() => useFetchAllAddedModels(), {
+      wrapper: makeWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.data).toEqual(models));
+    expect(result.current.isError).toBe(false);
   });
 });
