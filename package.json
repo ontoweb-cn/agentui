@@ -1,6 +1,6 @@
 {
   "name": "intellect-agentui",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "private": true,
   "description": "Intellect AgentUI - Agent Harness frontend for Intellect",
   "type": "module",
@@ -10,24 +10,24 @@
   ],
   "scripts": {
     "build": "vite build --mode production",
-    "build:canvas-plugin": "node scripts/build-canvas-plugin.mjs",
     "build-storybook": "storybook build",
+    "build:canvas-plugin": "node scripts/build-canvas-plugin.mjs",
+    "check:color-tokens": "node scripts/check-color-tokens.mjs",
+    "check:exec-gates": "node scripts/check-exec-gates.mjs",
+    "check:skins": "node scripts/check-skins.mjs",
+    "check:web-search-providers": "node scripts/check-web-search-providers.mjs",
+    "chromatic": "chromatic --build-script-name=build-storybook",
     "dev": "vite --host",
-    "dev:bff": "tsx watch --env-file=bff/.env bff/src/index.ts",
     "dev:all": "concurrently \"npm:dev\" \"npm:dev:bff\"",
+    "dev:bff": "tsx watch --env-file=bff/.env bff/src/index.ts",
+    "gen:api-types": "tsx scripts/gen-api-types.ts",
     "lint": "eslint src --ext .ts,.tsx --report-unused-disable-directives && oxlint src",
     "lint:oxlint": "oxlint src",
     "prepare": "husky install",
     "preview": "vite preview",
     "storybook": "storybook dev -p 6006",
     "test": "jest --coverage",
-    "type-check": "node scripts/check-color-tokens.mjs && node scripts/check-skins.mjs && node scripts/check-theme-tokens.mjs && node scripts/check-locale-en.mjs && node scripts/check-web-search-providers.mjs && tsc --noEmit",
-    "check:color-tokens": "node scripts/check-color-tokens.mjs",
-    "check:skins": "node scripts/check-skins.mjs",
-    "check:exec-gates": "node scripts/check-exec-gates.mjs",
-    "check:web-search-providers": "node scripts/check-web-search-providers.mjs",
-    "gen:api-types": "tsx scripts/gen-api-types.ts",
-    "chromatic": "chromatic --build-script-name=build-storybook"
+    "type-check": "node scripts/check-color-tokens.mjs && node scripts/check-skins.mjs && node scripts/check-theme-tokens.mjs && node scripts/check-locale-en.mjs && node scripts/check-web-search-providers.mjs && tsc --noEmit"
   },
   "lint-staged": {
     "*.{css,less,json}": "prettier --write --ignore-unknown",
@@ -37,6 +37,7 @@
     ]
   },
   "overrides": {
+    "@babel/core": "7.29.6",
     "@radix-ui/react-dismissable-layer": "1.1.4",
     "cmdk": {
       "@radix-ui/react-dialog": "1.1.15"
@@ -44,9 +45,8 @@
     "monaco-editor": {
       "dompurify": "3.3.2"
     },
-    "ws": "8.21.0",
-    "@babel/core": "7.29.6",
-    "picomatch": "4.0.4"
+    "picomatch": "4.0.4",
+    "ws": "8.21.0"
   },
   "dependencies": {
     "@ant-design/icons": "^5.2.6",
