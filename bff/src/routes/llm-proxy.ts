@@ -5,13 +5,33 @@ import { Hono } from 'hono';
 
 const INTELLECT_LLM_HOST = process.env.INTELLECT_TEAM_HOST || 'localhost';
 const INTELLECT_LLM_PORT = process.env.INTELLECT_TEAM_PORT || '9091';
-const LLM_BASE = `http://${INTELLECT_LLM_HOST}:${INTELLECT_LLM_PORT}`;
+
+/**
+ * 拼接 gateway 上游根地址。现网 Rust gateway 按 base path 分流
+ * （INTELLECT_BASE_PATH=/intellect-gateway，根路径全 404，2026-12-13 活体实证），
+ * 前缀经 INTELLECT_TEAM_BASE_PATH 注入，缺省=根路径直连（旧形态兼容）。
+ */
+export function buildLlmBase(
+  host: string,
+  port: string,
+  basePath?: string,
+): string {
+  const bp = (basePath ?? '').trim().replace(/\/+$/, '');
+  return `http://${host}:${port}${bp}`;
+}
+
+export const LLM_BASE = buildLlmBase(
+  INTELLECT_LLM_HOST,
+  INTELLECT_LLM_PORT,
+  process.env.INTELLECT_TEAM_BASE_PATH,
+);
 
 // intellect-team 共享 enterprise + llm endpoint,
 // 鉴权使用 API_SERVER_KEY (与 HARNESS_INTELLECT_ENTERPRISE_API_SERVER_KEY 同值)
-const LLM_API_KEY = process.env.INTELLECT_LLM_API_KEY
-  || process.env.HARNESS_INTELLECT_ENTERPRISE_API_SERVER_KEY
-  || '';
+const LLM_API_KEY =
+  process.env.INTELLECT_LLM_API_KEY ||
+  process.env.HARNESS_INTELLECT_ENTERPRISE_API_SERVER_KEY ||
+  '';
 
 type GatewayProviderRecord = Record<string, unknown>;
 
@@ -23,9 +43,7 @@ const normalizeModelTypes = (provider: GatewayProviderRecord): string[] => {
     : typeof rawTypes === 'string'
       ? rawTypes.split(/[,\s/|]+/)
       : [];
-  const normalized = values
-    .map((type) => String(type).trim())
-    .filter(Boolean);
+  const normalized = values.map((type) => String(type).trim()).filter(Boolean);
   return Array.from(new Set(normalized.length > 0 ? normalized : ['chat']));
 };
 
@@ -114,12 +132,16 @@ for (const p of llmPaths) {
         // 避免前端 axios 拦截器收到 {error:{code,message}} 时 data.code === undefined。
         let errorMessage = `Upstream returned ${upstream.status}`;
         try {
-          const errData = await upstream.json() as Record<string, unknown>;
-          const err = (errData.error as Record<string, unknown> | undefined);
+          const errData = (await upstream.json()) as Record<string, unknown>;
+          const err = errData.error as Record<string, unknown> | undefined;
           if (err?.message) errorMessage = String(err.message);
         } catch {
           // 非 JSON 响应体：尝试读文本
-          try { errorMessage = await upstream.text().catch(() => ''); } catch { /**/ }
+          try {
+            errorMessage = await upstream.text().catch(() => '');
+          } catch {
+            /**/
+          }
         }
         return c.json(
           { code: upstream.status, data: null, message: errorMessage },
@@ -145,7 +167,11 @@ for (const p of llmPaths) {
         method === 'GET' &&
         (upstreamPath === '/v1/admin/providers' ||
           upstreamPath.endsWith('/models'));
-      if (isListEndpoint && typeof upstreamData === 'object' && upstreamData !== null) {
+      if (
+        isListEndpoint &&
+        typeof upstreamData === 'object' &&
+        upstreamData !== null
+      ) {
         for (const key of ['providers', 'models']) {
           if (Array.isArray((upstreamData as Record<string, unknown>)[key])) {
             data = (upstreamData as Record<string, unknown>)[key];
@@ -161,7 +187,7 @@ for (const p of llmPaths) {
       const elapsed = Date.now() - start;
       console.error(
         `[llm-proxy] ERROR ${method} ${upstreamPath} → ${url} - ${(err as Error).message} ` +
-        `(${elapsed}ms, req ${c.req.path})`,
+          `(${elapsed}ms, req ${c.req.path})`,
       );
       return c.json(
         {
