@@ -128,6 +128,22 @@ spec:
             # （BFF 会话门后，无数据暴露））。
             # 回滚 = 从本值删除对应前缀并滚动 Pod（空值等价于全量 Python）。
             - name: RAG_GO_RULES
+            # Gateway 托管模型供应商面板（3a755e0 base path 支持已随 0.8.2 在线）。
+            # key 与 intellect-gateway/intellect-webui 同源（API_SERVER_TOKEN）；
+            # 活体取证：/intellect-gateway/v1/admin/providers 200 providers 列表。
+            - name: BFF_MODEL_PROVIDER_SOURCE
+              value: 'gateway'
+            - name: INTELLECT_TEAM_HOST
+              value: 'intellect-gateway.intellect.svc.cluster.local'
+            - name: INTELLECT_TEAM_PORT
+              value: '9091'
+            - name: INTELLECT_TEAM_BASE_PATH
+              value: '/intellect-gateway'
+            - name: INTELLECT_LLM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: intellect-secrets
+                  key: API_SERVER_TOKEN
               value: /api/v1/system/version=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/system/ping=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/system/config=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/models=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/datasets=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/chats=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/connectors=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/users=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/chat-channels=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/chatbots=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382,/api/v1/providers=http://intellect-rag-rag-go.intellect.svc.cluster.local:9382
             # cognitive-wargame:wargamesrv 网关化到 /wargame(网关剥前缀前提,
             # 见 cluster-rollout.md §0.2);REST 通道(nginx)与 BFF 插件代理共用
