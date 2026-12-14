@@ -69,3 +69,20 @@
 | 机构与人员页 | ✅ 渲染（属 uid 门户域，租户 API 由用户设置上下文 200 验证） | W6-tenants2.png |
 
 **生产事件（走查期间捕获，处置完毕）**：09:15 PG pod 因 chart env-config checksum 注记随 53a5e47 同步滚动重建 → DB 连接全断 → combined python 池伪死复发（0.42.2 镜像不含 7662a47 修复）→ healthz 挂死 → liveness 两次处决自愈（09:39/09:51 重启，09:56 恢复 Ready）。期间 BFF 9381 族 502 4 次/200 6 次，恢复后 flap 6/6 全 200。**运维警示**：7662a47 池修复镜像上线前，任何触发 env-config 变更的同步都会让 PG 滚动并诱发同款自愈循环（PG 数据无损，ratchet 类自愈）。
+
+## 8. 走查续轮 2 + mem-go 上线（2026-12-14 下午，用户批准范围续执）
+
+### 8.1 mem-go 上线（✅ 基础设施就绪）
+
+镜像链五坑连拔：①agent egress→Jenkinsfile 换源兜底（fc17a12/e5280a7）②裸 `$` GString→转义 ③SCM 竞速→外科 tag v0.42.3 重推 ④govulncheck 卡 go1.27.4→aidevops-image-mirror 同步 golang:1.27.5-bookworm 入 Harbor+GO_IMAGE 显式覆盖（job 参数必须查询串传递，form-encoded 会被丢——#55 实证）⑤chart 部署链四连：imagePullSecrets 补渲染（6a4147f）、envFromSecretRefs/env 两处键位层级对齐（b4d95df/a6b8e21）、MEM_EMBEDDING_DIMS=1536（515e569）、worker LLM 别名 MEM_LLM_SERVICE_URL。
+
+**活体验收**：`intellect-rag-mem 1/1 Running`、healthz `{"code":0,"status":"ok"}`、`store=postgres docstore=infinity dims=1536`、worker 带租户值守订阅 `mem:task:wakeup`；mem-go 直连（Bearer MEM_API_KEY+身份+伴签，simon 真实身份对）**200 code:0**。
+
+### 8.2 D-T6-05（新缺陷，阻断 memories/messages 切流）
+
+kb-platform memories 列表处理器出站身份合成错误：**把用户值放进租户头**（mem-go 日志 `tenant=1302031 user=1302031` → 正确 403 identity_tenant_mismatch → kb-platform 500 信封）。隔离证据：同身份对直连 mem-go 200 ✓、经 kb-platform 500 ✗。uid 模式下 joined 租户扩展空/错时的回退路径把 user 值当 tenant。**处置：memories/messages 维持 python:9380 承载，切流待 kb-platform 修复**（修复点：internal/memory handler 出站头组装，uid 模式租户应来自 identityStore 扩展）。
+
+### 8.3 走查续轮 2 的顺带实证
+
+- combined rollout 两次（取 KB_PLATFORM_MEM_SERVICE_TOKEN / INTELLECT_MEM_SERVICE_URL 注入集群 Secret 路径——**有意避开 env-config CM 变更以防 PG 再滚动**）
+- 2215 隧道中途断连一次（重开自愈）；mem 部署历史 pod 的 stringData jsonpath 误判教训已记（stringData 只写、落库转 data）
