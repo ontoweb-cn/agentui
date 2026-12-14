@@ -86,3 +86,11 @@ kb-platform memories 列表处理器出站身份合成错误：**把用户值放
 
 - combined rollout 两次（取 KB_PLATFORM_MEM_SERVICE_TOKEN / INTELLECT_MEM_SERVICE_URL 注入集群 Secret 路径——**有意避开 env-config CM 变更以防 PG 再滚动**）
 - 2215 隧道中途断连一次（重开自愈）；mem 部署历史 pod 的 stringData jsonpath 误判教训已记（stringData 只写、落库转 data）
+
+## 9. 续波（T6-followup-wave，四工作包）执行中记录（2026-12-14 下午）
+
+- **WP1 ✅**：D-T6-05 修复=kb-app `internal/memory/routes.go` listMemory 出站租户槽改传 `userauth.TenantID(c)`（未解析回退 user 保 legacy）+回归测试钉 (租户,用户) 对转发（c9bc143）。**WP0 ✅**：mem URL 键统一（rag 0bf95fe：INTELLECT_MEM_SERVICE_URL 优先、旧键回退、conf 兜底次序随调；语义与 Go client.go ServiceURL 同构）。
+- **WP3 进行中**：三仓提版 0.42.3+四 tag（kb-app f4e34b0→tag 移 7fe660b、rag 4735a3a、mem e5280a7、dsl tag 移 27600ec）；kb-app-release 构建连环拔坑：#80 rag-go stage=build-arm64-4 缺 docker-init 且 default builder 是 container driver→build-rag-go.sh 落实 KB_FORCE_CLASSIC_BUILDER=DOCKER_BUILDKIT=0（7fe660b）→**#81 重触发**。
+- **race-native:v0.42.3**（rag-go-platform 门禁前置，go-gate-manual §4.5 SOP）：Harbor 止步 v0.41.8；本机构建两败=①build-native.sh `strings|grep -m1` 短读 SIGPIPE×pipefail=141 竞态（已修 179/226 两处）②buildx 内 goproxy DNS 竞态（detached 重跑续缓存中）。
+- **D-T6-06（新，dsl 域）**：dsl-go #53 apt 换源兜底生效后，真门禁失败=**run-level parity gate FAILED**（GO 保留 error 帧×1+macro node_finished 失败×1 的裁定 vs 终态 workflow_finished 比对）——dsl 引擎语义对拍深查项。**不阻塞本波**（dsl 未上 prod，agents 仍 python 承载）；dsl 镜像缺位仅影响四仓镜像完备性。
+- **WP4 ✅**：dsl 立项文档= intellect-dsl `docs/dsl-service-prod-proposal-2026-12-14.md`（cfb071a：现成 ArgoCD intellect-prod 通道/接线/风险/排期与三项决策请求）。
