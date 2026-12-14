@@ -51,6 +51,7 @@ import llmService from '@/services/llm-service';
 import {
   useFetchAllAddedModels,
   useFetchAvailableProviders,
+  useListProviderModels,
   useSetDefaultModel,
 } from '../use-llm-request';
 
@@ -225,5 +226,40 @@ describe('useFetchAllAddedModels 坏契约兜底(r33 回归钉)', () => {
 
     await waitFor(() => expect(result.current.data).toEqual(models));
     expect(result.current.isError).toBe(false);
+  });
+});
+
+// R6-G3B3-2 hardening r1:凭据改走 POST body,不再进 URL query。
+describe('useListProviderModels POST 契约', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('api_key/base_url 以 data(body)发送,不再使用 params(query)', async () => {
+    (llmService.listProviderModels as jest.Mock).mockResolvedValue({
+      data: { code: 0, data: [{ name: 'qwen3.6-27b', model_types: ['chat'] }] },
+    });
+
+    const { result } = renderHook(() => useListProviderModels(), {
+      wrapper: makeWrapper(),
+    });
+
+    let res: any;
+    await act(async () => {
+      res = await result.current.listProviderModels({
+        provider_name: 'GPUStack',
+        api_key: 'sk-test',
+        base_url: 'https://ai.wust.edu.cn/aistack/v1',
+      } as any);
+    });
+
+    expect(res?.code).toBe(0);
+    const axiosConfig = (llmService.listProviderModels as jest.Mock).mock
+      .calls[0][0];
+    expect(axiosConfig.data).toEqual({
+      api_key: 'sk-test',
+      base_url: 'https://ai.wust.edu.cn/aistack/v1',
+    });
+    expect(axiosConfig.params).toBeUndefined();
   });
 });

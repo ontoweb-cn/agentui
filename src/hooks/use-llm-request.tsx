@@ -390,20 +390,21 @@ export const useListProviderModels = () => {
     mutationKey: [LLMApiAction.ListProviderModels],
     mutationFn: async (params: IListProviderModelsRequestBody) => {
       const { provider_name, api_key, base_url } = params;
-      // GET /api/v1/providers/<provider_name>/models
-      // The API accepts api_key and base_url as optional query parameters.
-      // api_key is expected as a string; values in {} object form must be
-      // JSON-stringified before being sent.
-      const queryParams: Record<string, string> = {};
+      // POST /api/v1/providers/<provider_name>/models — credentials travel in
+      // the body, not the URL query (request access logs pick up URLs). The
+      // backend keeps the GET+query contract for compatibility but marks it
+      // deprecated (R6-G3B3-2 hardening r1). api_key is expected as a string;
+      // values in {} object form must be JSON-stringified before being sent.
+      const body: Record<string, string> = {};
       if (api_key) {
-        queryParams.api_key =
+        body.api_key =
           typeof api_key === 'string' ? api_key : JSON.stringify(api_key);
       }
       if (base_url) {
-        queryParams.base_url = base_url;
+        body.base_url = base_url;
       }
       const { data } = await llmService.listProviderModels(
-        { provider_name, params: queryParams },
+        { provider_name, data: body },
         true,
       );
       return data;

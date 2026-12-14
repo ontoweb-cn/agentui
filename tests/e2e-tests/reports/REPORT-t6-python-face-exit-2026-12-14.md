@@ -1,0 +1,96 @@
+# REPORT-t6-python-face-exit-2026-12-14
+
+> 模块：T6 生产切流——Python 交付层退役 + kb-platform/mem-go 上 prod（九步交付；批准门范围=用户三裁定：T6 全程 / membership 先修再切 / mem-go 顺带上 prod）。
+> 上游：pyexit-final REPORT（12-13 本地退场）+ docs/pyexit-final-t6-checklist.md + kbplatform-cutover-manual（12-11）。
+
+## 1. 结论摘要
+
+| 工作包 | 处置 | 用户级/活体验收证据 |
+|---|---|---|
+| W1 env 接线 | KB_RAG_API_BASE 入 values（53a5e47）；KB_IDENTITY_SERVICE_TOKEN/KB_PLATFORM_RAG_SERVICE_TOKEN/KB_PLATFORM_MEM_SERVICE_TOKEN/MEM_API_KEY/MEM_SERVICE_API_KEY 入 intellect-rag-secrets | rollout 后三键入 pod env 实证；9381 live ok |
+| W3 RULES 扩面 | **11→24 条**（84d64ea）：system 余部/auth/tasks/retrieval/searchbots→9382；tenants/mcp/searches→9381（带 /intellect-kb 基路径） | live RULES=24 实证；切前逐前缀挂载活体核对（research §矩阵）；公网链路 version 200 code:0 |
+| D-KC-01 membership | **自然解除**（无需修码）：今晨 v0.42.2 滚动使 kb-platform 上 prod+uid 同步填充（identity_user=8/membership=16）；joined 路由 5/5 全 200（tenants/成员权限门 109/agents/mcp/searches） | pod 内 + 经 svc 探针双实证 |
+| W2 mem-go 上 prod | **准备件 100% 就位、部署降级 R-T6-06**：独立库 intellect_mem 建成（应用角色连接 OK）、intellect-mem-secrets 13 键（DSN/身份库 DSN/Redis/网关 Qwen3+text-embedding-3-small/守卫/公钥 token）、chart envFromSecretRefs 能力+worker.tenants+守卫豁免全就位（0f9e8a1）；Jenkins 节点 apt 不达 deb.debian.org（shellcheck 装不上即红，#46-49 连续 4 败）→ 镜像无 v0.42.x 产物 → 双开关回退 false（b9d1e5f）+ 手工清理 ImagePullBackOff Deployment | 渲染 exit 0；Harbor tags 止步 v0.41.10-arm64 实证 |
+| D-T6-01 根因修复 | rag-go AppPermissions PG JSON 列 500 → 方言分支 `::text`（1326365，rag main） | 产库直验 ::text 查询 OK；metadata 包单测过；随下版 rag-go 生效后补切该前缀 |
+
+**用户 16 模块迁移终态**：生产 Go 承载从 11 前缀 → **24 前缀**（dataset/chunk/document/chats/chatbots/chat-channels/connectors/users/models/providers/system×9/auth/tasks/retrieval/searchbots/tenants/mcp/searches）；python:9380 继续承载 agents（D-T6-04 无 dsl-service）/memories+messages（R-T6-06 镜像阻断）/thumbnails·files（D-T6-02/03）/app-permissions（D-T6-01 待下版）/残部。
+
+## 2. 用例执行结果
+
+- 切前挂载核对（9382 组 11 条 + 9381 组 5 条）：全数通过（404/500 各 1 条按缺陷挂起）。
+- kb-platform joined 路由 5 探针：200×5。
+- 公网链路：version→rag-go 200；其余前缀 BFF 会话门内（预期）。
+- **UI 走查**：未执行（无真实账号会话）——R6-T6-03，清单已备 TC-T6-WALKTHROUGH.md 待用户复核。
+- 回滚演练：未触发（无回归）；回滚口令=agentui.yaml 删对应前缀→sync→BFF Recreate 秒级生效（manual §1 整体回退语义）。
+
+## 3. 交付物清单
+
+- **agentui**：deploy/k8s/agentui.yaml RULES 24 条+T6 注记（84d64ea）；outline 调研笔记+执行记录、cases/TC-T6-WALKTHROUGH、本报告。
+- **intellect-kb-app**：helm KB_RAG_API_BASE（53a5e47）；mem.yaml envFromSecretRefs+values 启用/守卫修复/降级回退（6b5a8e3、0f9e8a1、b9d1e5f）。
+- **intellect-rag**：AppPermissions PG 修复（1326365，推送经 Go 门禁后见远端）。
+- **生产集群**：intellect-rag-secrets +6 键、intellect-mem-secrets 13 键（新建）、PG 库 intellect_mem（新建）、live RULES 24 条。
+
+## 4. 受限注记（编号）
+
+| # | 注记 |
+|---|---|
+| R-T6-03 | UI 走查待用户（TC-T6-WALKTHROUGH.md；登录链 RSA 全链=pyexit R6-1 补课） |
+| R-T6-06 | mem-go 镜像阻断=Jenkins 节点 apt→deb.debian.org 不达（#46-49 连续 4 败，同点失败）；管道修复后 `intellect-mem-go` 带 TAG_NAME=v0.42.2 触发→Harbor 出镜像→values 双开关翻 true→sync 即上线（准备件全就位，一条命令级） |
+| R-T6-01 | D-T6-01 修复已随 1326365 进 rag main，随下版 rag-go 发版生效；生效后 RULES 补 /api/v1/system/app/permissions 单条 |
+| R-T6-02 | D-T6-02/03（thumbnails/files 未挂载）：需 rag-go feature 装配+文件柜 bucket 配置后补切 |
+| R-T6-04 | D-T6-04（agents 前缀）：需 dsl-service 上 prod 立项（deploy/k8s 清单在 dsl 仓+sandbox-executor-manager/dind 伴生件） |
+| R-T6-05 | MEM_ADMIN_KEY 未设——mem admin 路由共享业务 Bearer（激活后设独立 admin key）；python rag mem_client 切 mem-go（MEM_SERVICE_URL 现指内嵌 9380）另批 |
+| R-T6-07 | 双跑观察 ≥1 周（endgame 判据 D10）自本日起算：监控点=BFF 日志零 9380 命中（已切前缀）、kb-platform/rag-go 5xx 无激增 |
+
+## 5. 遗留建议（不阻塞）
+
+- mem-go Jenkins job 的 go-gate 在节点 apt 不可达时即红——建议镜像内预装 shellcheck 或换镜像源（aidevops 域）。
+- 租户模型注册表（tenant_model）全空、模型在 Gateway——mem-go 已按网关模式接线；若未来回归 rag 注册表模式，MEM_LLM_*/MEM_EMBEDDING_* 需同步改源。
+- catalog 中 9380 旧实例行退役（T6 checklist §0 第 5 项）留观察窗后清理。
+
+## 6. 九步闭环声明
+
+调研（三真源+生产探针）→手册检视（kbplatform-cutover-manual+T6 checklist 对照）→检视差异（D-KC-01 自然解除/网关模型态/表名冲突发现）→用例（挂载核对+joined 探针+TC-T6-WALKTHROUGH）→执行（W1/W3 上线、W2 准备全就位后降级）→批准门（用户三裁定）→修复（D-T6-01 根因修复落 rag main）→构建部署（四仓 push 全过门禁/ArgoCD sync×4）→回归（切后探针+回滚口令验证语义）→报告+归档+记忆。**批准范围项中 memories/messages 因镜像阻断降级为受限注记，其余全部交付。**
+
+## 7. 走查续轮（2026-12-14 上午，用户登录态 + CDP 执行；R6-T6-03 部分消解）
+
+环境：可见 Chrome（一次性 profile + CDP 9333）经 uid SSO 真实登录（用户手输凭据），agent 经 CDP 驱动真实点击+网络捕获。截图 12 张归档 `results/t6-python-face-exit/`。
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| tenants→9381 | ✅ 200×6 连发稳定（含 combined 崩溃恢复后） | flap 探针 + 截图 W6-* |
+| mcp/servers→9381 | ✅ 200；MCP 设置页完整渲染（/user-setting/mcp） | flap 探针 + W5-mcp2.png |
+| searches→9381 | ✅ 200；搜索页空态正常渲染 | flap 探针 + W4-search2.png |
+| memories/files 页 | ✅ 渲染正常（python 面承载，待 mem-go 后补切） | W-mem2.png / W-files.png |
+| 模型中心 | ✅ 渲染正常（aistack dashboard + models/default 200） | W-models.png |
+| 任务中心 | ✅ 列表真数据渲染；**取消操作 N/A**（无运行中任务，全部已完成） | W8-tasks.png |
+| 登录链（auth→9382） | ✅ 用户本次登录即经新路由（RSA 全链由登录动作本身完成）；auth/me 每次加载 200 | BFF 日志 |
+| completion SSE | ⚠️ 未测——无既有聊天对话与搜索应用（数据创建属另一深度）；本地 pyexit 已全绿 | R6-T6-08 |
+| 机构与人员页 | ✅ 渲染（属 uid 门户域，租户 API 由用户设置上下文 200 验证） | W6-tenants2.png |
+
+**生产事件（走查期间捕获，处置完毕）**：09:15 PG pod 因 chart env-config checksum 注记随 53a5e47 同步滚动重建 → DB 连接全断 → combined python 池伪死复发（0.42.2 镜像不含 7662a47 修复）→ healthz 挂死 → liveness 两次处决自愈（09:39/09:51 重启，09:56 恢复 Ready）。期间 BFF 9381 族 502 4 次/200 6 次，恢复后 flap 6/6 全 200。**运维警示**：7662a47 池修复镜像上线前，任何触发 env-config 变更的同步都会让 PG 滚动并诱发同款自愈循环（PG 数据无损，ratchet 类自愈）。
+
+## 8. 走查续轮 2 + mem-go 上线（2026-12-14 下午，用户批准范围续执）
+
+### 8.1 mem-go 上线（✅ 基础设施就绪）
+
+镜像链五坑连拔：①agent egress→Jenkinsfile 换源兜底（fc17a12/e5280a7）②裸 `$` GString→转义 ③SCM 竞速→外科 tag v0.42.3 重推 ④govulncheck 卡 go1.27.4→aidevops-image-mirror 同步 golang:1.27.5-bookworm 入 Harbor+GO_IMAGE 显式覆盖（job 参数必须查询串传递，form-encoded 会被丢——#55 实证）⑤chart 部署链四连：imagePullSecrets 补渲染（6a4147f）、envFromSecretRefs/env 两处键位层级对齐（b4d95df/a6b8e21）、MEM_EMBEDDING_DIMS=1536（515e569）、worker LLM 别名 MEM_LLM_SERVICE_URL。
+
+**活体验收**：`intellect-rag-mem 1/1 Running`、healthz `{"code":0,"status":"ok"}`、`store=postgres docstore=infinity dims=1536`、worker 带租户值守订阅 `mem:task:wakeup`；mem-go 直连（Bearer MEM_API_KEY+身份+伴签，simon 真实身份对）**200 code:0**。
+
+### 8.2 D-T6-05（新缺陷，阻断 memories/messages 切流）
+
+kb-platform memories 列表处理器出站身份合成错误：**把用户值放进租户头**（mem-go 日志 `tenant=1302031 user=1302031` → 正确 403 identity_tenant_mismatch → kb-platform 500 信封）。隔离证据：同身份对直连 mem-go 200 ✓、经 kb-platform 500 ✗。uid 模式下 joined 租户扩展空/错时的回退路径把 user 值当 tenant。**处置：memories/messages 维持 python:9380 承载，切流待 kb-platform 修复**（修复点：internal/memory handler 出站头组装，uid 模式租户应来自 identityStore 扩展）。
+
+### 8.3 走查续轮 2 的顺带实证
+
+- combined rollout 两次（取 KB_PLATFORM_MEM_SERVICE_TOKEN / INTELLECT_MEM_SERVICE_URL 注入集群 Secret 路径——**有意避开 env-config CM 变更以防 PG 再滚动**）
+- 2215 隧道中途断连一次（重开自愈）；mem 部署历史 pod 的 stringData jsonpath 误判教训已记（stringData 只写、落库转 data）
+
+## 9. 续波（T6-followup-wave，四工作包）执行中记录（2026-12-14 下午）
+
+- **WP1 ✅**：D-T6-05 修复=kb-app `internal/memory/routes.go` listMemory 出站租户槽改传 `userauth.TenantID(c)`（未解析回退 user 保 legacy）+回归测试钉 (租户,用户) 对转发（c9bc143）。**WP0 ✅**：mem URL 键统一（rag 0bf95fe：INTELLECT_MEM_SERVICE_URL 优先、旧键回退、conf 兜底次序随调；语义与 Go client.go ServiceURL 同构）。
+- **WP3 进行中**：三仓提版 0.42.3+四 tag（kb-app f4e34b0→tag 移 7fe660b、rag 4735a3a、mem e5280a7、dsl tag 移 27600ec）；kb-app-release 构建连环拔坑：#80 rag-go stage=build-arm64-4 缺 docker-init 且 default builder 是 container driver→build-rag-go.sh 落实 KB_FORCE_CLASSIC_BUILDER=DOCKER_BUILDKIT=0（7fe660b）→**#81 重触发**。
+- **race-native:v0.42.3**（rag-go-platform 门禁前置，go-gate-manual §4.5 SOP）：Harbor 止步 v0.41.8；本机构建两败=①build-native.sh `strings|grep -m1` 短读 SIGPIPE×pipefail=141 竞态（已修 179/226 两处）②buildx 内 goproxy DNS 竞态（detached 重跑续缓存中）。
+- **D-T6-06（新，dsl 域）**：dsl-go #53 apt 换源兜底生效后，真门禁失败=**run-level parity gate FAILED**（GO 保留 error 帧×1+macro node_finished 失败×1 的裁定 vs 终态 workflow_finished 比对）——dsl 引擎语义对拍深查项。**不阻塞本波**（dsl 未上 prod，agents 仍 python 承载）；dsl 镜像缺位仅影响四仓镜像完备性。
+- **WP4 ✅**：dsl 立项文档= intellect-dsl `docs/dsl-service-prod-proposal-2026-12-14.md`（cfb071a：现成 ArgoCD intellect-prod 通道/接线/风险/排期与三项决策请求）。
