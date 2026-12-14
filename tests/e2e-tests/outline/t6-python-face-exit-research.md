@@ -59,3 +59,24 @@
 - R-T6-03：tenants membership 投影=0 是产品级修复（uid 同步域），本轮不修不切。
 - R-T6-04：auth 切流后 python 会话令牌兼容已实证（itsdangerous 同钥同列）但 RSA 全链走查留 T6（R6-1）。
 - R-T6-05：删码镜像门基线过期（F5）——本轮不删码，重估另批。
+
+## 5. 执行记录（2026-12-14，九步步5）
+
+| 时间 | 动作 | 结果 |
+|---|---|---|
+| 上午 | 生产探针：kb-platform 已在 combined pod 内（今晨 08:38 随 v0.42.2 上线）、joined 路由 5/5 全 200、identity_user=8/membership=16（D-KC-01 自然解除） | ✅ |
+| — | **W1 env 接线**：集群 Secret 补 KB_IDENTITY_SERVICE_TOKEN/KB_PLATFORM_RAG_SERVICE_TOKEN（=RAG_SERVICE_TOKEN 值）；values-aiwust 加 KB_RAG_API_BASE→rag-go:9382；提交 53a5e47→ArgoCD sync→rollout→env 三键入 pod、9381 live ok | ✅ |
+| — | **W3 RULES 扩面**：挂载活体逐条核对（9382 组 system 余部/auth/tasks/searchbots 全挂载；app/permissions=500、thumbnails/files=404 不切）→ agentui.yaml 11→24 条（9381 组带 /intellect-kb 基路径）→ 84d64ea→sync→live 24 条 | ✅ |
+| — | **W2 mem-go**：tenant_model 表空实证（模型在 Gateway）→ LLM/嵌入端点指网关 /intellect-gateway/v1（Qwen3-30B-A3B-Instruct-2507 + text-embedding-3-small，key=intellect-secrets/API_SERVER_TOKEN）；建独立库 intellect_mem（首次误建旧实例 intellect-postgres-0，纠正至 intellect-rag-postgres-0）；intellect-mem-secrets 12→13 键（凭据全管道直传）；chart envFromSecretRefs 支持+overlay 启用；守卫两轮修复（env.yaml MEM_API_KEY 豁免路径→根级 envFromSecretRefs；worker.tenants=uid 租户）→ 0f9e8a1 渲染 exit 0 → sync | 🔄 |
+
+## 6. 挂起与缺陷登记（步5 编号化）
+
+| 编号 | 内容 | 处置 |
+|---|---|---|
+| D-T6-01 | rag-go GET /api/v1/system/app/permissions → 500 code:50001（python 面同路径需会话 401，切流会破坏可用面） | 本轮不切，待 rag-go 修复后单条补切 |
+| D-T6-02 | rag-go GET /api/v1/thumbnails → 404（生产未启用该 feature） | 本轮不切；启用 thumbnails feature 后补切 |
+| D-T6-03 | rag-go /api/v1/files* → 404（文件柜 surface 未装配，依赖文件柜 bucket 配置；WS-A 前置未满足） | 本轮不切；bucket 配置+rag-go Files 装配后补切 |
+| D-T6-04 | 生产集群无 dsl-service——agents 前缀切流后 run/stream 无承载（kb-platform dslclient 空 URL=ErrDSLNotConfigured；python 面 DSL_BACKEND=local 内嵌执行） | agents 维持 python:9380；dsl-service 上 prod 需单独立项（deploy/k8s 清单+sandbox-executor-manager+dind 伴生） |
+| R-T6-01 | MEM_ADMIN_KEY 未设——mem admin 路由共享业务 Bearer（mem-go 启动 WARN） | 观察期后单独设 admin key |
+| R-T6-02 | python mem_client（MEM_SERVICE_API_KEY）与 mem-go 的 python 时代变量名差异已在主容器 env 双名补齐；主容器 MEM_SERVICE_URL 维持 localhost:9380 内嵌面，rag mem_client 切 mem-go 另批 | 登记 |
+| R-T6-03 | UI 浏览器走查（登录链 RSA 全链、搜索页/MCP/记忆/任务/缩略图）需真实账号——留给用户复核（R6 注记，先例 R6-E5DB-01） | 待用户 |
