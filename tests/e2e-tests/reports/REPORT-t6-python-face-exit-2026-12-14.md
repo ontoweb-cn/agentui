@@ -94,3 +94,9 @@ kb-platform memories 列表处理器出站身份合成错误：**把用户值放
 - **race-native:v0.42.3**（rag-go-platform 门禁前置，go-gate-manual §4.5 SOP）：Harbor 止步 v0.41.8；本机构建两败=①build-native.sh `strings|grep -m1` 短读 SIGPIPE×pipefail=141 竞态（已修 179/226 两处）②buildx 内 goproxy DNS 竞态（detached 重跑续缓存中）。
 - **D-T6-06（新，dsl 域）**：dsl-go #53 apt 换源兜底生效后，真门禁失败=**run-level parity gate FAILED**（GO 保留 error 帧×1+macro node_finished 失败×1 的裁定 vs 终态 workflow_finished 比对）——dsl 引擎语义对拍深查项。**不阻塞本波**（dsl 未上 prod，agents 仍 python 承载）；dsl 镜像缺位仅影响四仓镜像完备性。
 - **WP4 ✅**：dsl 立项文档= intellect-dsl `docs/dsl-service-prod-proposal-2026-12-14.md`（cfb071a：现成 ArgoCD intellect-prod 通道/接线/风险/排期与三项决策请求）。
+
+## 10. v0.42.3 部署与运行记录（续）
+
+- **镜像三连**：combined 0.42.3（digest 23d7fea）+ rag-go v0.42.3-arm64（0c7e1eb）已入 Harbor 并随 bump-prod 自动提版（c276be7）+ ArgoCD 部署；**D-T6-01 活体收口实证：app/permissions → 200 code:0**（原 500）。
+- **WP2 RULES 24→27**（dabae2c）：memories/messages→9381、app/permissions→9382。
+- **D-T6-07（新，chart 域设计债）**：`postgres.yaml:45` 挂 `checksum/config-env` 且 PG 容器 envFrom env-config（postgres.yaml:64-66）——**任何应用 env 变更都滚动 PG**（实测 09:15/15:24 两次），滚动窗口内 combined 启动必撞 connection refused 崩溃循环（7662a47 修的是存活期池死亡，不覆盖此模式）。修复建议：PG 只需 POSTGRES_USER/PASSWORD/DB 三键（secret/explicit 供给已在位）——去掉 envFrom env-config 与 checksum 即解耦。此债解释了 12-13 事故与今日两轮崩溃的共同诱因。
