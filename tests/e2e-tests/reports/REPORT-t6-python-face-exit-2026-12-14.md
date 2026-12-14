@@ -119,3 +119,21 @@ kb-platform memories 列表处理器出站身份合成错误：**把用户值放
 | 交付顺带修复 | rag build-native.sh SIGPIPE 族（strings|grep -m1 短读×pipefail）、race-native Dockerfile GOPROXY ARG 化+暖模块缓存注入、dsl Jenkinsfile.gate apt 换源兜底、kb-app build-rag-go.sh classic 强制 | 均已推各仓 main |
 
 **九步定位**：WP1（修复）完成但活体验证受阻于 D-T6-05b → memories 切流回退（R6 如实记录）；WP3 部分完成（rag-go v0.42.3 上线+D-T6-01 收口 ✓；combined 回滚=生产安全裁定）；WP4 完成；回归=回滚后 10/10 全绿。**本波剩余=切流三前缀（memories/tenants/mcp/searches）待 D-T6-05b/07/08 三项修复**。
+
+## 12. 四缺陷修复波终态（D-T6-05b/06/07/08，当晚）
+
+| 缺陷 | 修复 | 活体验收 |
+|---|---|---|
+| D-T6-05b | kb-app client.listMemories 塌缩单次调用+调用方 (租户,用户) 身份对；routes.go 对齐；逐租户迭代与 fetchAllForTenant 退役（b9007c0 系）| **combined v0.42.5 上真身份 memories → 200 code:0 ×3**（mem-go 真实响应形态）✓✓ |
+| D-T6-06 | compare_runs.py 逐项值交叉核对补 UNRESOLVED_STREAM 哨兵宽免（与叶比较同口径）；dsl v0.42.5 tag 随车 | **dsl-go #56 SUCCESS**（iteration-nonempty 过闸，21 夹具全 OK）✓ |
+| D-T6-07 | PG StatefulSet 去 checksum/config-env+envFrom env-config（渲染实证：PG 块三项归零、infra secret 保留；redis/minio 合法 checksum 不动）| 已部署（PG 不再随应用 env 滚动）✓ |
+| D-T6-08（探针分拆部分） | liveness 路径可覆盖，prod=/api/v1/system/ping（浅检零查库）；readiness/startup 保持 healthz 深检 | 已部署（渲染+live 图证）；DB 故障期不再处决进程 ✓ |
+
+**切流**：RULES 22→24（memories/messages→9381，83c54f1）；mem-go 保持 v0.42.3-arm64（二进制同 v0.42.4/5）。
+
+## 13. 遗留与移交（诚实清单）
+
+- **D-T6-08 python 侧真债务（下一会话关键路径）**：python 池挂死**跨版本复发**（v0.42.5 稳定数分钟后仍进入挂死窗，readiness 关流量自愈循环）——本轮修复消除了处决风暴与 PG 滚动触发源，但**挂死根因（peewee 池耗尽/死连接获取阻塞）未除**。需专项：挂死期线程栈+池状态取证（py-spy）、gunicorn worker/线程与池上限于本集群的匹配、健康检查与池解耦。挂死窗内 tenants/mcp/searches/memories（Go 面）与 python 面同样不可达（combined NotReady 摘端点），恢复窗内全 200。
+- D-T6-06 引擎侧零改动（harness 宽免即绿）——iteration-nonempty 的 PY 侧流未物化捕获为已知观测局限（R6）。
+- race-native v0.42.4：本机构建 modcache 3GB 传输两次超时未成；mirror job #25 亦败——**rag-go-platform v0.42.4/5 门禁未过**（不阻塞部署：rag-go 镜像由 kb-app-release 出）。race-native:v0.42.3 在案可用（NATIVE_RACE_REQUIRED=false 考古径）。
+- dsl/mem 的 v0.42.5 tag=纯配套提版（镜像未出图，dsl 镜像归 D-T6-04 立项；mem-go 保持 v0.42.3-arm64 部署）。
