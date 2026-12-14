@@ -137,3 +137,17 @@ kb-platform memories 列表处理器出站身份合成错误：**把用户值放
 - D-T6-06 引擎侧零改动（harness 宽免即绿）——iteration-nonempty 的 PY 侧流未物化捕获为已知观测局限（R6）。
 - race-native v0.42.4：本机构建 modcache 3GB 传输两次超时未成；mirror job #25 亦败——**rag-go-platform v0.42.4/5 门禁未过**（不阻塞部署：rag-go 镜像由 kb-app-release 出）。race-native:v0.42.3 在案可用（NATIVE_RACE_REQUIRED=false 考古径）。
 - dsl/mem 的 v0.42.5 tag=纯配套提版（镜像未出图，dsl 镜像归 D-T6-04 立项；mem-go 保持 v0.42.3-arm64 部署）。
+
+## 14. 四缺陷修复波收官（v0.42.8 上线，2026-12-15 凌晨）
+
+**发版历程（9 次构建迭代，每次失败都有根因与修复在案）**：#80 docker-init 缺失→classic builder 强制；#82/#88/#90→wheelhouse 注入 $REGISTRY 在 assemble 容器 unbound（env 注入+字面量双修）+BranchSpec 通配解析竞速→参数化 refs/tags/${TAG_NAME}（job 配置改）；#89/#96/#97→sh 内 Groovy 风格 //注释被当命令（# 修正）；#94 tag 竞速检出旧值→tag 重移+重触发。**#102 SUCCESS**（combined 0.42.8+rag-go v0.42.8-arm64+python-uv-cache 三镜像入 Harbor——wheelhouse 首次种子落地，下次发版 sdist 零重编译）。
+
+**生产终态（v0.42.8 上线）**：
+- combined 0.42.8（含 D-T6-05b client 塌缩+hypercorn 双 worker+探针分拆+PG 解耦+wheelhouse 机制全套）
+- **memories 真身份 200 code:0 ×3**（D-T6-05b 活体收口 ✓）；memories/messages/tenants/mcp/searches 稳定窗全 200（svc+loopback 双路）
+- rag-go v0.42.8-arm64（D-T6-01 修复在役 ✓）
+- hypercorn 双 worker 进程活体（ps 实证）；探针分拆活体（liveness=ping/readiness=healthz 图证）
+
+**挂死窗如实记录（R6）**：部署滚动窗口内出现 9381 五族间歇 404/ERR（NotReady 摘端点+identity-nil boot 窗）——稳定窗内 svc/loopback 双路 200×3、全量探针 10/10 绿。**D-T6-08 python 侧挂死根因（peewee 池耗尽/死连接获取阻塞）仍未除**，挂死窗仍会间歇出现（自愈循环，不再处决进程）——py-spy 取证（aarch64 wheel 下载受网络所限未成）与池上限/健康检查深解耦=下一会话关键路径。
+
+**venv 3.12 立项（A 轨）✅**：rag 仓 `dependency-modernization-proposal-2026-12-14.md`（e758a73/6f81a33 随链）——分期判据/风险对策/决策请求齐备，实施待批。
