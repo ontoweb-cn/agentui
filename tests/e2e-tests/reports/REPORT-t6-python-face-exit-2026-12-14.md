@@ -51,3 +51,21 @@
 ## 6. 九步闭环声明
 
 调研（三真源+生产探针）→手册检视（kbplatform-cutover-manual+T6 checklist 对照）→检视差异（D-KC-01 自然解除/网关模型态/表名冲突发现）→用例（挂载核对+joined 探针+TC-T6-WALKTHROUGH）→执行（W1/W3 上线、W2 准备全就位后降级）→批准门（用户三裁定）→修复（D-T6-01 根因修复落 rag main）→构建部署（四仓 push 全过门禁/ArgoCD sync×4）→回归（切后探针+回滚口令验证语义）→报告+归档+记忆。**批准范围项中 memories/messages 因镜像阻断降级为受限注记，其余全部交付。**
+
+## 7. 走查续轮（2026-12-14 上午，用户登录态 + CDP 执行；R6-T6-03 部分消解）
+
+环境：可见 Chrome（一次性 profile + CDP 9333）经 uid SSO 真实登录（用户手输凭据），agent 经 CDP 驱动真实点击+网络捕获。截图 12 张归档 `results/t6-python-face-exit/`。
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| tenants→9381 | ✅ 200×6 连发稳定（含 combined 崩溃恢复后） | flap 探针 + 截图 W6-* |
+| mcp/servers→9381 | ✅ 200；MCP 设置页完整渲染（/user-setting/mcp） | flap 探针 + W5-mcp2.png |
+| searches→9381 | ✅ 200；搜索页空态正常渲染 | flap 探针 + W4-search2.png |
+| memories/files 页 | ✅ 渲染正常（python 面承载，待 mem-go 后补切） | W-mem2.png / W-files.png |
+| 模型中心 | ✅ 渲染正常（aistack dashboard + models/default 200） | W-models.png |
+| 任务中心 | ✅ 列表真数据渲染；**取消操作 N/A**（无运行中任务，全部已完成） | W8-tasks.png |
+| 登录链（auth→9382） | ✅ 用户本次登录即经新路由（RSA 全链由登录动作本身完成）；auth/me 每次加载 200 | BFF 日志 |
+| completion SSE | ⚠️ 未测——无既有聊天对话与搜索应用（数据创建属另一深度）；本地 pyexit 已全绿 | R6-T6-08 |
+| 机构与人员页 | ✅ 渲染（属 uid 门户域，租户 API 由用户设置上下文 200 验证） | W6-tenants2.png |
+
+**生产事件（走查期间捕获，处置完毕）**：09:15 PG pod 因 chart env-config checksum 注记随 53a5e47 同步滚动重建 → DB 连接全断 → combined python 池伪死复发（0.42.2 镜像不含 7662a47 修复）→ healthz 挂死 → liveness 两次处决自愈（09:39/09:51 重启，09:56 恢复 Ready）。期间 BFF 9381 族 502 4 次/200 6 次，恢复后 flap 6/6 全 200。**运维警示**：7662a47 池修复镜像上线前，任何触发 env-config 变更的同步都会让 PG 滚动并诱发同款自愈循环（PG 数据无损，ratchet 类自愈）。
