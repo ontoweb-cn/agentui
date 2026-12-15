@@ -151,3 +151,15 @@ kb-platform memories 列表处理器出站身份合成错误：**把用户值放
 **挂死窗如实记录（R6）**：部署滚动窗口内出现 9381 五族间歇 404/ERR（NotReady 摘端点+identity-nil boot 窗）——稳定窗内 svc/loopback 双路 200×3、全量探针 10/10 绿。**D-T6-08 python 侧挂死根因（peewee 池耗尽/死连接获取阻塞）仍未除**，挂死窗仍会间歇出现（自愈循环，不再处决进程）——py-spy 取证（aarch64 wheel 下载受网络所限未成）与池上限/健康检查深解耦=下一会话关键路径。
 
 **venv 3.12 立项（A 轨）✅**：rag 仓 `dependency-modernization-proposal-2026-12-14.md`（e758a73/6f81a33 随链）——分期判据/风险对策/决策请求齐备，实施待批。
+
+## 15. 续会话移交清单（2026-12-15，本报告归档时点）
+
+**已入库待上线**（随 v0.42.9 发版，release 流水线现成）：
+- rag 236bbc6：PG connect_timeout=5+statement_timeout=30s（挂死→超时→close_all 复位，无限挂死根除）+A 轨立项文档
+- kb-app 327fc72：SIGUSR1 faulthandler 转储钩子（挂死窗 kubectl exec kill -USR1 即取全线程栈，取证不再依赖 py-spy/ptrace）
+
+**发版后序列**：v0.42.9 部署（combined 首带语句超时+SIGUSR1 取证钩子）→ 挂死窗 kill -USR1 取栈→根因定位（池/驱动/网络层归因）→ 池上限匹配与健康检查深解耦 → memories/tenants/mcp/searches 复切 → dsl-service 部署（立项文档已备）→ agents 切流 → 全量收口。
+
+**挂死窗取证口令**（无需 py-spy）：
+kubectl --context ai-prod -n intellect exec deploy/intellect-rag -c intellect-rag -- kill -USR1 1
+kubectl --context ai-prod -n intellect logs deploy/intellect-rag -c intellect-rag --tail=200 | grep -A200 "Thread"
