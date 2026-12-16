@@ -119,3 +119,27 @@
 6. **server readyz 503**(admin DB 启动窗口 connection refused,admin 段定格 not_configured 不重试)→ 删 pod 重建即愈(`admin:"ready"`)——**改进登记:admin 段组装失败应重试而非定格**
 
 **待人工**:①aistack session 确认(C3,浏览器回 /aistack 即见);②D1a token;③rag 门禁 GO_IMAGE(`intellect/golang`)修复后重跑 #42 留档;④dsl/mem tag 打点操作已由本窗口代打(授权记录在案)。
+
+## 11. D1a 拨档+尾随终审(2026-12-17,九步实施续)
+
+**隔夜稳定态**:rag-go server+worker `v0.42.10-arm64` 9h+ 稳定零重启;端点全通(main-login/healthz/aistack)。隧道两断两恢复(直连 wust-b 超时→备用链 `ssh -p 2215 -L 26444:192.168.1.247:5443 root@127.0.0.1` 经 wstunnel,记忆已载)。
+
+**D1a 拨档(用户批准 token 灰度档)已执行**:
+- PVC `identity_mode` off→**token**(sed 精确替换),网关双 pod 滚动,公网 health 200
+- 上游冒烟:Profile 模式直调 `/v1/chat/completions`(model=Qwen3-30B-A3B-Instruct-2507)→ 回复正常——identity_mode=token 不影响 Profile 直连(设计符合)
+- **灰度观察项**:webui 会话用户聊天的注入/回退 warning(等用户在 webui 聊一句)
+- 回退=拨回 off(PVC 文件+滚网关)
+
+**C2-C4 终判**:
+- **C2 PASS**(配置):webui clientId `f42c9d8c…` ∈ `GPUSTACK_IDP_INFERENCE_AUDIENCES`(overlay:64)
+- **C3 PASS**(DB 实证):aistack principals 表 OIDC source USER×7 在案(`simon@ontoweb.wust.edu.cn` id=45 等)——OIDC→principal 映射通道历史工作;admin(id=3)为 Local(昨天 admin 走的是 auth 的 admin 账号,不影响 C3 判定:通道在案即可)
+- **C4 链路活性 PASS**(authorize→code 三次签发);签发面=灰度档实测
+- **C1 灰度观察兜底**(refresh_token grant 浏览器盲区)
+
+**🔴 新生产缺陷 D-AM-03(登记,不阻断拨档)**:aistack OIDC callback **稳定 502**(三次同型:code 签发成功→callback 后端推进到 `OIDC user data sourced from access_token`(token 交换成功)→网关 nginx 502 断连→session 未送达;第二次请求 code 重放烧毁)。只影响 **aistack UI 的 SSO 登录体验**;D1a 拨档链路(webui 令牌→网关→aistack 推理面 JWKS 验签)**不经 callback**,不受影响。定位方向(下窗口):aistack-server(v2.3.2-rc70)callback 在 sourced 之后的步骤挂起/超网关时限——本地仓与生产版本代码不一致,需以生产版本为准。
+
+**GO_IMAGE 尾随终审(反转)**:`#42` 日志终审——`rag Go gate 结束:SUCCESS`(**门禁本体测试+lint 全绿**),pipeline FAILURE 在尾部 apt 装 golangci-lint(egress 不达 deb.debian.org;mem/dsl 同族已修,rag 版缺兜底);`intellect/golang` unauthorized 只是解析段候选轮换(daocloud 外网候选成功),**GO_IMAGE 无阻塞问题**。**修复已落 rag main `89f9a39`**(尾部 apt_install 直连→USTC→华为云换源循环+响亮 exit 100);**门禁重跑留档已触发**(v0.42.10 rerun POST 201)。tag 自举提示:该修复随 v0.42.11 tag 自然生效,v0.42.10 不强制重打(镜像已出且部署)。
+
+**发版窗口连带事故定性与改进**:
+- ArgoCD sync apply 全 chart 连带 **PG STS 重建**(combined 起在重建窗口→PG 连接断重连循环→收敛)→**改进登记:有状态服务(PG/Redis)ignoreDifferences 或独立 app**
+- worker 心跳竞态(旧 worker 心跳 TTL 2min)/server readyz 503(admin 段启动窗口失败定格不重试)→均自愈/删 pod 愈;**改进登记:admin 段组装失败应重试**
