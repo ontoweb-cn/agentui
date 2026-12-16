@@ -158,6 +158,17 @@
 
 **③D2 拍板**:AskUserQuestion 四选项已呈,用户未答=待拍板;材料 docs §7.2。
 
+## 14. D1a 灰度第一枪+D-AM-05(2026-12-17,webui 实现缺口发现与修复)
+
+**灰度第一枪(model_usages 实证)**:用户 webui 登出→重新 SSO 登录→聊天,归属仍 **admin+共享 key INTELLECT**(27 笔含两句)=**token 注入未发生**;回退按设计工作(C1 会话无令牌)。**两颗金矿**:①`ia-intellect-cli` 当日一笔 IdP-token 直调=**C2/C4 端到端实证升级**;②`cyz+个人 key"11"` 354 笔+`admin/中南医院` 448 笔 embedding=**多主体 key 计量生态已有人真实使用**。
+
+**🔴 D-AM-05(生产缺陷,webui 代码级根因,已修复待发版)**:用户重登后注入仍不发生——pod 内直调 `resolve_member_inference_credentials('mem_0586fa9e…')` → **status=no_login_provider**。代码链:`_member_login_provider_id` 按 `member_sessions.platform` 的 **`oauth:` 前缀**反查 provider,而**该列写值恒为 `webui`**(SSO 登录同样,`build_runtime_context` 默认值)→ **查找永远空 → 推理身份注入(B4/B5)永不生效、恒回退共享 key**;且该查找的失败路径**静默**(无日志)——灰度观察期零告警的原因。
+**修复**(webui 仓 simon `62bc75e`):`_member_login_provider_id` 改从**持久 identity 绑定反查**(`store.list_identities` 的 `oauth:<provider>` 行;SSO 登录即 bind_identity),会话查询保留兜底;新增 `tests/test_member_login_provider_lookup.py` 4 例;既有 identity 套件 23 用例全绿(本地补 toolkit PYTHONPATH)。
+**附带入库**:`api/members.py` 的 `_NoCloseStore` isinstance 本地修复(auto_provision 静默跳过,原未提交补丁)一并提交。
+**部署依赖**:生效需 **webui 镜像重建发版**(生产 webui v20261207-118 未含本修复;webui-build-main job 通道)。**D1a 完全生效依赖链=v0.42.11(combined/rag-go,bump 后 values 提版)+webui 新镜像+env 已拨 token**——三件齐后按"重登→聊天"复验归属。
+
+**附:推送终态**——rag main=`dcc1a53c2`(测试包标记 touchup,pre-receive 全量绿)/ dsl simon=`27600ec` / mem simon=`e5280a7` / webui simon=`62bc75e` / agentui simon=`8ad12e9`+D2 wave1 后续提交。
+
 ## 13. D2 wave1 立项落地+三线续(2026-12-17)
 
 **D2 立项(用户批准选项 1:wave1 起)**→ 同步器实现完成并推送(agentui simon `bcb6a9e`):
