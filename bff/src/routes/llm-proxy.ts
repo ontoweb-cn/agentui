@@ -1,7 +1,9 @@
 // LLM Gateway 透明反向代理 — 将模型管理请求转发到 intellect-team
 // (providers CRUD 等,与通用 proxy 不同,不走 intellect-rag)。
 
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
+
+import { resolveMemberInfoFromContext } from '../services/member-id-resolver';
 
 const INTELLECT_LLM_HOST = process.env.INTELLECT_TEAM_HOST || 'localhost';
 const INTELLECT_LLM_PORT = process.env.INTELLECT_TEAM_PORT || '9091';
@@ -32,6 +34,20 @@ const LLM_API_KEY =
   process.env.INTELLECT_LLM_API_KEY ||
   process.env.HARNESS_INTELLECT_ENTERPRISE_API_SERVER_KEY ||
   '';
+
+// 写门控角色口径(2026-12-16 代码评审登记项修复):与 proxy.ts 模型管理写门控
+// (MODEL_MANAGEMENT_PATH_RE)完全一致——admin/owner,与 llm-auth.ts、
+// MemberRole(domain.ts) 同口径;fail-closed:角色解析失败按非 admin 处理。
+// 读(GET/HEAD)保持任何有效会话可用——模型选择器(聊天页等)依赖 /models。
+const ADMIN_ROLES = new Set(['admin', 'owner']);
+
+const resolveRoleSafe = async (c: Context): Promise<string | undefined> => {
+  try {
+    return (await resolveMemberInfoFromContext(c))?.role;
+  } catch {
+    return undefined;
+  }
+};
 
 type GatewayProviderRecord = Record<string, unknown>;
 
@@ -81,22 +97,211 @@ const isLegacyInstanceListPath = (path: string): boolean =>
 const isLegacyInstanceModelsPath = (path: string): boolean =>
   /^\/v1\/admin\/providers\/[^/]+\/instances\/[^/]+\/models$/.test(path);
 
+// ---------------------------------------------------------------------------
+// Gateway 模式下的 /proxy/v1/models 聚合(docs/aistack-model-consumption-analysis.md
+// §8.3,2026-12-16 评审整改)。RAG 语义下该路径是"已添加模型全量列表"
+// (useFetchAllAddedModels);若不补网关语义,Gateway 源下页面已添加区会静默
+// 回落 RAG 数据。网关侧没有全局模型端点,只能按 provider 逐个聚合
+// /v1/admin/providers/{id}/models(inference_models),并改写成前端
+// IAddedModel 形态。网关无实例概念,instance_* 以 provider 行填充。
+// 仅 source=gateway 挂载,默认 'rag' 模式零影响;/proxy/v1/models/default 与
+// 其它子路径不入 llmPaths,仍走 RAG 通用代理——网关侧没有"默认模型"语义,
+// 租户绑定走 /api/tenants/{tid}/model-config。
+// ---------------------------------------------------------------------------
+
+export type GatewayModelRecord = {
+  id?: unknown;
+  display_name?: unknown;
+  context_length?: unknown;
+  supports_vision?: unknown;
+  enabled?: unknown;
+};
+
+// provider id 是上游(admin API)返回的字符串,入 Map 前先清控制字符——
+// 它会进日志行,防日志注入;URL 场景另有 encodeURIComponent 兜底。
+const sanitizeLogToken = (token: string): string =>
+  // eslint-disable-next-line no-control-regex -- 本正则的目的就是清除控制字符(日志注入防护)
+  token.replace(/[\r\n\t\x00-\x1f]/g, ' ');
+
+export const aggregateGatewayModels = (
+  providers: unknown[],
+  modelsByProviderId: Map<string, GatewayModelRecord[]>,
+): unknown[] => {
+  const aggregated: unknown[] = [];
+  for (const raw of providers) {
+    if (!raw || typeof raw !== 'object') continue;
+    const provider = raw as GatewayProviderRecord;
+    const providerId = String(provider.id ?? '');
+    if (!providerId) continue;
+    const providerName = String(provider.display_name ?? provider.id);
+    for (const model of modelsByProviderId.get(providerId) ?? []) {
+      const name = String(model.id ?? '');
+      if (!name) continue;
+      const modelTypes = ['chat'];
+      if (model.supports_vision === true) modelTypes.push('vision');
+      aggregated.push({
+        name,
+        model_type: modelTypes,
+        provider_id: providerId,
+        provider_name: providerName,
+        // 网关无实例概念——以 provider 行占位,保持 IAddedModel 契约完整。
+        instance_id: providerId,
+        instance_name: providerName,
+        enabled: model.enabled !== false,
+        status: model.enabled === false ? '0' : '1',
+        context_length: model.context_length ?? 0,
+      });
+    }
+  }
+  return aggregated;
+};
+
+const gatewayAuthHeaders = (): Headers => {
+  const headers = new Headers();
+  if (LLM_API_KEY) {
+    headers.set('Authorization', `Bearer ${LLM_API_KEY}`);
+  }
+  return headers;
+};
+
+// 与网关自身 verify 的 10s 对齐;通用转发路径无超时是历史形态,聚合分支
+// 是 N+1 读,必须逐请求兜底,避免慢上游拖死页面。
+const GATEWAY_FETCH_TIMEOUT_MS = 10_000;
+
+const fetchGatewayJson = async (
+  url: string,
+): Promise<{ ok: true; data: unknown } | { ok: false; status: number }> => {
+  const upstream = await fetch(url, {
+    headers: gatewayAuthHeaders(),
+    signal: AbortSignal.timeout(GATEWAY_FETCH_TIMEOUT_MS),
+  });
+  if (!upstream.ok) {
+    return { ok: false, status: upstream.status };
+  }
+  try {
+    return { ok: true, data: await upstream.json() };
+  } catch {
+    return { ok: true, data: null };
+  }
+};
+
 export const llmProxyRoutes = new Hono();
 
 // 匹配 LLM 专用路径,转发到 intellect-team :9091
 // 路径前缀 /proxy/v1 映射到 intellect-team /v1
 // /proxy/v1/providers/* 覆盖 providers CRUD + key + verify + models
 // /proxy/v1/health/keys 覆盖 key 健康摘要(GatewayProviderPanel 使用)
+// /proxy/v1/models 覆盖已添加模型列表(Gateway 聚合语义,见上方注释块;
+// 仅精确路径,models/default 等子路径仍走 RAG 通用代理)
 const llmPaths = [
   '/proxy/v1/providers',
   '/proxy/v1/providers/*',
   '/proxy/v1/health/keys',
+  '/proxy/v1/models',
 ];
 
 for (const p of llmPaths) {
   llmProxyRoutes.all(p, async (c) => {
     const start = Date.now();
     const method = c.req.method;
+
+    // 写门控(见 ADMIN_ROLES 注释):providers/keys/models 的 CRUD 与 verify
+    // 一律要求 admin/owner;OPTIONS 无 preflight 实际到达,按写处理(与
+    // proxy.ts isReadMethod 口径一致)。
+    const isReadMethod = method === 'GET' || method === 'HEAD';
+    if (!isReadMethod) {
+      const role = await resolveRoleSafe(c);
+      if (!ADMIN_ROLES.has(role ?? '')) {
+        return c.json(
+          { code: 403, message: 'Model management write requires admin role' },
+          403,
+        );
+      }
+    }
+
+    // Gateway 聚合分支(见 aggregateGatewayModels 注释块):先拉 providers,
+    // 再并行拉各 provider 的 models(allSettled);单个 provider 列举失败只
+    // 降级跳过,不炸整个列表。
+    if (method === 'GET' && c.req.path === '/proxy/v1/models') {
+      try {
+        const providersRes = await fetchGatewayJson(
+          `${LLM_BASE}/v1/admin/providers`,
+        );
+        if (!providersRes.ok) {
+          return c.json(
+            {
+              code: providersRes.status,
+              data: null,
+              message: `Gateway providers list failed: HTTP ${providersRes.status}`,
+            },
+            providersRes.status as any,
+          );
+        }
+        const providersRaw =
+          providersRes.data && typeof providersRes.data === 'object'
+            ? (providersRes.data as Record<string, unknown>).providers
+            : null;
+        const providers: unknown[] = Array.isArray(providersRaw)
+          ? providersRaw
+          : [];
+        const providerIds = providers
+          .map((raw) =>
+            raw && typeof raw === 'object'
+              ? String((raw as GatewayProviderRecord).id ?? '')
+              : '',
+          )
+          .filter((id) => id !== '');
+        // 作用域收敛(2026-12-16 代码评审登记项):该接口同时供模型选择器
+        // (聊天页)与模型页消费,读保持会话可用,但**非 admin 只见 enabled
+        // 模型**——registry 的草稿/停用模型不再暴露给普通成员;admin/owner
+        // 全量可见(页面管理需要)。角色解析失败按非 admin 处理(fail-closed)。
+        const isAdmin = ADMIN_ROLES.has((await resolveRoleSafe(c)) ?? '');
+        // Map 而非裸对象:providerId 来自上游响应,裸对象键会踩 __proto__ 赋值。
+        const modelsByProviderId = new Map<string, GatewayModelRecord[]>();
+        await Promise.allSettled(
+          providerIds.map(async (providerId) => {
+            const modelsRes = await fetchGatewayJson(
+              `${LLM_BASE}/v1/admin/providers/${encodeURIComponent(providerId)}/models`,
+            );
+            if (!modelsRes.ok) {
+              console.warn(
+                `[llm-proxy] models aggregate: provider ${sanitizeLogToken(providerId)} listing failed HTTP ${modelsRes.status}, skipped`,
+              );
+              return;
+            }
+            const modelsRaw =
+              modelsRes.data && typeof modelsRes.data === 'object'
+                ? (modelsRes.data as Record<string, unknown>).models
+                : null;
+            let models = Array.isArray(modelsRaw)
+              ? (modelsRaw as GatewayModelRecord[])
+              : [];
+            if (!isAdmin) {
+              models = models.filter((m) => m?.enabled !== false);
+            }
+            modelsByProviderId.set(providerId, models);
+          }),
+        );
+        return c.json({
+          code: 0,
+          data: aggregateGatewayModels(providers, modelsByProviderId),
+          message: 'success',
+        });
+      } catch (err) {
+        console.error(
+          `[llm-proxy] ERROR models aggregate → ${LLM_BASE} - ${(err as Error).message}`,
+        );
+        return c.json(
+          {
+            code: 502,
+            data: null,
+            message: `LLM gateway upstream error: ${(err as Error).message}`,
+          },
+          502,
+        );
+      }
+    }
+
     // 路径映射:/proxy/v1/providers... → /v1/admin/providers...
     // intellect-team LLM Gateway 的 admin 端点均在 /v1/admin/ 下
     const upstreamPath = c.req.path.replace('/proxy/v1/', '/v1/admin/');
