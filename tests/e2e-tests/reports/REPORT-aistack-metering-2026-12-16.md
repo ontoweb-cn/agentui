@@ -157,3 +157,15 @@
 - **D-AM-04(用户报障分诊结论)**:webui「RAG/MEM/DSL 连接报错」三方分诊——**RAG=combined `0.42.10` 间歇性处理挂起**(pod 活/API 全挂:pod 内本地 healthz exec 卡死、公网稳定 502;删 pod 重建即愈,1 分钟 4 连打全 200;**复发监测器已挂**,10min/次连续 2 败即警报)——**根因方向=quart/run_sync 族(与 `061cb0e` 一翻车 crash/`e7e120d` 二翻车 signal 同区域,疑似三翻车=修复后换隐性挂起模式),需 kb-app 开发侧定位,黑盒不可修**;**MEM=链路实测通**(ClusterIP OK/pod 稳定),报错疑似 RAG 级联或另有文案待归因;**DSL=集群内从未部署 dsl-service**(D-T6-04 只出图未落部署)→连接报错必然,需部署落地(独立工作项)。**网络层排除记录**:webui→combined svc/podIP 全超时但公网 ingress→combined 200、worker→combined podIP OK/ClusterIP FAIL、DNS/endpoints 正常——kube-proxy 滚动重启(16 节点)无愈,**宿主防火墙(pod 网段 172.17.x→hostNetwork 192.168.1.40:9380 关闭)假说与 webui pod→公网 0.056s 快速通并存矛盾,网络层定论待续**;webui 的 RAG URL 已切公网 ingress 路径(`INTELLECT_RAG_SERVICE_URL=https://ai.wust.edu.cn/intellect-kb`,imperative env 待 values 正式化)。
 
 **③D2 拍板**:AskUserQuestion 四选项已呈,用户未答=待拍板;材料 docs §7.2。
+
+## 13. D2 wave1 立项落地+三线续(2026-12-17)
+
+**D2 立项(用户批准选项 1:wave1 起)**→ 同步器实现完成并推送(agentui simon `bcb6a9e`):
+
+- **实现**:`bff/src/services/aistack-sync.ts`(宿主=BFF 内置 setInterval,默认 30min,启动 30s 首跑,`AISTACK_SYNC_ENABLED` 默认 false/`AISTACK_SYNC_DRY_RUN` 默认 true);单向 aistack `/v2/model-routes`(admin key)→ 网关 registry(provider `aistack` 缺则 PUT 创建→key=AISTACK_API_KEY→逐模型 PUT);ready=0 只记 standby;跨 Org(`owner/route`)与含 @/空白名跳过(字符白名单);wave1 无 delete;**红线=同步目录≠同步绑定**
+- **测试**:8 例(ready/charset/standby/dry-run 零写/执行写入/单模型失败不中断/拉取失败早退);vitest 100 文件/1733 用例全绿
+- **生产启用清单(运维动作,下个 agentui 发版带出)**:agentui-config env 增 `AISTACK_SYNC_ENABLED=true`;首周期观察 dry-run diff 报告后翻 `AISTACK_SYNC_DRY_RUN=false`;熔断=连续失败 3 次跳等量周期
+
+**①尾随终审**:rag 门禁 #44(v0.42.10 rerun)**仍在排队未执行**(executor 被 kb-app-release 占用);结构性限制:门禁脚本从 tag 自身检出,**apt 兜底(89f9a39)在 v0.42.11 tag 起才进脚本**——#44 若先跑仍会红在 apt 段(门禁本体绿),v0.42.11 起全绿留档。
+**②D1a 灰度第一枪**(用户 webui 聊句后 model_usages 实证):聊天归属 **admin+共享 key INTELLECT**(token 注入未发生,预期内=会话无 refresh 令牌,C1 盲区实锤,回退路径按设计工作);**两颗金矿**:①`ia-intellect-cli` 当日一笔 IdP-token 直调=**C2/C4 端到端实证升级**;②`cyz+个人 key"11"` 354 笔=**多主体 key 计量生态已有人在真实使用**。**下一步=用户 webui 登出→重新 SSO 登录**(取 refresh_token)→再聊→观察注入归属。
+**D-AM-04 复发警报**:今晨 07:10/07:20 两连 502(间隔≈10h)→ combined pod 重启恢复;**v0.42.11(含 D-AM-04 锁修复)构建中 #124,部署后根治**。
