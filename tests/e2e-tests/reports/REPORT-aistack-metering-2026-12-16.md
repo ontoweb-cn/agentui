@@ -141,5 +141,19 @@
 **GO_IMAGE 尾随终审(反转)**:`#42` 日志终审——`rag Go gate 结束:SUCCESS`(**门禁本体测试+lint 全绿**),pipeline FAILURE 在尾部 apt 装 golangci-lint(egress 不达 deb.debian.org;mem/dsl 同族已修,rag 版缺兜底);`intellect/golang` unauthorized 只是解析段候选轮换(daocloud 外网候选成功),**GO_IMAGE 无阻塞问题**。**修复已落 rag main `89f9a39`**(尾部 apt_install 直连→USTC→华为云换源循环+响亮 exit 100);**门禁重跑留档已触发**(v0.42.10 rerun POST 201)。tag 自举提示:该修复随 v0.42.11 tag 自然生效,v0.42.10 不强制重打(镜像已出且部署)。
 
 **发版窗口连带事故定性与改进**:
-- ArgoCD sync apply 全 chart 连带 **PG STS 重建**(combined 起在重建窗口→PG 连接断重连循环→收敛)→**改进登记:有状态服务(PG/Redis)ignoreDifferences 或独立 app**
+- ArgoCD sync apply 全 chart 连带 **PG STS 重建**(combined 起在重建窗口→PG 连接断重连循环→收敛)→**改进登记:有状态服务(PG/Redis)ignoreDifferences 或独立 app 管理**
 - worker 心跳竞态(旧 worker 心跳 TTL 2min)/server readyz 503(admin 段启动窗口失败定格不重试)→均自愈/删 pod 愈;**改进登记:admin 段组装失败应重试**
+
+## 12. 次日(2026-12-17)三线九步实施:GO_IMAGE 终审反转+D1a 拨档+webui 连接故障分诊
+
+**①发版收尾终态**:rag-go server+worker `v0.42.10-arm64` 9h+ 稳定;combined 重建后 1/1;三端点全通。隧道两断两恢复(直连 wust-b 超时→备用链 `ssh -p 2215 -L 26444:192.168.1.247:5443 root@127.0.0.1` 经 wstunnel)。
+**GO_IMAGE 尾随终审反转**:`#42` 日志终审=`rag Go gate 结束:SUCCESS`(**门禁本体测试+lint 全绿**);pipeline FAILURE 在尾部 apt 装 golangci-lint(egress 不达 deb.debian.org;mem/dsl 同族已修,rag 版缺)。**修复已落 rag main `89f9a39`**(pkg() 包装:apt_install 直连→USTC→华为云换源循环→响亮 exit 100),随 v0.42.11 tag 生效(v0.42.10 镜像已出不重打);门禁重跑留档已触发(POST 201)。
+**隧道/探针勘误**:Harbor 匿名 HEAD 401 统一 challenge 不分存在性(不能判镜像存在);combined tag 无 `-arm64` 后缀(rollout history 为 tag 形态权威)。
+
+**②D1a 拨档已执行(用户批准 token 灰度档)**:PVC `identity_mode` off→`token`(sed 精确替换)→网关双 pod 滚动→公网 health 200;Profile 直调聊天冒烟 PASS(token 模式不影响 Profile 直连)。**C2-C4 终判**:C2 PASS(配置)/C3 PASS(gpustack-pg principals DB 实证:OIDC source USER×7 在案含 `simon@ontoweb` id=45)/C4 链路活性 PASS(code 三次签发)/C1 灰度观察兜底。**灰度观察待办=用户 webui 聊一句,盯注入 vs 回退 warning**;回退=拨回 off。
+
+**🔴 D-AM-03+D-AM-04 双生产缺陷登记(2026-12-17)**:
+- **D-AM-03**:aistack OIDC callback **稳定 502** 三次同型(code 签发成功→后端推进到 `OIDC user data sourced from access_token`(token 交换成功)→nginx 502 断连→session 未送达;重放烧 code)——只影响 aistack UI SSO 登录体验;拨档链路(webui 令牌→网关→aistack 推理面 JWKS 验签)不经 callback。**workaround=aistack 登录页「使用密码登录」**(Local 通道)。
+- **D-AM-04(用户报障分诊结论)**:webui「RAG/MEM/DSL 连接报错」三方分诊——**RAG=combined `0.42.10` 间歇性处理挂起**(pod 活/API 全挂:pod 内本地 healthz exec 卡死、公网稳定 502;删 pod 重建即愈,1 分钟 4 连打全 200;**复发监测器已挂**,10min/次连续 2 败即警报)——**根因方向=quart/run_sync 族(与 `061cb0e` 一翻车 crash/`e7e120d` 二翻车 signal 同区域,疑似三翻车=修复后换隐性挂起模式),需 kb-app 开发侧定位,黑盒不可修**;**MEM=链路实测通**(ClusterIP OK/pod 稳定),报错疑似 RAG 级联或另有文案待归因;**DSL=集群内从未部署 dsl-service**(D-T6-04 只出图未落部署)→连接报错必然,需部署落地(独立工作项)。**网络层排除记录**:webui→combined svc/podIP 全超时但公网 ingress→combined 200、worker→combined podIP OK/ClusterIP FAIL、DNS/endpoints 正常——kube-proxy 滚动重启(16 节点)无愈,**宿主防火墙(pod 网段 172.17.x→hostNetwork 192.168.1.40:9380 关闭)假说与 webui pod→公网 0.056s 快速通并存矛盾,网络层定论待续**;webui 的 RAG URL 已切公网 ingress 路径(`INTELLECT_RAG_SERVICE_URL=https://ai.wust.edu.cn/intellect-kb`,imperative env 待 values 正式化)。
+
+**③D2 拍板**:AskUserQuestion 四选项已呈,用户未答=待拍板;材料 docs §7.2。
