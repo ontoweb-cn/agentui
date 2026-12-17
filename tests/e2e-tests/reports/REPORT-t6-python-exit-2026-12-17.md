@@ -167,3 +167,19 @@
 **测试**(13/13 绿):imports+skips(旧行哈希=旧内容指纹→Skipped)/records/maps/unsupported/invalid/empty-body/loopback/prune×3/mass-removals(keep 哈希种子)。
 
 **上游 §13 参考详图归档**:消费链/逐文档三件套(ID 双轨/staged put 事务/CAS ack)/checkpoint+三态 fetch/编排器形态/可移植清单(≈6 纯 Go 文件)/四适配件(NATS→redis 等)——wave6+ 路径=按清单移植非自研。
+
+## 15. 生产翻转完成(v0.42.13 上线,2026-12-17)
+
+**ArgoCD 同步部署后生产实证**:
+- combined 0.42.13 上线,--disable-datasync args 生效 → sync_data_source 不再启动(进程清单实证:仅 task_executor)
+- python webserver(hypercorn)不启动(api.intellect_server 已删,entrypoint 优雅跳过)
+- **生产 python 进程=仅 task_executor 一个**(解析 worker,引擎保留)
+- facade :9380→rag-go/kb-platform 双 Go 面路由正常(healthz 200/datasets 401/files 401)
+- rag-go v0.42.13 上线(SourceDispatch 37 源/柜桶/RULES 30)
+- sync-runner Deployment 同步(report 先行)
+- T6 三列生产 PG 在位(connector.config_revision/connector2kb.import_mode/sync_logs.fetch_retry_set)
+
+**v0.42.13 发版链**:四仓 tag v0.42.13→kb-app-release#128(126 FAILURE=rag tag 未落→127 FAILURE=同因→128 SUCCESS=rag tag 补推后)→bump-prod 提版 0.42.13→ArgoCD 同步。
+
+**python 交付面退役正式完成**:hypercorn/sync_data_source/交付面代码三者同时退役。
+**python 残留=引擎+worker**(rag/svr/task_executor+sync_data_source 不再跑,但 task_executor 保留)。
