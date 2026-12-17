@@ -225,3 +225,10 @@
 - **实验 C(DB 层)**:admin principal=**Local**(source 非 OIDC);OIDC principals×7 在案(映射通道历史工作);users 表无 casdoor/sub/oidc 列——**关联机制=按 username/email 自动匹配**(GPUStack OIDC 登录语义),admin 的 Casdoor sub 可按 "admin" 用户名匹配 ✓ 结构无碍;无锁等待
 - **实验 D(端到端复现)**:需 auth admin 凭据(用户侧)——svc 账号不在 Casdoor 无法走 OIDC
 - **结论**:结构性问题(DB 映射/NP/DNS/auth 存活)全部排除;**挂点收窄至 aistack-server v2.3.2-rc70 的 callback 处理段(sourced 之后的用户创建/会话签发代码)**——且"处理推进到 sourced 后挂起"与"处理路径活(0.02s 快速失败)"并存=**特定输入(该 code/token)触发挂起**,非路径性挂。定位需生产镜像代码对照(v2.3.2-rc70 vs 本地)或 auth admin 凭据配合的端到端栈抓取(faulthandler/调试日志)。**建议:授权 aistack 仓对照窗口(生产 image 导出+源码 diff)为下一动作**。
+
+**D-AM-03 定位窗口(2026-12-17,黑盒实验第五层)**:
+- **auth(Casdoor)侧日志深挖**:双副本(intellect-auth 5f6bb5c77b-l8bkg/rxh7s)callback 时窗(CST 19:48/19:49/19:51+06:26)grep——**无 OIDC token 端点调用记录**(仅 ai-devops-service 周期 introspect);auth 服务本身健康(introspect 401 是周期任务的预期响应)
+- **日志层黑盒已达极限**:aistack 侧(sourced INFO 后静默)+auth 侧(token 调用无痕)——**token 交换的可达路径存疑**(aistack→auth 的实际网络路径/超时行为需代码级对照)
+- **挂点维持**:aistack callback sourced 后段(用户映射/会话签发);**生产 image(v2.3.2-rc70)代码导出对照=下一动作**(黑盒不可达)
+- **Casdoor(auth) introspect 401 的周期记录**(ai-devops-service 每分钟)=周期任务的预期响应(401+allow 语义),非故障
+
