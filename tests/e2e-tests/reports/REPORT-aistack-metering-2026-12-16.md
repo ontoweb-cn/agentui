@@ -183,6 +183,14 @@
 
 **附:推送终态**——rag main=`dcc1a53c2`(测试包标记 touchup,pre-receive 全量绿)/ dsl simon=`27600ec` / mem simon=`e5280a7` / webui simon=`62bc75e` / agentui simon=`8ad12e9`+D2 wave1 后续提交。
 
+## 16. 次日续:webui 发版协同+D-AM-03 黑盒实验(2026-12-17)
+
+**webui 发版协同(与并行波次)**:webui main 已合并推落(`2462966`=α-1 python 后端退役+D-AM-05+NoCloseStore);**发现并行波次世代 v0.8.18(tag `98be2a6`,12-13 发版锁)不含 D-AM-05**——webui-release #20(v0.8.18)已 SUCCESS 出图(修复前代码)。**决策=不越权动并行世代的 tag**,D-AM-05 随下一世代(v0.8.19,并行波次掌握节奏;tag→构建期有 main 冻结纪律)自然生效。webui 部署=ArgoCD app `intellect-team`(helm values global.imageTag,webui 仓打同号 tag 触发 intellect-webui-release)。
+
+**D-AM-03 黑盒实验(集群内直打 callback)**:aistack-server pod 内 `127.0.0.1/aistack/auth/oidc/callback?code=diagtest` → **0.02s 快速 HTTPError**=处理路径活、非挂起——**结合三连 502 均发生在"token 交换成功(sourced INFO)之后"→挂/断点在 sourced 之后的步骤**(principal 映射/DB 写/redirect);且 502 返回者是主集群 Ingress nginx(1.27.3)而非 aistack——指向 **auth(Casdoor)在 callback 后续调用中的抖动**或网关超时窗。定位需生产 v2.3.2-rc70 代码对照+auth 侧联动排查(独立窗口)。
+
+**生产实时态(收口)**:combined+rag-go server+worker `v0.42.11`/`0.42.11-arm64` 全部 1/1 在线(healthz 200/main 200);D-AM-04 挂起复发监测器持续(v0.42.11 含锁修复,复发即回退证据);identity_mode=token 灰度档在线(webui 侧注入待 webui 新镜像+用户重登)。
+
 ## 13. D2 wave1 立项落地+三线续(2026-12-17)
 
 **D2 立项(用户批准选项 1:wave1 起)**→ 同步器实现完成并推送(agentui simon `bcb6a9e`):
