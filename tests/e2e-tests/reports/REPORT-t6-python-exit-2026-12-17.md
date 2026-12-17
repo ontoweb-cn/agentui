@@ -112,3 +112,17 @@
 - 依赖面窄且是框架服务:5 文件/7 组符号——ComponentBase/ComponentParamBase(组件基类)、LLM/LLMParam(LLM 抽象)、Graph+DSLRuntimeContext(图调度/运行时)、LLMType+MCPToolCallSession(_compat)。
 - 迁移轨迹:D-PYF-06 注释明示——rag.flow 注册原挂 kb-app API server boot,9380 退役后迁 worker boot=strangler 既定阶段(数据面留 python worker)。
 - Go 侧诚实闸:internal/ingest/context.go:65 isDataflowTaskType→ErrUnsupportedTaskType(不静默错)。Go 摄取(dsl internal/ingestion chunker/embed_chunk/extractor/dispatch)灰度未完成:chunker 依赖 RAGFLOW_DICT_PATH(deepdoc 词典资源)、解析/tokenizer 栈=deepdoc python、parity 未达成。**完全迁移=重写 deepdoc 级解析栈+组件框架+对拍=A 类保留裁决的边界**,非本批范围。
+
+## 11. 迁移参考分析(2026-12-17 用户质询):RAGFlow 上游 Go 重写=两块生态资产的现成参考
+
+**结论:两块都有,且摄取域的移植在我们自己的树里已在进行时。**
+
+上游=infiniflow/ragflow **v1.0.0(2026-11-06)完整 Go 重写**(95.6k★,Apache-2.0,与我 fork 同族):
+- **deepdoc 推理栈**:上游 `internal/deepdoc/native`=纯 Go CV 推理(det/clipper_offset/contour/dla,经 infiniflow/onnxruntime_go,CPU 推理)+`internal/parser`(charset/chunk/media/splitter/tableutil,12 内置 parser 统一 pipeline 化)+`internal/tokenizer`(Go tokenizer)。上游明示 DeepDoc 目前支持 CPU。
+- **连接器库**:上游 `internal/syncer/connector`=56 Go 文件,与我方 Onyx vendored 集合**29/32 一一对应**(airtable/asana/azure_blob/box/confluence/discord/dropbox/gitlab/gmail/imap/moodle/notion/onedrive/outlook/rest_api/rss/salesforce/seafile/sharepoint/slack/teams/webdav/zendesk/bitbucket/github/google_drive/jira 全 ✅);3 个缺口有替代:blob→s3/r2/gcs/oci_storage、rdbms→postgresql/mysql/rdbms_query、dingtalk_ai_table→上游 dingtalk(聊天通道形态,需适配)。
+- **决定性事实:我方 dsl 仓 `internal/ingestion`(75 Go 文件)=上游移植进行时**——文件带 InfiniFlow Apache 版权头、go.mod 已依赖 infiniflow/onnxruntime_go v1.29.1、internal/deepdoc/parser/image 已移植。灰度实现与上游 v1.x 同构非巧合。
+- **附带发现**:上游 `internal/channels` 有 Go 版聊天通道(dingtalk/feishu/line/qqbot/telegram/wecom/whatsapp)——本批删除的 kb-app api/channels 若产品复活,参考现成。
+
+**注意事项**:上游 v1.x 架构已分叉(NATS 消息队列/Kvrocks 缓存/pipeline DSL 版本/Agentic Chat;0.27.2→1.0 数据迁移不可逆)——移植是**组件级同步**(如同事已做),不是 fork 版本升级。许可证链干净:ragflow Apache-2.0,Onyx 部分 MIT,我方 Apache-2.0 同族。
+
+**迁移策略修正**:摄取域完成路径从「重写 deepdoc 级解析栈」修正为「**上游 v1.x 四块组件同步**(deepdoc native/parser+tokenizer+syncer/connector),适配我方身份头/租户/redis te.* 壳」——工作量从重写级降为同步+适配级,与 dsl internal/ingestion 灰度合并推进。
