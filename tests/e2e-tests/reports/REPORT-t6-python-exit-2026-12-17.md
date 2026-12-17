@@ -62,3 +62,30 @@
 ## 7. 九步闭环声明
 
 九步全部执行;阶段 1/2 交付并生产实证;阶段 3 挂下窗口(用户拍板 ③)。三方一致(手册↔用例↔实测)在 §1/§2 矩阵内闭环。
+
+## 8. 阶段 3(代码部分)——四仓 python 清理批(同日追加,用户指令"不服务的清除")
+
+**删除落地**(当前镜像 0.42.12 不受影响;生效于下次 combined 构建,届时 python 影子位 9385 消失,回滚=镜像 tag 回退):
+- kb-app `c0fb1b7`+`4bffa91`:api.apps(34)+channels(28)+openapi py(5)+services(7)+adapters(5)+identity(2)+intellect_server+HTTP utils 16 模块+孤儿测试 18+parity-memory.sh+start-stack 启动行——**123→21 py**;Go 契约 YAML(admin-v2/platform-v2)与 CHUNK_API_RETIRED.md **保留**(go test 消费,首推门禁拦截后恢复——75fc426 同类陷阱的 runtime 证据链再+1)
+- rag `2ea08b0`+`3da5861`:api/validation.py+api/common/check_team_permission.py(零消费者);entrypoint webserver 机械全摘(usage/变量/参数/webserver 块),MCP_BASE_URL→rag-go svc(D-T6-A03);Dockerfile.combined find_spec 门禁+validate_runtime 入口断言摘除,自检 4/4 绿(顺手修预存 dist-info 名残留)——**563 py**
+- dsl `85c271c`:dsl/llm/intellect_bundle.py deprecated shim(零 importer,C 批同形异位漏删)——**149 py**
+- mem:零删除(见清单)
+
+**仍在服务的 python(生产实证)**:
+- rag `rag/svr/task_executor.py`+`rag/svr/sync_data_source.py`(摄取引擎,redis te.* 队列消费方)
+- rag 引擎树 rag/deepdoc/common/api/{db,adapters,common,constants,settings,utils}(563py 主体;api.adapters 被 common/settings+api/db/init_data+user_account_service 消费——修正代理"可删"误判)
+- kb-app 零 python 交付进程(21py=base_path(mcp 消费)+mcp 3+scripts 2+测试 15)
+- combined pod 内 hypercorn 已退场(facade 模式),gateway 侧 python_tool_server 属 team 仓不在本清单
+
+**不能清除清单(理由)**:
+1. rag api/db/**+api/adapters/**+api/{common,constants,settings,utils}——摄取引擎与共享持久层,task_executor/sync_data_source/init_data 直接消费
+2. rag tools/**——entrypoint --init-model-provider-tables 的迁移执行体
+3. rag mcp/**——combined 镜像 MCP 能力(entrypoint --enable-mcpserver,MCP_BASE_URL 已改指 rag-go)
+4. kb-app mcp/**+api/utils/base_path.py+mcp 消费链——同上
+5. kb-app scripts/**——运维工具(migrate_kb_tenant 依赖 api.db=rag 侧,合法)
+6. dsl intellect_dsl/**(149py)——canvas 组件库产品引擎,休眠但属产品能力(删除=产品决策,非死代码)
+7. mem python/intellect_mem_client.py——对外发布的客户端 SDK(P2-7 交付物,零仓内消费方但属公共接口)
+8. mem scripts/tests 7py——留存测试资产(先例:夹具留存)
+9. kb-app tests/** 测试资产——留存(先例)
+
+**验证**:kb-app go test 27 包 ok(契约 YAML 恢复后)+pytest 73/73;rag 自检 4/4(套件 22 收集错=环境预存,干净 HEAD 同现);四仓交叉引用扫描零真导入(user_service 的 api.identity 懒导入=try/except 容错设计,注释明示可缺省)。
