@@ -48,3 +48,14 @@ runner 接 rag-go(SetDB+MigrateConnectorT6Columns bootstrap+dao.F 路径)→te.*
 - ✅ 已修:runner.go FetchBodies 文档注记+fixture 绑定告警(7104395)。
 
 **质量**:runner 复用上游 registry.OpenFromConfig(零重造);批耗尽=io.EOF 上游惯例;Close 尽力释放(nolint 注明);791+新增测试全绿;imports 单向无环。
+
+## 7. 修复轮(2026-12-17,按 §6 评审意见——dsl 8121750 已推远端复核)
+
+| 评审项 | 修复 | 证据 |
+|---|---|---|
+| D-IGW-11(P2) | `SyncOnceOptions.MaxTotalBytes`(0=不限,生产必显式)+`ErrTotalBytesExceeded` fail-fast;SizeHint 预扣+实际回填双段计数 | 2 例自测:越限 150<300 报错/不限 300B 全取 PASS |
+| P3 webdavfixture 绑定 | WARN 升格 Fatal(评审后判定:WARN 不足以守住无认证种子目录);仅 127.0.0.1/localhost 可绑 | 构建绿;重跑 PARITY-OK |
+| P3 parity 插值 | PY_OUT/GOLD 改文件传递(py_names.json/gold_names.json,argv 注入路径),消除 shell/python 双层插值面 | 加固后复跑 PARITY-OK |
+| 手册 | §7 修复增补(MaxTotalBytes 口径/绑定守卫/代理坑复述) | docs/ingest-go-wave2-manual.md §7 |
+
+回归:syncer 1.96s/connector/dao/entity 全绿;PARITY-OK 复验。

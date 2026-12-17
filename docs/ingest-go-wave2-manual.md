@@ -11,3 +11,10 @@
 
 ## 3. 边界(wave2 不做)
 - 不接生产 CronJob/rag-go/te.*;不移交任何生产行为;runner 仅库形态(二进制化=wave3)。
+
+## 7. 评审修复增补(2026-12-17,dsl 8121750)
+
+- **聚合上限**:`SyncOnceOptions.MaxTotalBytes`(字节;0=不限=仅测试/灰度;生产 runner 必显式)。超限 fail-fast `ErrTotalBytesExceeded`,已聚合文档丢弃——以分窗/分批多次 SyncOnce 化解。wave3 rag-go 接线时必须显式设值。
+- **fixture 绑定守卫**:webdavfixture 仅接受 127.0.0.1/localhost 绑定,其余 Fatal(种子目录无认证)。
+- **对拍脚本加固**:结果经 py_names.json/gold_names.json 文件传递(不经 shell 插值)。
+- **环境坑复述**:rag 仓 uv 链注入 HTTP(S)_PROXY:7890——python 驱动已 NO_PROXY='*' 绕过;新脚本若复用 webdav4/httpx 需同款处理(生产 pod 无此代理,不受影响)。
