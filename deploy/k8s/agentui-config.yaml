@@ -107,6 +107,15 @@ data:
   # 服务账号 Key 只从 Secret 注入，不写入本 ConfigMap
   # AISTACK_ALLOW_WRITE: "false"
   # AISTACK_ALLOW_SENSITIVE: "false"
+  # --- D2 wave1:aistack→网关模型目录同步器(docs/aistack-model-consumption-analysis.md §7.2,
+  # 2026-12-17 立项)。镜像需 ≥ 含 aistack-sync 模块的版本(此前版本读此 env 无效无害)。
+  # 启用顺序:AISTACK_SYNC_ENABLED=true → 首周期 dry-run(AISTACK_SYNC_DRY_RUN 默认 true)
+  # → 审 diff 报告 → 翻 AISTACK_SYNC_DRY_RUN=false(此后 aistack 上架即网关 registry 自动同步)。
+  # 红线:同步目录≠同步绑定(租户 embd_id/llm_id 永不由同步器触碰)。
+  # 熔断:连续失败 3 次跳等量周期。
+  AISTACK_SYNC_ENABLED: "true"
+  AISTACK_SYNC_DRY_RUN: "true"
+  AISTACK_SYNC_INTERVAL_MINUTES: "30"
 
   # --- AI DevOps（开发 → 机器学习：微调外链 / 评估任务；数据标注）---
   # 生产 aidevops 已关闭本地口令登录（/devops/login/ 会 302 到 IdP），BFF 用 Casdoor
