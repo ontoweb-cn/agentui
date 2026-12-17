@@ -1,0 +1,34 @@
+# 摄取域 wave2(连接器 runner 活体化+对拍)——Spec(2026-12-17)
+
+> 依据=REPORT-ingest-go-wave1 §5 wave2 待办;用户指令"继续调用九步交付技能实施wave2"=已批准。
+
+## 1. 范围
+
+runner 骨架(ConfigFactory 裸配置路径,免 DB)+密封 WebDAV fixture 测试+双面对拍+wave1 遗留(TC-IGW-S3-02/03)补跑。**生产翻转/rag-go 接线/te.* 排班=wave3**(显式边界)。
+
+## 2. 执行结果(dsl main=020ae79,远端复核✅)
+
+- runner:`internal/syncer/runner.go` DefaultRunner/SyncOnce(Validate 前置→OpenSync→NextBatch io.EOF 排空→FetchRef 懒取可选);**ConfigFactory 裸配置路径=免 DB**(dao.F/rag-go 接线=wave3)。
+- 密封活体(TC-IGW2-S1-01):x/net/webdav MemFS+httptest→SyncOnce=4 文档集合+`.bin` 白名单过滤,全对。
+- 测试缝:`SetConnectorAllowLoopbackForTest`(module 内可见;生产 strict 守卫默认不受影响)——上游 ssrf_test 同款机制的外露形态。
+- 双面对拍(TC-IGW2-S2-01):**PARITY-OK**——webdavfixture(Go,x/net/webdav 挂种子目录,manifest 黄金源)↔python slim 快照(webdav4,rag uv 环境)↔Go SyncOnce,三者文件名集合一致(4 文档,`.bin` 两面同过滤)。
+- wave1 遗留:TC-IGW-S3-02/03 补跑✅(=本 wave S1-01/S2-01)。
+
+## 3. 缺陷/适配台账
+
+| 编号 | 内容 | 处置 |
+|---|---|---|
+| D-IGW-07 | SSRF 守卫拒 loopback→runner 活体不可达 | 补模块内测试缝(见 §2),生产守卫不变 |
+| D-IGW-08 | MemFS O_CREATE 不隐式 mkdir | 测试先建父目录 |
+| **D-IGW-09(P1,环境)** | **rag 仓 uv 链注入 HTTP(S)_PROXY=127.0.0.1:7890——python 对拍流量经代理→回环 fixture 502/超时**(webdav4/httpx trust_env;curl/stdlib 直连 207) | 驱动脚本 NO_PROXY='*' 绕过(夹具口径);已实证 trust_env=False 直连 207 |
+| D-IGW-10 | 上游 entity 无 DisplayName(SourceDocument 命名=SemanticIdentifier);懒取引用=FetchRef 字段(非 Locator) | runner/测试按上游真实契约修正 |
+
+## 4. 受限注记(R6)
+
+- R6-W2-01:registry 全量实例化(S1-02)仅 webdav 实证+其余按上游 builtin 注册表覆盖(需外部凭据的连接器构造即成功,Validate 才探活)——全量活体留 wave3。
+- R6-W2-02:parity 口径=文件名集合与数量(字节级/存储写入 parity 留 wave3)。
+- R6-W2-03:上游 builtin.go 亦注册 webdav(源名列表含 39 族),未逐一打开。
+
+## 5. wave3 待办(登记)
+
+runner 接 rag-go(SetDB+MigrateConnectorT6Columns bootstrap+dao.F 路径)→te.* 生产排班评审(R6-DEP-04)→parse 链同步(ingestion/component 189)→三缺口连接器适配。

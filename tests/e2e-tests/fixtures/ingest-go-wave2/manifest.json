@@ -1,0 +1,25 @@
+{
+  "documents": [
+    {
+      "rel_path": "a-notes.txt",
+      "size": 17
+    },
+    {
+      "rel_path": "b-report.md",
+      "size": 14
+    },
+    {
+      "rel_path": "c-data.csv",
+      "size": 12
+    },
+    {
+      "rel_path": "e2et6-sub/d-nested.md",
+      "size": 10
+    },
+    {
+      "rel_path": "skip-binary.bin",
+      "size": 6
+    }
+  ],
+  "seed_dir": "/Users/simon/workspace/agentui/tests/e2e-tests/fixtures/ingest-go-wave2/seed"
+}
