@@ -45,3 +45,13 @@ parse 链补全(ingestion/component 189+pipeline 族)+fixture 活体+python pari
 - P3 标识符校验不对称(bigquery 有 validateIdentifiers,mysql/pg timestamp_column/id_column 无显式校验——非可利用面:能配 query 者本就任意 SELECT;不偏离上游,登记加固建议)
 - P3 filesystem_desktop 路径清洗(desktop-only,不在服务部署路径)
 - ✅ 已修:SetDB write-once 并发注记(908f41f)
+
+## 7. 修复轮(2026-12-17,按 §6 评审意见——dsl 0c2da24 已推远端复核)
+
+| 评审项 | 修复 | 证据 |
+|---|---|---|
+| D-IGW-05(P1) | `internal/dao/migrations.go`:MigrateConnectorT6Columns(幂等 HasTable→HasColumn→AddColumn)+EnsureT6Columns 防御检查;测试=旧形建表(模拟 prod)→迁移前 Ensure 报错→迁移后 Ensure 过+全模型 Count 可用+幂等重跑 | dao 套件 0.566s 绿 |
+| D-IGW-06(P1) | 策略落档不改行为:Encrypt/Decrypt 无 key 透传(代码实测);手册 §6 明文"python 在役期间不得设置 RAGFLOW_CONNECTOR_KEY" | 手册 §6 |
+| P3 标识符加固 | validateRDBMSIdentifier(字母/下划线开头,≤64)+List 变体;接入 mysql/postgresql Validate 四组标识符位;标记"本仓加固,上游未含——同步时保留" | 2 例自测 PASS;connector 套件 2.648s 绿 |
+
+回归:connector 2.648s/dao 0.566s/entity+models 0.6+6.9s 全绿;gofmt 注记:上游原样文件(azure_blob 等)保持不重排(控制后续同步 diff)。
