@@ -202,3 +202,15 @@
 **①尾随终审**:rag 门禁 #44(v0.42.10 rerun)**仍在排队未执行**(executor 被 kb-app-release 占用);结构性限制:门禁脚本从 tag 自身检出,**apt 兜底(89f9a39)在 v0.42.11 tag 起才进脚本**——#44 若先跑仍会红在 apt 段(门禁本体绿),v0.42.11 起全绿留档。
 **②D1a 灰度第一枪**(用户 webui 聊句后 model_usages 实证):聊天归属 **admin+共享 key INTELLECT**(token 注入未发生,预期内=会话无 refresh 令牌,C1 盲区实锤,回退路径按设计工作);**两颗金矿**:①`ia-intellect-cli` 当日一笔 IdP-token 直调=**C2/C4 端到端实证升级**;②`cyz+个人 key"11"` 354 笔=**多主体 key 计量生态已有人在真实使用**。**下一步=用户 webui 登出→重新 SSO 登录**(取 refresh_token)→再聊→观察注入归属。
 **D-AM-04 复发警报**:今晨 07:10/07:20 两连 502(间隔≈10h)→ combined pod 重启恢复;**v0.42.11(含 D-AM-04 锁修复)构建中 #124,部署后根治**。
+
+## 17. D2 wave1 网关 registry 落地(2026-12-17,用户批准立项+实跑)
+
+**D2 拍板落定**:用户批准选项 1(wave1 起)。**首份 dry-run diff 报告**(生产实跑,零写入):26 路由→ready 15/standby 11/跳过 0;网关 provider `aistack` 缺失(将创建);15 模型全部[新]。
+
+**wave1 网关 registry 落地(生产写,幂等可回滚=删行)**:
+- 认证闭环实证:**Profile key(API_SERVER_TOKEN)单独打 Admin API 写=401**;**补身份头(X-Intellect-User=mem_0586fa9e/X-Intellect-Role=owner)即过**——写校验要求 admin 角色成员身份
+- 落库:provider `aistack`(base_url=aistack/v1,chat_completions)+key(AES-GCM,label=aistack-sync,key=AISTACK_API_KEY)+**15 模型**(全部 enabled)
+- **hybrid 解析实证**:POST `/v1/runs`(model=qwen3.8-27b-w8a8)→run started——**DB registry 命中**(此前 registry 空,hybrid 回落静态腿)
+- 回归:registry 只含 aistack provider(其他 provider 未触碰);网关聊天 Profile 直连不受影响
+
+**生产启用清单(生效=agentui 发版 env 两键)**:`AISTACK_SYNC_ENABLED=true`→首周期 dry-run diff 审阅→翻 `AISTACK_SYNC_DRY_RUN=false`(此后 aistack 上架即网关 registry 自动同步)。
