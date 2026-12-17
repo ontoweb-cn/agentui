@@ -31,3 +31,21 @@ C5 seam 现状:remainingConnectorSync=rag-go 自有 rest_api 客户端(非 dsl �
 ## 5. wave4 待办(登记)
 
 路径 A/B 拍板→rag-go(或 sidecar)接线→D-IGW-11 MaxTotalBytes 显式设值→fixture 对拍环境复用→python sync_data_source 退役→parse 链(ingestion/component 189)另批。
+
+## 6. 质量与安全评审(2026-12-17,对 a855733+e824ede)
+
+**安全:无 P0/P1 可利用项**:
+- 生命周期原子性:ClaimTask=上游事务内行锁+状态机校验(scheduled→running)+同连接器互斥(running 同源计数)——runner 侧仅按 Claimed 结果推进,无 TOCTOU;认领互斥用例补齐(NotClaimableWhenRunning PASS)。
+- 凭据面:Factory 路径解密仅在连接器包内(taskContext.Connector.Config→Decrypt),错误消息仅入库不外呼;Bootstrap 无凭据接触。
+- 错误入库边界:HandleTransientFailure/FailTask 落 error_msg 的 syncErr.Error() 可能含远端 URL 片段——与上游 C5 同型(服务端审计面,不透传调用方);runner 为库形态无 HTTP 面,无外泄通道。
+
+**质量**:
+- drain 抽取后 SyncOnce/SyncByTaskContext/RunDueTask 三路径共享同一排空语义;OnDocument 逐文档失败=计数不中断(C5 逐 pair 口径),整轮失败=瞬态/终态落账分层正确。
+- 集成测试=sqlite 全链真实生命周期(认领互斥/完成/瞬态重排三例全绿);vet/gofmt 净。
+
+**发现项**:
+- **D-IGW-12(P2,wave4 对齐项)**:drain 对单文档 Fetch 失败=整轮 abort→瞬态重试;上游/C5/python 语义=计 failed_docs+fetch_retry_set 续跑。保守但与生产语义不一致——wave4 接线时 drain 改逐文档计数+retry set 回填(CompleteSyncTask 已有该参数)。
+- P3 pollEnd=认领时刻(保守 at-least-once:下轮窗口重叠重读,无丢失;非精确 at-least-once 水位)——语义注记。
+- P3 errorClass 硬编码 "sync"(上游分类粒度:transient/permanent 等——wave4 细化)。
+- P3 Bootstrap 内部 context.Background()(bootstrap 期迁移不响应取消——启动期一次性,可接受)。
+- ✅ 已修:生命周期测试 SetDB 泄漏清理+认领互斥用例(e824ede)。
