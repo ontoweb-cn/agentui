@@ -15,7 +15,7 @@
 // 不再依赖硬编码的过期 JWT。
 
 import crypto from 'node:crypto';
-import { getRagBaseUrl } from '../utils/rag-base-url';
+import { getRagBaseUrl, resolveRagBaseUrl } from '../utils/rag-base-url';
 
 // ---------------------------------------------------------------------------
 // 密码加密 — 对齐前端 src/utils/index.ts:rsaPsw() 的 RSA + Base64 流程
@@ -99,14 +99,18 @@ class RagTokenProvider {
     if (!email || !password) {
       console.warn(
         '[rag-token] INTELLECT_RAG_ADMIN_EMAIL or INTELLECT_RAG_ADMIN_PASSWORD not set, ' +
-        'RAG proxy will fall back to HARNESS_INTELLECT_RAG_ADMIN_TOKEN',
+          'RAG proxy will fall back to HARNESS_INTELLECT_RAG_ADMIN_TOKEN',
       );
       throw new Error('Missing RAG admin credentials');
     }
 
     console.log(`[rag-token] Logging into intellect-rag as ${email}...`);
     const encryptedPassword = encryptPassword(password);
-    const response = await fetch(`${getRagBaseUrl()}/api/v1/auth/login`, {
+    // D-T6-A01：auth 前缀已在 RAG_GO_RULES（→rag-go 9382，其登录链含 RSA 全套），
+    // 动态登录不得绕 RULES 直指 python——python 退场后该硬编码即断链。
+    const loginBase =
+      resolveRagBaseUrl('/api/v1/auth/login') || getRagBaseUrl();
+    const response = await fetch(`${loginBase}/api/v1/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password: encryptedPassword }),
