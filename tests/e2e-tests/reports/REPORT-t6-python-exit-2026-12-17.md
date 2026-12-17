@@ -145,3 +145,17 @@
 **生产翻转序列(逐门批准)**:①下版 rag-go 镜像(含 8a165a2)上线→sync-due 即覆盖 37 源 Go 导入;②combined `--disable-datasync`(python 执行器退役,须与①同窗——**双执行器并存期 rest_api 源存在双导入风险,R6-W3-03 勘验前置**);③观察 sync_logs;④python common/data_source 库归入死代码清理批。
 
 **dsl 仓连接器包处置**:wave1 副本与 rag internal/upstream 并存(同血统两宿主)——dsl 侧服务于 sync-runner 独立二进制(路径 B 交付物,保留);后续以上游同步以 rag 仓为准,dsl 侧冻结。
+
+## 13. 上游 v1.x Go 同步摄取参考详图(2026-12-17 代理调研,main@1dc6996)
+
+**上游消费链**(全 Go):`SyncRunner.Run`(internal/syncer/sync_runner.go:96)→NextBatch 批管线(submitBatch→SyncJobQueue 公平调度→processDocuments→逐文档 processDocumentWithRetry)→`DocumentSink.Upsert`(service/document/sync_document.go:161)→auto_parse→IngestDocuments→`ingestion_task` 行+TaskMessage 入队(engine 层消费)。
+
+**逐文档三件套(照抄语义)**:①**ID 双轨**=Hash128(connectorID:sourceID) legacy / Hash128(kb:connectorID:sourceID) new(sync_document_id_resolver.go:79,与我方 python hash128 同构);②**staged put 事务序**=staged key(`sync/<sourceType>/.staged/<token>/<docID><ext>`)→Put(bucket=kb.ID)→事务内 document 行+location+content_hash 置空→**CAS ack**(`SET content_hash=? WHERE id=? AND location=?`,RowsAffected=0 即错)→commit 后 metadata/auto_parse(sync_document.go:282-343,354-600);③**指纹水位**=connector 侧 xxh3-128 fingerprint 由 ListFingerprintsBySourceType 预载进 SyncRequest.Fingerprints(增量 listing),skip 比较=stored revision 优先否则 content_hash 且 locator 一致。
+
+**checkpoint/重试/retry_set 全套**:SyncCheckpointState 进程内/NATS KV(TTL 7d);ConfigRevision 变化强制 restart;ErrSyncResumeInvalid 锚定重启上限;fetch 三态(Ineligible 跳过不拖水位/Skipped 拖水位进 retry set/普通错进 item 重试);retry set 完成→`nextFetchRetrySet`(失败计数+1,上限 3)→CompleteSyncTask 同事务**合并兄弟 scheduled 行 pending set**(mergePendingFetchRetrySet)→写完成行+下条 scheduled 行;失败拉回=completeEnd=最旧失败文档 UpdatedAt。
+
+**编排器形态**=Syncer 双 goroutine(Scheduler: NATS 订阅+启动 DB 对账+定时器;TaskWorker: InProgress 心跳→Claim(FOR UPDATE+CAS 5→1+唯一 running 约束)→connector 锁(kvrocks 分布式锁 TTL 24h)→Execute→scheduleNext/Ack)。上游连接器锁接口 ConnectorLocker 可用 redis SET NX 替换。
+
+**可移植清单**(≈6 文件纯 Go 可先行):models/interface/registry/fingerprint(已在我们 rag 仓 internal/upstream 有份)+sync_runner(四 seam 已参数化:sink/resolver/queue/checkpoints)+job_executor+dao/sync_task(整状态机)+sync_task_service+id_resolver;需适配四件:NATS JetStream→redis te.*(SyncTaskBroker 接口 5 方法)、NATS KV checkpoint→PG/redis、Kvrocks 锁→redis SET NX、存储工厂→我方 stack(只调 Get/Remove/Put 三方法);EE 裁剪=blob_write_intent(建议 PG 表同语义)。
+
+**对照结论**:我方 dsl 仓 wave2-3 runner(claim/drain/Complete)≈上游 Syncer 骨架的单协程简化版;**wave6+ 的正确路径=按上表把上游 sync_runner/job_executor/同步 document sink 语义移植进我方 rag/dsl 栈**(四适配件+NATS→redis),而非自研补齐——上游连 fetch 三态/CAS ack/兄弟行合并都已实现。
