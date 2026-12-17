@@ -214,3 +214,10 @@
 - 回归:registry 只含 aistack provider(其他 provider 未触碰);网关聊天 Profile 直连不受影响
 
 **生产启用清单(生效=agentui 发版 env 两键)**:`AISTACK_SYNC_ENABLED=true`→首周期 dry-run diff 审阅→翻 `AISTACK_SYNC_DRY_RUN=false`(此后 aistack 上架即网关 registry 自动同步)。
+
+**D-AM-03 黑盒实验结论(2026-12-17,四层排除后)**:
+- **实验 A(日志时窗)**:三连 502 的后端推进均止于 `sourced from access_token` INFO,**之后零日志**(无 error 无 success 无 redirect)——挂/断点在 sourced 之后的**用户映射/会话签发段**
+- **实验 B(auth 层)**:intellect-auth(Casdoor)双副本 1/1 健康,10d 零重启;introspect 周期任务正常;callback 时段无 token 端点错误日志——auth 侧基本排除(或有遗漏)
+- **实验 C(DB 层)**:admin principal=**Local**(source 非 OIDC);OIDC principals×7 在案(映射通道历史工作);users 表无 casdoor/sub/oidc 列——**关联机制=按 username/email 自动匹配**(GPUStack OIDC 登录语义),admin 的 Casdoor sub 可按 "admin" 用户名匹配 ✓ 结构无碍;无锁等待
+- **实验 D(端到端复现)**:需 auth admin 凭据(用户侧)——svc 账号不在 Casdoor 无法走 OIDC
+- **结论**:结构性问题(DB 映射/NP/DNS/auth 存活)全部排除;**挂点收窄至 aistack-server v2.3.2-rc70 的 callback 处理段(sourced 之后的用户创建/会话签发代码)**——且"处理推进到 sourced 后挂起"与"处理路径活(0.02s 快速失败)"并存=**特定输入(该 code/token)触发挂起**,非路径性挂。定位需生产镜像代码对照(v2.3.2-rc70 vs 本地)或 auth admin 凭据配合的端到端栈抓取(faulthandler/调试日志)。**建议:授权 aistack 仓对照窗口(生产 image 导出+源码 diff)为下一动作**。
