@@ -7,6 +7,7 @@ const fetchMock = vi.fn();
 describe('rag-token-provider doLogin RULES 感知基址', () => {
   beforeEach(() => {
     vi.resetModules();
+    fetchMock.mockClear();
     vi.stubGlobal('fetch', fetchMock);
     process.env.INTELLECT_RAG_ADMIN_EMAIL = 'admin@example.com';
     process.env.INTELLECT_RAG_ADMIN_PASSWORD = 'secret';
