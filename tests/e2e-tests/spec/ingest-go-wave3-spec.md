@@ -49,3 +49,15 @@ C5 seam 现状:remainingConnectorSync=rag-go 自有 rest_api 客户端(非 dsl �
 - P3 errorClass 硬编码 "sync"(上游分类粒度:transient/permanent 等——wave4 细化)。
 - P3 Bootstrap 内部 context.Background()(bootstrap 期迁移不响应取消——启动期一次性,可接受)。
 - ✅ 已修:生命周期测试 SetDB 泄漏清理+认领互斥用例(e824ede)。
+
+## 7. 修复轮(2026-12-17,按 §6 评审意见——dsl a3c6e63 已推远端复核)
+
+| 评审项 | 修复 | 证据 |
+|---|---|---|
+| D-IGW-12(P2) | drain 改 drainOutcome(docs/failedFetches/err):单文档 fetch 失败=计数续跑+failedFetches 收集;RunDueTask 回填 fetch_retry_set(JSON keys)+failedDocs 含 fetch 失败——对齐上游/C5/python 语义 | retry set 单测:3 文档 1 失败(k2)→done(3)+fetch_retry_set=["k2"]+onDoc 2 次 |
+| P3 pollEnd 水位 | 语义注记(runner.go 认领时刻=保守 at-least-once)——代码注释已有,不另改 | — |
+| P3 errorClass 硬编码 | 登记 wave4 细化(上游分类:transient/permanent);本批不改 | — |
+| P3 Bootstrap context | 登记(启动期一次性);本批不改 | — |
+| ✅ 已修(前笔) | 生命周期测试 SetDB 泄漏清理+认领互斥用例(e824ede) | — |
+
+回归:五套件全绿(syncer 1.1s/connector 3.3s/dao 0.9s/entity 0.85s/models 6.1s)+全仓 CGO_ENABLED=0 构建绿。**发现副产品**:Registry.Open(taskContext) 只查 Factory 表不查 ConfigFactory(分派不对称,上游设计如此)——wave4 接线注册时按 Factory 形态。
