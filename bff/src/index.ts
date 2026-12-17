@@ -2,72 +2,72 @@ import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
+import { aihubGate } from './middleware/aihub-gate';
+import { aistackGate } from './middleware/aistack-gate';
 import { authMiddleware } from './middleware/auth';
+import { authSessionMiddleware } from './middleware/auth-session';
 import { backendContextMiddleware } from './middleware/backend-context';
 import { errorHandler } from './middleware/error';
-import { adminUserRoutes } from './routes/admin-users';
+import { requireValidImtSession } from './middleware/imt-session-guard';
+import { kgGate } from './middleware/kg-gate';
+import { tgcAihubGate } from './middleware/tgc-aihub-gate';
+import { uidGate } from './middleware/uid-gate';
 import { adminRoutes } from './routes/admin';
+import { adminUserRoutes } from './routes/admin-users';
+import { aidevopsRoutes } from './routes/aidevops';
+import { aihubRoutes } from './routes/aihub';
+import { aistackRoutes } from './routes/aistack';
 import { authRoutes } from './routes/auth';
 import { bffAgentRoutes } from './routes/bff-agents';
 import { capabilitiesRoutes } from './routes/capabilities';
 import { featuresRoutes } from './routes/features';
-import { uidGate } from './middleware/uid-gate';
 import { harnessAdminRoutes } from './routes/harness-admin';
-import { kbConnectionRoutes } from './routes/kb-connection';
-import { inviteRoutes } from './routes/invites';
-import { sessionRoutes } from './routes/session';
 import { healthRoutes } from './routes/health';
-import { proxyRoutes } from './routes/proxy';
-import { llmProxyRoutes } from './routes/llm-proxy';
-import { teamRoutes } from './routes/teams';
-import { projectRoutes } from './routes/projects';
-import { tenantBindingRoutes } from './routes/tenant-bindings';
-import { uidRoutes } from './routes/uid';
-import { aihubRoutes } from './routes/aihub';
+import { inviteRoutes } from './routes/invites';
+import { kbConnectionRoutes } from './routes/kb-connection';
 import { kgRoutes } from './routes/kg';
-import { aidevopsRoutes } from './routes/aidevops';
-import { tgcAihubRoutes } from './routes/tgc-aihub';
-import { aistackRoutes } from './routes/aistack';
-import { serviceHealthRoutes } from './routes/service-health';
-import { systemServicesRoutes } from './routes/system-services';
+import { llmProxyRoutes } from './routes/llm-proxy';
 import { platformRoutes } from './routes/platform';
-import { aihubGate } from './middleware/aihub-gate';
-import { kgGate } from './middleware/kg-gate';
-import { tgcAihubGate } from './middleware/tgc-aihub-gate';
-import { aistackGate } from './middleware/aistack-gate';
-import { authSessionMiddleware } from './middleware/auth-session';
-import { requireValidImtSession } from './middleware/imt-session-guard';
-import { logKgStartup } from './services/kg-telemetry';
-import { startKgHealthMonitor } from './services/kg-health';
-import { isImtCanvasAgentsEnabled } from './utils/feature-flags';
-import { JSONFileHarnessStore } from './services/harness-store';
-import { JSONFileBackendStore } from './services/backend-store';
-import { systemServicesStore } from './services/system-services-store';
+import { projectRoutes } from './routes/projects';
+import { proxyRoutes } from './routes/proxy';
+import { serviceHealthRoutes } from './routes/service-health';
+import { sessionRoutes } from './routes/session';
+import { systemServicesRoutes } from './routes/system-services';
+import { teamRoutes } from './routes/teams';
+import { tenantBindingRoutes } from './routes/tenant-bindings';
+import { tgcAihubRoutes } from './routes/tgc-aihub';
+import { uidRoutes } from './routes/uid';
 import { AdapterRegistry } from './services/adapter-registry';
+import { IntellectEnterpriseAdapter } from './services/adapters/intellect-enterprise/intellect-enterprise-adapter';
+import { IntellectRagAdapter } from './services/adapters/intellect-rag/intellect-rag-adapter';
+import { JSONFileBackendStore } from './services/backend-store';
 import { CanvasService } from './services/canvas-service';
+import { JSONFileHarnessStore } from './services/harness-store';
+import { startKgHealthMonitor } from './services/kg-health';
+import { logKgStartup } from './services/kg-telemetry';
+import { systemServicesStore } from './services/system-services-store';
 import { validateTenantConfigs } from './services/tenant-validator';
 import { EncryptedFileTokenVault } from './services/token-vault';
-import { IntellectRagAdapter } from './services/adapters/intellect-rag/intellect-rag-adapter';
-import { IntellectEnterpriseAdapter } from './services/adapters/intellect-enterprise/intellect-enterprise-adapter';
+import { isImtCanvasAgentsEnabled } from './utils/feature-flags';
 // spec-010 v8 Phase C-P1/P2/P3 (2026-07-30): 3 个 OpenAI 兼容后端 Adapter 工厂注册
-import { IntellectCommunityAdapter } from './services/adapters/intellect-community/intellect-community-adapter';
-import { HermesAdapter } from './services/adapters/hermes/hermes-adapter';
 import { AgentScopeAdapter } from './services/adapters/agent-scope/agent-scope-adapter';
+import { HermesAdapter } from './services/adapters/hermes/hermes-adapter';
+import { IntellectCommunityAdapter } from './services/adapters/intellect-community/intellect-community-adapter';
 // spec-012 Phase 1 (C-P4, 2026-07-30): KAG MCP Adapter 工厂注册
-import { KagAdapter } from './services/adapters/kag/kag-adapter';
 import { canvasRoutes } from './routes/canvas';
 import { pluginsRoutes } from './routes/plugins';
 import { pluginsChatRoutes } from './routes/plugins-chat';
 import { wizardRoutes } from './routes/wizard';
+import { KagAdapter } from './services/adapters/kag/kag-adapter';
 // wizard-sso-followup(A7):统一认证运行时配置管理
 import { ssoAdminRoutes } from './routes/sso-admin';
 // spec-010 v8 B-1 (B1 修复): BootstrapTokenManager 单例,供 wizard setup 鉴权
 import { BootstrapTokenManager } from './services/bootstrap-token';
 import { assertSsoConfigAtStartup } from './services/sso-config';
-const bootstrapTokenManager = new BootstrapTokenManager();
-import type { HarnessStore, BackendStore } from './types';
-import type { BackendContext } from './types/tenant';
+import type { BackendStore, HarnessStore } from './types';
 import type { AuthSession } from './types/auth';
+import type { BackendContext } from './types/tenant';
+const bootstrapTokenManager = new BootstrapTokenManager();
 
 // Hono context variables type (for c.set / c.get)
 interface AppVariables {
@@ -112,7 +112,10 @@ adapterRegistry.registerFactory(
   'intellect-community',
   (backend) => new IntellectCommunityAdapter(backend),
 );
-adapterRegistry.registerFactory('hermes', (backend) => new HermesAdapter(backend));
+adapterRegistry.registerFactory(
+  'hermes',
+  (backend) => new HermesAdapter(backend),
+);
 adapterRegistry.registerFactory(
   'agent-scope',
   (backend) => new AgentScopeAdapter(backend),
@@ -122,10 +125,16 @@ adapterRegistry.registerFactory('kag', (backend) => new KagAdapter(backend));
 
 // Global middleware
 app.use('*', logger());
-app.use('*', cors({
-  origin: process.env.CORS_ALLOWED_ORIGINS?.split(',') || ['http://localhost:5173', 'http://localhost:9391'],
-  credentials: true,
-}));
+app.use(
+  '*',
+  cors({
+    origin: process.env.CORS_ALLOWED_ORIGINS?.split(',') || [
+      'http://localhost:5173',
+      'http://localhost:9391',
+    ],
+    credentials: true,
+  }),
+);
 app.use('*', errorHandler);
 
 // 安全响应头中间件
@@ -134,7 +143,10 @@ app.use('*', async (c, next) => {
   c.res.headers.set('X-Content-Type-Options', 'nosniff');
   c.res.headers.set('X-Frame-Options', 'DENY');
   c.res.headers.set('X-XSS-Protection', '1; mode=block');
-  c.res.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  c.res.headers.set(
+    'Strict-Transport-Security',
+    'max-age=31536000; includeSubDomains',
+  );
 });
 
 // spec-008: CanvasService 实例(依赖 adapterRegistry,需在路由注册前创建)
@@ -440,7 +452,8 @@ startKgHealthMonitor();
 systemServicesStore.load();
 
 // 启动 Store 加载(异步,不阻塞 serve 启动;加载完成前 list() 返回空数组)
-harnessStore.load()
+harnessStore
+  .load()
   .then(() => backendStore.load())
   .then(async () => {
     console.log(
@@ -449,10 +462,13 @@ harnessStore.load()
 
     // 配置中心 P1：从 vault 水合服务密钥内存镜像（解析层同步读镜像）。
     // 读取失败按未配置处理（fail-closed），不阻塞启动。
-    const { hydrateSystemServiceSecrets } = await import('./services/system-services-resolve');
+    const { hydrateSystemServiceSecrets } =
+      await import('./services/system-services-resolve');
     const hydratedCount = await hydrateSystemServiceSecrets(tokenVault);
     if (hydratedCount > 0) {
-      console.info(`[system-services] hydrated ${hydratedCount} service secret(s) from vault`);
+      console.info(
+        `[system-services] hydrated ${hydratedCount} service secret(s) from vault`,
+      );
     }
 
     // spec-010 v8 B-1 (B1 修复):首次安装检测到无后端配置时,生成 Bootstrap Token。
@@ -479,7 +495,8 @@ harnessStore.load()
     // 与启动校验不同:后台校验不 fail-fast,仅更新 tenant-status 状态,
     // 由 /health/readiness 探针反映,K8s 摘除流量而非杀进程。
     // 立即执行一次,再 setInterval。
-    const { validateTenantConfigsForStatus } = await import('./services/tenant-status-runner');
+    const { validateTenantConfigsForStatus } =
+      await import('./services/tenant-status-runner');
     validateTenantConfigsForStatus(harnessStore).catch(() => {});
     const tenantCheckTimer = setInterval(() => {
       validateTenantConfigsForStatus(harnessStore).catch(() => {});
@@ -489,8 +506,20 @@ harnessStore.load()
     // 预热 RAG token(后台异步,失败不阻塞 BFF 启动)。
     // 方案 A (B6): flag 默认开启(企业版走 imt_),无需预热 RAG admin token。
     if (!isImtCanvasAgentsEnabled()) {
-      const { ragTokenProvider } = await import('./services/rag-token-provider');
+      const { ragTokenProvider } =
+        await import('./services/rag-token-provider');
       ragTokenProvider.login().catch(() => {});
+    }
+
+    // D2 wave1:aistack→网关模型目录同步器(docs/aistack-model-consumption-analysis.md
+    // §7.2,2026-12-17 立项)。默认关闭;启用=AISTACK_SYNC_ENABLED=true,首周期
+    // 默认 dry-run(AISTACK_SYNC_DRY_RUN=false 才写)。红线:同步目录≠同步绑定。
+    if (
+      (process.env.AISTACK_SYNC_ENABLED || '').trim().toLowerCase() === 'true'
+    ) {
+      const { startAistackSyncScheduler } =
+        await import('./services/aistack-sync');
+      startAistackSyncScheduler();
     }
   })
   .catch((err) => {
@@ -511,7 +540,9 @@ serve(
     hostname: process.env.BFF_HOST ?? '127.0.0.1',
   },
   (info) => {
-    console.log(`[BFF] INTELLECT BFF running on http://${info.address}:${info.port}`);
+    console.log(
+      `[BFF] INTELLECT BFF running on http://${info.address}:${info.port}`,
+    );
   },
 );
 
