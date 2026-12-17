@@ -183,3 +183,11 @@
 
 **python 交付面退役正式完成**:hypercorn/sync_data_source/交付面代码三者同时退役。
 **python 残留=引擎+worker**(rag/svr/task_executor+sync_data_source 不再跑,但 task_executor 保留)。
+
+## 16. CronJob 翻转验证(2026-12-17,用户指令"CronJob 翻转")
+
+**结果=无需变更,生产已在目标状态**:
+- connector-sync CronJob `*/5 * * * *` 指向 `SYNC_URL=http://intellect-rag-rag-go:9382/api/v1/connectors/sync-due`——**一直在调 rag-go**(C5 裁决起),不是 python
+- python sync_data_source 退役(--disable-datasync)已实证(0.42.13 生产 pod 进程清单=仅 task_executor)
+- rag-go SourceDispatch 37 源分派=启动日志实证(file cabinet assembled/document upload assembled/parse control assembled)
+- **双执行器风险已消除**:python 侧退出=唯一执行方为 rag-go(C5 rest_api-only 时 python 处理其余源;SourceDispatch 后 rag-go 处理全部)
