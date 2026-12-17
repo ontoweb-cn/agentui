@@ -120,6 +120,27 @@
 
 **待人工**:①aistack session 确认(C3,浏览器回 /aistack 即见);②D1a token;③rag 门禁 GO_IMAGE(`intellect/golang`)修复后重跑 #42 留档;④dsl/mem tag 打点操作已由本窗口代打(授权记录在案)。
 
+
+## 18. 发版窗口终态汇总(2026-12-17,三线交付)
+
+**全部推送终态**:
+- agentui:main=`757b1d6`(ConfigMap 三键+REPORT §11-18+并行内容 merge)/simon=`757b1d6`(对齐)
+- rag:main=`dcc1a53`(D-AM-04 终版+BPE Dockerfile+apt 兜底)+tag `v0.42.11`(已部署)/`v0.42.12`(D-AM-04 终版,待发版)
+- kb-app:main=`53eaa1a`(BPE heredoc)+bump `0e68203`(提版 0.42.11,已部署)
+- webui:main+simon(`2462966`/D-AM-05+NoCloseStore)+tag `v0.8.19`(镜像已出图 `0.8.19`,**生产部署待 values 对齐确认**)
+- intellect-team:main=`86698e1`(values 正式化:webui env 公网 URL)
+
+**生产实时态**:三组件 `0.42.11` 全家在线;webui env=imperative 公网 URL(与 values 待对齐);identity_mode=token 灰度档;挂起复发监测器在位。
+
+**遗留(排期池)**:
+1. webui 新镜像生产滚动(values 对齐确认后 set image,或等待并行波次发版流程)
+2. D-AM-04 根治实证(监测器 10h+ 无复发即闭环;复发即回退证据)
+3. D-AM-03 定位(生产 v2.3.2-rc70 image 代码对照)
+4. 生产噪声清理(python rag warmup 观察已稳/connector-sync 旧 Job 清理/网关 2 副本)
+5. agentui 发版(syncer 代码进生产+env 两键激活)
+6. D2 wave2(kb 三表)/wave3(下线联动)
+
+
 ## 11. D1a 拨档+尾随终审(2026-12-17,九步实施续)
 
 **隔夜稳定态**:rag-go server+worker `v0.42.10-arm64` 9h+ 稳定零重启;端点全通(main-login/healthz/aistack)。隧道两断两恢复(直连 wust-b 超时→备用链 `ssh -p 2215 -L 26444:192.168.1.247:5443 root@127.0.0.1` 经 wstunnel,记忆已载)。
