@@ -32,3 +32,19 @@ runner 骨架(ConfigFactory 裸配置路径,免 DB)+密封 WebDAV fixture 测试
 ## 5. wave3 待办(登记)
 
 runner 接 rag-go(SetDB+MigrateConnectorT6Columns bootstrap+dao.F 路径)→te.* 生产排班评审(R6-DEP-04)→parse 链同步(ingestion/component 189)→三缺口连接器适配。
+
+## 6. 质量与安全评审(2026-12-17,对 020ae79+7104395)
+
+**安全:无 P0/P1 可利用项**:
+- 测试缝 SetConnectorAllowLoopbackForTest=module 内可见(internal/ 不可外部导入)+**仅放行 loopback**(非全守卫旁路)+restore 返回式;调用方扫描=仅 runner_test.go,生产代码零调用;生产镜像构建=显式三命令(kb-platform/rag-server/migrate),webdavfixture(internal 包 main)不入镜像。
+- 密封测试零外部依赖(x/net/webdav MemFS+httptest);parity 凭据=占位 dummy;驱动无凭据落日志。
+- 新增第三方依赖=0(x/net 已在);go vet 净;gofmt 已收敛(注:上游原样文件 azure_blob 等保持不重排)。
+- 防回归证据:SSRF strict 守卫在未开缝时默认拒绝 loopback(测试首跑实证"URL resolves to a non-public address"拒绝),缝开启仅回环白名单形态。
+
+**发现项**:
+- **D-IGW-11(P2,wave3 前置)**:runner FetchBodies 聚合体常驻内存,无聚合总量上限(单文件上限由连接器 size 策略把关,如 webdav syncSizeLimit 在列举侧已滤大文件)。wave3 接 rag-go 前按批次落存储/流式化+聚合上限。已注记进 FetchBodies 文档。
+- P3 webdavfixture 非回环绑定仅告警不拒绝(已加 WARN;fixture 工具属性,可接受)。
+- P3 run_parity.sh PY_OUT 经 ''' 插值进 python -c(测试工具,输出源=本仓驱动;如加固改用文件传递)。
+- ✅ 已修:runner.go FetchBodies 文档注记+fixture 绑定告警(7104395)。
+
+**质量**:runner 复用上游 registry.OpenFromConfig(零重造);批耗尽=io.EOF 上游惯例;Close 尽力释放(nolint 注明);791+新增测试全绿;imports 单向无环。
