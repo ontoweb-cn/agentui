@@ -30,3 +30,18 @@ wave1=连接器域(自包含、机械同步、有 python 面可对拍);parse 链
 ## 5. wave2 待办(登记)
 
 parse 链补全(ingestion/component 189+pipeline 族)+fixture 活体+python parity+连接器 runner 接 rag-go+生产翻转评审(R6-DEP-04 同族二次批准)。
+
+## 6. 质量与安全评审(2026-12-17,对 e202961+908f41f)
+
+**安全 posture:强,无 P0/P1 可利用项**:
+- SSRF 守卫成体系:host 安全(IP 解析+私网段)/URL 安全校验+HTTPS 强制/重定向逐跳复验+IP 钉扎/MaxRedirects 上限;InsecureSkipVerify 仅测试文件(自签证书注释)
+- 凭据:加密前缀协议,无前缀行透传(向后兼容 python 明文);凭据不入日志(扫描净);webdav TLS RootCAs 不跳校验
+- SQL 面边界一致:自定义查询=设计内能力;子查询包装+TrimTerminator+`;`+`\` 拒绝+go-sql-driver 默认禁多语句;表名反引号 doubling;bigquery 有 validateIdentifiers
+- 供应链零增量(go.mod/go.sum 不变);go vet 净;791 测试全数运行无静默 skip;ragflow/internal 改写残留 0
+
+**发现项**:
+- **D-IGW-05(P1,wave2 前置)**:entity 三新列(config_revision/import_mode/fetch_retry_set)prod PG 表不存在——gorm 全模型 SELECT 会报错;tests 过=in-memory sqlite AutoMigrate(D-PYF-16 同类)。wave2 集成前置=三列 schema 迁移;python peewee 显式列选择不受多余列影响。
+- **D-IGW-06(P1,wave2 设计)**:凭据加密双跑兼容——启用 RAGFLOW_CONNECTOR_KEY 加密写入后,python sync_data_source(在役)读 Go 加密行=断链。wave2 二选一:过渡期明文 / python 侧加解密读。当前 python 侧零加密实证;Go 侧无前缀透传=明文行兼容。
+- P3 标识符校验不对称(bigquery 有 validateIdentifiers,mysql/pg timestamp_column/id_column 无显式校验——非可利用面:能配 query 者本就任意 SELECT;不偏离上游,登记加固建议)
+- P3 filesystem_desktop 路径清洗(desktop-only,不在服务部署路径)
+- ✅ 已修:SetDB write-once 并发注记(908f41f)
