@@ -159,3 +159,11 @@
 **可移植清单**(≈6 文件纯 Go 可先行):models/interface/registry/fingerprint(已在我们 rag 仓 internal/upstream 有份)+sync_runner(四 seam 已参数化:sink/resolver/queue/checkpoints)+job_executor+dao/sync_task(整状态机)+sync_task_service+id_resolver;需适配四件:NATS JetStream→redis te.*(SyncTaskBroker 接口 5 方法)、NATS KV checkpoint→PG/redis、Kvrocks 锁→redis SET NX、存储工厂→我方 stack(只调 Get/Remove/Put 三方法);EE 裁剪=blob_write_intent(建议 PG 表同语义)。
 
 **对照结论**:我方 dsl 仓 wave2-3 runner(claim/drain/Complete)≈上游 Syncer 骨架的单协程简化版;**wave6+ 的正确路径=按上表把上游 sync_runner/job_executor/同步 document sink 语义移植进我方 rag/dsl 栈**(四适配件+NATS→redis),而非自研补齐——上游连 fetch 三态/CAS ack/兄弟行合并都已实现。
+
+## 14. D-IGW-12 扩展修复轮(2026-12-17 续,rag main=da1f44c 已推远端复核)
+
+**内容更新路径(行级快照+原地覆盖+哈希跳解析)**:metadata.DocumentRowsForSource(name/docID/location/content_hash/size)+UpdateDocumentPatch 补 location/size/content_hash 三列+connectorsync.Run 同名命中→updateOne(原地覆写对象+哈希比对:未变 Skipped/变化 patch 三列+RequestParse 重解析)+parserIDFor(python get_parser 正则表移植:qa/visual/aural/presentation/email)+sessionFetcher 懒取缝+Store 接口增 DocumentRowsForSource/UpdateDocument。
+
+**测试**(13/13 绿):imports+skips(旧行哈希=旧内容指纹→Skipped)/records/maps/unsupported/invalid/empty-body/loopback/prune×3/mass-removals(keep 哈希种子)。
+
+**上游 §13 参考详图归档**:消费链/逐文档三件套(ID 双轨/staged put 事务/CAS ack)/checkpoint+三态 fetch/编排器形态/可移植清单(≈6 纯 Go 文件)/四适配件(NATS→redis 等)——wave6+ 路径=按清单移植非自研。
