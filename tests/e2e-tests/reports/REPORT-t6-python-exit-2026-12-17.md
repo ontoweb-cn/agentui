@@ -102,3 +102,13 @@
 - 该文件=给 python 调用方的零依赖 HTTP 客户端(P2-7 交付物)。全工作区零使用;其主消费路径 kb-app api/adapters/mem_rest_service 已随本批删除;team/gateway 侧 python 亦零引用。
 - 质量佐证:mem code-review R2-P1-02 记录 client 内 `_STATUS_ERRORS` 被 shadow(403/429 映射为死代码)——进一步印证无活跃消费者。
 - 处置保留两选:①保留=对外发布的 python 接口(产品决策);②若确认无外部调用方→可删。删除与否不影响服务。
+
+## 10. 追加批(2026-12-17 续):mem client 删除+摄取域依赖链分析
+
+**mem client 已删**(mem `6d891a8`):python/intellect_mem_client.py+契约测试+conftest+Jenkinsfile python-client 契约 stage(含 PY_IMAGE 参数)+python-gate 工具镜像(Dockerfile+build 脚本)+pyproject pytest 配置——仓内 py 7→3(仅余 e2e 测试资产脚本);go test llmclient ok。零消费方三重复核(全工作区含 team/gateway;主消费路径 kb-app adapters 已删;自身错误映射 shadow 缺陷 R2-P1-02 佐证无活跃使用)。**保留清单第 7 项就此关闭。**
+
+**摄取域依赖链分析(task_executor→rag.flow→intellect_dsl)**:
+- 架构血缘:摄取任务被建模为 DSL 图(RAGFlow 血统)——dataflow 的编排器=canvas 同源组件框架,非另造。执行链=collect()(redis te.*)→`Pipeline(dsl, IntellectRuntimeContext())`(rag/flow/pipeline.py:780,继承 intellect_dsl.graph.Graph)。
+- 依赖面窄且是框架服务:5 文件/7 组符号——ComponentBase/ComponentParamBase(组件基类)、LLM/LLMParam(LLM 抽象)、Graph+DSLRuntimeContext(图调度/运行时)、LLMType+MCPToolCallSession(_compat)。
+- 迁移轨迹:D-PYF-06 注释明示——rag.flow 注册原挂 kb-app API server boot,9380 退役后迁 worker boot=strangler 既定阶段(数据面留 python worker)。
+- Go 侧诚实闸:internal/ingest/context.go:65 isDataflowTaskType→ErrUnsupportedTaskType(不静默错)。Go 摄取(dsl internal/ingestion chunker/embed_chunk/extractor/dispatch)灰度未完成:chunker 依赖 RAGFLOW_DICT_PATH(deepdoc 词典资源)、解析/tokenizer 栈=deepdoc python、parity 未达成。**完全迁移=重写 deepdoc 级解析栈+组件框架+对拍=A 类保留裁决的边界**,非本批范围。
