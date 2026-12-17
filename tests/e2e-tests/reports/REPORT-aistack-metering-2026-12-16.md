@@ -158,6 +158,10 @@
 
 **③D2 拍板**:AskUserQuestion 四选项已呈,用户未答=待拍板;材料 docs §7.2。
 
+
+**D2 wave1 生产启用链完成(2026-12-17)**:①同步器代码进 agentui main(`93282604` merge simon,含 bff 同步器+全部本主题 docs)②部署源(env 锚点)落位:`deploy/k8s/agentui-config.yaml` ConfigMap 三键(AISTACK_SYNC_ENABLED=true/DRY_RUN=true/INTERVAL=30)推 main(`fa4b71b`)③ArgoCD(agentui app,source=agentui 仓 deploy/k8s@main)**Synced** → 生产 ConfigMap 三键实证在位。**生效条件=下一 agentui 镜像发版**(含 aistack-sync 模块;当前生产镜像读 env 无效无害)。启用顺序:镜像发版→首周期 dry-run 报告审阅→翻 DRY_RUN=false。
+
+
 ## 15. v0.42.11 部署终态(2026-12-17,#124 全绿+ArgoCD Synced+滚动完成)
 
 **发版链全通**:#124 SUCCESS 五段全绿(combined 23min/rag-go 1min/dsl 1min/GitOps 提版 20min)→ bump `0e68203 ci(prod): 提版 0.42.11` 落 main(rag-go 锚点=`v0.42.11-arm64`)→ ArgoCD **Synced** → 三组件滚动完成。
