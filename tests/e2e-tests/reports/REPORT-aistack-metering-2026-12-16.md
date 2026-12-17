@@ -158,6 +158,20 @@
 
 **③D2 拍板**:AskUserQuestion 四选项已呈,用户未答=待拍板;材料 docs §7.2。
 
+## 15. v0.42.11 部署终态(2026-12-17,#124 全绿+ArgoCD Synced+滚动完成)
+
+**发版链全通**:#124 SUCCESS 五段全绿(combined 23min/rag-go 1min/dsl 1min/GitOps 提版 20min)→ bump `0e68203 ci(prod): 提版 0.42.11` 落 main(rag-go 锚点=`v0.42.11-arm64`)→ ArgoCD **Synced** → 三组件滚动完成。
+
+**四项终验(v0.42.11 pods 实测)**:
+1. **BPE 在镜像 ✅**:server+worker `/app/deps/cl100k_base.tiktoken`=1681126 字节(**D-AM-01 根治生效实证**:heredoc 修复首次进构建路径)
+2. **D-AM-04 锁修复在镜像 ✅**(550bf01 ∈ v0.42.11 tag);**挂起复发监测器在位**(10min/次)——根治实证=上线后 10h+ 无复发(监测器警报即回退证据)
+3. **门控 env ✅**:worker 双键(envFrom Secret)继承
+4. **回归 ✅**:combined 1/1 READY、healthz 200 全 ok、main-login 200、rag-go server 1/1、**worker 心跳竞态自愈**后 1/1 Running(4 重启为 TTL 窗口)
+
+**次日夜同步连带**:ArgoCD sync 后 combined 曾一瞬 Terminating/重建(渲染差异落盘)——新 pod 稳定在线,healthz 200。
+
+**D1a 依赖链状态**:v0.42.11 ✅ + env token ✅ + **webui 新镜像 ⏳**(D-AM-05 修复 `62bc75e` 待 webui-build-main 发版)——三件齐后"重登→聊天"复验归属。
+
 ## 14. D1a 灰度第一枪+D-AM-05(2026-12-17,webui 实现缺口发现与修复)
 
 **灰度第一枪(model_usages 实证)**:用户 webui 登出→重新 SSO 登录→聊天,归属仍 **admin+共享 key INTELLECT**(27 笔含两句)=**token 注入未发生**;回退按设计工作(C1 会话无令牌)。**两颗金矿**:①`ia-intellect-cli` 当日一笔 IdP-token 直调=**C2/C4 端到端实证升级**;②`cyz+个人 key"11"` 354 笔+`admin/中南医院` 448 笔 embedding=**多主体 key 计量生态已有人真实使用**。
