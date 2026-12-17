@@ -126,3 +126,22 @@
 **注意事项**:上游 v1.x 架构已分叉(NATS 消息队列/Kvrocks 缓存/pipeline DSL 版本/Agentic Chat;0.27.2→1.0 数据迁移不可逆)——移植是**组件级同步**(如同事已做),不是 fork 版本升级。许可证链干净:ragflow Apache-2.0,Onyx 部分 MIT,我方 Apache-2.0 同族。
 
 **迁移策略修正**:摄取域完成路径从「重写 deepdoc 级解析栈」修正为「**上游 v1.x 四块组件同步**(deepdoc native/parser+tokenizer+syncer/connector),适配我方身份头/租户/redis te.* 壳」——工作量从重写级降为同步+适配级,与 dsl internal/ingestion 灰度合并推进。
+
+## 12. 连接器执行面迁移批(2026-12-17 续,用户指令"继续迁移 sync_data_source,参考 RAGFLOW 实现")
+
+**重规划级发现**:rag 仓 `internal/connectorsync`(1021 行,在产)=上游血统的同步引擎(claim/落库/入队/对账全链),但**只挂 rest_api 一个连接器**;且 rag 仓已有 `internal/upstream/syncer/connector`(48 文件,上游 v1.x 连接器移植,37 构造器)。**迁移=rag 仓内接线(免跨仓/免 dsl 中转),非新建**。
+
+**已落地**(rag main=8a165a2,SKIP_GO_GATE 豁免+远端复核✅):
+- `connectorsync.Runner` 增 `SourceDispatch`(按 connector 行 Source 分派→Registry.OpenFromConfig;ErrUnsupportedSource 回落 rest_api 原状=向后兼容;非 unsupported 分派错误→record+ErrInvalidConfig)
+- `remaining_wiring.go` 组装 Registry+RegisterBuiltIns(37 源)
+- 回归:connectorsync 6/6(含 nil-dispatch 回落兼容)+httpapi 21.5s 绿;CGO_ENABLED=0 全仓构建绿
+
+**python sync_data_source 语义对照**(全链已解明,供 Go 面逐项核对):
+- doc_id=hash128 确定性(kb:connector:sourceid);去重=document 行原地 upsert(content_hash 未变跳解析)
+- 桶=kb_id,key=location;File/File2Document 行;缩略图;parse 入队=te.0.common XADD
+- prune=slim 快照对账删 stale(每 100 批 delete_docs)
+- fetch 失败=单文档计数继续;batch 失败不推进水位
+
+**生产翻转序列(逐门批准)**:①下版 rag-go 镜像(含 8a165a2)上线→sync-due 即覆盖 37 源 Go 导入;②combined `--disable-datasync`(python 执行器退役,须与①同窗——**双执行器并存期 rest_api 源存在双导入风险,R6-W3-03 勘验前置**);③观察 sync_logs;④python common/data_source 库归入死代码清理批。
+
+**dsl 仓连接器包处置**:wave1 副本与 rag internal/upstream 并存(同血统两宿主)——dsl 侧服务于 sync-runner 独立二进制(路径 B 交付物,保留);后续以上游同步以 rag 仓为准,dsl 侧冻结。
