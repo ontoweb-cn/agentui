@@ -89,3 +89,16 @@
 9. kb-app tests/** 测试资产——留存(先例)
 
 **验证**:kb-app go test 27 包 ok(契约 YAML 恢复后)+pytest 73/73;rag 自检 4/4(套件 22 收集错=环境预存,干净 HEAD 同现);四仓交叉引用扫描零真导入(user_service 的 api.identity 懒导入=try/except 容错设计,注释明示可缺省)。
+
+## 9. 勘误与深度分析(§6 清单两项"为何未迁移"——2026-12-17 用户质询后核实)
+
+**dsl intellect_dsl(149py)——"休眠组件库"定性错误,修正为「摄取引擎活依赖」**:
+- **canvas 执行域已完成 Go 迁移**:dsl-service `internal/agent/component`(50 文件)原生覆盖全部 22 个 python 组件(string_transform/switch/variable_aggregator/variable_assigner/message 实测在册;loop/iteration 编译进 canvas.go/scheduler.go)+Go 独有扩展(scored_switch/parallel/memory_save/mcp_server_intellect)。该域零残留。
+- **摄取流水线域 python 是活依赖**:task_executor.py:1914 worker boot 注册 intellect_dsl 组件+plugin 管理器;rag/flow/base.py:22 ComponentBase、extractor.py:22 LLM、rag/intellect/pipeline.py Graph+DSLRuntimeContext——共 5 文件真实导入。intellect_dsl=摄取组件框架(基类/参数/LLM 组件/图运行时)。
+- **为何摄取域未迁移**:dsl-service Go 摄取侧(internal/ingestion: chunker/embed_chunk/extractor/dispatch)存在但灰度未完成(go-worker 只跑 w1e2e 测试流、chunker 依赖 RAGFLOW_DICT_PATH 未接生产、深度耦合 deepdoc python 解析栈);架构裁决=摄取引擎刻意保留 python(A 类保留),Go 版待 parity 后另批。**intellect_dsl 保留结论不变,理由由「产品决策」改为「摄取引擎依赖」**(保留清单第 6 项勘误)。
+
+**mem python/intellect_mem_client.py——"迁移"命题不成立,它是接口工件**:
+- mem 服务面**早已是 Go**(mem-go :9383,kb-platform internal/memory Go client 直连)——没有"待迁移的服务"。
+- 该文件=给 python 调用方的零依赖 HTTP 客户端(P2-7 交付物)。全工作区零使用;其主消费路径 kb-app api/adapters/mem_rest_service 已随本批删除;team/gateway 侧 python 亦零引用。
+- 质量佐证:mem code-review R2-P1-02 记录 client 内 `_STATUS_ERRORS` 被 shadow(403/429 映射为死代码)——进一步印证无活跃消费者。
+- 处置保留两选:①保留=对外发布的 python 接口(产品决策);②若确认无外部调用方→可删。删除与否不影响服务。
