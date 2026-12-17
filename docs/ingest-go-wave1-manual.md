@@ -28,3 +28,10 @@
 
 - 同步失效排查顺序:上游 main 变更(diff 我方快照)→import 适配层→凭据胶水(internal/common/connector_credentials)→fixture 容器状态。
 - 回滚=git revert 同步 commit(纯增量,无生产面)。
+
+## 6. 评审修复增补(2026-12-17,0c2da24)
+
+- **D-IGW-05 已修**:`internal/dao/migrations.go` 提供 `MigrateConnectorT6Columns`(幂等补列 connector.config_revision/connector2kb.import_mode/sync_logs.fetch_retry_set)+`EnsureT6Columns` 防御检查。wave2 接真 PG 前在 runner bootstrap 调用即可;python peewee 显式列选择不受影响(双跑期安全)。
+- **D-IGW-06 策略落档**:凭据加密=前缀协议,`Encrypt/DecryptConnectorCredentials` 无 key 即透传——**过渡期明文为默认安全解**(python sync_data_source 在役期间不得设置 RAGFLOW_CONNECTOR_KEY,否则 python 读 Go 加密行断链);python 退役后再启用加密。
+- **P3 标识符校验已加固**:`validateRDBMSIdentifier`(字母/下划线开头,≤64)接入 mysql/postgresql Validate 的 timestamp_column/id_column/content_columns/metadata_columns;bigquery 保持自有校验。标记"本仓加固,上游未含——同步时保留"。
+- 注意:上游同步文件 azure_blob.go/bitbucket_test.go 非本仓 gofmt 形态(上游原样),不做整仓重排以免放大后续同步 diff。
