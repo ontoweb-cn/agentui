@@ -61,3 +61,21 @@ C5 seam 现状:remainingConnectorSync=rag-go 自有 rest_api 客户端(非 dsl �
 | ✅ 已修(前笔) | 生命周期测试 SetDB 泄漏清理+认领互斥用例(e824ede) | — |
 
 回归:五套件全绿(syncer 1.1s/connector 3.3s/dao 0.9s/entity 0.85s/models 6.1s)+全仓 CGO_ENABLED=0 构建绿。**发现副产品**:Registry.Open(taskContext) 只查 Factory 表不查 ConfigFactory(分派不对称,上游设计如此)——wave4 接线注册时按 Factory 形态。
+
+## 8. 质量与安全评审(2026-12-17,对 D-IGW-12 扩展批 rag a3c6e63..da1f44c 系)
+
+**安全:无 P0/P1 可利用项**:
+- 跨语言哈希一致性实证:python xxhash.xxh128("old")=`1bcbfc…bf40` == Go zeebo/xxh3 Hash128("old") ——content_hash 跳解析/比对对 python 建的行完全兼容(双跑期安全的关键前提)。
+- SQL 全参数化(DocumentRowsForSource/UpdateDocumentPatch 三列);无拼接标识符。
+- 更新路径作用域锚定:行快照按 kb_id+source_type 查询,同名命中只在同源命名空间内——无跨源覆写面。
+- 原地覆写=同 bucket 同 key(行 Location),无孤儿对象;Put 失败→行不动(一致性保住)。
+- 供应链零增量;vet/gofmt 净;office_oxide CGO 头=预存环境项(CGO_ENABLED=0 绕开)。
+
+**质量**:
+- 生命周期状态机(claim→run→settle)事务语义沿用上游 dao(行锁+CAS+唯一 running 约束);sqlite 全链测试三例绿;认领互斥/瞬态重排/终态 fail 三态齐。
+- 方言感知迁移(PG IF NOT EXISTS text/mysql longtext/sqlite AddColumn)=生产 42704 实证修复,幂等复跑绿。
+- parserIDFor:python get_parser 正则表移植(qa/visual/aural/presentation/email);Contains vs $ 锚定微差=.bak 类误判 qa(仅影响 parser 选择,不涉安全)。
+
+**发现项**:
+- P3 pollEnd=认领时刻(保守 at-least-once,重叠重读无丢失;上游精确水位=下条 scheduled 行 poll_range_start 传递——wave4 接线时对齐)。
+- P3 parserIDFor 未锚定行尾(见上);P3 errorClass "sync" 硬编码(wave4 细化);P3 Bootstrap context.Background()(启动期一次性)。
