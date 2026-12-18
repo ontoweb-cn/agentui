@@ -66,3 +66,7 @@ bff/.env.bak-*
 # /bff/data/ 已在第 13 行忽略；这里补根目录——BFF 的 DATA_DIR 解析到
 # resolve(__dirname, '../../data')，dev 模式下落在仓库根的 data/
 /data/
+
+# wave2 对拍运行产物(run_parity.sh 每轮再生成,非手维护夹具)
+tests/e2e-tests/fixtures/ingest-go-wave2/py_names.json
+tests/e2e-tests/fixtures/ingest-go-wave2/gold_names.json
