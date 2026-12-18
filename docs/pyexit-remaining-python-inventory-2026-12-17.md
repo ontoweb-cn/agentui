@@ -92,6 +92,52 @@ rag 仓**已无** `mcp/*.py`（stage3 已清）；entrypoint 保留 `--enable-mc
 | ③大批 | dsl-service 上 prod（D-T6-04）+ agent 任务引擎 Go 化 + task_executor 无生产职能 | `rag/svr/` 任务引擎 + `agent/` + `rag/flow`/`rag/app`/`deepdoc`/`rag/llm`/`rag/nlp`/`rag/graphrag`/`api/db`/`api/utils`/`common` 全树 → **python 服务面归零点** |
 | ④末批 | ③ 稳定 | `mcp/*`（两仓）、entrypoint python 块、ops scripts、残余测试 |
 
+## 9. intellect-rag 迁移完成度清单（2026-12-18 深挖定稿；§8 的细粒度对账）
+
+> 依据：四代理 fork 对照 + E5 audit v8 + W1-B2/B4/B5/C1/C3/E2 验收记录 + worker-prod-cutover
+> REPORT + W-D 十八轮预演实录。分母=tracked py 563（不含 upstream），其中引擎树约 313。
+
+### 9.1 已完成迁移（Go 在役+验收锚，python 对应物已删）
+
+| 域 | Go 承接 | 验收锚 |
+|---|---|---|
+| RESTful 路由面（315 规则分母） | rag-go httpapi 243+kb-platform 面；stage3 删净 | audit v8：分母 168、裁决覆盖 16/16、阻断 0 |
+| 检索栈（rag/nlp 7） | internal/lexical（词权重/同义词/查询解析+简繁归一） | golden 24/24+9/9、端到端 8/8 |
+| 摄入全流水线四能力 | W1-B2（真实嵌入 2560 维、ES+Infinity 双后端） | 本机真切流 10 场景 PASS；W-D 预演 v18 再证 |
+| 任务执行器（队列/心跳/重试/取消） | B5 全套+ReserveWorker+XAUTOCLAIM | 八例 PASS；D-T6-B02 命名根治 v0.42.14 在役 |
+| 分块字段级对拍 | B4-2/4-3（position_int/表格独立/父子块） | pdf/docx 字段级全绿 |
+| 连接器同步（37 源） | SourceDispatch+sync-due CronJob+sync-runner | 生产实跑 42704；prod 已 --disable-datasync |
+| GraphRAG 检索+RAPTOR 编译 | C3 三切片+global search 消费面 | 真回包引玄存储+SSE 同形+79 行新词汇 |
+| chat/completion | A1+A-full+SSE 句级推送 | 活体 200；doc_aggs 已关 |
+| files/file_commit | B6 系 8 路由+读面 21+share 写腿 2 | 10.57MiB PDF 全链验收 |
+| 对象存储 | objstore 读写/Copy/Presign | 23 上游驱动零使用不迁 |
+| MCP server | rag-go internal/metadata/mcp_server.go | python mcp/ 已删 |
+| schema 迁移 14/17 | cmd/migrate（003/004/008/011/012/013/014） | 真库回滚演练逐字节一致 |
+
+### 9.2 进行中（本列车在飞）
+
+| 项 | 状态 | 解除 |
+|---|---|---|
+| W-D native worker 出图轨（CGO=1+词典束/模型随镜像+selfcheck 闸前移） | v0.42.15 构建中（amd64 预演 v18 五 caps 全真） | 出图 SUCCESS→bump 锚点→ArgoCD 上车→TC-4-04~08 |
+| 解锁后第一批删码 | sync_data_source+common/data_source 37 连接器+ENABLE_DATASYNC 块 | disable-datasync 稳定窗满 |
+
+### 9.3 未完成迁移（python 仍承载的真实欠账）
+
+| # | 项 | 规模 | 阻塞点 | 解除条件 |
+|---|---|---|---|---|
+| 1 | task_executor 引擎树（rag/svr 22+agent 3+api 85+common 103+rag/flow 25+rag/app 17+deepdoc 37+rag/llm 12+rag/nlp 7+rag/graphrag 30+rag/utils 22） | ≈313 | prod python 在跑；CGO=1 出图轨在飞 | W-D 出图+切流→第一批删码 |
+| 2 | sync_data_source+entrypoint 保底块 | 1+37 连接器 | disable-datasync 稳定窗 | 第一批删码 |
+| 3 | agent/runtime+dsl_service_backend | 3 | dsl-service 未上 prod（镜像 v0.42.15 已出待部署） | agents 切流 |
+| 4 | migrations 001/002/006 | 3 | 裁定不移植（第二真相/破坏性 DROP 双闸门） | 006 生产执行+重叠 id 裁定=删码硬前置 |
+
+### 9.4 有意不迁/上游无 Go（R6-PYI 跟踪）
+
+resume 解析 9+surname（上游亦无 Go）；graphrag 构建侧 leiden/社区报告（上游 watershed 替代已承接）；figure_parser（架构性替代已承接）；blob/webstack/yangming/dingtalk_ai_table 连接器（fork 亦无）；model_group/evaluation（上游废弃/stub 对齐）；intellect_adapters（本仓特有，factorycatalog 已对应——待核）；conf/models 104+deepdoc 新 parser=E1 增量回收（翻案后升级待办）。
+
+### 9.5 非生产面（随批走）
+
+scripts 7/tools 7/ci 2/tests 145+22——随对应实现批退役；identity readonly 用例=pre-push guard 引用，python 全退场前保留。001/002 迁移脚本保留 Python 形态豁免（裁定在案）。
+
 ## 7. 证据索引
 
 - RULES 27 前缀现值：agentui `deploy/k8s/agentui.yaml:136-137`（09904ec，12-15 复切=c71782c 回滚的恢复）
