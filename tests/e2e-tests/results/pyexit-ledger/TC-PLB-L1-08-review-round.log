@@ -1,0 +1,15 @@
+# TC-PLB-L1-08 评审轮（S-1/Q-1）回归 — 2026-12-18 22:27:51
+== 三分支真库用例 ==
+=== RUN   TestSetTenantDefaultModelRefusesNonOwner
+--- PASS: TestSetTenantDefaultModelRefusesNonOwner (0.09s)
+=== RUN   TestSetTenantDefaultModelRequiresTenantRow
+--- PASS: TestSetTenantDefaultModelRequiresTenantRow (0.07s)
+=== RUN   TestSetTenantDefaultModelWritesExistingTenant
+--- PASS: TestSetTenantDefaultModelWritesExistingTenant (0.08s)
+PASS
+ok  	gitee.com/wustbd/intellect-rag/internal/metadata	0.399s
+== kb-app Q-2 渲染 ==
+空列表→helm fail(exit 1, 报错含 ragGo.dnsNameservers must not be empty)
+values-aiwust 非空→6 个 NS（两处 dnsConfig × 3）；同名渲染对拍仅注释行差异
+== 提交 ==
+rag 151033b4f（main）；kb-app f60410f（本地，随翻转批推）

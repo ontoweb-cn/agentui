@@ -62,3 +62,12 @@ D-PLB-01/03/04 无分叉，按上表方案执行。
 | D-PLB-05（kb-app） | ✅ 本地 | `88ce776`（ahead 1 未推——防列车 bump 撞车）；渲染对拍 10 行差异全为预期 |
 | 步骤 7 审查 | ✅ | 四仓编译/lint 零错误；agentui pre-commit prettier+eslint 过 |
 | 步骤 8 回归 | ✅ | 见报告 §5 补录 |
+
+## 补录四（评审整改轮，2026-12-18 22:20–22:30；用户批准评审建议后执行）
+
+| 项 | 结果 | 要点 |
+|---|---|---|
+| 评审 S-1（P2·安全） | ✅ rag `151033b4f` 已推 main | PATCH /models/default 加 owner 守卫（共享租户默认不再对普通成员可写；GET 只读回退不变）；真库三分支用例（RefusesNonOwner/RequiresTenantRow/WritesExistingTenant）；metadata 全组 ok + 两道门禁 EXIT=0 |
+| 评审 Q-1（P3） | ✅ 同提交 | RowsAffected 错误路径上抛，不再静默视为成功 |
+| 评审 Q-2（P3） | ✅ kb-app `f60410f`（本地，随翻转批推） | 空 dnsNameservers 渲染期 fail；values-aiwust 同名对拍仅注释行差异；enabled-on-default 渲染报错属 intellect.yaml 既有 values 依赖，与本守卫无关 |
+| 文档同步 | ✅ | 手册 §1/§5 语义更新；差异清单 +D-PLB-06/07/08；用例 +L1-05/06/07；报告补 §6 评审轮 |

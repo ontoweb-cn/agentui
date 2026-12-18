@@ -14,6 +14,9 @@
 | 2 | 有行租户 → 写 embd_id/llm_id | 更新生效，`TenantDefaultModels` 回读一致 | TC-PLB-L1-02.log |
 | 3 | 空串清理语义 | 写空串仍成功（原语义保留） | TC-PLB-L1-03.log |
 | 4 | 既有 A2 全组回归 | 全绿（含 PATCH 入口单测如有） | TC-PLB-L1-04.log |
+| 5 | 评审轮：normal 成员写默认 | ErrNotFound（owner 守卫） | TC-PLB-L1-08-review-round.log |
+| 6 | 评审轮：owner+租户无行 | ErrNotFound（0 行分支） | 同上 |
+| 7 | 评审轮：kb-app 空 NS 列表渲染 | helm fail exit 1 | 同上 |
 
 ## L2 建库提醒收窄（agentui，D-PLB-02）
 

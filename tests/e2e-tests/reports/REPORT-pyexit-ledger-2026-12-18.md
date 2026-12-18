@@ -46,3 +46,19 @@
 - 22:11 agentui 全量 jest 回归：**161 套件 / 1402 用例全绿，EXIT=0**（含 changeLanguage 收尾栈与
   worker 强退告警，均为既有噪声；TC-PLB-L2-02-full-jest.log）。步骤 8 回归全组完成：
   rag=真库全组+quick gate+lint_gate；agentui=全量 jest+tsc；dsl=run_go_tests 全量；kb-app=渲染对拍。
+
+## 6. 评审整改轮（2026-12-18 22:20–22:30）
+
+代码评审（质量+安全，六提交全量通读）产出 1 安全 + 2 质量项，用户批准后当轮修复：
+
+| 编号 | 发现 | 修复 | 验收 |
+|---|---|---|---|
+| S-1 (P2·安全·既有) | `PATCH /models/default` 无角色守卫——企业成员数据面租户=共享公共租户，D-PLB-01 修复后普通成员可真改共享默认模型（置错→全员解析失败/清空→无法建库） | rag `151033b4f`：store 层镜像旧入口 owner 守卫（`tenant_membership role='owner'`，非 owner→ErrNotFound/404）；GET 侧 `TenantByID` 只读回退不变 | 真库三分支用例全过（normal→拒/owner+无行→拒/owner+有行→写读清）；quick gate + lint_gate EXIT=0 |
+| Q-1 (P3·质量) | 新 RowsAffected 检查吞驱动错误（`err == nil && n == 0`），错误路径静默视为成功 | 同提交：`err != nil` 即上抛 | 三分支用例覆盖 |
+| Q-2 (P3·质量) | `ragGo.dnsNameservers` 空列表渲染出无解析器 dnsConfig=静默回落被 CNI 策略挡死的 ClusterIP 路径，无渲染期信号 | kb-app `f60410f`（本地）：两处 dnsConfig 前 `fail` | 空列表→helm exit 1；values-aiwust 同名对拍仅注释行差异 |
+
+评审同时核过的干净项：SQL 全参数化、租户隔离（写仅限 identity 派生租户）、404 文案不回显租户号、
+BPE 钉值构建闸、dsl 删除面零外引、agentui 调用点/防抖/消毒语义、六提交无泄密。
+S-1 语义影响：非 owner 成员模型页保存默认从「(假)成功」变 404——产品拍板（用户批准评审建议）；
+生产行为随 v0.42.17+。核过的遗留备忘：sha1 钉值若升信任边界换 sha256；PATCH 入口 HTTP 层 404
+映射无专测（nice-to-have）。
