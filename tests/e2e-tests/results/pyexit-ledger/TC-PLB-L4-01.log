@@ -1,0 +1,7 @@
+# TC-PLB-L4-01 修复前基线（复现）— 2026-12-18 21:51:18
+# pcp-pg: 127.0.0.1:55432 user=a2 db=a2test（一次性容器，R3）
+--- FAIL: TestDocumentForWorkerReturnsRun (0.11s)
+    model_config_e2e_test.go:341: DocumentForWorker: pq: column "suffix" does not exist
+FAIL
+FAIL	gitee.com/wustbd/intellect-rag/internal/metadata	0.458s
+FAIL

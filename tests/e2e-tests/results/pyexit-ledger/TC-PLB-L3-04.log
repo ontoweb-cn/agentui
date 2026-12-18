@@ -1,0 +1,20 @@
+# TC-PLB-L3 dsl 门禁（D-PLB-03）— 2026-12-18 22:09:21
+# 修复前基线=TC-PLB-L3-01.log（coverage exit=1 列 7 包）
+# 额外发现并处置：desktop 标签连接器面 6 文件删除（自述 not part of the deployed build；tidy 因缺失 internal/localfs 失败）；G-CODE 基线按新分母评审上调（理由入文件）
+
+== check_pkg_coverage 修复后 ==
+✓ 包覆盖断言：82 个包在清单内，2 个工具/测试包按豁免跳过
+
+== 新登记包的测试段（run_go_tests.sh 逐包实证）==
+ok  gitee.com/wustbd/intellect-dsl/internal/dao            0.469s
+ok  gitee.com/wustbd/intellect-dsl/internal/syncer         0.744s
+ok  gitee.com/wustbd/intellect-dsl/internal/syncer/connector  2.526s
+?   internal/syncer/connector/{mock,webdavfixture}、internal/testutil、cmd/sync-runner  [no test files]（gofmt/vet/build 覆盖）
+FAIL 行数 = 0
+
+== gate 尾部 ==
+?   	gitee.com/wustbd/intellect-dsl/tools/gen-component-parity	[no test files]
+=== Testing ./tools/migrate-canvas/... ===
+--- go test  gitee.com/wustbd/intellect-dsl/tools/migrate-canvas ---
+?   	gitee.com/wustbd/intellect-dsl/tools/migrate-canvas	[no test files]
+EXIT=0

@@ -1,0 +1,33 @@
+# TC-PLB-L1/L4 rag 修复回归 — 2026-12-18 22:10:43
+== L1-01..04 + L4-02：A2 真库全组（pcp-pg 127.0.0.1:55432）==
+=== RUN   TestResolveModelEndpointWalksTheChain
+--- PASS: TestResolveModelEndpointWalksTheChain (0.10s)
+=== RUN   TestResolveModelEndpointRequiresActiveChain
+--- PASS: TestResolveModelEndpointRequiresActiveChain (0.10s)
+=== RUN   TestResolveModelEndpointAcceptsWrittenInstanceStatus
+--- PASS: TestResolveModelEndpointAcceptsWrittenInstanceStatus (0.07s)
+=== RUN   TestResolveModelEndpointTenantScoped
+--- PASS: TestResolveModelEndpointTenantScoped (0.07s)
+=== RUN   TestOperationLogLifecycle
+--- PASS: TestOperationLogLifecycle (0.07s)
+=== RUN   TestOperationLogRefusesForeignDocument
+--- PASS: TestOperationLogRefusesForeignDocument (0.06s)
+=== RUN   TestFinishOperationLogMissingRowIsNotAnError
+--- PASS: TestFinishOperationLogMissingRowIsNotAnError (0.06s)
+=== RUN   TestDocumentForWorkerReturnsRun
+--- PASS: TestDocumentForWorkerReturnsRun (0.07s)
+=== RUN   TestSetTenantDefaultModelRequiresTenantRow
+--- PASS: TestSetTenantDefaultModelRequiresTenantRow (0.07s)
+=== RUN   TestSetTenantDefaultModelWritesExistingTenant
+--- PASS: TestSetTenantDefaultModelWritesExistingTenant (0.07s)
+PASS
+ok  	gitee.com/wustbd/intellect-rag/internal/metadata	1.164s
+
+== quick gate（run_go_tests.sh --no-cover）尾部 ==
+全部通过
+EXIT=0
+== lint_gate 全量尾部 ==
+✓ golangci-lint（全量自研包）：无问题
+EXIT=0
+== 提交 ==
+6bc60f587 fix(metadata): 设默认模型零行改写报 ErrNotFound + document 夹具补齐 docColumns 8 列(pyexit-ledger D-PLB-01/04)

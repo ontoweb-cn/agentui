@@ -1,0 +1,9 @@
+# TC-PLB-L2 useWarnEmptyModel 收窄（D-PLB-02）— 2026-12-18 22:00:37
+# jest: 嵌入模型空→弹；已设→不弹（LLM 有无无关）；undefined/loading/开关关→不弹；zh/en 文案改只提嵌入模型
+
+Test Suites: 2 passed, 2 total
+Tests:       7 passed, 7 total
+Snapshots:   0 total
+Time:        0.571 s, estimated 1 s
+Ran all test suites matching /src\/hooks\/__tests__\/use-warn-empty-model.test.tsx|src\/hooks\/__tests__\/use-user-setting-request.test.tsx/i.
+# tsc --noEmit: 无输出（通过）

@@ -1,0 +1,10 @@
+✗ 以下 Go 包不在门禁覆盖清单（gofmt / vet / 单测都不会扫到）：
+cmd/sync-runner
+internal/dao
+internal/syncer
+internal/syncer/connector
+internal/syncer/connector/mock
+internal/syncer/connector/webdavfixture
+internal/testutil
+  在 ci/go_pkg_patterns.sh 的 GO_GATE_PKGS 登记；仅工具/测试目录可加入 GO_GATE_EXEMPT_TOP_DIRS。
+coverage-exit=1
