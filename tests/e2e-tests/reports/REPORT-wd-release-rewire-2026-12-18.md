@@ -77,8 +77,8 @@ SKIP_PUSH=本地重放口径(CI 不设,真列车照推)。第 1 轮=symlink 假�
 
 - R6-WDR-01:arm64 Jenkins 节点 `${HOME}/ragflow-native-libs`(词典束+模型)固化状态未验证
   ——脚本已 fail-fast+明确指引(manual §12.1);节点首跑前须核验。
-- R6-WDR-02:-full 镜像(10.7GB,五依赖预装可跳 cargo 段)本机留存,**推送待用户拍板**;
-  推后可再省每列车 ~15-25min。
+- R6-WDR-02(已解除,选项 B 拍板):瘦身版 -full 已推 Harbor(digest ecde9799)并切为
+  默认消费镜像(kb-app f3d4bd6);重放第 4 轮实证列车 4:05。
 - R6-WDR-03:v0.42.15 列车在飞(CGO=0 轨,tag 已钉)——本批改动入库不影响在飞列车;
   生效于 v0.42.16 起。
 
@@ -98,10 +98,33 @@ SKIP_PUSH=本地重放口径(CI 不设,真列车照推)。第 1 轮=symlink 假�
   同源,构建期校验;消 openaipublic train 侧网络依赖)②镜像补 `ENV W2_MODEL_DIR=/opt/.../v1`。
   **此 `;` 链形状沿自 v0.42.14 世代 alpine 版 Dockerfile(同潜伏)——v0.42.15 生产靠
   TIKTOKEN_CACHE_DIR=/tmp/tiktoken 运维表掩盖;本闸首拦**。终闸价值二次实证。
+- **F-WDR-04(实施轮,P2)**:lean 重建容器未注入 DeepDoc 模型→build-native stage_models
+  走转换段(Linux 从未跑过,需 ort-venv)→die。预演版隐含契约=宿主 models 注入触发
+  "已存在跳过"——**build-native 对 models 目录是硬依赖(哪怕只为跳过)**。修复=existing
+  容器原地注入宿主 models(cargo 产物保留)→重跑(全跳过确认)→缓存清除→commit。
+  教训已同步 handoff §8:builder 装配必须带 models 注入。
 - **F-WDR-01(实施轮,P3,本地重放台)**:重放台 `.rag-src` 用 symlink——tar `-cf - .` 不跟随
   符号链接→注入空树→`go.mod not found` 假故障循环。修复=重放台改真实路径(脚本副本放
   rag 仓根,模拟 Jenkins `.rag-src` 布局)。**Jenkins 真实布局无此问题**(checkout=真目录);
   此坑限本地重放手法。
+
+### -full 瘦身重建实录（选项 B 拍板后,2026-12-18）——已闭环
+
+**结果**:瘦身版 `rag-native-build-arm64:2026-12-18-full`(**3.96GB**,digest **ecde9799**)推 Harbor;
+本机回收 7.77GB(原 10.7GB 废料层);`NATIVE_BUILDER_IMAGE` 默认值切换随 kb-app **f3d4bd6** 推送。
+
+**重放第 4 轮(-full 消费口径,模拟列车)全绿+价值兑现**:
+- 五段全跳过实证:分词器静态库就绪(cmake 增量)+office_oxide/pdf_oxide/pdfium/ORT/模型
+  **全部"已存在,跳过"**
+- 双闸绿:构建容器五 caps 全真+成品镜像终闸 `DeepDoc analyzer ready`+五 caps 全真
+- **列车 4:05**(工具链口径 ~15-18min,省 ~70%)
+- 回退口径=NATIVE_BUILDER_IMAGE 覆写工具链 tag(脚本零分支)
+
+- **F-WDR-04(实施轮,P2)**:lean 重建容器未注入 DeepDoc 模型→build-native 的 stage_models
+  走转换段(Linux 从未跑过,需 ort-venv)→"先跑 stage_ort"die。预演版设计的隐含契约=宿主
+  models 注入触发"已存在跳过"——**build-native 对 models 目录是硬依赖(哪怕只为跳过)**。
+  修复=existing 容器原地注入宿主 models(cargo 产物保留)→重跑(两 crate 跳过,仅 stage_models
+  跳过确认)→缓存清除→commit。教训入 handoff §8:builder 镜像装配必须带 models 注入。
 
 ## 6. 遗留建议
 
