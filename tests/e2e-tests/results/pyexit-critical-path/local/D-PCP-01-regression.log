@@ -1,0 +1,33 @@
+## D-PCP-01 fix regression (rag working tree): build + dependent packages
+$ CGO_ENABLED=0 go build ./...
+build exit=0
+$ go test ./internal/taskqueue/ ./internal/ingest/... ./cmd/rag-worker/... (miniredis only, no REDIS_E2E_ADDR)
+# github.com/yfedoseev/office_oxide/go
+../../go/pkg/mod/github.com/yfedoseev/office_oxide/go@v0.1.17/office_oxide.go:37:10: fatal error: 'office_oxide.h' file not found
+   37 | #include "office_oxide.h"
+      |          ^~~~~~~~~~~~~~~~
+1 error generated.
+ok  	gitee.com/wustbd/intellect-rag/internal/taskqueue	0.172s
+ok  	gitee.com/wustbd/intellect-rag/internal/ingest	6.252s
+FAIL	gitee.com/wustbd/intellect-rag/cmd/rag-worker [build failed]
+FAIL
+test exit=1
+
+## cmd/rag-worker: CGO=0 (office_oxide.h missing on darwin = known pre-existing env item, bypass per precedent)
+$ CGO_ENABLED=0 go test ./cmd/rag-worker/... -count=1
+ok  	gitee.com/wustbd/intellect-rag/cmd/rag-worker	6.254s
+test exit=0
+
+## wider regression (CGO_ENABLED=0): packages depending on taskqueue
+$ CGO_ENABLED=0 go test ./internal/taskqueue/... ./internal/ingest/... ./internal/ingestassembly/... ./internal/ingestpipeline/... ./cmd/rag-worker/... -count=1
+ok  	gitee.com/wustbd/intellect-rag/internal/taskqueue	0.628s
+ok  	gitee.com/wustbd/intellect-rag/internal/ingest	6.499s
+ok  	gitee.com/wustbd/intellect-rag/internal/ingestassembly	0.986s
+ok  	gitee.com/wustbd/intellect-rag/internal/ingestpipeline	169.618s
+ok  	gitee.com/wustbd/intellect-rag/cmd/rag-worker	6.344s
+test exit=0
+$ go vet ./internal/taskqueue/ ./cmd/rag-worker/
+   37 | #include "office_oxide.h"
+      |          ^~~~~~~~~~~~~~~~
+1 error generated.
+vet exit=1

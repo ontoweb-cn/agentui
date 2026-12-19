@@ -1,0 +1,10 @@
+TC-PCP-S4-01A baseline: helm template intellect-rag helm -n intellect -f helm/values-aiwust.yaml -s templates/rag-go.yaml
+  replicas: 0
+            # 生产队列是 te.*；默认仍停在灰度前缀 w1e2e，切流需显式打开
+            - "-stream-prefix"
+            - "w1e2e"
+            - "intellect_svr_task_broker_test"
+              cpu: "1"
+              memory: 1Gi
+              cpu: 200m
+              memory: 256Mi

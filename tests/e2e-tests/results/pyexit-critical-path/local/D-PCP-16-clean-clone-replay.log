@@ -1,0 +1,10 @@
+# D-PCP-16 clean-clone replay — fresh clone of rag tag v0.42.16 (aae2577dd) — 2026-12-18 21:46:23
+# conditions: Jenkins-like (clone by tag name, fork @ upstream-lock-b05535a8c, script copied into checkout, host libs dir empty); local-only: RAG_GO_SKIP_BUILDER_PULL=1, RAG_GO_SKIP_PUSH=1
+clone HEAD: aae2577dd
+176:RAG_GO_SKIP_BUILDER_PULL=1——跳过 builder 拉取：hub.wust.edu.cn/intellect/rag-native-build-arm64:2026-12-18-full-r2
+11415:原生原料来源（词典束+DeepDoc 模型）：image
+11475:selfcheck caps: {"parse":true,"chunk":true,"embed":true,"index":true,"index_tasks":true}
+11479:{"time":"2026-12-18T13:46:10.249355865Z","level":"INFO","msg":"DeepDoc analyzer ready"}
+11480:selfcheck caps: {"parse":true,"chunk":true,"embed":true,"index":true,"index_tasks":true}
+11481:RAG_GO_SKIP_PUSH=1——跳过 push（本地重放口径）
+replay EXIT=0

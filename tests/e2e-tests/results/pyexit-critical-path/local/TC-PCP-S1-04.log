@@ -1,0 +1,8 @@
+TC-PCP-S1-04 host-first path (~/ragflow-native-libs present, builder=local full-r2) — full replay, RAG_GO_SKIP_PUSH=1 RAG_GO_SKIP_BUILDER_PULL=1
+12343:原生原料来源（词典束+DeepDoc 模型）：host
+12487:{"time":"2026-12-18T12:18:23.044795367Z","level":"INFO","msg":"DeepDoc analyzer ready"}
+12490:EXIT=0
+selfcheck caps occurrences:
+   2 {"parse":true,"chunk":true,"embed":true,"index":true,"index_tasks":true}
+rag-go-image.txt: hub.wust.edu.cn/intellect/intellect-rag-go:v0.42.16-rehearsal-arm64
+runtime image hygiene: appledouble=0 nonroot=0

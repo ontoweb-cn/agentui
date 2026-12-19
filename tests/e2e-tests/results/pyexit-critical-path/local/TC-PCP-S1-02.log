@@ -1,0 +1,7 @@
+TC-PCP-S1-02 local builder variant rag-native-build-arm64:2026-12-18-full-r2 (FROM …:2026-12-18-full ecde9799 + resource/v1 baked, uncommitted/unpushed)
+-rw-r--r-- 1 root root 7574528 Nov 28 19:06 /opt/ragflow-native-libs/resource/rag/huqie.trie
+c0b19769ba86db1fd5d6aa14db7ffbe2cafcc39ac0b03003f0add8bc929bab0a  /opt/ragflow-native-libs/resource/rag/huqie.txt
+appledouble=0 nonroot=0
+LICENSE README.md ik jieba mecab opencc rag wordnet 
+det.ort layout.ort ocr.res rec.ort required_operators.config tsr.ort updown_concat_xgb.model expected huqie.txt sha256 (go-ingest-worker-manual §12.2): c0b19769ba86db1fd5d6aa14db7ffbe2cafcc39ac0b03003f0add8bc929bab0a
+size=4.53GB id=28fa4cc644ce

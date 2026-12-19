@@ -1,0 +1,9 @@
+# TC-PCP-S2-09 Harbor image manifests — 2026-12-19 13:29:43
+  MISSING  intellect/intellect-kb-combined:0.42.16
+  MISSING  intellect/intellect-rag-go:v0.42.16-arm64
+  MISSING  intellect/intellect-mem-go:v0.42.16-arm64
+
+> 判读修正（13:32）：本机 docker manifest inspect 对 Harbor 存在 robot token 流 401
+> 怪癖（连已部署的 v0.42.15-arm64 也报 MISSING），本文件 MISSING 行无效。权威证据=
+> GitOps 段 bump-prod 的 R7 镜像核验（先核验 Harbor 存在才推提版）+ rag-go 段缝的
+> docker pull 全层拉取（46s 完成）。三镜像在库由 #153 SUCCESS 六段联合证明。

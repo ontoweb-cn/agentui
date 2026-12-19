@@ -1,0 +1,6 @@
+TC-PCP-A2 default-path replay: builder pulled from Harbor (2026-12-18-full-r2), host-first, RAG_GO_SKIP_PUSH=1
+176:hub.wust.edu.cn/intellect/rag-native-build-arm64:2026-12-18-full-r2
+12343:原生原料来源（词典束+DeepDoc 模型）：host
+12487:{"time":"2026-12-18T12:28:42.445704786Z","level":"INFO","msg":"DeepDoc analyzer ready"}
+12490:EXIT=0
+   2 {"parse":true,"chunk":true,"embed":true,"index":true,"index_tasks":true}

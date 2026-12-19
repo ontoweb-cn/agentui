@@ -1,0 +1,8 @@
+# TC-PCP-S2-04..07 kb-app-release #153 — 2026-12-19 13:29:42
+status=SUCCESS  duration=43m57s
+  [SUCCESS] Tag Gate（tag 必须在 main 上）  0m01s
+  [SUCCESS] 发版预检  0m02s
+  [SUCCESS] combined 出图（arm64-only）  40m34s
+  [SUCCESS] rag-go 镜像  0m46s
+  [SUCCESS] dsl-service 镜像  1m54s
+  [SUCCESS] GitOps 提版（prod）  0m36s

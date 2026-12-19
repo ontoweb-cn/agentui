@@ -1,0 +1,12 @@
+# TC-PCP-S2-06 rag-go 镜像 stage evidence — kb-app-release #153 — 2026-12-19 13:29:42
+## stage console lines: 99
+## node
+Running on build-arm64-3 in /home/jenkins/agent/workspace/intellect-multi-arch/intellect-kb-app-release
+## rag checkout (tag + commit)
++ rag_short=v0.42.16
++ git clone --quiet --depth 1 --single-branch --branch v0.42.16 https://simongu:****@gitee.com/wustbd/intellect-rag.git .rag-src
+## forbidden node-level assembly (expect 0 hits)
+  hits=0
+## builder image pull / native materials source
+## selfcheck caps (build container + final image; expect 2 reports, all five true)
+## native build / push

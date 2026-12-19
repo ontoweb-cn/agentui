@@ -1,0 +1,19 @@
+TC-PCP-S6-01N (control = today's prod args) — same harness
+entrypoint=d555d335002b flags='--disable-datasync' probe at t=9s
+process tree:
+  pid 1  sleep infinity 
+  pid 16  bash /sim/entrypoint.sh --disable-datasync 
+  pid 21  bash /sim/entrypoint.sh --disable-datasync 
+  pid 22  bash /sim/entrypoint.sh --disable-datasync 
+  pid 24  bash /sim/entrypoint.sh --disable-datasync 
+  pid 29  python3 -m rag.svr.task_executor -i 14e60fba73c7_0 -t common infinity 
+  pid 35  /intellect/bin/rag-server infinity 
+  pid 38  /intellect/bin/kb-platform infinity 
+persistent python task_executor: 1
+startup one-shot python invocations: 5
+  python3 -c from api.db.db_models import init_database_tables as init_web_db; init_we
+  python3 -
+  python3 -
+  python3 -m rag.svr.task_executor -i 14e60fba73c7_0 -t common
+  python3 -c from common.settings import get_secret_key; print(get_secret_key())
+entrypoint exit marker: 0 (0 = still running)

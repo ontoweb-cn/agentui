@@ -1,0 +1,17 @@
+# TC-PCP-S2-08 GitOps 提版 — kb-app-release #153 — 2026-12-19 13:29:42
+## stage result lines
+bump-prod: 已提交并推送 main（镜像 hub.wust.edu.cn/intellect/intellect-kb-combined:0.42.16；rag-go hub.wust.edu.cn/intellect/intellect-rag-go:v0.42.16-arm64）。
+bump-prod: dsl-service 提版已推送（镜像 hub.wust.edu.cn/intellect/dsl-service:v0.42.16-arm64）。
+bump-prod: mem-go 提版已推送（镜像 hub.wust.edu.cn/intellect/intellect-mem-go:v0.42.16-arm64）。
+## anchors on origin/main (kb-app helm/values-aiwust.yaml)
+eb84bc8 ci(prod): 提版 mem-go v0.42.16-arm64 [ci skip]
+eef51a3 ci(prod): 提版 0.42.16 [ci skip]
+d8ea883 fix(release): 核验采纳缝改 pull 验证——manifest inspect 受 token 流怪癖影响不可靠(D-PCP-17d v2)
+90:    tag: "0.42.16"   # ci:image-tag
+311:      tag: "v0.42.16-arm64"   # ci:image-tag-mem
+341:    tag: "v0.42.16-arm64"   # ci:image-tag-rag-go
+## dsl overlay tag on origin/main (files touched by the bump commit)
+eb84bc8 ci(prod): 提版 mem-go v0.42.16-arm64 [ci skip]
+
+ helm/values-aiwust.yaml | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
