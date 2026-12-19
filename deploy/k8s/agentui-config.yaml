@@ -114,7 +114,7 @@ data:
   # 红线:同步目录≠同步绑定(租户 embd_id/llm_id 永不由同步器触碰)。
   # 熔断:连续失败 3 次跳等量周期。
   AISTACK_SYNC_ENABLED: "true"
-  AISTACK_SYNC_DRY_RUN: "true"
+  AISTACK_SYNC_DRY_RUN: "false"
   AISTACK_SYNC_INTERVAL_MINUTES: "30"
 
   # --- AI DevOps（开发 → 机器学习：微调外链 / 评估任务；数据标注）---
