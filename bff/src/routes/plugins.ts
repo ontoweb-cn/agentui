@@ -20,16 +20,21 @@
  * - entry/mount path 走白名单校验,阻断以 '..' 越出插件目录的拷贝与路由劫持
  *   (见 validateEntry/validateMountPath)。
  */
-import { Hono, type Context } from 'hono';
 import AdmZip from 'adm-zip';
+import { Hono, type Context } from 'hono';
 import { createHash, randomUUID } from 'node:crypto';
-import { createReadStream, existsSync } from 'node:fs';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  createReadStream,
+  existsSync,
+  mkdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import {
   cp,
   mkdir,
-  readFile,
   readdir,
+  readFile,
   rename,
   rm,
   stat,
@@ -40,17 +45,17 @@ import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 
 import {
+  copySwapFallback,
+  isRetriableFsError,
+  renameWithWindowsRetry,
+} from '../services/fs-windows-retry';
+import {
   appendPluginAudit,
   isPluginDisabled,
   PLUGINS_DIR,
   readPluginState,
   writePluginState,
 } from '../services/plugin-store';
-import {
-  copySwapFallback,
-  isRetriableFsError,
-  renameWithWindowsRetry,
-} from '../services/fs-windows-retry';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -81,6 +86,8 @@ const RESERVED_MOUNT_PATHS = new Set([
   '/tasks',
   '/knowledge',
   '/memories',
+  '/setting',
+  // 旧用户设置前缀：路由层 302 兼容期间继续保留挂载豁免。
   '/user-setting',
   '/document',
 ]);
@@ -236,7 +243,9 @@ export function validateBackendTarget(
 }
 
 /** 变更接口鉴权(H1):常量时间比较,未配置 token 时一律拒绝。 */
-function isAdminRequest(req: { header(name: string): string | undefined }): boolean {
+function isAdminRequest(req: {
+  header(name: string): string | undefined;
+}): boolean {
   const expected = process.env.BFF_PLUGIN_INSTALL_TOKEN;
   if (!expected) {
     return false;
@@ -329,8 +338,9 @@ async function inlineI18nResources(
     }
   }
   if (Object.keys(resources).length > 0) {
-    (meta as PluginAppJson & { i18nResources?: Record<string, unknown> })
-      .i18nResources = resources;
+    (
+      meta as PluginAppJson & { i18nResources?: Record<string, unknown> }
+    ).i18nResources = resources;
   }
 }
 
@@ -346,8 +356,7 @@ export function isValidApiVersionRange(range: unknown): range is string {
   }
   const trimmed = range.trim();
   return (
-    trimmed === '*' ||
-    /^(\^|~|>=|>|=)?\s*\d+(?:\.\d+){0,2}$/.test(trimmed)
+    trimmed === '*' || /^(\^|~|>=|>|=)?\s*\d+(?:\.\d+){0,2}$/.test(trimmed)
   );
 }
 
@@ -387,7 +396,10 @@ export async function readPluginMeta(
     if (/[^\w.-]/.test(meta.id)) {
       return null;
     }
-    if (meta.apiVersion !== undefined && !isValidApiVersionRange(meta.apiVersion)) {
+    if (
+      meta.apiVersion !== undefined &&
+      !isValidApiVersionRange(meta.apiVersion)
+    ) {
       return null;
     }
     if (
@@ -731,7 +743,9 @@ pluginsRoutes.post('/plugins/install', async (c) => {
     // 已知限制:adm-zip 为同步 API,下方解压写入会阻塞事件循环
     // (上限内最大 512MB,期间 SSE 停摆)——admin token 守卫下的极低频
     // 操作,可接受;若未来放开频率,先移 worker 线程再解压。
-    const hasRootManifest = entries.some((entry) => entry.entryName === 'app.json');
+    const hasRootManifest = entries.some(
+      (entry) => entry.entryName === 'app.json',
+    );
     let stripPrefix = '';
     if (!hasRootManifest) {
       const roots = new Set(
@@ -764,7 +778,11 @@ pluginsRoutes.post('/plugins/install', async (c) => {
         mkdirSync(dirname(target), { recursive: true });
         writeFileSync(target, entry.getData());
       });
-      return await installPluginFromDirectory(c, staging, `zip-upload sha256=${sha256}`);
+      return await installPluginFromDirectory(
+        c,
+        staging,
+        `zip-upload sha256=${sha256}`,
+      );
     } catch (error) {
       return c.text(
         error instanceof Error ? error.message : 'zip 解压失败',
@@ -821,7 +839,10 @@ async function setPluginEnabled(
   const state = await readPluginState();
   state.states[id] = { enabled, updatedAt: new Date().toISOString() };
   await writePluginState(state);
-  await appendPluginAudit({ action: enabled ? 'enable' : 'disable', pluginId: id });
+  await appendPluginAudit({
+    action: enabled ? 'enable' : 'disable',
+    pluginId: id,
+  });
   return c.json({ id, enabled });
 }
 
@@ -887,7 +908,13 @@ pluginsRoutes.all('/plugins/:id/proxy/*', async (c) => {
 
   // 复制安全相关的请求头;Host 由 undici 按 target 自动设置
   const headers = new Headers();
-  for (const name of ['authorization', 'content-type', 'accept', 'cookie', 'last-event-id']) {
+  for (const name of [
+    'authorization',
+    'content-type',
+    'accept',
+    'cookie',
+    'last-event-id',
+  ]) {
     const value = c.req.header(name);
     if (value) {
       headers.set(name, value);
