@@ -1,0 +1,6 @@
+=== 0.8.4 线上 bundle 反查 2026-12-20 ===
+entry=main-dnJA5Yv0.js (旧 0.8.2=main-BT8qfJ7e.js)
+imageID=sha256:49a1a91f36ace3812e9ec491db558f5eceb0a72c6320f5c0d4397736b1a14943
+/setting 常量+legacy /user-setting 兜底: _registry-dQma7Fp4.js
+gatewayDualTrackNote(S3b 文案): index-B-fV8sNd.js
+递归抓取: entry 一级 40 + round1 473 + round2 75 = 589 chunk 全部命中后才停

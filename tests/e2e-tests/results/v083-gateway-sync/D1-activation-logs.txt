@@ -1,0 +1,2 @@
+[aistack-sync] scheduler on: interval=30min dryRun=false provider=aistack base=http://aistack-server.aistack-system.svc.cluster.local/aistack/v1
+[aistack-sync] cycle done dryRun=false routes=26 models=0 standby=11 skipped=0 errors=0
