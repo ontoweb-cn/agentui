@@ -64,3 +64,18 @@
 ## 6. 九步闭环声明
 
 九步交付全链完成：调研/手册/检视/用例/执行/Spec 批准门/修复/审查构建部署/回归+终检报告归档。#1→#8 全部落地，python 进程归零，Go worker 生产验活三格式+检索全链通过。
+
+## 7. 跟进批（2026-12-20，四项遗留修复交付）
+
+| 项 | 修复 | 交付 |
+|---|---|---|
+| D-PCP-24（P1） | rag `Runner.Step` 给 Consume 包 30s 超时（RunnerConfig.ConsumeTimeout，默认 30s）——半死连接不再冻结消费循环；超时走既有 5s 退避 | rag bb215a4fc（ingest/taskqueue 测试 ok）→ v0.42.16.9-arm64 → 生产已上线（worker 五 caps 装配断言通过） |
+| D-PCP-23 | infinity 镜像 r3 = r2 + 烤入 196MB 词典树（digest 7d1fd211…） | values-aiwust infinity tag → r3（8d039a0）→ 生产已上线（pod 内 /usr/share/infinity/resource/rag/ 三件套验证） |
+| D-PCP-21 | rag-go 双 deployment 补 checksum/rag-go-env-values 注解（初版误落 labels 映射内，缩进修正+YAML 断言 ALL-OK） | kb-app ed0a354/1059a68 已推 main（下次 sync 生效） |
+| D-PCP-19 | agentui 上传逐文件串行（one-file-per-request 契约）；ResponseType 返回契约保持 | agentui 390ebc92 已推 simon（tsc 零错误、hooks 40 用例全绿） |
+
+受限注记：
+- R6-FU-01 用户 web 会话过期（OAuth 401），.9 滚动后的 UI 级检索回归未重跑；.8→.9 差异仅 worker 侧 Consume 超时，服务器检索代码不变，.8 已验结果对 .9 继续有效
+- R6-FU-02 我方 puller 登录覆盖了用户 keychain 的 hub 登录条目（已告知，用户可重新 docker login 恢复）
+
+复跑口令：UI 重新登录 → 检索测试页输入验证码短语「文本解析流程包括：上传对象存储」→ 运行（预期命中 r1.txt/md chunks）
