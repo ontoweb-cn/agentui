@@ -28,7 +28,7 @@ export interface Features {
   /** AI DevOps 数据集与数据标注能力（BFF `/api/bff/aidevops/*`）。 */
   aidevops: boolean;
   /**
-   * 网关托管模型供应商面板（user-setting/model 页）。仅当 BFF
+   * 网关托管模型供应商面板（setting/model 页）。仅当 BFF
    * MODEL_PROVIDER_SOURCE=gateway（llm-proxy 已挂载）时为 true；默认 'rag'
    * 模式下面板隐藏——其网关语义请求在 rag 模式会错位打到 RAG 上游。
    */
