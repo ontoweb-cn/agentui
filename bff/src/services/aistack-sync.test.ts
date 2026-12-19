@@ -1,5 +1,6 @@
 // D2 wave1 同步器测试:计划构建(ready/charset/standby 过滤)、dry-run 不写、
-// 执行写入(provider→key→models)、单模型失败不中断、aistack 拉取失败早退。
+// 执行写入(provider→key 仅创建轮→只 PUT 缺行新模型)、存在即不动、
+// fail-closed、单模型失败不中断、aistack 拉取失败早退。
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   buildSyncPlan,
@@ -126,6 +127,89 @@ describe('runSyncCycle', () => {
     );
     expect(report.errors[0]).toContain('503');
     expect(put).not.toHaveBeenCalled();
+  });
+
+  it('gateway providers GET 失败:fail-closed 零写', async () => {
+    const put = vi.fn(deps().gatewayPut);
+    const report = await runSyncCycle(
+      deps({
+        gatewayGet: async () => ({ ok: false, status: 502 }),
+        gatewayPut: put,
+      }),
+    );
+    expect(report.errors[0]).toContain('502');
+    expect(put).not.toHaveBeenCalled();
+  });
+
+  it('provider 已存在:不创建不写 key,只 PUT registry 缺行的新模型(存在即不动)', async () => {
+    const putCalls: Array<{ url: string }> = [];
+    const report = await runSyncCycle(
+      deps({
+        gatewayGet: async (url) => {
+          if (String(url).endsWith('/providers')) {
+            return { ok: true, data: { providers: [{ id: 'aistack' }] } };
+          }
+          return {
+            ok: true,
+            data: { models: [{ id: 'Qwen3-30B-A3B-Instruct-2507' }] },
+          };
+        },
+        gatewayPut: async (url) => {
+          putCalls.push({ url });
+          return { ok: true, data: { status: 'ok' } };
+        },
+      }),
+    );
+    expect(report.providerExisted).toBe(true);
+    expect(report.createProvider).toBe(false);
+    expect(putCalls.filter((c) => c.url.includes('/key')).length).toBe(0);
+    expect(putCalls.filter((c) => c.url.includes('/models/')).length).toBe(1);
+    expect(report.skippedExisting).toEqual(['Qwen3-30B-A3B-Instruct-2507']);
+    expect(report.upsertModels.map((m) => m.name)).toEqual(['Qwen2.5-VL-72B']);
+  });
+
+  it('registry 模型 GET 失败:fail-closed 整轮不写', async () => {
+    const put = vi.fn(deps().gatewayPut);
+    const report = await runSyncCycle(
+      deps({
+        gatewayGet: async (url) => {
+          if (String(url).endsWith('/providers')) {
+            return { ok: true, data: { providers: [{ id: 'aistack' }] } };
+          }
+          return { ok: false, status: 500 };
+        },
+        gatewayPut: put,
+      }),
+    );
+    expect(report.errors[0]).toContain('fail-closed');
+    expect(put).not.toHaveBeenCalled();
+  });
+
+  it('零差集且 provider 已存在:零写早退(差集为零的常态轮)', async () => {
+    const put = vi.fn(deps().gatewayPut);
+    const report = await runSyncCycle(
+      deps({
+        gatewayGet: async (url) => {
+          if (String(url).endsWith('/providers')) {
+            return { ok: true, data: { providers: [{ id: 'aistack' }] } };
+          }
+          return {
+            ok: true,
+            data: {
+              models: [
+                { id: 'Qwen3-30B-A3B-Instruct-2507' },
+                { id: 'Qwen2.5-VL-72B' },
+              ],
+            },
+          };
+        },
+        gatewayPut: put,
+      }),
+    );
+    expect(put).not.toHaveBeenCalled();
+    expect(report.upsertModels).toEqual([]);
+    expect(report.skippedExisting.length).toBe(2);
+    expect(report.errors).toEqual([]);
   });
 });
 
