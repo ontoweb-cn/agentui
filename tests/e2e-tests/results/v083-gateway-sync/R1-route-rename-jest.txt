@@ -1,0 +1,6 @@
+
+Test Suites: 4 passed, 4 total
+Tests:       43 passed, 43 total
+Snapshots:   1 passed, 1 total
+Time:        10.015 s
+Ran all test suites matching /src\/layouts\/components\/__tests__\/bell-button.test.tsx|src\/layouts\/components\/__tests__\/use-nav-menu.test.tsx|src\/layouts\/root-layout.test.tsx|src\/plugins\/__tests__\/runtime.test.ts/i.

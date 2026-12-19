@@ -1,0 +1,15 @@
+PASS src/ee/features/kg/api/__tests__/client.test.ts
+PASS src/hooks/build-update-chat-patch.test.ts
+PASS src/utils/resolve-http-error-description.test.ts
+A worker process has failed to exit gracefully and has been force exited. This is likely caused by tests leaking due to improper teardown. Try running with --detectOpenHandles to find leaks. Active timers can also cause this, ensure that .unref() was called on them.
+----------|---------|----------|---------|---------|-------------------
+File      | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+----------|---------|----------|---------|---------|-------------------
+All files |       0 |        0 |       0 |       0 |                   
+----------|---------|----------|---------|---------|-------------------
+
+Test Suites: 161 passed, 161 total
+Tests:       1402 passed, 1402 total
+Snapshots:   2 passed, 2 total
+Time:        36.658 s
+Ran all test suites.
