@@ -1,0 +1,10 @@
+TC-PCP-D-PCP-03: bump-prod-manifest.sh rewrite_tag_anchor regex hit count (must be exactly 1 per anchor)
+  anchor 'ci:image-tag': HEAD(f3d4bd6)=1  working-tree=1
+  anchor 'ci:image-tag-rag-go': HEAD(f3d4bd6)=1  working-tree=1
+  anchor 'ci:image-tag-mem': HEAD(f3d4bd6)=0  working-tree=1
+
+sed rewrite dry-run (script's own sed, mem anchor -> v0.42.16-arm64):
+311:      tag: "v0.42.16-arm64"   # ci:image-tag-mem
+
+ helm/values-aiwust.yaml | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)

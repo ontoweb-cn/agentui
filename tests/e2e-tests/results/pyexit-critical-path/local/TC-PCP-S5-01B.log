@@ -1,0 +1,47 @@
+## TC-PCP-S5-01B/C after family-scoped ClaimStale (rag working tree, uncommitted; HEAD ed7ef14b6 + claim.go patch), real valkey 8 @127.0.0.1:6399
+$ REDIS_E2E_ADDR=127.0.0.1:6399 go test ./internal/taskqueue/ -count=1 -v
+=== RUN   TestClaimStaleMissingStreamIsSkipped
+--- PASS: TestClaimStaleMissingStreamIsSkipped (0.00s)
+=== RUN   TestClaimStaleDisabledByNegativeIdle
+--- PASS: TestClaimStaleDisabledByNegativeIdle (0.00s)
+=== RUN   TestClaimStaleRequiresConsumer
+--- PASS: TestClaimStaleRequiresConsumer (0.00s)
+=== RUN   TestClaimStaleTransfersWithSameID
+--- PASS: TestClaimStaleTransfersWithSameID (0.06s)
+=== RUN   TestClaimStaleRespectsMinIdle
+--- PASS: TestClaimStaleRespectsMinIdle (0.00s)
+=== RUN   TestConsumePrefersOwnPendingOverClaim
+--- PASS: TestConsumePrefersOwnPendingOverClaim (0.00s)
+=== RUN   TestClaimTestsUseShadowPrefixOnly
+--- PASS: TestClaimTestsUseShadowPrefixOnly (0.00s)
+=== RUN   TestConsumeClaimsAbandonedEntry
+--- PASS: TestConsumeClaimsAbandonedEntry (5.03s)
+=== RUN   TestClaimStaleNeverTakesPythonInflightEntry
+--- PASS: TestClaimStaleNeverTakesPythonInflightEntry (0.06s)
+=== RUN   TestClaimStaleRecoversDeadFamilyWorker
+--- PASS: TestClaimStaleRecoversDeadFamilyWorker (0.06s)
+=== RUN   TestClaimStaleSkipsForeignPageAndReachesFamily
+--- PASS: TestClaimStaleSkipsForeignPageAndReachesFamily (0.06s)
+=== RUN   TestStreamNamesArePriorityOrdered
+--- PASS: TestStreamNamesArePriorityOrdered (0.00s)
+=== RUN   TestEnqueueThenConsume
+--- PASS: TestEnqueueThenConsume (0.00s)
+=== RUN   TestPendingEntriesComeBackBeforeNewOnes
+--- PASS: TestPendingEntriesComeBackBeforeNewOnes (0.00s)
+=== RUN   TestEnsureGroupIsIdempotent
+--- PASS: TestEnsureGroupIsIdempotent (0.00s)
+=== RUN   TestCancelKeyRoundTrip
+--- PASS: TestCancelKeyRoundTrip (0.00s)
+=== RUN   TestHeartbeatLifecycle
+--- PASS: TestHeartbeatLifecycle (0.00s)
+=== RUN   TestHeartbeatsLast30mWindow
+--- PASS: TestHeartbeatsLast30mWindow (0.00s)
+=== RUN   TestTryLockHonoursTTL
+--- PASS: TestTryLockHonoursTTL (0.00s)
+=== RUN   TestTryLockWithoutTTLIsStillExclusive
+--- PASS: TestTryLockWithoutTTLIsStillExclusive (0.00s)
+=== RUN   TestLockIsExclusiveAndOwnerChecked
+--- PASS: TestLockIsExclusiveAndOwnerChecked (0.00s)
+PASS
+ok  	gitee.com/wustbd/intellect-rag/internal/taskqueue	5.859s
+go test exit=0

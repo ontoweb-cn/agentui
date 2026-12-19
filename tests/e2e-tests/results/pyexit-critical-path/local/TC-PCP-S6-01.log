@@ -1,0 +1,16 @@
+TC-PCP-S6-01 (#8 target) — real docker/entrypoint.sh in debian:trixie with stub python3/binaries
+entrypoint=d555d335002b flags='--disable-datasync --disable-taskexecutor' probe at t=9s
+process tree:
+  pid 1  sleep infinity 
+  pid 16  bash /sim/entrypoint.sh --disable-datasync --disable-taskexecutor 
+  pid 21  bash /sim/entrypoint.sh --disable-datasync --disable-taskexecutor 
+  pid 22  bash /sim/entrypoint.sh --disable-datasync --disable-taskexecutor 
+  pid 32  /intellect/bin/rag-server infinity 
+  pid 35  /intellect/bin/kb-platform infinity 
+persistent python task_executor: 0
+startup one-shot python invocations: 4
+  python3 -c from api.db.db_models import init_database_tables as init_web_db; init_we
+  python3 -
+  python3 -
+  python3 -c from common.settings import get_secret_key; print(get_secret_key())
+entrypoint exit marker: 0 (0 = still running)

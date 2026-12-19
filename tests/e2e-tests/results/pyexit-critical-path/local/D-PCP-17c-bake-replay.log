@@ -1,0 +1,15 @@
+# D-PCP-17c 烤入方案本地全链验证 — 2026-12-19 10:40:29
+# 条件：全新 clone rag tag v0.42.16(e6d0ec1da) + Harbor 拉 builder 2026-12-19-full-r3（真实默认路径）+ 空宿主 libs + 不推送
+clone HEAD: e6d0ec1da
+原生原料来源（词典束+DeepDoc 模型）：image
+==> 分词器静态库缺失——用 builder 镜像烤入份（re2 已改名，见 tokenizer-cache/PROVENANCE.txt）
+==> 分词器静态库就绪
+==> office_oxide v0.1.17 已存在，跳过
+==> pdf_oxide v0.3.78 已存在，跳过
+==> pdfium 已存在，跳过
+==> ORT 1.29.0 已存在，跳过
+==> Go 侧模型（.ort）已存在，跳过
+selfcheck caps: {"parse":true,"chunk":true,"embed":true,"index":true,"index_tasks":true}
+{"time":"2026-12-19T02:40:18.28236411Z","level":"INFO","msg":"DeepDoc analyzer ready"}
+selfcheck caps: {"parse":true,"chunk":true,"embed":true,"index":true,"index_tasks":true}
+镜像产物: hub.wust.edu.cn/intellect/intellect-rag-go:v0.42.16-rehearsal-arm64

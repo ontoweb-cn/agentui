@@ -1,0 +1,30 @@
+# rag-go-platform lint failure excerpts (Jenkins console, masked by Jenkins); captured 2026-12-18 21:17
+
+## #48
+82:rag Go gate：tag=v0.42.15 commit=7da683d
+304:=== 全量 lint（scripts/lint_gate.sh） ===
+305:✗ golangci-lint FAILED（全量自研包）：
+306:internal/connectorsync/runner.go:27:1: File is not properly formatted (goimports)
+309:internal/connectorsync/runner_test.go:17:1: File is not properly formatted (goimports)
+312:internal/connectorsync/runner.go:586:6: func parserIDFor is unused (unused)
+315:internal/connectorsync/runner.go:612:6: func isVisualExt is unused (unused)
+318:internal/connectorsync/runner.go:621:6: func isAuralExt is unused (unused)
+321:5 issues:
+322:* goimports: 2
+323:* unused: 3
+332:Finished: FAILURE
+
+## #49
+82:rag Go gate：tag=v0.42.16 commit=48ffa70
+275:=== 全量 lint（scripts/lint_gate.sh） ===
+276:✗ golangci-lint FAILED（全量自研包）：
+277:cmd/rag-worker/preflight_test.go:18:1: File is not properly formatted (goimports)
+280:internal/connectorsync/runner.go:27:1: File is not properly formatted (goimports)
+283:internal/connectorsync/runner_test.go:17:1: File is not properly formatted (goimports)
+286:internal/connectorsync/runner.go:586:6: func parserIDFor is unused (unused)
+289:internal/connectorsync/runner.go:612:6: func isVisualExt is unused (unused)
+292:internal/connectorsync/runner.go:621:6: func isAuralExt is unused (unused)
+295:6 issues:
+296:* goimports: 3
+297:* unused: 3
+306:Finished: FAILURE

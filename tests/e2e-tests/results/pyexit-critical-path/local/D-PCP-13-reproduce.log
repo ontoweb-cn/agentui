@@ -1,0 +1,5 @@
+--- FAIL: TestResolveModelEndpointAcceptsWrittenInstanceStatus (0.08s)
+    model_config_e2e_test.go:211: resolve behind an instance with status '1': metadata: not found: model qwen3-embedding-4b (embedding)
+FAIL
+FAIL	gitee.com/wustbd/intellect-rag/internal/metadata	0.871s
+FAIL

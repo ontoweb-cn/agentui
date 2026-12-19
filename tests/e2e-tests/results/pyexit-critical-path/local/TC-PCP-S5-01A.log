@@ -1,0 +1,8 @@
+## TC-PCP-S5-01A hazard reproduction on CURRENT code (HEAD ed7ef14b6), real valkey 8 @127.0.0.1:6399
+=== RUN   TestClaimStaleNeverTakesPythonInflightEntry
+    claim_window_test.go:75: Go worker took 1 in-flight entry(ies) owned by "task_executor_common_intellect-rag-pod_0" (ids 1797594844241-0): Python keeps processing while Go starts the same task
+--- FAIL: TestClaimStaleNeverTakesPythonInflightEntry (0.06s)
+FAIL
+FAIL	gitee.com/wustbd/intellect-rag/internal/taskqueue	0.669s
+FAIL
+go test exit=1

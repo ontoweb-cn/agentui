@@ -1,0 +1,18 @@
+## D-PCP-13 regression (A2_E2E_PG_DSN set → PG-backed tests run)
+$ CGO_ENABLED=0 go test ./internal/metadata/... ./internal/embedding/... ./internal/ingestassembly/... ./internal/taskqueue/... ./cmd/rag-worker/... -count=1
+--- FAIL: TestDocumentForWorkerReturnsRun (0.07s)
+    model_config_e2e_test.go:341: DocumentForWorker: pq: column "suffix" does not exist
+FAIL
+FAIL	gitee.com/wustbd/intellect-rag/internal/metadata	1.011s
+ok  	gitee.com/wustbd/intellect-rag/internal/embedding	0.476s
+ok  	gitee.com/wustbd/intellect-rag/internal/ingestassembly	0.868s
+ok  	gitee.com/wustbd/intellect-rag/internal/taskqueue	0.368s
+ok  	gitee.com/wustbd/intellect-rag/cmd/rag-worker	6.207s
+FAIL
+test exit=1
+$ golangci-lint run ./internal/metadata/ ./internal/embedding/
+		             AND `+instanceEnabledSQL+` AND m.status = 'active'`
+^
+1 issues:
+* gofmt: 1
+lint exit=1

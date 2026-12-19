@@ -1,0 +1,11 @@
+TC-PCP-S2-01 main == simon (after sync), 2026-12-18
+intellect-rag: main=48ffa70d7 simon=48ffa70d7
+intellect-kb-app: main=810f2eb7c simon=810f2eb7c
+intellect-dsl: main=9fff2151c simon=9fff2151c
+intellect-mem: main=bc0819faa simon=bc0819faa
+
+TC-PCP-S2-02 annotated tags v0.42.16 (peeled -> commit, must equal main)
+intellect-rag: tag=tag peeled=48ffa70d7 main=48ffa70d7
+intellect-dsl: tag=tag peeled=9fff2151c main=9fff2151c
+intellect-mem: tag=tag peeled=bc0819faa main=bc0819faa
+intellect-kb-app: tag=tag peeled=810f2eb7c main=810f2eb7c

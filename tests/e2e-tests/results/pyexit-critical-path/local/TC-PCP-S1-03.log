@@ -1,0 +1,9 @@
+TC-PCP-S1-03 empty host dir + dictionary-baked builder (rag-native-build-arm64:2026-12-18-full-r2, local) — full replay, RAG_GO_SKIP_PUSH=1 RAG_GO_SKIP_BUILDER_PULL=1
+176:RAG_GO_SKIP_BUILDER_PULL=1——跳过 builder 拉取：rag-native-build-arm64:2026-12-18-full-r2
+12343:原生原料来源（词典束+DeepDoc 模型）：image
+12407:{"time":"2026-12-18T12:11:25.589548976Z","level":"INFO","msg":"DeepDoc analyzer ready"}
+12410:EXIT=0
+selfcheck caps occurrences:
+   2 {"parse":true,"chunk":true,"embed":true,"index":true,"index_tasks":true}
+rag-go-image.txt: hub.wust.edu.cn/intellect/intellect-rag-go:v0.42.16-rehearsal-arm64
+local image: hub.wust.edu.cn/intellect/intellect-rag-go:v0.42.16-rehearsal-arm64 1.14GB

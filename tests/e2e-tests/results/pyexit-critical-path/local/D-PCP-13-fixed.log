@@ -1,0 +1,11 @@
+=== RUN   TestResolveModelEndpointWalksTheChain
+--- PASS: TestResolveModelEndpointWalksTheChain (0.07s)
+=== RUN   TestResolveModelEndpointRequiresActiveChain
+--- PASS: TestResolveModelEndpointRequiresActiveChain (0.05s)
+=== RUN   TestResolveModelEndpointAcceptsWrittenInstanceStatus
+--- PASS: TestResolveModelEndpointAcceptsWrittenInstanceStatus (0.06s)
+=== RUN   TestResolveModelEndpointTenantScoped
+--- PASS: TestResolveModelEndpointTenantScoped (0.07s)
+PASS
+ok  	gitee.com/wustbd/intellect-rag/internal/metadata	0.611s
+exit=0

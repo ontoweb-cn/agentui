@@ -1,0 +1,11 @@
+TC-PCP-S4-01B flipped: … -f helm/values-aiwust.yaml -f /Users/simon/workspace/agentui/tests/e2e-tests/fixtures/pyexit-critical-path/values-flip.yaml -s templates/rag-go.yaml
+  replicas: 1
+            # 生产队列是 te.*；默认仍停在灰度前缀 w1e2e，切流需显式打开
+            - "-stream-prefix"
+            - "te"
+            - "intellect_svr_task_broker"
+            - "-allow-production-queue"
+              cpu: "2"
+              memory: 2Gi
+              cpu: 500m
+              memory: 512Mi

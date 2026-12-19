@@ -1,0 +1,16 @@
+TC-PCP-S1-05 runtime image hygiene (hub.wust.edu.cn/intellect/intellect-rag-go:v0.42.16-rehearsal-arm64 from S1-03):
+appledouble=0 nonroot=0
+total 107540
+-rw-r--r-- 1 0 0  4886072 Nov 28 15:45 det.ort
+-rw-r--r-- 1 0 0 75986096 Nov 28 15:45 layout.ort
+-rw-r--r-- 1 0 0    26249 Nov 28 15:45 ocr.res
+drwxr-xr-x 1 rag  rag   40 Dec 18 12:11 /app/deps
+drwxr-xr-x 1 root root 108 Dec 18 07:40 /opt/ragflow-native-libs/resource
+world-readable check (as uid 65532):
+Password: su: Authentication failure
+408M	/opt/ragflow-native-libs
+readability as the runtime user (uid 65532):
+ 00 80 00 00
+-rw-r--r-- 1 rag rag 1681126 Dec 18 12:11 /app/deps/cl100k_base.tiktoken
+8
+env: RAGFLOW_DICT_PATH=/opt/ragflow-native-libs/resource W2_MODEL_DIR=/opt/ragflow-native-libs/deepdoc-models/v1

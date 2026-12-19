@@ -73,35 +73,57 @@ export const useUploadDocument = () => {
     { fileList: File[]; parserConfig?: Record<string, any> }
   >({
     mutationKey: [DocumentApiAction.UploadDocument],
+    // D-PCP-19：数据面契约是 one file per request（rag-go 多文件报
+    // "exactly one file per request, got N"）——逐文件串行上传，避免多选时
+    // 整批 400。单文件行为不变。
     mutationFn: async ({ fileList, parserConfig }) => {
       if (!id) {
-        return { code: 500, message: 'Dataset ID is required' };
-      }
-      const formData = new FormData();
-      fileList.forEach((file: any) => {
-        formData.append('file', file);
-      });
-      if (parserConfig) {
-        formData.append('parser_config', JSON.stringify(parserConfig));
+        return {
+          code: 500,
+          data: [] as IDocumentInfo[],
+          message: 'Dataset ID is required',
+          status: 500,
+        };
       }
 
-      try {
+      // D-PCP-19：数据面契约是 one file per request（rag-go 多文件报
+      // "exactly one file per request, got N"）——逐文件串行上传，避免多选时
+      // 整批 400。单文件行为不变；某份失败即中止（保留既有 500 容错语义）。
+      let last: ResponseType<IDocumentInfo[]> = {
+        code: 500,
+        data: [] as IDocumentInfo[],
+        message: '',
+        status: 500,
+      };
+      for (const file of fileList) {
+        const formData = new FormData();
+        formData.append('file', file);
+        if (parserConfig) {
+          formData.append('parser_config', JSON.stringify(parserConfig));
+        }
+
         const ret = await uploadDocument(id, formData);
+        last = ret;
         const code = get(ret, 'code');
 
         if (code === 0 || code === 500) {
           queryClient.invalidateQueries({
             queryKey: [DocumentApiAction.FetchDocumentList],
           });
+        } else {
+          break;
         }
-        return ret;
-      } catch (error) {
-        console.warn(error);
+      }
+
+      if (!last) {
         return {
           code: 500,
-          message: error + '',
+          data: [] as IDocumentInfo[],
+          message: 'Dataset ID is required',
+          status: 500,
         };
       }
+      return last;
     },
   });
 

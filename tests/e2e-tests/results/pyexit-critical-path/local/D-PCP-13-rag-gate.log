@@ -1,0 +1,159 @@
+提示：未设置 GOPROXY，将走默认 proxy.golang.org（本网可能不可达），建议 export GOPROXY=https://goproxy.cn,direct
+venv: 使用 /Users/simon/workspace/intellect-rag/.venv/bin/python3（werkzeug 对拍依赖）
+=== Jenkinsfile 宿主脚本检查 ===
+✓ Jenkinsfile.go-platform 第 1 个 sh 块可解析（41 行）
+✓ Jenkinsfile 宿主脚本检查通过（1 个 sh 块）
+=== gofmt（必须零输出）===
+=== go vet ===
+=== go mod tidy -diff ===
+=== 闸⑩ G-CODE 存量计数基线 ===
+✓ fmt_print_all：235 / 基线 236
+✓ fmt_print_non_test：230 / 基线 231
+✓ init_func_all：6 / 基线 6
+✓ init_func_non_test：3 / 基线 3
+✓ os_getenv_all：149 / 基线 151
+✓ os_getenv_non_test：113 / 基线 115
+✓ panic_call_all：16 / 基线 17
+✓ panic_call_non_test：6 / 基线 7
+✓ G-CODE 存量计数：无增长
+=== 闸⑪ 分层与结构 ===
+✓ 分层与结构（自研面 39 个包）：internal→cmd 反向依赖 0 新增，包名/目录一致 0 新增
+=== data authority (D-C) ===
+dc-check: scanned 938 Go files, 34 tables touched, 64343 non-SQL literals skipped
+dc-check: clean
+=== worker scope (gateway identity) ===
+worker-scope-check: exemption internal/httpapi/chat_related.go:102: — tenant id is the caller's own, from the verified identity; the request names no row
+worker-scope-check: exemption internal/httpapi/datasets_ops.go:89: requireDatasetOps above resolved this dataset via GetKnowledgebase, which applies the dataset's visibility
+worker-scope-check: exemption internal/httpapi/datasets_ops.go:107: requireDatasetOps resolved this dataset and the query is scoped by (tenant, kb)
+worker-scope-check: exemption internal/httpapi/langfuse_routes.go:83: tenant id is the caller's own, from the verified identity; the request names no row
+worker-scope-check: exemption internal/httpapi/langfuse_routes.go:113: tenant id is the caller's own, from the verified identity; the request names no row
+worker-scope-check: exemption internal/httpapi/upload.go:299: requireDataset above resolved this dataset via DatasetOwner.GetKnowledgebase, which applies the dataset's visibility
+worker-scope-check: exemption internal/httpapi/upload.go:331: the document was just created under the dataset that requireDataset approved for this caller
+worker-scope-check: 190 handlers clean (2111 calls scanned, 228 distinct unclassified method names, 48 enforcing + 27 bypassing methods derived from store source, 4 checked bypasses)
+=== secret hygiene (R6-16) ===
+secret-check: 25 known local-dev default(s) in sample configs (baselined, not fatal): conf/service_conf.yaml, docker/.env.example, docker/docker-compose-base.yml, docker/service_conf.yaml.template
+secret-check: 3034 tracked text files, no live credentials
+=== migration lock scope (E2) ===
+=== ADR consistency (D-A/D-B) ===
+adr-check: table register lists 20 tables
+adr-check: 4 ADRs present, no invalidation signal triggered
+=== decision cases (D-A/D-B) ===
+SKIP TC-B-02 (rag-app not checked out at ~/projects/intellect-rag-app)
+PASS TC-D-01
+PASS TC-D-02
+PASS TC-D-02b
+PASS TC-D-03
+
+=== summary: 4 passed, 0 failed ===
+=== go build ./... (CGO_ENABLED=0) ===
+=== go test ===
+ok  	gitee.com/wustbd/intellect-rag/internal/access	0.622s
+ok  	gitee.com/wustbd/intellect-rag/internal/admin	1.727s
+ok  	gitee.com/wustbd/intellect-rag/internal/adminauth	4.054s
+ok  	gitee.com/wustbd/intellect-rag/internal/adminservices	0.616s
+ok  	gitee.com/wustbd/intellect-rag/internal/adminusers	0.426s
+ok  	gitee.com/wustbd/intellect-rag/internal/chatsvc	0.468s
+ok  	gitee.com/wustbd/intellect-rag/internal/chunkbuild	0.384s
+ok  	gitee.com/wustbd/intellect-rag/internal/connectorsync	0.735s
+ok  	gitee.com/wustbd/intellect-rag/internal/directory	0.341s
+ok  	gitee.com/wustbd/intellect-rag/internal/embedding	0.384s
+ok  	gitee.com/wustbd/intellect-rag/internal/enginehost	10.819s
+?   	gitee.com/wustbd/intellect-rag/internal/engineopen	[no test files]
+ok  	gitee.com/wustbd/intellect-rag/internal/entity	0.287s
+ok  	gitee.com/wustbd/intellect-rag/internal/factorycatalog	0.336s
+ok  	gitee.com/wustbd/intellect-rag/internal/httpapi	14.695s
+ok  	gitee.com/wustbd/intellect-rag/internal/indexwrite	0.403s
+ok  	gitee.com/wustbd/intellect-rag/internal/ingest	6.340s
+ok  	gitee.com/wustbd/intellect-rag/internal/ingestassembly	0.703s
+ok  	gitee.com/wustbd/intellect-rag/internal/ingestpipeline	158.976s
+ok  	gitee.com/wustbd/intellect-rag/internal/kcompiler	0.464s
+ok  	gitee.com/wustbd/intellect-rag/internal/kgraph	0.359s
+ok  	gitee.com/wustbd/intellect-rag/internal/lexical	0.416s
+ok  	gitee.com/wustbd/intellect-rag/internal/memstore	0.335s
+ok  	gitee.com/wustbd/intellect-rag/internal/metadata	0.340s
+ok  	gitee.com/wustbd/intellect-rag/internal/netguard	0.343s
+ok  	gitee.com/wustbd/intellect-rag/internal/objstore	0.373s
+ok  	gitee.com/wustbd/intellect-rag/internal/pdfcolumns	0.538s
+ok  	gitee.com/wustbd/intellect-rag/internal/retrieval	0.374s
+ok  	gitee.com/wustbd/intellect-rag/internal/schemamigrate	0.318s
+ok  	gitee.com/wustbd/intellect-rag/internal/serviceconf	0.292s
+ok  	gitee.com/wustbd/intellect-rag/internal/taskqueue	0.119s
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/binding	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/common	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/dao	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/dao/transaction	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/deepdoc/native	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/deepdoc/parser/image	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/deepdoc/parser/office	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/deepdoc/parser/pdf	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/deepdoc/parser/pdf/inference/native_analyzer	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/deepdoc/parser/pdf/layout	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/deepdoc/parser/pdf/pdfoxide	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/deepdoc/parser/pdf/table	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/deepdoc/parser/pdf/tool	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/deepdoc/parser/pdf/type	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/deepdoc/parser/pdf/util	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/deepdoc/parser/type	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/engine	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/engine/clickhouse	[no test files]
+ok  	gitee.com/wustbd/intellect-rag/internal/upstream/engine/elasticsearch	0.598s
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/engine/infinity	[no test files]
+ok  	gitee.com/wustbd/intellect-rag/internal/upstream/engine/internal/esoscommon	0.364s
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/engine/kvrocks	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/engine/metafilter	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/engine/nats	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/engine/oceanbase	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/engine/opensearch	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/engine/serenedb	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/engine/types	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/engine/vastbase	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/entity	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/entity/models	[no test files]
+ok  	gitee.com/wustbd/intellect-rag/internal/upstream/ingestion/component/agentshim	0.290s
+ok  	gitee.com/wustbd/intellect-rag/internal/upstream/ingestion/component/knowledge_compiler/common	0.434s
+ok  	gitee.com/wustbd/intellect-rag/internal/upstream/ingestion/component/knowledge_compiler/tree	7.373s
+ok  	gitee.com/wustbd/intellect-rag/internal/upstream/ingestion/component/progress	0.289s
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/parser/charset	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/parser/chunk	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/parser/media	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/parser/parser	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/parser/splitter	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/parser/tableutil	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/permission	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/permission/response	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/permission/testsupport	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/server	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/server/config	[no test files]
+ok  	gitee.com/wustbd/intellect-rag/internal/upstream/service/graph	0.732s
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/service/nlp	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/syncer/connector	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/syncer/connector/mock	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/tokenizer	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/utility	[no test files]
+?   	gitee.com/wustbd/intellect-rag/internal/upstream/utility/sqllex	[no test files]
+ok  	gitee.com/wustbd/intellect-rag/metadataapi	0.416s
+ok  	gitee.com/wustbd/intellect-rag/retrievalapi	0.775s
+ok  	gitee.com/wustbd/intellect-rag/kgapi	0.915s
+?   	gitee.com/wustbd/intellect-rag/cmd/indexaudit	[no test files]
+ok  	gitee.com/wustbd/intellect-rag/cmd/migrate	0.342s
+ok  	gitee.com/wustbd/intellect-rag/cmd/migrate-data	0.390s
+ok  	gitee.com/wustbd/intellect-rag/cmd/rag-server	0.980s
+ok  	gitee.com/wustbd/intellect-rag/cmd/rag-worker	6.024s
+=== go test -race（并发敏感包） ===
+ok  	gitee.com/wustbd/intellect-rag/internal/access	1.849s
+ok  	gitee.com/wustbd/intellect-rag/internal/adminservices	1.519s
+ok  	gitee.com/wustbd/intellect-rag/internal/adminusers	2.010s
+ok  	gitee.com/wustbd/intellect-rag/internal/factorycatalog	1.392s
+ok  	gitee.com/wustbd/intellect-rag/internal/taskqueue	1.414s
+ok  	gitee.com/wustbd/intellect-rag/internal/memstore	1.444s
+ok  	gitee.com/wustbd/intellect-rag/internal/ingest	7.779s
+ok  	gitee.com/wustbd/intellect-rag/internal/metadata	4.840s
+ok  	gitee.com/wustbd/intellect-rag/internal/upstream/ingestion/component/knowledge_compiler/common	1.507s
+ok  	gitee.com/wustbd/intellect-rag/metadataapi	1.539s
+ok（10 个并发敏感包）
+=== golangci-lint SKIP（相对 @{upstream} 无变更 Go 包；全量请跑 bash scripts/lint_gate.sh）===
+=== CGO=1 vet（软检查，仅告警）===
+CGO=1 vet：仅缺上游原生头文件的已知失败（无头文件环境，非回归）
+
+全部通过
+EXIT=0

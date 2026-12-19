@@ -1,0 +1,30 @@
+TC-PCP-S4-01C rollback render vs baseline:
+IDENTICAL (diff empty)
+
+--- B vs A full-manifest diff (worker Deployment only) ---
+286c286
+<   replicas: 0
+---
+>   replicas: 1
+337c337
+<             - "w1e2e"
+---
+>             - "te"
+339c339
+<             - "intellect_svr_task_broker_test"
+---
+>             - "intellect_svr_task_broker"
+344a345
+>             - "-allow-production-queue"
+381,382c382,383
+<               cpu: "1"
+<               memory: 1Gi
+---
+>               cpu: "2"
+>               memory: 2Gi
+384,385c385,386
+<               cpu: 200m
+<               memory: 256Mi
+---
+>               cpu: 500m
+>               memory: 512Mi

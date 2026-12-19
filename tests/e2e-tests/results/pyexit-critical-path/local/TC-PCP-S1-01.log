@@ -1,0 +1,5 @@
+TC-PCP-S1-01 fail-fast on empty host dir: RELEASE_TAG=v0.42.16-rehearsal REGISTRY=hub.wust.edu.cn RAG_GO_SKIP_PUSH=1 RAGFLOW_NATIVE_LIBS_HOME=/tmp/pcp/empty-native-libs bash .build-rag-go-from-release.sh (= ci/build-rag-go.sh @kb-app f3d4bd6)
+12342:缺少词典束 marker rag/huqie.trie（找过 /tmp/pcp/empty-native-libs/resource/{v1,}）——先按 go-ingest-worker-manual §12.1 固化
+12343:EXIT=1
+rag-go-image.txt present: Dec 18 17:50
+new local image: none
