@@ -1,0 +1,45 @@
+# TC-PLB-L5 rag-go dnsNameservers 参数化（D-PLB-05）— 2026-12-18 22:10:35
+== L5-01/L5-02 渲染（values-aiwust，server+worker 两处 dnsConfig）==
+      dnsConfig:
+        nameservers:
+          - 172.17.25.87
+          - 172.17.103.119
+          - 172.17.104.146
+        searches:
+          - intellect-rag.svc.cluster.local
+          - svc.cluster.local
+          - cluster.local
+        options:
+          - name: ndots
+--
+      dnsConfig:
+        nameservers:
+          - 172.17.25.87
+          - 172.17.103.119
+          - 172.17.104.146
+        searches:
+          - intellect-rag.svc.cluster.local
+          - svc.cluster.local
+          - cluster.local
+        options:
+          - name: ndots
+
+== L5-03 逐字节对拍（before vs after；差异总数 10 行=注释×2+新增 NS×4+checksum 注解×1）==
+888c888
+<         checksum/values: 41e4351c838bae17e1a8ccb40c77c6215e92205f9f44f0c58dfc1099bcfd4866
+---
+>         checksum/values: 19f4f5194b44c00eb9f21bbb03b31e8830321d5fd2b3920dd680bcf312664e73
+1173c1173
+<       # CoreDNS pod IP 变更需同步此值（coredns pods 已 511d 稳定）。
+---
+>       # nameservers 由 values ragGo.dnsNameservers 配置（pyexit-ledger D-PLB-05）。
+1176a1177,1178
+>           - 172.17.103.119
+>           - 172.17.104.146
+1325c1327
+<       # CoreDNS pod IP 变更需同步此值（coredns pods 已 511d 稳定）。
+---
+>       # nameservers 由 values ragGo.dnsNameservers 配置（pyexit-ledger D-PLB-05）。
+1328a1331,1332
+>           - 172.17.103.119
+>           - 172.17.104.146

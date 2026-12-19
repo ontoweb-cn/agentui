@@ -191,3 +191,32 @@
 - python sync_data_source 退役(--disable-datasync)已实证(0.42.13 生产 pod 进程清单=仅 task_executor)
 - rag-go SourceDispatch 37 源分派=启动日志实证(file cabinet assembled/document upload assembled/parse control assembled)
 - **双执行器风险已消除**:python 侧退出=唯一执行方为 rag-go(C5 rest_api-only 时 python 处理其余源;SourceDispatch 后 rag-go 处理全部)
+
+## 17. wave6 parse 链:源码级复核勘误+三仓落地(2026-12-18)
+
+**复核推翻初稿三条结论**(初稿按文件计数,把上游测试文件计入了缺口):
+- component/chunker 缺口=**0**(文件清单逐名 diff 一致;非初稿 ≈3)
+- component 根"缺 86"=全是上游测试文件,生产文件 30/29 全齐
+- "pipeline 编排器待移植"的真正位置:**rag 仓消费侧 Go 栈早已全量在位**(taskqueue/ingest/ingestpipeline 1866 行/chunkbuild 1658/embedding/indexwrite+cmd/rag-worker 全能力+selfcheck CI 断言+生产联锁),生产 worker 副本=0 只是灰度未翻
+
+**任务族×Go 覆盖矩阵**(退役临界路径重排):
+| 任务族 | Go 覆盖 | 退役阻塞 |
+|---|---|---|
+| 普通文档 parse/chunk/embed/index | rag-worker 全链(selfcheck 断言) | 无——只差翻转 |
+| graphrag/raptor/mindmap | ingestpipeline/index_task.go | 无(caps.IndexTasks 联锁) |
+| memory | mem-worker(mem 仓自有消费者) | 确认在消费即可 |
+| dataflow(canvas 管道) | ❌ F-D1 诚实失败(ingest.Load) | **唯一真缺口**;python run_dataflow 唯一完整实现 |
+| knowledge_compile | ❌ | 另批,不阻塞普通文档退役 |
+
+**本批落地**(三仓):
+- **dsl**:`internal/ingestion/mediacache`(store 移植+redis_backend 适配件,MediaPut Lua 三态逐字保留)+`internal/ingestion/pipeline`(10 生产文件+15 内嵌模板全量;KV 缝倒置=KVClient 接口替代 kvrocks 单例,与 chunkcache M2-B3 同纪律)。**20 测试全绿,含 Run 端到端**(真实 canvas 编译+eino Invoke+stub 舞台+runtime.WithGormDB 注入)。这是未来 Go dataflow runner 的编排底座。
+- **rag**:`cmd/rag-worker -preflight` 勘验子命令——两条流 XLEN+双消费组盘点+任务表按 task_type 分桶+dataflow/memory 前缀折叠+装配 caps+blocker 清单,单行 JSON 只读零 ACK。4 单测绿(sqlite 分桶/blocker 判定/既有全量)。**dataflow_unfinished>0=翻转硬门槛**(翻转=把未完成 dataflow 任务判死)。
+- **kb-app**:values-aiwust ragGo.worker 块归档 worker-prod-cutover 四键 profile(replicas 1/streamPrefix te/group 生产组/allowProductionQueue true)+preflight 判定规则+回滚=revert 四键(python 未撤前无损)。
+
+**验证**:dsl 全仓 build rc=0+ingestion 全树 test ok(9 包);rag 全仓 build rc=0+rag-worker 全测试 ok;kb-app values YAML 解析过+helm template 渲染通。
+
+**cutover 剩余步骤**(详 docs/ingest-go-wave6-parse-chain-analysis.md §cutover):
+1. 发版含本批→镜像内跑 `rag-worker -preflight -stream-prefix te -group intellect_svr_task_broker`
+2. blocker 清零后用户拍板(R6-DEP-04)→四键一次翻转→ArgoCD sync
+3. python task_executor 在线观察窗(并行同组,回滚无损)→观察期满退出→python 进程归零
+4. 另批:dataflow 消费侧接线(pipeline 底座已备)/knowledge_compile/CV 布局识别拍板

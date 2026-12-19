@@ -84,7 +84,7 @@ export enum Routes {
   AgentShare = '/agent/share',
   ChatShare = `${Routes.Chats}/share`,
   ChatWidget = `${Routes.Chats}/widget`,
-  UserSetting = '/user-setting',
+  UserSetting = '/setting',
   Models = '/models',
   ModelsOverview = `${Routes.Models}/overview`,
   // 模型中心（v0.9 起由 models 模块统一承载，原 /aihub/models/* 已 302）

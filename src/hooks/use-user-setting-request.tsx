@@ -83,7 +83,9 @@ export const useFetchTenantInfo = (
     },
   });
 
-  useWarnEmptyModel(showEmptyModelWarn, data?.embd_id, data?.llm_id, loading);
+  // 只看嵌入模型（pyexit-ledger D-PLB-02）：建库/解析不消费 LLM，
+  // 公共租户 llm_id 为空不应让每个成员建库都弹提醒。
+  useWarnEmptyModel(showEmptyModelWarn, data?.embd_id, loading);
 
   return { data, loading };
 };

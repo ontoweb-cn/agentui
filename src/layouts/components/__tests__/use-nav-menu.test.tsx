@@ -86,9 +86,9 @@ describe('useNavMenu', () => {
     expect(menuAt('/agentsx').activePath).toBe('/agentsx');
   });
 
-  it('只认整段:聊天栏目不会被 /user-setting/chat-channel 选中', () => {
-    expect(menuAt('/user-setting/chat-channel').activePath).toBe(
-      '/user-setting/chat-channel',
+  it('只认整段:聊天栏目不会被 /setting/chat-channel 选中', () => {
+    expect(menuAt('/setting/chat-channel').activePath).toBe(
+      '/setting/chat-channel',
     );
   });
 

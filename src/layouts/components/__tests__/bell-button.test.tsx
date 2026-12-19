@@ -34,6 +34,6 @@ describe('BellButton', () => {
 
     const bell = screen.getByRole('link', { name: '团队邀请通知' });
     expect(bell).toBeInTheDocument();
-    expect(bell).toHaveAttribute('href', '/user-setting/team');
+    expect(bell).toHaveAttribute('href', '/setting/team');
   });
 });

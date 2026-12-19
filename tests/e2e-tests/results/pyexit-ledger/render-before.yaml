@@ -1,0 +1,1785 @@
+---
+# Source: intellect-rag/templates/networkpolicy.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: intellect-rag
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: intellect-rag
+      app.kubernetes.io/instance: intellect-rag
+      app.kubernetes.io/component: intellect-rag
+  policyTypes:
+    - Ingress
+  ingress:
+    # 主负载（探针、postsync 冒烟 Job、同 ns 调用方）+ 入口网段——收口到 9380（python
+    # 业务面）：9381 携带 /api/v1/admin 面与裸身份头通道（S-1），不能随同 ns 全放行，
+    # 见下方 agentui-only 规则（十七轮 spec F1）。
+    - from:
+        - podSelector: {}
+        - ipBlock:
+            cidr: 192.168.1.0/24
+        - ipBlock:
+            cidr: 172.16.0.0/12
+      ports:
+        - port: 9380
+          protocol: TCP
+    # 9381（kb-platform）仅 BFF 可达：svc 的 9381 端口只服务 RAG_GO_RULES 切流；
+    # S-1「仅网关可达」前提（KB_PLATFORM_HEADER_TRUST_TOKEN 未配置=裸身份头信任）
+    # 由本规则物化。app=agentui 与部署清单 pod 模板标签一致。
+    - from:
+        - podSelector:
+            matchLabels:
+              app: agentui
+      ports:
+        - port: 9381
+          protocol: TCP
+---
+# Source: intellect-rag/templates/networkpolicy.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: intellect-rag-dataplane
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: intellect-rag
+      app.kubernetes.io/instance: intellect-rag
+    matchExpressions:
+      - key: app.kubernetes.io/component
+        operator: In
+        values: [mysql, redis, minio, infinity, elasticsearch, opensearch]
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector: {}
+        - ipBlock:
+            cidr: 192.168.1.0/24
+        - ipBlock:
+            cidr: 172.16.0.0/12
+---
+# Source: intellect-rag/templates/networkpolicy.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: intellect-rag-mem
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: intellect-rag
+      app.kubernetes.io/instance: intellect-rag
+      app.kubernetes.io/component: intellect-mem
+      app.kubernetes.io/role: server
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector: {}
+      ports:
+        - port: 9383
+          protocol: TCP
+---
+# Source: intellect-rag/templates/postgres-networkpolicy.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: intellect-rag-postgres
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: postgres
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: intellect-rag
+      app.kubernetes.io/instance: intellect-rag
+      app.kubernetes.io/component: postgres
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: intellect-rag
+              app.kubernetes.io/instance: intellect-rag
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: intellect-rag
+              app.kubernetes.io/instance: intellect-rag
+              app.kubernetes.io/component: intellect-mem
+              app.kubernetes.io/role: server
+      ports:
+        - port: 5432
+          protocol: TCP
+---
+# Source: intellect-rag/templates/rag-go.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: intellect-rag-rag-go
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: rag-go
+spec:
+  podSelector:
+    # component 单标签：避免与 intellect-rag NP 双重命中——该 CNI 对双 NP 命中
+    # pod 的 Egress 放行语义异常，DNS 到 ClusterIP:53 全超时（v0.41.10 #53-#59
+    # 对照实验矩阵实证：双命中超时/单命中正常）。selectorLabels 的 instance/name
+    # 由 Deployment 自身标签已保证，NP 收窄不影响覆盖面。
+    matchLabels:
+      app.kubernetes.io/component: rag-go
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        -
+          namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: bff
+        -
+          namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: connector-sync
+        -
+          namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: intellect-rag
+      ports:
+        - port: 9382
+          protocol: TCP
+---
+# Source: intellect-rag/templates/redis.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: intellect-rag-redis-pdb
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: redis
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: intellect-rag
+      app.kubernetes.io/instance: intellect-rag
+      app.kubernetes.io/component: redis
+---
+# Source: intellect-rag/templates/env.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: intellect-rag-env-config
+type: Opaque
+stringData:
+  DOC_BULK_SIZE: "4"
+  DOC_ENGINE: "infinity"
+  DSL_BACKEND: "local"
+  EMBEDDING_BATCH_SIZE: "16"
+  HOST_PORT: "9385"
+  INTELLECT_BASE_PATH: "/intellect-kb"
+  INTELLECT_TEAM_API_URL: "http://intellect-gateway.intellect.svc:9091/intellect-gateway"
+  KB_RAG_API_BASE: "http://intellect-rag-rag-go.intellect.svc.cluster.local:9382"
+  MEM_SERVICE_URL: "http://localhost:9380"
+  MINIO_ROOT_USER: "intellect_rag"
+  MYSQL_DBNAME: "intellect_rag"
+  REGISTER_ENABLED: "0"
+  STACK_VERSION: "8.11.3"
+  TZ: "Asia/Shanghai"
+  REDIS_HOST: intellect-rag-redis.default.svc
+  REDIS_PORT: "6379"
+  MYSQL_HOST: ""
+  MYSQL_PORT: "3306"
+  MYSQL_USER: "root"
+  POSTGRES_HOST: intellect-rag-postgres.default.svc
+  POSTGRES_PORT: "5432"
+  POSTGRES_USER: "intellect"
+  POSTGRES_DB: "intellect_rag"
+  MINIO_HOST: intellect-rag-minio.default.svc
+  MINIO_PORT: "9000"
+  DB_TYPE: "postgres"
+  KB_IDENTITY_MODE: "uid"
+  KB_IDENTITY_SCHEMA: "public"
+  KB_IDENTITY_UID_BASE_URL: "https://ai.wust.edu.cn/uid-api"
+  KB_IDENTITY_UID_CLIENT_ID: "intellect-kb-app"
+  INFINITY_HOST: intellect-rag-infinity.default.svc
+---
+# Source: intellect-rag/templates/mem.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: intellect-rag-mem-env
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: intellect-mem
+type: Opaque
+stringData:
+  MEM_DOC_ENGINE: "infinity"
+  MEM_EMBEDDING_DIMS: "1536"
+  MEM_INFINITY_URL: "http://intellect-rag-infinity.intellect.svc.cluster.local:23820"
+---
+# Source: intellect-rag/templates/rag-go.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: intellect-rag-rag-go-env
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: rag-go
+type: Opaque
+stringData:
+  KB_IDENTITY_MODE: "uid"
+  RAG_GO_DOC_ENGINE: "infinity"
+  RAG_GO_EMBEDDING_FALLBACK_TENANTS: "00000000000000000000000000000000"
+  RAG_GO_PARSE_STREAM_PREFIX: "te"
+  RAG_LEGACY_PROBE_LOG: "1"
+  RAG_UID_EXPECTED_AUD: "kb-app"
+  RAG_UID_EXPECTED_ISS: "https://ai.wust.edu.cn/uid-assertion"
+  TIKTOKEN_CACHE_DIR: "/tmp/tiktoken"
+---
+# Source: intellect-rag/templates/facade-configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: intellect-rag-facade
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: intellect-rag
+data:
+  nginx.conf: |
+    worker_processes 2;
+    error_log /var/log/nginx/error.log warn;
+    events { worker_connections 1024; }
+    http {
+      client_max_body_size 0;
+      server {
+        listen 9380;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_http_version 1.1;
+        proxy_buffering off;
+        proxy_request_buffering off;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+        location = /intellect-kb/api/v1/system/healthz {
+          proxy_pass http://intellect-rag-rag-go.intellect.svc.cluster.local:9382/api/v1/system/healthz;
+        }
+        location = /intellect-kb/api/v1/system/ping {
+          proxy_pass http://intellect-rag-rag-go.intellect.svc.cluster.local:9382/api/v1/system/ping;
+        }
+        location ~ ^/intellect-kb/api/v1/admin(/|$) {
+          return 404;
+        }
+        location ~ ^/intellect-kb/api/v1/(agents|agentbots|memories|messages|searches|tenants|mcp)(/|$) {
+          proxy_pass http://127.0.0.1:9381;
+        }
+        location /intellect-kb/ {
+          proxy_pass http://intellect-rag-rag-go.intellect.svc.cluster.local:9382/;
+        }
+        location / {
+          proxy_pass http://intellect-rag-rag-go.intellect.svc.cluster.local:9382;
+        }
+      }
+    }
+---
+# Source: intellect-rag/templates/intellect_config.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: intellect-rag-service-config
+data:
+---
+# Source: intellect-rag/templates/intellect_config.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-config
+data:
+  intellect.conf.python: |
+    server {
+        listen 80;
+        server_name _;
+        root /app/dist;
+
+        gzip on;
+        gzip_min_length 1k;
+        gzip_comp_level 9;
+        gzip_types text/plain application/javascript application/x-javascript text/css application/xml text/javascript application/x-httpd-php image/jpeg image/gif image/png;
+        gzip_vary on;
+        gzip_disable "MSIE [1-6]\.";
+        # ── ingress 子路径入口（方案 §4.5/F6 + 应用原生 INTELLECT_BASE_PATH 机制）────
+        # 带前缀的请求原样转发（不做 nginx rewrite），由应用侧中间件
+        # IntellectBasePathMiddleware/WSGI 统一剥前缀并生成带前缀的对外地址
+        # （SSE messages 地址、url_for）。因此本 ns 内直连 Service:80 的调用也
+        # 必须携带该前缀；/intellect-kb 只透出 API，不含 Web UI。
+        location ~ ^/intellect-kb/api/v1/admin/login {
+            limit_req zone=admin_login burst=3 nodelay;
+            proxy_pass http://localhost:9381;
+            include proxy.conf;
+        }
+
+        location ~ ^/intellect-kb/api/v1/admin {
+            proxy_pass http://localhost:9381;
+            include proxy.conf;
+        }
+
+        location ~ ^/intellect-kb/(v1|api) {
+            proxy_pass http://localhost:9380;
+            include proxy.conf;
+        }
+
+        # ── 阶段 2 身份面（目标态提案 §3.2 / 裁决 7）：kb-platform 只绑回环（S-1），
+        #    这里是它的唯一网络入口。JWKS 公开只读带缓存；换票端点限流且不受 admin
+        #    开关管控；在线判定接口要服务令牌（阶段 5 挂载前 404）。三条规则都必须
+        #    位于通配 (v1|api) 之前——nginx 正则 location 按出现顺序取首个命中。
+        location ~ ^/intellect-kb/\.well-known/jwks\.json$ {
+            proxy_pass http://localhost:9381;
+            include proxy.conf;
+            add_header Cache-Control "public, max-age=300" always;
+        }
+
+        location = /intellect-kb/api/v1/auth/token {
+            limit_req zone=auth_exchange burst=20 nodelay;
+            proxy_pass http://localhost:9381;
+            include proxy.conf;
+        }
+
+        # RP 起点/回调（评审 2026-12-10 #7）：不配这条会落进通配 (v1|api) 去 9380
+        # Python 面 404——RP 在 Go 面上，转发规则必须与换票端点同列。
+        location ~ ^/intellect-kb/api/v1/auth/(authorize|callback)$ {
+            limit_req zone=auth_exchange burst=20 nodelay;
+            proxy_pass http://localhost:9381;
+            include proxy.conf;
+        }
+
+        # S-5 处置（r19 评审，REVIEW-r18-r19 §3）：internal/v1/identity/resolve
+        # 是内部路由（resolve.go:135，自带服务令牌门），不应自 ingress 外层块
+        # 暴露——集群内消费方走 svc:9381 或下方无前缀兼容块；原 authz 路径从未
+        # 挂载亦无消费方，外层规则一并移除。
+
+        # ── 无前缀入口（集群内经 Service:80 直连的兼容路由）；admin 受 externalAccess
+        #    开关管控（false=硬关 403，运维走 kubectl port-forward 直连 9381）────────
+        location ~ ^/api/v1/admin/login {
+            limit_req zone=admin_login burst=3 nodelay;
+            proxy_pass http://localhost:9381;
+            include proxy.conf;
+        }
+
+        location ~ ^/api/v1/admin {
+            proxy_pass http://localhost:9381;
+            include proxy.conf;
+        }
+
+        location ~ ^/(v1|api) {
+            proxy_pass http://localhost:9380;
+            include proxy.conf;
+        }
+
+        # ── 阶段 2 身份面（无前缀兼容入口；语义与上方带前缀分支一致）──────────
+        location ~ ^/\.well-known/jwks\.json$ {
+            proxy_pass http://localhost:9381;
+            include proxy.conf;
+            add_header Cache-Control "public, max-age=300" always;
+        }
+
+        location = /api/v1/auth/token {
+            limit_req zone=auth_exchange burst=20 nodelay;
+            proxy_pass http://localhost:9381;
+            include proxy.conf;
+        }
+
+        location ~ ^/api/v1/auth/(authorize|callback)$ {
+            limit_req zone=auth_exchange burst=20 nodelay;
+            proxy_pass http://localhost:9381;
+            include proxy.conf;
+        }
+
+        # W5 订正（r19）：同上，无前缀兼容块对齐实挂路径 identity/resolve。
+        location ~ ^/internal/v1/identity/resolve {
+            proxy_pass http://localhost:9381;
+            include proxy.conf;
+        }
+
+        location / {
+            index index.html;
+            try_files $uri $uri/ /index.html;
+        }
+
+        # Cache-Control: max-age~@~AExpires
+        location ~ ^/static/(css|js|media)/ {
+            expires 10y;
+            access_log off;
+        }
+    }
+  proxy.conf: |
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_buffering off;
+    proxy_read_timeout 3600s;
+    proxy_send_timeout 3600s;
+  nginx.conf: |
+    user  root;
+    worker_processes  auto;
+
+    error_log  /var/log/nginx/error.log notice;
+    pid        /var/run/nginx.pid;
+
+    events {
+        worker_connections  1024;
+    }
+
+    http {
+        include       /etc/nginx/mime.types;
+        default_type  application/octet-stream;
+
+        log_format  main  '$remote_addr - $remote_user [$time_local] "$request" '
+                        '$status $body_bytes_sent "$http_referer" '
+                        '"$http_user_agent" "$http_x_forwarded_for"';
+
+        access_log  /var/log/nginx/access.log  main;
+
+        sendfile        on;
+        #tcp_nopush     on;
+
+        keepalive_timeout  65;
+
+        #gzip  on;
+        client_max_body_size 128M;
+
+        # Admin login brute-force guard (rate zone referenced by intellect.conf.python).
+        limit_req_zone $binary_remote_addr zone=admin_login:1m rate=10r/m;
+        # 阶段 2（裁决 7）：换票端点限流。1m 窗口每 IP 30 次 + burst 20——
+        # BFF 每引擎一次换票的正常频率远低于此，暴力撞端点会被挡。
+        limit_req_zone $binary_remote_addr zone=auth_exchange:1m rate=30r/m;
+
+        include /etc/nginx/conf.d/intellect.conf;
+    }
+---
+# Source: intellect-rag/templates/postgres-config.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: intellect-rag-postgres-init
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: postgres
+data:
+  init.sql: |-
+    -- Database "intellect_rag" is auto-created
+    -- by the PostgreSQL image via the POSTGRES_DB environment variable.
+    -- Add extension creation or schema initialization below.
+    SELECT 1;
+---
+# Source: intellect-rag/templates/infinity.yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: intellect-rag-infinity
+  annotations:
+    "helm.sh/resource-policy": keep
+    # 同 mysql PVC:volumeName 预绑定迁移后防 ArgoCD apply 抹字段(spec immutable 拒绝)
+    argocd.argoproj.io/sync-options: IgnoreDifferences=true,ServerSideApply=true
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: infinity
+spec:
+  storageClassName: nfs-csi
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 50Gi
+---
+# Source: intellect-rag/templates/minio.yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: intellect-rag-minio
+  annotations:
+    "helm.sh/resource-policy": keep
+    # 同 mysql PVC:volumeName 预绑定迁移后防 ArgoCD apply 抹字段(spec immutable 拒绝)
+    argocd.argoproj.io/sync-options: IgnoreDifferences=true,ServerSideApply=true
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: minio
+spec:
+  storageClassName: nfs-csi
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 50Gi
+---
+# Source: intellect-rag/templates/postgres.yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: intellect-rag-postgres
+  annotations:
+    "helm.sh/resource-policy": keep
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: postgres
+spec:
+  storageClassName: nfs-csi
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+---
+# Source: intellect-rag/templates/rag-go.yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: intellect-rag-rag-go-audit
+  annotations:
+    # ns 迁移(2026-12-11):audit PVC 经 volumeName 预绑定迁至新 ns,防 ArgoCD
+    # apply 抹掉渲染清单外的 volumeName(spec immutable 拒绝)
+    argocd.argoproj.io/sync-options: IgnoreDifferences=true,ServerSideApply=true
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: rag-go
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: nfs-csi
+  resources:
+    requests:
+      storage: 1Gi
+---
+# Source: intellect-rag/templates/infinity.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: intellect-rag-infinity
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: infinity
+spec:
+  selector:
+      app.kubernetes.io/name: intellect-rag
+      app.kubernetes.io/instance: intellect-rag
+      app.kubernetes.io/component: infinity
+  ports:
+    - protocol: TCP
+      port: 23817
+      targetPort: thrift
+      name: thrift
+    - protocol: TCP
+      port: 23820
+      targetPort: http
+      name: http
+    - protocol: TCP
+      port: 5432
+      targetPort: psql
+      name: psql
+  type: ClusterIP
+---
+# Source: intellect-rag/templates/intellect.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: intellect-rag
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: intellect-rag
+spec:
+  selector:
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/component: intellect-rag
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: http-api
+      name: http
+      nodePort: 32391
+  type: NodePort
+---
+# Source: intellect-rag/templates/intellect.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: intellect-rag-api
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: intellect-rag
+spec:
+  selector:
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/component: intellect-rag
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: http-api
+      name: http-api
+    # 十七轮 spec F1：kb-platform(9381) 的集群内入口，供 BFF RAG_GO_RULES 把
+    # kb-platform 归属族切过来。ClusterIP-only（不上 NodePort）；可达范围由同
+    # chart 的 NP 收窄为 agentui pod（S-1「仅网关可达」前提）。
+    - protocol: TCP
+      port: 9381
+      targetPort: 9381
+      name: kb-platform
+  type: ClusterIP
+---
+# Source: intellect-rag/templates/mem.yaml
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: intellect-rag-mem
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: intellect-mem
+spec:
+  type: ClusterIP
+  ports:
+    - port: 9383
+      targetPort: http
+      protocol: TCP
+      name: http
+  selector:
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/component: intellect-mem
+    app.kubernetes.io/role: server
+---
+# Source: intellect-rag/templates/minio.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: intellect-rag-minio
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: minio
+spec:
+  selector:
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/component: minio
+  ports:
+    - name: s3
+      protocol: TCP
+      port: 9000
+      targetPort: s3
+    - name: console
+      protocol: TCP
+      port: 9001
+      targetPort: console
+  type: ClusterIP
+---
+# Source: intellect-rag/templates/postgres.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: intellect-rag-postgres
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: postgres
+spec:
+  selector:
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/component: postgres
+  ports:
+    - protocol: TCP
+      port: 5432
+      targetPort: postgres
+  type: ClusterIP
+---
+# Source: intellect-rag/templates/rag-go.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: intellect-rag-rag-go
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: rag-go
+spec:
+  type: ClusterIP
+  ports:
+    - port: 9382
+      targetPort: http
+      protocol: TCP
+      name: http
+  selector:
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/component: rag-go
+    app.kubernetes.io/role: server
+---
+# Source: intellect-rag/templates/redis.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: intellect-rag-redis
+  annotations:
+    "helm.sh/resource-policy": keep
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: redis
+spec:
+  ports:
+    - port: 6379
+      name: redis
+      protocol: TCP
+  clusterIP: None  # Headless service for StatefulSet
+  selector:
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/component: redis
+---
+# Source: intellect-rag/templates/redis.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: intellect-rag-redis-svc
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: redis
+spec:
+  ports:
+    - port: 6379
+      targetPort: redis
+      protocol: TCP
+  selector:
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/component: redis
+---
+# Source: intellect-rag/templates/intellect.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: intellect-rag
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: intellect-rag
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: intellect-rag
+      app.kubernetes.io/instance: intellect-rag
+      app.kubernetes.io/component: intellect-rag
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: intellect-rag-0.1.1
+        app.kubernetes.io/name: intellect-rag
+        app.kubernetes.io/instance: intellect-rag
+        app.kubernetes.io/version: "0.42.15"
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/component: intellect-rag
+      annotations:
+        checksum/values: 41e4351c838bae17e1a8ccb40c77c6215e92205f9f44f0c58dfc1099bcfd4866
+        checksum/config-env: 95e1cb275e640702228c39f776547b660e29a55027e085258a35a5aa0e1b0408
+        checksum/config-intellect: 7a47b2044a19337f5275c40111819670c8034814c134de76e326efd9521b019c
+    spec:
+      imagePullSecrets:
+        - name: hub-regcred
+      containers:
+      - name: intellect-rag
+        image: hub.wust.edu.cn/intellect/intellect-kb-combined:0.42.15
+        imagePullPolicy: IfNotPresent
+        args:
+          - "--disable-datasync"
+        ports:
+          - containerPort: 9385
+            name: python-web
+        volumeMounts:
+          - mountPath: /etc/nginx/conf.d/intellect.conf.python
+            subPath: intellect.conf.python
+            name: nginx-config-volume
+          - mountPath: /etc/nginx/proxy.conf
+            subPath: proxy.conf
+            name: nginx-config-volume
+          - mountPath: /etc/nginx/nginx.conf
+            subPath: nginx.conf
+            name: nginx-config-volume
+        envFrom:
+          - secretRef:
+              name: intellect-rag-env-config
+          - secretRef:
+              name: intellect-rag-secrets
+          - secretRef:
+              name: intellect-kb-app-secrets
+        startupProbe:
+          httpGet:
+            path: /intellect-kb/api/v1/system/healthz
+            port: 9380
+          periodSeconds: 10
+          failureThreshold: 30
+          timeoutSeconds: 5
+        readinessProbe:
+          httpGet:
+            path: /intellect-kb/api/v1/system/healthz
+            port: 9380
+          periodSeconds: 10
+          failureThreshold: 3
+          
+          timeoutSeconds: 5
+        livenessProbe:
+          httpGet:
+            path: /intellect-kb/api/v1/system/ping
+            port: 9380
+          periodSeconds: 30
+          failureThreshold: 6
+          timeoutSeconds: 5
+        resources:
+          limits:
+            cpu: "4"
+            memory: 8Gi
+          requests:
+            cpu: 500m
+            memory: 2Gi
+      - name: facade
+        image: swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/nginx:1.31.6-linuxarm64
+        ports:
+          - containerPort: 9380
+            name: http-api
+        volumeMounts:
+          - name: facade-config-volume
+            mountPath: /etc/nginx/nginx.conf
+            subPath: nginx.conf
+            readOnly: true
+        readinessProbe:
+          tcpSocket:
+            port: 9380
+          periodSeconds: 10
+          failureThreshold: 3
+        livenessProbe:
+          tcpSocket:
+            port: 9380
+          periodSeconds: 30
+          failureThreshold: 6
+        resources:
+          requests:
+            cpu: 50m
+            memory: 32Mi
+          limits:
+            cpu: 500m
+            memory: 128Mi
+      volumes:
+        - name: nginx-config-volume
+          configMap:
+            name: nginx-config
+        - name: service-conf-volume
+          configMap:
+            name: intellect-rag-service-config
+        - name: facade-config-volume
+          configMap:
+            name: intellect-rag-facade
+            items:
+              - key: nginx.conf
+                path: nginx.conf
+---
+# Source: intellect-rag/templates/mem.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: intellect-rag-mem
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: intellect-mem
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: intellect-rag
+      app.kubernetes.io/instance: intellect-rag
+      app.kubernetes.io/component: intellect-mem
+      app.kubernetes.io/role: server
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: intellect-rag
+        app.kubernetes.io/instance: intellect-rag
+        app.kubernetes.io/component: intellect-mem
+        app.kubernetes.io/role: server
+    spec:
+      imagePullSecrets:
+        - name: hub-regcred
+      containers:
+        - name: intellect-mem
+          image: "hub.wust.edu.cn/intellect/intellect-mem-go:v0.42.14-arm64"
+          imagePullPolicy: IfNotPresent
+          command: ["mem-server"]
+          ports:
+            - name: http
+              containerPort: 9383
+              protocol: TCP
+          env:
+            - name: MEM_HTTP_ADDR
+              value: "0.0.0.0:9383"
+          envFrom:
+            - secretRef:
+                name: intellect-rag-mem-env
+            - secretRef:
+                name: intellect-mem-secrets
+          livenessProbe:
+            httpGet:
+              path: /api/v1/memories/health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /api/v1/memories/health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            limits:
+              cpu: "1"
+              memory: 1Gi
+            requests:
+              cpu: 250m
+              memory: 512Mi
+---
+# Source: intellect-rag/templates/mem.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: intellect-rag-mem-worker
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: intellect-mem
+    app.kubernetes.io/role: worker
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: intellect-rag
+      app.kubernetes.io/instance: intellect-rag
+      app.kubernetes.io/component: intellect-mem
+      app.kubernetes.io/role: worker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: intellect-rag
+        app.kubernetes.io/instance: intellect-rag
+        app.kubernetes.io/component: intellect-mem
+        app.kubernetes.io/role: worker
+    spec:
+      imagePullSecrets:
+        - name: hub-regcred
+      containers:
+        - name: intellect-mem-worker
+          image: "hub.wust.edu.cn/intellect/intellect-mem-go:v0.42.14-arm64"
+          imagePullPolicy: IfNotPresent
+          command: ["mem-worker"]
+          env:
+            - name: MEM_WORKER_TENANTS
+              value: "254da14ce71edb78cee67d5ee394649c"
+            - name: MEM_WORKER_HEALTH_ADDR
+              value: "0.0.0.0:9390"
+          envFrom:
+            - secretRef:
+                name: intellect-rag-mem-env
+            - secretRef:
+                name: intellect-mem-secrets
+          ports:
+            - name: health
+              containerPort: 9390
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: health
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            limits:
+              cpu: "1"
+              memory: 1Gi
+            requests:
+              cpu: 250m
+              memory: 512Mi
+---
+# Source: intellect-rag/templates/rag-go.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: intellect-rag-rag-go
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: rag-go
+    app.kubernetes.io/role: server
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: intellect-rag
+      app.kubernetes.io/instance: intellect-rag
+      app.kubernetes.io/component: rag-go
+      app.kubernetes.io/role: server
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: intellect-rag
+        app.kubernetes.io/instance: intellect-rag
+        app.kubernetes.io/component: rag-go
+        app.kubernetes.io/role: server
+    spec:
+      imagePullSecrets:
+        - name: hub-regcred
+      # dnsConfig 直连 CoreDNS pod：绕开 ClusterIP 路径（rag-go 标签触发的
+      # CNI 策略执行异常挡死 ClusterIP:53——v0.41.10 #53-#58 对照实测）。
+      # CoreDNS pod IP 变更需同步此值（coredns pods 已 511d 稳定）。
+      dnsConfig:
+        nameservers:
+          - 172.17.25.87
+        searches:
+          - intellect-rag.svc.cluster.local
+          - svc.cluster.local
+          - cluster.local
+        options:
+          - name: ndots
+            value: "5"
+          - name: timeout
+            value: "2"
+          - name: single-request-reopen
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: rag-server
+          image: "hub.wust.edu.cn/intellect/intellect-rag-go:v0.42.15-arm64"
+          imagePullPolicy: IfNotPresent
+          # 新构建布局（build-rag-go.sh 2026-12-10 起，非 root 65532）；可用
+          # ragGo.command 按镜像布局覆盖（v0.41.10 前 /app 布局的镜像仍可对齐）。
+          command: ["/usr/local/bin/rag-server"]
+          # 相对 conf 路径的工作目录（F-BB-07，见 values.yaml ragGo.workingDir）。
+          workingDir: "/app"
+          ports:
+            - name: http
+              containerPort: 9382
+              protocol: TCP
+          env:
+            # 二进制缺省只绑 loopback，容器内不改绑则探针与 Service 全不通（R6-DEP-02）。
+            - name: RAG_GO_ADDR
+              value: "0.0.0.0:9382"
+            # 最小暴露面：非删除类 admin 路由不注册（方案 §2.1 / TC-N3-06）。
+            - name: RAG_GO_ADMIN_ROUTES
+              value: "minimal"
+            # 私钥只来自只读挂载；镜像内不放 conf/private.pem。
+            - name: RAG_GO_ADMIN_PRIVATE_KEY
+              value: "/etc/rag-go/private.pem"
+            # 生产必须显式给口令：缺 RAG_GO_ADMIN_PRIVATE_KEY_PASSPHRASE 时 admin 不装配。
+            - name: RAG_GO_REQUIRE_EXPLICIT_SECRETS
+              value: "1"
+            # 审计文件落在卷上，Pod 重建不丢（R6-DEP-03 / TC-N4-04）。
+            - name: RAG_GO_ADMIN_AUDIT_LOG
+              value: "/var/log/rag-go/audit.log"
+            # service_conf.yaml + ES/infinity/llm mapping JSON：集群预置 conf Secret 只读挂载。
+            - name: RAG_GO_SERVICE_CONF
+              value: "/app/conf/service_conf.yaml"
+          envFrom:
+            - secretRef:
+                name: intellect-rag-rag-go-env
+            - secretRef:
+                name: intellect-rag-secrets
+            - secretRef:
+                name: intellect-rag-rag-go-secrets
+            - secretRef:
+                name: intellect-rag-rag-go-worker-db
+          volumeMounts:
+            - name: private-key
+              mountPath: /etc/rag-go
+              readOnly: true
+            - name: audit
+              mountPath: /var/log/rag-go
+            - name: tmp
+              mountPath: /tmp
+            - name: rag-go-conf
+              mountPath: /app/conf
+              readOnly: true
+          livenessProbe:
+            httpGet:
+              path: /live
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            failureThreshold: 3
+          readinessProbe:
+            # 只认 /readyz：/healthz 恒 200 且自称 dependencies: not_connected，
+            # 拿它当 readiness 会让「admin 不可用」的 Pod 接流量（R6-DEP-01）。
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+            requests:
+              cpu: 100m
+              memory: 128Mi
+      volumes:
+        - name: private-key
+          secret:
+            secretName: intellect-rag-rag-go-pem
+            # 缺 Secret 时让 Pod 起得来并 /readyz 503，而不是卡在
+            # CreateContainerConfigError（该形态连日志都没有）。
+            optional: false
+        - name: audit
+          persistentVolumeClaim:
+            claimName: intellect-rag-rag-go-audit
+        - name: tmp
+          emptyDir: {}
+        - name: rag-go-conf
+          secret:
+            secretName: intellect-rag-rag-go-conf
+---
+# Source: intellect-rag/templates/rag-go.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: intellect-rag-rag-go-worker
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: rag-go
+    app.kubernetes.io/role: worker
+spec:
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: intellect-rag
+      app.kubernetes.io/instance: intellect-rag
+      app.kubernetes.io/component: rag-go
+      app.kubernetes.io/role: worker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: intellect-rag
+        app.kubernetes.io/instance: intellect-rag
+        app.kubernetes.io/component: rag-go
+        app.kubernetes.io/role: worker
+    spec:
+      imagePullSecrets:
+        - name: hub-regcred
+      # dnsConfig 直连 CoreDNS pod：绕开 ClusterIP 路径（rag-go 标签触发的
+      # CNI 策略执行异常挡死 ClusterIP:53——v0.41.10 #53-#58 对照实测）。
+      # CoreDNS pod IP 变更需同步此值（coredns pods 已 511d 稳定）。
+      dnsConfig:
+        nameservers:
+          - 172.17.25.87
+        searches:
+          - intellect-rag.svc.cluster.local
+          - svc.cluster.local
+          - cluster.local
+        options:
+          - name: ndots
+            value: "5"
+          - name: timeout
+            value: "2"
+          - name: single-request-reopen
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: rag-worker
+          image: "hub.wust.edu.cn/intellect/intellect-rag-go:v0.42.15-arm64"
+          imagePullPolicy: IfNotPresent
+          command: ["/usr/local/bin/rag-worker"]
+          workingDir: "/app"
+          args:
+            # 生产队列是 te.*；默认仍停在灰度前缀 w1e2e，切流需显式打开
+            # allowProductionQueue 并二次批准（R6-DEP-04）。
+            - "-stream-prefix"
+            - "w1e2e"
+            - "-group"
+            - "intellect_svr_task_broker_test"
+            # D-T6-B02：-i 空 ⇒ "$(POD_NAME)"（kubelet 对 args 做 $(VAR) 展开），
+            # pod 名唯一 ⇒ 滚动/多副本不再撞 workerName 同名占位（CrashLoop 根因）。
+            # values 显式 index 仍优先（老部署钉 -i 0/1/2 的形态不变）。
+            - "-i"
+            - "$(POD_NAME)"
+          envFrom:
+            - secretRef:
+                name: intellect-rag-rag-go-env
+            - secretRef:
+                name: intellect-rag-secrets
+            - secretRef:
+                name: intellect-rag-rag-go-secrets
+            - secretRef:
+                name: intellect-rag-rag-go-worker-db
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            # 与 server 同源：worker 解析任务同样读 service_conf（现网实测两处都挂）。
+            - name: RAG_GO_SERVICE_CONF
+              value: "/app/conf/service_conf.yaml"
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: rag-go-conf
+              mountPath: /app/conf
+              readOnly: true
+            # worker 以相对路径 conf/service_conf.yaml 读配置（镜像 cwd=/），
+            # 额外挂 /conf 兜底（v0.41.10 worker CrashLoop 实测缺此挂载）。
+            - name: rag-go-conf
+              mountPath: /conf
+              readOnly: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            limits:
+              cpu: "1"
+              memory: 1Gi
+            requests:
+              cpu: 200m
+              memory: 256Mi
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: rag-go-conf
+          secret:
+            secretName: intellect-rag-rag-go-conf
+---
+# Source: intellect-rag/templates/infinity.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: intellect-rag-infinity
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: infinity
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: intellect-rag
+      app.kubernetes.io/instance: intellect-rag
+      app.kubernetes.io/component: infinity
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: intellect-rag-0.1.1
+        app.kubernetes.io/name: intellect-rag
+        app.kubernetes.io/instance: intellect-rag
+        app.kubernetes.io/version: "0.42.15"
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/component: infinity
+      annotations:
+        checksum/config: 95e1cb275e640702228c39f776547b660e29a55027e085258a35a5aa0e1b0408
+    spec:
+      imagePullSecrets:
+        - name: hub-regcred
+      containers:
+      - name: infinity
+        image: hub.wust.edu.cn/intellect/ontoweb/infinity:v0.7.5-arm64-glibc239-r2
+        imagePullPolicy: IfNotPresent
+        envFrom:
+          - secretRef:
+              name: intellect-rag-env-config
+        ports:
+          - containerPort: 23817
+            name: thrift
+          - containerPort: 23820
+            name: http
+          - containerPort: 5432
+            name: psql
+        volumeMounts:
+          - mountPath: /var/infinity
+            name: infinity-data
+        resources:
+          limits:
+            cpu: "4"
+            memory: 8Gi
+          requests:
+            cpu: "1"
+            memory: 2Gi
+        securityContext:
+          capabilities:
+            add:
+              - "NET_BIND_SERVICE"
+          # Infinity 依赖 io_uring/共享内存等系统调用；RuntimeDefault seccomp 在
+          # 部分内核（如 Huawei Cloud EulerOS + glibc 2.34）会抛
+          # std::system_error: Operation not permitted。生产实例实测用 Unconfined，
+          # 这里改为可配（缺省保持 RuntimeDefault，不改变现有行为）。
+          seccompProfile:
+            type: Unconfined
+        livenessProbe:
+          httpGet:
+            path: /admin/node/current
+            port: 23820
+          initialDelaySeconds: 60
+          periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 120
+      volumes:
+        - name: infinity-data
+          persistentVolumeClaim:
+            claimName: intellect-rag-infinity
+---
+# Source: intellect-rag/templates/minio.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: intellect-rag-minio
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: minio
+  annotations:
+    checksum/config: 95e1cb275e640702228c39f776547b660e29a55027e085258a35a5aa0e1b0408
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: intellect-rag
+      app.kubernetes.io/instance: intellect-rag
+      app.kubernetes.io/component: minio
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: intellect-rag-0.1.1
+        app.kubernetes.io/name: intellect-rag
+        app.kubernetes.io/instance: intellect-rag
+        app.kubernetes.io/version: "0.42.15"
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/component: minio
+      annotations:
+        checksum/config-env: 95e1cb275e640702228c39f776547b660e29a55027e085258a35a5aa0e1b0408
+    spec:
+      imagePullSecrets:
+        - name: hub-regcred
+      containers:
+      - name: minio
+        image: hub.wust.edu.cn/intellect/minio/minio:RELEASE.2025-09-07T16-13-09Z
+        imagePullPolicy: IfNotPresent
+        envFrom:
+          - secretRef:
+              name: intellect-rag-env-config
+          - secretRef:
+              name: intellect-rag-secrets
+        args:
+          - server
+          - "--console-address=:9001"
+          - "/data"
+        ports:
+          - containerPort: 9000
+            name: s3
+          - containerPort: 9001
+            name: console
+        volumeMounts:
+          - mountPath: /data
+            name: minio-data
+      volumes:
+        - name: minio-data
+          persistentVolumeClaim:
+            claimName: intellect-rag-minio
+---
+# Source: intellect-rag/templates/postgres.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: intellect-rag-postgres
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: postgres
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: intellect-rag
+      app.kubernetes.io/instance: intellect-rag
+      app.kubernetes.io/component: postgres
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: intellect-rag-0.1.1
+        app.kubernetes.io/name: intellect-rag
+        app.kubernetes.io/instance: intellect-rag
+        app.kubernetes.io/version: "0.42.15"
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/component: postgres
+      annotations:
+    spec:
+      imagePullSecrets:
+        - name: hub-regcred
+      containers:
+      - name: postgres
+        image: hub.wust.edu.cn/intellect/postgres:16-alpine
+        imagePullPolicy: IfNotPresent
+        envFrom:
+          - secretRef:
+              name: intellect-rag-secrets
+        env:
+          - name: POSTGRES_USER
+            value: "intellect"
+          - name: POSTGRES_DB
+            value: "intellect_rag"
+          - name: PGDATA
+            value: /var/lib/postgresql/data/pgdata
+        args:
+          - -c
+          - max_connections=300   # D-T6-08：hypercorn 双 worker 池预算（2×100≤300）
+          - -c
+          - shared_buffers=256MB
+        ports:
+          - containerPort: 5432
+            name: postgres
+        resources:
+          limits:
+            cpu: "2"
+            memory: 2Gi
+          requests:
+            cpu: 250m
+            memory: 512Mi
+        volumeMounts:
+          - mountPath: /var/lib/postgresql/data
+            name: postgres-data
+          - mountPath: /docker-entrypoint-initdb.d/init.sql
+            subPath: init.sql
+            readOnly: true
+            name: postgres-init-script-volume
+      volumes:
+        - name: postgres-data
+          persistentVolumeClaim:
+            claimName: intellect-rag-postgres
+        - name: postgres-init-script-volume
+          configMap:
+            name: intellect-rag-postgres-init
+---
+# Source: intellect-rag/templates/redis.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: intellect-rag-redis
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: redis
+spec:
+  serviceName: intellect-rag-redis
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: intellect-rag
+      app.kubernetes.io/instance: intellect-rag
+      app.kubernetes.io/component: redis
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: intellect-rag-0.1.1
+        app.kubernetes.io/name: intellect-rag
+        app.kubernetes.io/instance: intellect-rag
+        app.kubernetes.io/version: "0.42.15"
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/component: redis
+      annotations:
+        checksum/config-env: 95e1cb275e640702228c39f776547b660e29a55027e085258a35a5aa0e1b0408
+    spec:
+      imagePullSecrets:
+        - name: hub-regcred
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: redis
+          image: hub.wust.edu.cn/intellect/valkey/valkey:8
+          imagePullPolicy: IfNotPresent
+          command:
+            - "sh"
+            - "-c"
+            - "exec redis-server --requirepass ${REDIS_PASSWORD} --maxmemory 128mb --maxmemory-policy allkeys-lru"
+          envFrom:
+            - secretRef:
+                name: intellect-rag-env-config
+            - secretRef:
+                name: intellect-rag-secrets
+          ports:
+            - containerPort: 6379
+              name: redis
+          volumeMounts:
+            - name: redis-data
+              mountPath: /data
+  volumeClaimTemplates:
+    - metadata:
+        name: redis-data
+        labels:
+          app.kubernetes.io/name: intellect-rag
+          app.kubernetes.io/instance: intellect-rag
+          app.kubernetes.io/component: redis
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        storageClassName: nfs-csi
+        resources:
+          requests:
+            storage: 5Gi
+---
+# Source: intellect-rag/templates/ingress-admin-guard.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: intellect-rag-admin-guard
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    nginx.ingress.kubernetes.io/whitelist-source-range: "10.0.0.0/8,192.168.0.0/16,172.16.0.0/12"
+    nginx.ingress.kubernetes.io/limit-rps: "10"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+      - ai.wust.edu.cn
+      secretName: wust2026
+  rules:
+    - host: "ai.wust.edu.cn"
+      http:
+        paths:
+          - path: /intellect-kb/api/v1/admin
+            pathType: Prefix
+            backend:
+              service:
+                name: intellect-rag
+                port:
+                  name: http
+---
+# Source: intellect-rag/templates/ingress.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: intellect-rag
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: 512m
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - "ai.wust.edu.cn"
+      secretName: wust2026
+  rules:
+    - host: "ai.wust.edu.cn"
+      http:
+        paths:
+          - path: /intellect-kb
+            pathType: Prefix
+            backend:
+              service:
+                name: intellect-rag
+                port:
+                  name: http
+---
+# Source: intellect-rag/templates/tests/test-connection.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: "intellect-rag-test-connection"
+  labels:
+    helm.sh/chart: intellect-rag-0.1.1
+    app.kubernetes.io/name: intellect-rag
+    app.kubernetes.io/instance: intellect-rag
+    app.kubernetes.io/version: "0.42.15"
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    "helm.sh/hook": test
+spec:
+  containers:
+    - name: wget
+      image: hub.wust.edu.cn/intellect/busybox
+      command:
+      - 'wget'
+      args:
+      - intellect-rag.default.svc
+  restartPolicy: Never

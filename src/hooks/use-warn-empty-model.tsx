@@ -5,10 +5,11 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigatePage } from './logic-hooks/navigate-hooks';
 
+// 只看默认嵌入模型：建库与解析不消费 LLM，LLM 缺失不应拦建库
+// （pyexit-ledger D-PLB-02——此前公共租户 llm_id 为空导致每个成员建库必弹）。
 export const useWarnEmptyModel = (
   showEmptyModelWarn: boolean,
   embdId?: string,
-  llmId?: string,
   loading?: boolean,
 ) => {
   const { t } = useTranslation();
@@ -20,9 +21,8 @@ export const useWarnEmptyModel = (
       showEmptyModelWarn &&
       !warnedRef.current &&
       !loading &&
-      (isEmpty(embdId) || isEmpty(llmId)) &&
       typeof embdId === 'string' &&
-      typeof llmId === 'string'
+      isEmpty(embdId)
     ) {
       warnedRef.current = true;
       confirmDialog({
@@ -41,5 +41,5 @@ export const useWarnEmptyModel = (
         }
       });
     }
-  }, [showEmptyModelWarn, embdId, llmId, loading, navigateToModelSetting, t]);
+  }, [showEmptyModelWarn, embdId, loading, navigateToModelSetting, t]);
 };

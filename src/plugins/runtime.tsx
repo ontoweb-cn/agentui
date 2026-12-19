@@ -73,6 +73,8 @@ const RESERVED_MOUNT_PATHS = new Set([
   '/tasks',
   '/knowledge',
   '/memories',
+  '/setting',
+  // 旧用户设置前缀：路由层 302 兼容期间继续保留挂载豁免。
   '/user-setting',
   '/document',
 ]);

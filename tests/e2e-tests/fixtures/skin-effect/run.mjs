@@ -87,7 +87,7 @@ const SKINS = ['Default', 'Ocean', 'Graphite', 'TGC'];
 const MODES = ['light', 'dark'];
 const PAGES = {
   home: '/',
-  settings: '/user-setting/model',
+  settings: '/setting/model',
 };
 
 /**

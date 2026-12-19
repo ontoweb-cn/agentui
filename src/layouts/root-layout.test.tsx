@@ -76,7 +76,7 @@ import { TenantRole } from '@/pages/user-setting/constants';
 import { Routes } from '@/routes';
 import RootLayout from './root-layout';
 
-const teamInvitePath = `/user-setting${Routes.Team}`;
+const teamInvitePath = `${Routes.UserSetting}${Routes.Team}`;
 
 function renderRootLayout() {
   const queryClient = new QueryClient({

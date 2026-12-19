@@ -539,7 +539,7 @@ async function group04() {
       return expect(texts.length >= 2, `${texts.length} 项：${texts.join('、')}`, `抽屉 ${texts.length} 项`);
     });
     await check('TC-MS-04', '04', '用户设置：抽屉列出设置入口、帮助与退出登录', async () => {
-      await c.go('/user-setting/profile');
+      await c.go('/setting/profile');
       if (!(await c.probe(PROBE_HUB)).menuButton) return expect(false, '', '没有菜单按钮');
       await c.press(MENU_BUTTON);
       await c.sleep(900);
@@ -767,7 +767,7 @@ const REGRESSION_PAGES = [
   ['knowledge', '/knowledge/dataset'],
   ['dev', '/dev'],
   ['portal', '/uid/dashboard'],
-  ['user-setting', '/user-setting/profile'],
+  ['setting', '/setting/profile'],
   ['chat', '/chat/e2e-shell-s-1'],
   ['dataset', '/dataset/files/e2e-shell-kb-1'],
 ];

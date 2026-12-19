@@ -146,6 +146,14 @@ export function GatewayProviderPanel() {
           </Button>
         </div>
       </header>
+      {/* S3b 双轨显式化(评审 2026-12-19):registry 变更只影响会话/任务路径,
+          直连 chat-completions 走网关静态 config,面板改动不改变直连行为。 */}
+      <p className="mb-3 text-xs text-text-secondary">
+        {t(
+          'setting.gatewayDualTrackNote',
+          '此面板的变更只对网关的会话/任务调用路径生效；聊天直连接口 /v1/chat/completions 走网关固定配置，不会随面板变更而改变。如需变更直连行为请联系管理员调整网关配置。',
+        )}
+      </p>
 
       {error && <p className="text-sm text-state-error mb-2">{error}</p>}
 

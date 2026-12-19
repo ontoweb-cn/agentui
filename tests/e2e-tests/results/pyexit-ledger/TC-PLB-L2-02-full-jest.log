@@ -1,0 +1,25 @@
+          at changeLanguageAsync (/Users/simon/workspace/agentui/src/locales/config.ts:243:9)
+          at Object.<anonymous> (/Users/simon/workspace/agentui/src/locales/config-boundaries.integration.test.ts:596:11)
+          at processTicksAndRejections (node:internal/process/task_queues:103:5) {
+        code: 'ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING_FLAG'
+      }
+
+      179 |       i18n.addResourceBundle(lng, 'translation', translationData);
+      180 |     } catch (error) {
+    > 181 |       console.error(`Failed to load language ${lng}:`, error);
+          |               ^
+      182 |       return;
+      183 |     }
+      184 |   }
+
+      at loadLanguageAsync (src/locales/config.ts:181:15)
+      at changeLanguageAsync (src/locales/config.ts:243:3)
+      at Object.<anonymous> (src/locales/config-boundaries.integration.test.ts:596:5)
+
+A worker process has failed to exit gracefully and has been force exited. This is likely caused by tests leaking due to improper teardown. Try running with --detectOpenHandles to find leaks. Active timers can also cause this, ensure that .unref() was called on them.
+
+Test Suites: 161 passed, 161 total
+Tests:       1402 passed, 1402 total
+Snapshots:   2 passed, 2 total
+Time:        12.529 s, estimated 20 s
+Ran all test suites.

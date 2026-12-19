@@ -4,8 +4,9 @@
 // 职责(wave1 范围,刻意收缩):
 //   1. 拉 aistack /v2/model-routes(Admin key)→ 只取 ready_targets>0 且路由名
 //      过字符白名单的平台路由(跨 Org `<owner>/<route>` 与含 @/空白的名跳过);
-//   2. 确保网关侧 provider(AISTACK_SYNC_PROVIDER_ID,缺则 PUT 创建)并 PUT key
-//      (AISTACK_API_KEY——与静态腿同一把消费 key,不新增凭据面);
+//   2. 确保网关侧 provider(AISTACK_SYNC_PROVIDER_ID,缺则 PUT 创建);key 仅在
+//      创建轮写一次(AISTACK_API_KEY——与静态腿同一把消费 key,不新增凭据面;
+//      每轮覆盖会回滚运维手工换的 key,故不入常规同步);
 //   3. 逐模型 PUT upsert(幂等);ready=0 的路由只记 standby,**不写不删**
 //      (评审设计要求 1/2:delete 分级 + 状态过滤);
 //   4. dry-run(AISTACK_SYNC_DRY_RUN,默认 true)只产 diff 报告不写。
@@ -190,23 +191,33 @@ export interface SyncCycleDeps {
 export interface SyncCycleReport {
   dryRun: boolean;
   routesSeen: number;
+  /** 本轮开始时网关侧是否已登记目标 provider。 */
+  providerExisted: boolean;
   createProvider: boolean;
+  /** 将要(或已)upsert 的新模型=目录 ready 且 registry 缺行。 */
   upsertModels: SyncPlanEntry[];
+  /** registry 已存在而跳过的模型名(存在即不动,保留人工 enabled 状态)。 */
+  skippedExisting: string[];
   standby: string[];
   skipped: string[];
   errors: string[];
 }
 
 // 单周期 reconcile:plan(纯函数)→(非 dry-run)网关 PUT 序列。
-// 顺序=createProvider → key → models;单模型失败不中断整轮(下轮幂等重试)。
+// 顺序=GET 判 provider 存在 → 缺则 createProvider 并**仅创建轮**写 key →
+// 只 PUT registry 缺行的新模型(存在即不动:人工 enabled/停用状态不被同步
+// 回写,评审要求 3 的最小落地);单模型失败不中断整轮(下轮幂等重试)。
+// 网关读失败 fail-closed——宁可整轮不写,也不盲 PUT 覆盖人工状态。
 export async function runSyncCycle(
   deps: SyncCycleDeps,
 ): Promise<SyncCycleReport> {
   const report: SyncCycleReport = {
     dryRun: deps.dryRun,
     routesSeen: 0,
+    providerExisted: false,
     createProvider: false,
     upsertModels: [],
+    skippedExisting: [],
     standby: [],
     skipped: [],
     errors: [],
@@ -224,21 +235,71 @@ export async function runSyncCycle(
       : null;
   const routes: unknown[] = Array.isArray(items) ? items : [];
   report.routesSeen = routes.length;
-  const plan = buildSyncPlan(routes, true);
-  report.upsertModels = plan.upsertModels;
-  report.standby = plan.standby;
-  report.skipped = plan.skipped;
-  if (plan.upsertModels.length === 0 && !plan.createProvider) {
+
+  // 网关现状:provider 是否已登记 + 已有哪些模型行(F-1 修复:此前硬编码
+  // providerExists=true 导致 createProvider 永不触发,gatewayGet 成死依赖)。
+  const provRes = await deps.gatewayGet(`${LLM_BASE}/v1/admin/providers`);
+  if (!provRes.ok) {
+    report.errors.push(`gateway providers GET HTTP ${provRes.status}`);
     return report;
   }
+  const provData =
+    provRes.data && typeof provRes.data === 'object'
+      ? (provRes.data as Record<string, unknown>)
+      : null;
+  const provList = Array.isArray(provData?.providers)
+    ? (provData.providers as unknown[])
+    : [];
+  const providerExisted = provList.some(
+    (p) =>
+      !!p &&
+      typeof p === 'object' &&
+      (p as Record<string, unknown>).id === AISTACK_SYNC_PROVIDER_ID,
+  );
+  report.providerExisted = providerExisted;
+  let existingNames = new Set<string>();
+  if (providerExisted) {
+    const modelsRes = await deps.gatewayGet(
+      `${LLM_BASE}/v1/admin/providers/${encodeURIComponent(AISTACK_SYNC_PROVIDER_ID)}/models`,
+    );
+    if (!modelsRes.ok) {
+      report.errors.push(
+        `gateway models GET HTTP ${modelsRes.status}(fail-closed,本轮不写)`,
+      );
+      return report;
+    }
+    const modelsData =
+      modelsRes.data && typeof modelsRes.data === 'object'
+        ? (modelsRes.data as Record<string, unknown>)
+        : null;
+    const rows = Array.isArray(modelsData?.models)
+      ? (modelsData.models as unknown[])
+      : [];
+    existingNames = new Set(
+      rows
+        .map((m) =>
+          m && typeof m === 'object' ? (m as Record<string, unknown>).id : null,
+        )
+        .filter((id): id is string => typeof id === 'string'),
+    );
+  }
+
+  const plan = buildSyncPlan(routes, providerExisted);
+  report.standby = plan.standby;
+  report.skipped = plan.skipped;
+  report.skippedExisting = plan.upsertModels
+    .filter((m) => existingNames.has(m.name))
+    .map((m) => m.name);
+  const toUpsert = plan.upsertModels.filter((m) => !existingNames.has(m.name));
+  report.upsertModels = toUpsert;
+
   if (deps.dryRun) {
     console.log(
-      `[aistack-sync] dry-run plan: provider=${plan.providerId} models=[${plan.upsertModels
-        .map((m) => m.name)
-        .join(
-          ',',
-        )}] standby=[${plan.standby.join(',')}] skipped=[${plan.skipped.join(',')}]`,
+      `[aistack-sync] dry-run plan: provider=${sanitizeLogToken(plan.providerId)} existed=${providerExisted} newModels=[${toUpsert.map((m) => m.name).join(',')}] keepModels=${report.skippedExisting.length} standby=[${plan.standby.join(',')}] skipped=[${plan.skipped.join(',')}]`,
     );
+    return report;
+  }
+  if (toUpsert.length === 0 && !plan.createProvider) {
     return report;
   }
   if (plan.createProvider) {
@@ -254,19 +315,21 @@ export async function runSyncCycle(
       return report;
     }
     report.createProvider = true;
-  }
-  if (deps.providerKey) {
-    const keyPut = await deps.gatewayPut(
-      `${LLM_BASE}/v1/admin/providers/${encodeURIComponent(plan.providerId)}/key`,
-      { api_key: deps.providerKey, label: 'aistack-sync' },
-    );
-    if (!keyPut.ok) {
-      report.errors.push(
-        `provider key PUT HTTP ${keyPut.status}: ${keyPut.message}`,
+    // key 只在创建轮写一次:每轮覆盖会把运维手工换的 key 打回旧值
+    // (设计要求 4:key 不入每轮同步范围)。
+    if (deps.providerKey) {
+      const keyPut = await deps.gatewayPut(
+        `${LLM_BASE}/v1/admin/providers/${encodeURIComponent(plan.providerId)}/key`,
+        { api_key: deps.providerKey, label: 'aistack-sync' },
       );
+      if (!keyPut.ok) {
+        report.errors.push(
+          `provider key PUT HTTP ${keyPut.status}: ${keyPut.message}`,
+        );
+      }
     }
   }
-  for (const model of plan.upsertModels) {
+  for (const model of toUpsert) {
     const put = await deps.gatewayPut(
       `${LLM_BASE}/v1/admin/providers/${encodeURIComponent(plan.providerId)}/models/${encodeURIComponent(model.name)}`,
       {

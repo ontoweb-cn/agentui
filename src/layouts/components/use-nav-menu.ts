@@ -27,7 +27,7 @@ export type NavMenuItem = {
 };
 
 // Match on path-segment boundaries, not a loose substring, so e.g.
-// "/user-setting/chat-channel" does not match the "/chat" tab.
+// "/setting/chat-channel" does not match the "/chat" tab.
 const matchesPath = (pathname: string, candidate: string) =>
   pathname === candidate || pathname.startsWith(`${candidate}/`);
 

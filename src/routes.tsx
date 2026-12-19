@@ -3,6 +3,7 @@ import {
   createBrowserRouter,
   Navigate,
   redirect,
+  useLocation,
   type RouteObject,
 } from 'react-router';
 import FallbackComponent from './components/fallback-component';
@@ -50,6 +51,20 @@ const withLazyRoute = (
   return memo(Wrapped);
 };
 
+/**
+ * 旧 `/user-setting` 前缀 302 兼容（2026-12-19 路由改名为 `/setting` 后的书签/
+ * 外部直链兜底）。保留子路径与查询串；目标路由自带鉴权，未登录会被 AuthWrapper
+ * 接去登录页。
+ */
+function LegacyUserSettingRedirect() {
+  const { pathname, search } = useLocation();
+  const target = pathname.replace(
+    /^\/user-setting(?=\/|$)/,
+    Routes.UserSetting,
+  );
+  return <Navigate to={`${target}${search}`} replace />;
+}
+
 const routeConfigOptions = [
   {
     path: '/login',
@@ -84,6 +99,17 @@ const routeConfigOptions = [
   {
     path: '/ontoweb/*',
     element: <LegacyOntowebRedirect />,
+    layout: false,
+  },
+  {
+    // 旧 /user-setting 前缀 302 兼容（改名 /setting 后书签/外部直链兜底）。
+    path: '/user-setting',
+    element: <LegacyUserSettingRedirect />,
+    layout: false,
+  },
+  {
+    path: '/user-setting/*',
+    element: <LegacyUserSettingRedirect />,
     layout: false,
   },
   {
@@ -126,7 +152,10 @@ const routeConfigOptions = [
           {
             path: Routes.UserSetting,
             element: (
-              <Navigate to={`/user-setting${Routes.DataSource}`} replace />
+              <Navigate
+                to={`${Routes.UserSetting}${Routes.DataSource}`}
+                replace
+              />
             ),
           },
           {
