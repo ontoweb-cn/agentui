@@ -1,0 +1,6 @@
+# TC-PCP-S6-02：#8 python task_executor 退役——combined extraArgs 追加 --disable-taskexecutor。
+# helm 列表是整体替换语义，故两段都要写。
+intellect_rag:
+  extraArgs:
+    - "--disable-datasync"
+    - "--disable-taskexecutor"

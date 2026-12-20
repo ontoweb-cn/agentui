@@ -1,0 +1,47 @@
+warning: --depth is ignored in local clones; use file:// instead.
+warning: refs/tags/v0.42.16 f18ba43cca5297cfecd1d1548cc5a054df4300ad is not a commit!
+Note: switching to '722f3699f5d83bfc83b1e7d3e352f6e4c3517b37'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+clone: 722f3699f (tag v0.42.16)
+BPE file in clone: yes
+Note: switching to 'b05535a8cb03c734ec60f0c32aaa7540e54984e5'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+fork: upstream-lock-b05535a8c (b05535a)
+EXIT=0
+--- key lines ---
+176:RAG_GO_SKIP_BUILDER_PULL=1——跳过 builder 拉取：hub.wust.edu.cn/intellect/rag-native-build-arm64:2026-12-19-full-r3
+11355:原生原料来源（词典束+DeepDoc 模型）：image
+11415:selfcheck caps: {"parse":true,"chunk":true,"embed":true,"index":true,"index_tasks":true}
+11419:{"time":"2026-12-19T10:45:38.935954861Z","level":"INFO","msg":"DeepDoc analyzer ready"}
+11420:selfcheck caps: {"parse":true,"chunk":true,"embed":true,"index":true,"index_tasks":true}
+exit=0
