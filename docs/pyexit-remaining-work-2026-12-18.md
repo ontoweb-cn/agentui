@@ -1,31 +1,48 @@
-# T6/摄取域未完成功能清单（2026-12-18 时点）
+# T6/摄取域未完成功能清单（2026-12-18 立,2026-12-20 刷新:临界路径 #1→#8 已全部达成）
 
 > 权威对账清单,随批次滚动更新。上游链路=REPORT-t6-python-exit-2026-12-17.md(§15-17)
 > +REPORT-native-worker-arm64-2026-12-18.md+REPORT-wd-release-rewire-2026-12-18.md
-> +docs/ingest-go-wave6-parse-chain-analysis.md(v2)。
-> 生产现状基线:python 进程=仅 task_executor;rag-go=SourceDispatch 37 源唯一同步执行方;
-> v0.42.13 生产在跑;v0.42.15 列车已完(提版 b126507);W-D 出图轨全链就绪(builder 双镜像
-> 在 Harbor:工具链 d9fdbb24/full ecde9799;release 脚本双闸回补+本地重放四轮绿)。
+> +docs/ingest-go-wave6-parse-chain-analysis.md(v2)
+> +**REPORT-pyexit-critical-path-2026-12-19.md(#1→#8 主执行批+12-20 跟进批四项)**
+> +REPORT-pyexit-ragtree-2026-12-20.md(rag py 563→70/kb-app py 归零/B 组判定)。
+>
+> **2026-12-20 产线独立核验(本机 wust-b 隧道实测,非转录)**:
+> - worker pod=`intellect-rag-go:v0.42.16.9-arm64`,args=`-stream-prefix te -group
+>   intellect_svr_task_broker -i $(POD_NAME) -allow-production-queue`(四键活体)
+> - combined pod=`kb-combined:0.42.16`,args=`--disable-datasync --disable-taskexecutor`
+> - combined /proc 全扫进程=entrypoint+rag-server+kb-platform,**零 python 进程**
+> - worker 日志=`ingest pipeline assembled` 五 caps 全 true+`production_queue=true`
+> - preflight(v0.42.16.9 pod 内复跑存档):caps 五真;te.0.common xlen=15/Pending=0/Lag=0;
+>   dataflow_unfinished=0;memory_unfinished=0;failed_by_type={"":16}(历史默认型,非阻塞);
+>   **零 blocker**
+> - RAG PG 实测:total_tasks=19(全默认型);**dataflow 任务全历史=0 行**;
+>   user_canvas=73 行,唯一 dataflow canvas=`测试智能体创建1`(3c8fa130f7,零执行)
 
-## 临界路径主线(#1→#8=python 进程归零)
+## 临界路径主线(#1→#8=python 进程归零)——**全部达成 ✅**
 
-| # | 项 | 性质 | 状态 | 备注 |
-|---|---|---|---|---|
-| 1 | arm64 Jenkins 节点 `~/ragflow-native-libs` 固化核验 | 人工/运维 | ⬜ | 词典束(marker rag/huqie.trie)+模型;脚本 fail-fast 带指引(R6-WDR-01)。**工程化消解备选**=词典束 bake 进 -full+脚本宿主→镜像回退(消节点状态依赖,待拍板) |
-| 2 | Jenkins 真实列车首跑 | 运行验证 | ⬜ | 本地重放 4 轮绿;节点环境(dpkg/网络/路径)未实证新脚本 |
-| 3 | v0.42.16 四仓 tag+列车起跑 | 用户决策 | ⬜ | 四仓 simon 已就绪;**main vs simon 差异待同步**(本批提交均走 simon) |
-| 4 | preflight 生产勘验 | 工程/运维 | ⬜ | 现产 pod(CGO=0)即可跑:流积压/任务分桶/dataflow 计数;caps 五真须 v0.42.16 pod |
-| 5 | dataflow 未清任务处置 | 用户决策 | ⬜ | blocker=dataflow_unfinished>0 → python 排干或确认弃用(翻转=判死,F-D1) |
-| 6 | **四键翻转**(R6-DEP-04) | **用户拍板** | ⬜ | replicas 1/te/生产组/allowProductionQueue;规程已归档 kb-app values ragGo.worker 注释块 |
-| 7 | 并行观察窗 | 运行 | ⬜ | python task_executor 在线回滚窗口(同组先认领者处理);验活=真实任务 Go 侧完成 |
-| 8 | python task_executor 退役 | 工程 | ⬜ | entrypoint `--disable-taskexecutor` flag 已在(2026-12-18 核实);翻转 combined args→**python 进程归零** |
+| # | 项 | 状态 | 达成证据 |
+|---|---|---|---|
+| 1 | 节点词典/模型固化 | ✅ | 工程化消解:词典烤入镜像(full-r3+infinity r3,D-PCP-17d/23),节点宿主状态依赖消除 |
+| 2 | Jenkins 真实列车首跑 | ✅ | kb-app-release **#153 六段全绿 SUCCESS(43m57s)** |
+| 3 | v0.42.16 四仓 tag+列车 | ✅ | tag 已切(rag=bb215a4f 等,含 12-18 管道重写,ancestry 实证 YES);v0.42.16→.9 镜像链 |
+| 4 | preflight 勘验 | ✅ | 零 blocker+五 caps 全 true(12-19 首跑+12-20 本机复跑存档) |
+| 5 | dataflow 未清处置 | ✅ | dataflow_unfinished=**0**(无任务可排干) |
+| 6 | 四键翻转(R6-DEP-04) | ✅ | 12-19 用户拍板;values 四键+产线 args 实证(见顶部) |
+| 7 | 并行观察窗 | ✅ | TASKEXE 双名/S4-04 pending 0;三格式验活成立后退役 |
+| 8 | python task_executor 退役 | ✅ | combined `--disable-taskexecutor`+**12-20 /proc 实扫零 python** |
+| — | E 验活 | ✅ | 三格式 Go 全链:txt=3/md=6/**pdf=86 chunks(DeepDoc Native)**+检索 200 命中(similarity 0.678) |
 
-## 并行拍板(#9/#10)
+**python 归零(最终目标)达成。** 生产摄取=Go worker(0.42.16.9)单执行方;交付面 0.42.13 已退;
+连接器同步=rag-go SourceDispatch;跟进批 D-PCP-24(Consume 超时)/23(词典烤入)/21(checksum
+注解)/19(UI 串行上传)四项全部上线。
 
-| # | 项 | 性质 | 状态 | 备注 |
-|---|---|---|---|---|
-| 9 | dataflow runner Go 消费接线 | 工程(另批) | ⬜ | dsl pipeline 编排底座已移植(20 测绿,含 Run 端到端);缺 rag 侧 te.* 消费+F-D1 guard 改造 |
-| 10 | 或:确认生产零 dataflow 使用→直接退役该任务族 | 用户决策 | ⬜ | 拍板材料=生产 DB 查询(task 行 dataflow* 计数+canvas 面 dataflow 管道使用)——与 #5 同源 |
+## 并行拍板(#9/#10)——材料齐备,建议已成型
+
+| # | 项 | 状态 | 判定 |
+|---|---|---|---|
+| 9 | dataflow runner Go 消费接线 | **建议=暂缓** | 生产零需求:任务全历史 0 行+唯一 canvas=测试残留+**dsl-service 生产未部署=创建面结构性不可达**。dsl 仓 pipeline 底座(20 测绿)保留待命 |
+| 10 | 或:确认零使用→退役该任务族 | **判定=保持 F-D1 诚实失败守卫** | 不删 guard(保护唯一测试 canvas 潜在 rerun 不被静默损坏);数据卫生=测试 canvas 建议归档(用户操作) |
+| — | 前置联动 | ⬜ | 未来 dataflow 产品化=dsl-service 部署(D-T6-04)→#9 接线批→F-D1 改造,三步同窗 |
 
 ## 摄取域另批(不阻塞 python 归零)
 
@@ -47,15 +64,18 @@
 
 | 项 | 性质 | 状态 | 备注 |
 |---|---|---|---|
-| dsl-service 生产部署 | 运维+拍板 | ⬜ | agents/agentbots 切流前置(D-T6-04);镜像已有 |
-| UI 走查+生产观察窗 | 用户操作 | ⬜ | v0.42.13 起挂 |
+| dsl-service 生产部署 | 运维+拍板 | ⬜ | agents/agentbots 切流前置(D-T6-04);镜像已有;**dataflow 产品化三步同窗首步** |
+| UI 走查+R6-FU-01(.9 滚动后 UI 级检索回归) | 用户操作 | ⬜ | 用户 web 会话过期未重跑;.8→.9 仅 worker 侧差异,.8 已验结果继续有效 |
+| keychain hub 登录态恢复 | 用户手动 | ⬜ | puller robot 覆盖了个人 docker login 条目 |
 | F-S1(system tokens 页 vs W6 冲突) | 产品决策 | ⬜ | 长期挂起 |
+| 节点 docker 18.9 升级 | 运维 | ⬜ | 升级后关 ragGo.seccompUnconfined+移除 D-PCP-17d 缝 |
 
 ## 加固批(2026-12-18 新登记)
 
 | 项 | 性质 | 状态 | 备注 |
 |---|---|---|---|
-| combined/Dockerfile.rag-go tiktoken wget `;` 链加固 | 工程(小) | ⬜ | F-WDR-03 同形状(吞 wget 失败,v0.42.14 世代潜伏,生产靠运维表掩盖);rag-go 独立镜像轨已根治(COPY 仓根) |
+| ~~tiktoken wget `;` 链加固~~ | 工程(小) | ✅ | rag-go 轨=根治(COPY 仓根);combined Dockerfile.combined 实测 `&&` 链(12-20 核查)无同形状风险 |
+| worker checksum 注解 chart 设计改进 | 工程(小) | ⬜ | D-PCP-21 绕过(rollout restart)已生效;chart 侧改进另批 |
 | -full 镜像维护节奏 | 可选 | ⬜ | go.mod crate 升级后重建(自动回退已兜底,重建只为保列车时长) |
 
 
@@ -73,10 +93,31 @@
 | 连接器域残项 | 不变（dingtalk_ai_table 入 B 组 backlog B8） |
 | B 组 backlog（新登记 9 项） | B1 评测框架/B2 13 分块模板/B3 音频悬空接线/B4 title_chunker/B5 resume/B6 figure/B7 chunk_feedback 向量层/B8 dingtalk/B9 SM4——排期另批 |
 
+## B 组迁移判定批（2026-12-20，承上表「B 组 backlog」行的对账增量）
+
+> 用户规则：对照上游 RAGFlow Go 实现——有 Go 解决方案的项参考迁移并删 python，没有的保留。
+> 上游真源=fork tag `upstream-lock-b05535a8c`。判定依据=agentui
+> `tests/e2e-tests/outline/bgroup-migration-research.md`；Spec=`spec/bgroup-migration-spec.md`。
+
+| 项 | 判定 | 本批处置 |
+|---|---|---|
+| B2 13 分块模板 / B3 音频 / B4 title_chunker / B6 figure | 上游**有** Go（15 模板注册表+10 chunker 组件+Image2Text 图注链） | **迁移**（A2 窄缝同步）：上游 `ingestion/component/{schema,globals,chunker}`+父包闭包+`chunkcache`+`service/billing`+`rag/prompts`+`modelcontext`+storage(裁剪) 同步入 rag `internal/upstream`；窄 `runtime` shim（不引 eino）；`ingestpipeline` 新分块腿 `chunker_dispatch.go`（分派表=模板 JSON 实证：qa→QA/table→Table/manual→Manual/one·picture·audio→One/paper·book·laws→Title/presentation→Page/email→Token/tag→General）；storage 缝=worker 装配注入 objstore 适配器 |
+| B1 评测框架 | 上游**无**（ONTOWEB 自研，上游 harness evals≠KB 评测） | **保留** `evaluation_service.py`（注记：python API 面已删、零消费方） |
+| B5 resume | 上游**无**（python 树已删、Go 零对应；extractor "resume"=断点续跑误命中） | **保留** resume 树 9 文件+`rag/nlp/{__init__,surname}.py` 依赖闭包 |
+| B7 chunk_feedback | python 已于 C 批删净、Go httpapi 已有面 | **已闭环**注记，无动作 |
+| B8 dingtalk_ai_table | 上游**无**连接器（仅 channels/dingtalk 聊天通道） | **保留** `dingtalk_ai_table_connector.py` |
+| B9 SM4 | 上游零 SM4 | **保留** `crypto_utils.py` |
+| rag/nlp/query.py | `internal/lexical` 生产已等效替代 | **删**（零消费方） |
+| rag/flow 主体 | 上游 Go pipeline 全量+我方 ingestpipeline 在产 | **删** |
+| 协议锚 task_executor.py | B2/B3 迁移后锚死 | **删**（行号注释转历史指针，C 批先例） |
+
+**删码=43 py，口袋 70→27**。坑与纪律：①上游组件父包=互联整体，闭包收敛按 build 误差全顶层同步（29 文件）；②glebarez(go-sqlite)+modernc 双注册 "sqlite" 驱动=同时链接即 panic（kgraph 先例注释在案）——**生产二进制仅链 glebarez 无险**，测试二进制统一改 glebarez 空导入（ingestpipeline handler_test 先改）；③full-r3 builder=commit 镜像 ENTRYPOINT=/bin/sh，docker run 须 `--entrypoint /bin/bash`（F-NWD-12 再+1）；④golden 再生成器三件 import 被删模块——黄金件已入库，再生成前置=`git checkout <本批删码前提交> -- rag/app rag/flow rag/svr`（冻结程序先例）。B 组残余=resume（B5）与评测（B1）保留、tag 模板的 LLM 词条抽取不随本批（chunk 形状已走 General）、媒体 ASR/图注模型分派腿随闭包在库（media_dispatch/dispatch_model），生产生效随 v0.42.17+ 列车。
+
 ## 判定口径注记
 
-- python 归零判定=combined pod 进程清单仅剩引擎侧零进程+task_executor 消失
-  (实证口径同 v0.42.13 §15:`ps` 输出无 python 业务进程)。
-- 翻转回滚=revert 四键再 ArgoCD sync(python 未撤前无损,#8 之后回滚=恢复 args 再 sync)。
-- 观察窗时长沿用先例口径:RULES 切流 D10=双跑 ≥1 周;worker 翻转建议 ≥1 个自然摄取周期
-  (连接器 CronJob 5min 节奏+真实文档 parse 全链)且零 5xx/零 honest-fail。
+- python 归零判定=combined pod 进程清单仅剩引擎侧零进程+task_executor 消失——
+  **2026-12-20 /proc 全扫实测通过(entrypoint+rag-server+kb-platform,零 python)**。
+- 翻转回滚=revert 四键再 ArgoCD sync;#8 之后回滚=删 extraArgs 的 --disable-taskexecutor
+  行再 sync(values 注释块已载,含 conf 路径 D-PCP-05 口径)。
+- 观察窗先例口径:RULES 切流 D10=双跑 ≥1 周;worker 翻转实际=12-19 翻转+三格式验活同日
+  完成,12-20 复核零 pending/零 blocker——稳定。
