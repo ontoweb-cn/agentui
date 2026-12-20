@@ -216,3 +216,178 @@ describe('runSyncCycle', () => {
 afterEach(() => {
   vi.restoreAllMocks();
 });
+
+// ── wave2:kb 三表目录 reconcile(默认关) ────────────────────────────────────
+
+describe('wave2 kb 目录 reconcile', () => {
+  const waveDeps = (overrides: Partial<SyncCycleDeps> = {}): SyncCycleDeps => ({
+    aistackAdminKey: 'sk-admin',
+    gatewayApiKey: 'gw-key',
+    providerKey: 'sk-consumer',
+    dryRun: false,
+    fetchAistack: async () => ({ ok: true, data: { items: ROUTES } }),
+    gatewayGet: async () => ({ ok: true, data: { providers: [] } }),
+    gatewayPut: async () => ({ ok: true, data: { status: 'ok' } }),
+    ...overrides,
+  });
+  const ragFetchStub = () => {
+    const calls: Array<{ method: string; url: string; body: unknown }> = [];
+    const state = {
+      providers: [] as Array<{ name: string }>,
+      instances: [] as Array<Record<string, unknown>>,
+      models: {} as Record<string, Array<{ model_name: string }>>,
+    };
+    const impl = async (method: string, url: string, body?: unknown) => {
+      calls.push({ method, url, body });
+      const json = (data: unknown) => ({
+        ok: true,
+        status: 200,
+        data,
+        message: '',
+      });
+      if (url.endsWith('/api/v1/providers') && method === 'GET') {
+        return json(state.providers);
+      }
+      if (url.endsWith('/api/v1/providers') && method === 'POST') {
+        state.providers.push(body as { name: string });
+        return json(body);
+      }
+      const instRe = /\/instances$/;
+      if (instRe.test(url) && method === 'GET') {
+        return json(state.instances);
+      }
+      if (instRe.test(url) && method === 'POST') {
+        state.instances.push(body as Record<string, unknown>);
+        for (const m of (body as { model_info?: [] }).model_info ?? []) {
+          (state.models[(body as { instance_name: string }).instance_name] ??=
+            []).push(m);
+        }
+        return json(body);
+      }
+      const modelRe = /\/instances\/([^/]+)\/models$/;
+      if (modelRe.test(url) && method === 'GET') {
+        const inst = decodeURIComponent(url.match(modelRe)![1]);
+        return json(state.models[inst] ?? []);
+      }
+      if (modelRe.test(url) && method === 'POST') {
+        const inst = decodeURIComponent(url.match(modelRe)![1]);
+        (state.models[inst] ??= []).push(body as { model_name: string });
+        return json(body);
+      }
+      return { ok: false, status: 404, data: null, message: 'not found' };
+    };
+    return { calls, impl, state };
+  };
+
+  const ROUTES_W2 = [
+    {
+      name: 'qwen3-embedding-4b',
+      categories: ['embedding'],
+      ready_targets: 1,
+      meta: {},
+    },
+    { name: 'GLM-9B', categories: ['llm'], ready_targets: 1, meta: {} },
+    { name: 'GLM-5.3-Flash-w8a8', categories: ['llm'], ready_targets: 0 }, // standby
+  ];
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('w1 默认关闭:kb.enabled=false 且 ragFetch 零调用(默认行为零变化)', async () => {
+    const stub = ragFetchStub();
+    const report = await runSyncCycle(
+      waveDeps({
+        ragFetch: stub.impl,
+        fetchAistack: async () => ({ ok: true, data: { items: ROUTES_W2 } }),
+      }),
+    );
+    expect(report.kb.enabled).toBe(false);
+    expect(stub.calls.length).toBe(0);
+  });
+
+  it('w2 开启+dry-run:kb plan 报告 ready 缺行清单,零 rag 写', async () => {
+    vi.stubEnv('AISTACK_SYNC_WAVE2_ENABLED', 'true');
+    vi.stubEnv('AISTACK_API_KEY', 'sk-shared');
+    const stub = ragFetchStub();
+    const report = await runSyncCycle(
+      waveDeps({
+        ragFetch: stub.impl,
+        fetchAistack: async () => ({ ok: true, data: { items: ROUTES_W2 } }),
+        dryRun: true,
+      }),
+    );
+    expect(report.kb.enabled).toBe(true);
+    expect(report.kb.addModels.sort()).toEqual([
+      'GLM-9B',
+      'qwen3-embedding-4b',
+    ]);
+    expect(report.kb.keepModels).toBe(0);
+    const posts = stub.calls.filter((c) => c.method === 'POST');
+    expect(posts.length).toBe(0);
+  });
+
+  it('w3 开启+apply+kb 空库:provider+单调用多模型实例(类型随类别)', async () => {
+    vi.stubEnv('AISTACK_SYNC_WAVE2_ENABLED', 'true');
+    vi.stubEnv('AISTACK_API_KEY', 'sk-shared');
+    const stub = ragFetchStub();
+    const report = await runSyncCycle(
+      waveDeps({
+        ragFetch: stub.impl,
+        fetchAistack: async () => ({ ok: true, data: { items: ROUTES_W2 } }),
+      }),
+    );
+    expect(report.kb.addModels.sort()).toEqual([
+      'GLM-9B',
+      'qwen3-embedding-4b',
+    ]);
+    const provPost = stub.calls.find(
+      (c) => c.method === 'POST' && c.url.endsWith('/api/v1/providers'),
+    );
+    expect(provPost?.body).toEqual({ provider_name: 'aistack' });
+    const instPost = stub.calls.find(
+      (c) => c.method === 'POST' && /\/instances$/.test(c.url),
+    );
+    expect(instPost?.body).toMatchObject({
+      instance_name: 'kb-sync',
+      llm_factory: 'GPUStack',
+      api_key: 'sk-shared',
+    });
+    const info = (
+      instPost?.body as {
+        model_info: Array<{ model_name: string; model_type: string }>;
+      }
+    ).model_info;
+    const emb = info.find((m) => m.model_name === 'qwen3-embedding-4b');
+    expect(emb?.model_type).toBe('embedding');
+    expect(info.find((m) => m.model_name === 'GLM-9B')?.model_type).toBe('llm');
+    expect(
+      info.find((m) => m.model_name === 'GLM-5.3-Flash-w8a8'),
+    ).toBeUndefined();
+  });
+
+  it('w4 开启+apply+行已存在:零 rag 写(幂等)', async () => {
+    vi.stubEnv('AISTACK_SYNC_WAVE2_ENABLED', 'true');
+    vi.stubEnv('AISTACK_API_KEY', 'sk-shared');
+    const stub = ragFetchStub();
+    stub.state.providers.push({ name: 'aistack' });
+    stub.state.instances.push({
+      instance_name: 'kb-sync',
+      llm_factory: 'GPUStack',
+    });
+    stub.state.models['kb-sync'] = [
+      { model_name: 'qwen3-embedding-4b' },
+      { model_name: 'GLM-9B' },
+    ];
+    const report = await runSyncCycle(
+      waveDeps({
+        ragFetch: stub.impl,
+        fetchAistack: async () => ({ ok: true, data: { items: ROUTES_W2 } }),
+      }),
+    );
+    expect(report.kb.addModels).toEqual([]);
+    expect(report.kb.keepModels).toBe(2);
+    const writes = stub.calls.filter((c) => c.method === 'POST');
+    expect(writes.length).toBe(0);
+  });
+});

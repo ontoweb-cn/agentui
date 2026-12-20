@@ -21,6 +21,7 @@
 // 周期后再试(参照 BFF aistack 代理 3 次/30s 形态的周期级放大)。
 
 import { LLM_BASE } from '../routes/llm-proxy';
+import { resolveRagToken } from './rag-fetch';
 
 const AISTACK_SYNC_PROVIDER_ID =
   process.env.AISTACK_SYNC_PROVIDER_ID?.trim() || 'aistack';
@@ -36,6 +37,43 @@ const AISTACK_SYNC_CONSECUTIVE_FAILURE_LIMIT = Number(
 );
 const GATEWAY_FETCH_TIMEOUT_MS = 15_000;
 const AISTACK_FETCH_TIMEOUT_MS = 20_000;
+
+// ── D2 wave2:kb 三表目录 reconcile(docs/d1b-tenant-key-provisioning.md §4)──
+// 默认关闭(AISTACK_SYNC_WAVE2_ENABLED);开启后把 aistack ready 目录以共享
+// 消费 key 写入 kb 三表(provider/instance/models),与网关 registry 同源对齐。
+// 红线:只写目录,永不触碰租户绑定(embd_id/llm_id);按租户 key 的实例行归
+// D1b 发放脚本(scripts/d1b-provision-tenant-keys.mjs),本 wave 不代办。
+const KB_WAVE2_ENABLED = () =>
+  (process.env.AISTACK_SYNC_WAVE2_ENABLED || '').trim().toLowerCase() ===
+  'true';
+const KB_PROVIDER_NAME =
+  process.env.AISTACK_SYNC_KB_PROVIDER_NAME?.trim() || 'aistack';
+const KB_INSTANCE_NAME =
+  process.env.AISTACK_SYNC_KB_INSTANCE_NAME?.trim() || 'kb-sync';
+const KB_INSTANCE_BASE = ensureTrailingSlash(
+  process.env.AISTACK_SYNC_KB_INSTANCE_BASE_URL?.trim() || `${AISTACK_BASE}/`,
+);
+// 惰性读取:测试用 vi.stubEnv 注入(模块加载期固化会失效,同 F-1 教训)。
+const kbApiKey = () =>
+  process.env.AISTACK_SYNC_KB_API_KEY?.trim() ||
+  process.env.AISTACK_API_KEY?.trim() ||
+  '';
+const GPUSTACK_FACTORY = 'GPUStack';
+
+function ensureTrailingSlash(s: string): string {
+  const t = s.replace(/\/+$/, '');
+  return t.endsWith('/') ? t : `${t}/`;
+}
+
+// aistack 路由类别→kb model_type(嵌入/重排/图像/默认 llm)
+function routeModelType(categories: unknown): string {
+  const cats = Array.isArray(categories) ? categories.map(String) : [];
+  const has = (k: string) => cats.some((c) => c.toLowerCase().includes(k));
+  if (has('embedding')) return 'embedding';
+  if (has('rerank')) return 'rerank';
+  if (has('image')) return 'image';
+  return 'llm';
+}
 
 // 模型路由名进入网关 model id 的白名单:跨 Org 前缀(owner/route)跳过,含 @/
 // 空白的名字与 kb 复合 ID 解析冲突,跳过(评审设计要求 5)。
@@ -186,6 +224,32 @@ export interface SyncCycleDeps {
   ) => Promise<
     { ok: true; data: unknown } | { ok: false; status: number; message: string }
   >;
+  /**
+   * wave2 可选:kb 三表(直连 rag-go)读改写。生产接线在 runGuardedCycle
+   * (resolveRagToken→显式 Authorization;tests 注入桩)。
+   */
+  ragFetch?: (
+    method: string,
+    url: string,
+    body?: unknown,
+  ) => Promise<{
+    ok: boolean;
+    status: number;
+    data: unknown;
+    message: string;
+  }>;
+}
+
+export interface KbWaveReport {
+  enabled: boolean;
+  provider: string;
+  instance: string;
+  /** 计划/已补登记的模型名(=ready 目录中 kb 三表缺行者)。 */
+  addModels: string[];
+  keepModels: number;
+  /** enabled=false 或凭据缺失时的原因说明。 */
+  skipped?: string;
+  errors: string[];
 }
 
 export interface SyncCycleReport {
@@ -200,7 +264,148 @@ export interface SyncCycleReport {
   skippedExisting: string[];
   standby: string[];
   skipped: string[];
+  /** wave2(kb 三表目录 reconcile)报告;默认 enabled=false 零影响。 */
+  kb: KbWaveReport;
   errors: string[];
+}
+
+// ── wave2:kb 三表目录 reconcile(默认关,红线=只写目录不碰绑定) ────────────────
+// 读:providers → GPUStack instances → kb-sync 实例的 models;写:缺 provider
+// 则建、缺实例则单调用多模型建、缺模型则逐个补登记;永不删除、永不改他行。
+// 返回 true=本轮执行过写操作(供 wave1 零写早退判定参考)。
+async function reconcileKbCatalog(
+  routes: unknown[],
+  report: SyncCycleReport,
+  deps: SyncCycleDeps,
+  dryRun: boolean,
+): Promise<boolean> {
+  const kb = report.kb;
+  const ragFetch = deps.ragFetch;
+  if (!ragFetch) {
+    kb.skipped = 'ragFetch 未注入(生产接线缺失/测试未桩)';
+    return false;
+  }
+  const rag = async (method: string, url: string, body?: unknown) =>
+    ragFetch(method, url, body);
+  const base = RAG_BASE_PLACEHOLDER();
+  // ready 目录全集(新登记+已存在)=wave2 的对齐目标
+  const ready = [
+    ...report.skippedExisting,
+    ...report.upsertModels.map((m) => m.name),
+  ];
+  const typeOf = new Map<string, string>();
+  for (const raw of routes) {
+    if (!raw || typeof raw !== 'object') continue;
+    const route = raw as Record<string, unknown>;
+    const name = typeof route.name === 'string' ? route.name.trim() : '';
+    if (name) typeOf.set(name, routeModelType(route.categories));
+  }
+
+  // 读现状
+  const provRes = await rag('GET', `${base}/api/v1/providers`);
+  if (!provRes.ok) {
+    kb.errors.push(`kb providers GET 失败: HTTP ${provRes.status}`);
+    return false;
+  }
+  const providers = Array.isArray(provRes.data) ? provRes.data : [];
+  const hasProvider = providers.some((p) => p?.name === KB_PROVIDER_NAME);
+  const instRes = await rag(
+    'GET',
+    `${base}/api/v1/providers/${encodeURIComponent(GPUSTACK_FACTORY)}/instances`,
+  );
+  if (!instRes.ok) {
+    kb.errors.push(`kb instances GET 失败: HTTP ${instRes.status}`);
+    return false;
+  }
+  const instances = Array.isArray(instRes.data) ? instRes.data : [];
+  const instance = instances.find((i) => i?.instance_name === KB_INSTANCE_NAME);
+  let existingModels = new Set<string>();
+  if (instance) {
+    const mRes = await rag(
+      'GET',
+      `${base}/api/v1/providers/${encodeURIComponent(GPUSTACK_FACTORY)}/instances/${encodeURIComponent(KB_INSTANCE_NAME)}/models`,
+    );
+    if (mRes.ok) {
+      const rows = Array.isArray(mRes.data) ? mRes.data : [];
+      existingModels = new Set(rows.map((m) => m?.model_name));
+    } else {
+      kb.errors.push(
+        `kb models GET 失败: HTTP ${mRes.status}(fail-closed,本轮不写)`,
+      );
+      return false;
+    }
+  }
+  kb.addModels = ready.filter((n) => !existingModels.has(n));
+  kb.keepModels = ready.length - kb.addModels.length;
+  if (!dryRun && !kbApiKey()) {
+    kb.skipped =
+      '缺 AISTACK_SYNC_KB_API_KEY/AISTACK_API_KEY——实例行需要消费 key';
+    return false;
+  }
+  if (kb.addModels.length === 0 && hasProvider && instance) return false;
+  if (dryRun) return false;
+
+  // 写(provider 缺→建;实例缺→单调用多模型;实例在→逐模型补)
+  let wrote = false;
+  if (!hasProvider) {
+    const r = await rag('POST', `${base}/api/v1/providers`, {
+      provider_name: KB_PROVIDER_NAME,
+    });
+    if (!r.ok) {
+      kb.errors.push(`kb provider POST 失败: HTTP ${r.status} ${r.message}`);
+      return wrote;
+    }
+    wrote = true;
+  }
+  const modelInfo = kb.addModels.map((name) => ({
+    model_name: name,
+    model_type: typeOf.get(name) ?? 'llm',
+    max_tokens: 0,
+  }));
+  if (!instance) {
+    if (modelInfo.length === 0) return wrote;
+    const r = await rag(
+      'POST',
+      `${base}/api/v1/providers/${encodeURIComponent(GPUSTACK_FACTORY)}/instances`,
+      {
+        instance_name: KB_INSTANCE_NAME,
+        llm_factory: GPUSTACK_FACTORY,
+        api_key: kbApiKey(),
+        base_url: KB_INSTANCE_BASE,
+        region: 'default',
+        model_info: modelInfo,
+      },
+    );
+    if (!r.ok) {
+      kb.errors.push(`kb instance POST 失败: HTTP ${r.status} ${r.message}`);
+      return wrote;
+    }
+    wrote = true;
+  } else {
+    for (const m of modelInfo) {
+      const r = await rag(
+        'POST',
+        `${base}/api/v1/providers/${encodeURIComponent(GPUSTACK_FACTORY)}/instances/${encodeURIComponent(KB_INSTANCE_NAME)}/models`,
+        m,
+      );
+      if (!r.ok) {
+        kb.errors.push(
+          `kb model ${m.model_name} POST 失败: HTTP ${r.status} ${r.message}`,
+        );
+      } else {
+        wrote = true;
+      }
+    }
+  }
+  return wrote;
+}
+
+// kb 三表上游根地址(直连 rag-go,与 RAG_GO_RULES 的 providers 路由同源)。
+function RAG_BASE_PLACEHOLDER(): string {
+  return (
+    process.env.AISTACK_SYNC_KB_RAG_BASE_URL?.trim().replace(/\/+$/, '') ||
+    'http://intellect-rag-rag-go.intellect.svc.cluster.local:9382'
+  );
 }
 
 // 单周期 reconcile:plan(纯函数)→(非 dry-run)网关 PUT 序列。
@@ -220,6 +425,14 @@ export async function runSyncCycle(
     skippedExisting: [],
     standby: [],
     skipped: [],
+    kb: {
+      enabled: false,
+      provider: KB_PROVIDER_NAME,
+      instance: KB_INSTANCE_NAME,
+      addModels: [],
+      keepModels: 0,
+      errors: [],
+    },
     errors: [],
   };
   const routesRes = await deps.fetchAistack(
@@ -293,13 +506,27 @@ export async function runSyncCycle(
   const toUpsert = plan.upsertModels.filter((m) => !existingNames.has(m.name));
   report.upsertModels = toUpsert;
 
+  // wave2(kb 三表目录 reconcile)——默认关;开启时 dry-run 产 plan、apply 直接写
+  const wave2Enabled = KB_WAVE2_ENABLED();
+  report.kb.enabled = wave2Enabled;
+  let wave2Wrote = false;
+  if (wave2Enabled) {
+    wave2Wrote = await reconcileKbCatalog(routes, report, deps, deps.dryRun);
+  }
+
   if (deps.dryRun) {
     console.log(
-      `[aistack-sync] dry-run plan: provider=${sanitizeLogToken(plan.providerId)} existed=${providerExisted} newModels=[${toUpsert.map((m) => m.name).join(',')}] keepModels=${report.skippedExisting.length} standby=[${plan.standby.join(',')}] skipped=[${plan.skipped.join(',')}]`,
+      `[aistack-sync] dry-run plan: provider=${sanitizeLogToken(plan.providerId)} existed=${providerExisted} newModels=[${toUpsert.map((m) => m.name).join(',')}] keepModels=${report.skippedExisting.length} standby=[${plan.standby.join(',')}] skipped=[${plan.skipped.join(',')}]` +
+        (wave2Enabled
+          ? ` kb(provider=${report.kb.provider}/${report.kb.instance} addModels=[${report.kb.addModels.join(',')}] keep=${report.kb.keepModels}${report.kb.skipped ? ` skip=${report.kb.skipped}` : ''})`
+          : ''),
     );
+    if (wave2Enabled) {
+      for (const e of report.kb.errors) console.warn(`[aistack-sync] kb ${e}`);
+    }
     return report;
   }
-  if (toUpsert.length === 0 && !plan.createProvider) {
+  if (toUpsert.length === 0 && !plan.createProvider && !wave2Wrote) {
     return report;
   }
   if (plan.createProvider) {
@@ -394,6 +621,50 @@ async function runGuardedCycle(
     gatewayGet: (url) =>
       fetchJson(url, gatewayApiKey, GATEWAY_FETCH_TIMEOUT_MS),
     gatewayPut: (url, body) => putGatewayJson(url, gatewayApiKey, body),
+    ...(KB_WAVE2_ENABLED()
+      ? {
+          ragFetch: async (method: string, url: string, body?: unknown) => {
+            // 无会话上下文的后台任务:显式注入 admin token(动态登录→静态
+            // HARNESS token 兜底),不依赖用户会话;生产激活需二者其一可用。
+            const token =
+              (await resolveRagToken()) ||
+              process.env.HARNESS_INTELLECT_RAG_ADMIN_TOKEN ||
+              '';
+            const headers: Record<string, string> = {
+              'Content-Type': 'application/json',
+            };
+            if (token) {
+              headers['Authorization'] = token.startsWith('Bearer')
+                ? token
+                : `Bearer ${token}`;
+            }
+            const res = await fetch(url, {
+              method,
+              headers,
+              body: body === undefined ? undefined : JSON.stringify(body),
+              signal: AbortSignal.timeout(GATEWAY_FETCH_TIMEOUT_MS),
+            });
+            const text = await res.text().catch(() => '');
+            let data: unknown = null;
+            try {
+              data = text ? JSON.parse(text) : null;
+            } catch {
+              data = null;
+            }
+            const envelopeCode = (data as { code?: unknown } | null)?.code;
+            const ok =
+              res.ok && (envelopeCode === undefined || envelopeCode === 0);
+            return {
+              ok,
+              status: res.status,
+              data,
+              message: String(
+                (data as { message?: unknown } | null)?.message ?? '',
+              ),
+            };
+          },
+        }
+      : {}),
   };
   try {
     const report = await runSyncCycle(deps);
