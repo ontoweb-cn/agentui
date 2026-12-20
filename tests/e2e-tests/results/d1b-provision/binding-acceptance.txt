@@ -1,0 +1,24 @@
+D1b 绑定与验收记录(2026-12-20,无密钥内容)
+
+== 绑定前红线核查 ==
+tenant.embd_id(旧): qwen3-embedding-4b@gpustack-aistack@GPUStack
+→ 同模型换实例=纯计量归属切换,零重建风险
+
+== 绑定执行 ==
+PATCH /api/v1/users/me/models (identity headers=admin)
+body: {tenant_id:0000…, asr_id:"", embd_id:"qwen3-embedding-4b@kb-0000…@GPUStack", img2txt_id:"", llm_id:""}
+→ 200 {"code":0,"data":true,"message":"success"}
+DB 回读: embd_id = qwen3-embedding-4b@kb-00000000000000000000000000000000@GPUStack
+
+== D1 验收探针 ==
+POST https://ai.wust.edu.cn/aistack/v1/embeddings  (Authorization=租户 key)
+→ status 200
+→ model: qwen3-embedding-4b | usage: {"prompt_tokens":8,"total_tokens":8} | dims: 2560
+
+== 鉴权链端到端甄别(排障记录) ==
+get_key_pair(租户 key) → access=ac8bb768b1c1523d(与 api_keys 行一致)
+secret_key_digest verify=True | argon2 verify=True
+(中途 401 系传输 bug:cat 读 stdin 非 $0,printf 修正后通过)
+
+== metered_usage ==
+小时级 rollup,执行时点为空——归属核账待下一整点

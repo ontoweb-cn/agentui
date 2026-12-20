@@ -40,6 +40,13 @@ v0.8.4 起生产 BFF 是 gateway 模式,llm-proxy 把 `/proxy/v1/providers*` 整
 - 结果:aistack 建号 `svc-kb-0000…`(随机强密码)+铸 key `kb-0000…`(scope/白名单可配,secret 已入报告 JSON 存 `.tmp/d1b-report-0000.json`,gitignored)+kb 三表三行全建(provider=GPUStack 行租户归属 0000;instance `kb-0000…` api_key 52 字符;qwen3-embedding-4b(embedding)+Qwen3-Reranker-8B(rerank) 两模型)。幂等复跑=四级全 skip 退出码 0。
 - 期间误铸一把孤儿 key(id=57)已 DELETE 清理。
 
+## 4c. 租户绑定与 D1 验收(2026-12-20,全链闭环)
+
+- **红线核查在先**:切绑前实证当前生效 embedding 就是 `qwen3-embedding-4b`(旧实例 gpustack-aistack)——同模型换实例=纯计量归属切换,零向量空间风险,无需重建。
+- **绑定执行**:`PATCH /api/v1/users/me/models`(五键必填 tenant_id/asr_id/embd_id/img2txt_id/llm_id,caller 须为 owner——admin 满足),embd_id → `qwen3-embedding-4b@kb-00000000000000000000000000000000@GPUStack`;PATCH 200 + DB 回读实证;asr/img2txt/llm 原本为空,无清空副作用。rerank 未绑定(留待需要时同通道切)。
+- **D1 验收探针**:以租户 key(非共享 key)调 `/v1/embeddings` → **200**,qwen3-embedding-4b,usage 8 tokens,2560 维;metered_usage 为小时级 rollup,归属待下一整点核(观察项)。
+- **排障教训**:验收中途连环 401 全是假象——secret 文件传输用了 `sh -c 'cat > f' "$ARG"`(cat 读 stdin 不读 $0),探针拿到空 key;正确姿势 `printf %s "$0" > f`。甄别手段=aistack 自有鉴权函数链端到端校验(get_key_pair → access 查行 → secret_key_digest+argon2 双 verify 均 True),证明 key 本体从未有问题。
+
 ## 5. 工具用法(scripts/d1b-provision-tenant-keys.mjs)
 
 ```bash
