@@ -699,9 +699,15 @@ async function runGuardedCycle(
       skipping: false,
     };
     console.log(
-      `[aistack-sync] cycle done dryRun=${report.dryRun} routes=${report.routesSeen} models=${report.upsertModels.length} standby=${report.standby.length} skipped=${report.skipped.length} errors=${report.errors.length}`,
+      `[aistack-sync] cycle done dryRun=${report.dryRun} routes=${report.routesSeen} models=${report.upsertModels.length} standby=${report.standby.length} skipped=${report.skipped.length} errors=${report.errors.length}` +
+        ` kb(enabled=${report.kb.enabled} add=${report.kb.addModels.length} keep=${report.kb.keepModels}${report.kb.skipped ? ` skip=${report.kb.skipped}` : ''} kbErrors=${report.kb.errors.length})`,
     );
     for (const err of report.errors) console.warn(`[aistack-sync] ${err}`);
+    // wave2 错误此前只在 dry-run 打印,非 dry-run 静默——盲区已修(0.8.5 首轮
+    // 写入失败无日志的教训)。
+    for (const err of report.kb.errors) {
+      console.warn(`[aistack-sync] kb ${err}`);
+    }
   } catch (err) {
     CONSECUTIVE.failures += 1;
     lastSnapshot = {
