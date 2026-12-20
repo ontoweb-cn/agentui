@@ -43,11 +43,14 @@ const AISTACK_FETCH_TIMEOUT_MS = 20_000;
 // 消费 key 写入 kb 三表(provider/instance/models),与网关 registry 同源对齐。
 // 红线:只写目录,永不触碰租户绑定(embd_id/llm_id);按租户 key 的实例行归
 // D1b 发放脚本(scripts/d1b-provision-tenant-keys.mjs),本 wave 不代办。
+const GPUSTACK_FACTORY = 'GPUStack';
 const KB_WAVE2_ENABLED = () =>
   (process.env.AISTACK_SYNC_WAVE2_ENABLED || '').trim().toLowerCase() ===
   'true';
+// kb 三表的 provider 行=工厂目录名(GPUStack;目录无 'aistack' 工厂,rag-go
+// PUT 返回 code=102 "Provider 'aistack' is not allowed" 实证)。
 const KB_PROVIDER_NAME =
-  process.env.AISTACK_SYNC_KB_PROVIDER_NAME?.trim() || 'aistack';
+  process.env.AISTACK_SYNC_KB_PROVIDER_NAME?.trim() || GPUSTACK_FACTORY;
 const KB_INSTANCE_NAME =
   process.env.AISTACK_SYNC_KB_INSTANCE_NAME?.trim() || 'kb-sync';
 const KB_INSTANCE_BASE = ensureTrailingSlash(
@@ -58,8 +61,6 @@ const kbApiKey = () =>
   process.env.AISTACK_SYNC_KB_API_KEY?.trim() ||
   process.env.AISTACK_API_KEY?.trim() ||
   '';
-const GPUSTACK_FACTORY = 'GPUStack';
-
 function ensureTrailingSlash(s: string): string {
   const t = s.replace(/\/+$/, '');
   return t.endsWith('/') ? t : `${t}/`;
@@ -327,7 +328,8 @@ async function reconcileKbCatalog(
     );
     if (mRes.ok) {
       const rows = Array.isArray(mRes.data) ? mRes.data : [];
-      existingModels = new Set(rows.map((m) => m?.model_name));
+      // rag-go 模型列表契约:字段是 name/model_types(非 DB 列名 model_name)。
+      existingModels = new Set(rows.map((m) => m?.name));
     } else {
       kb.errors.push(
         `kb models GET 失败: HTTP ${mRes.status}(fail-closed,本轮不写)`,
@@ -624,16 +626,37 @@ async function runGuardedCycle(
     ...(KB_WAVE2_ENABLED()
       ? {
           ragFetch: async (method: string, url: string, body?: unknown) => {
-            // 无会话上下文的后台任务:显式注入 admin token(动态登录→静态
-            // HARNESS token 兜底),不依赖用户会话;生产激活需二者其一可用。
+            // 无会话上下文的后台任务,凭据二选一:
+            // ① RAG_IDENTITY_HEADERS(JSON)=legacy X-Intellect-* 身份头通道
+            //   (与 proxy.ts 注入同构,默认开,RAG_LEGACY_HEADERS_ENABLED 未关即有效);
+            // ② admin token(动态登录→HARNESS 静态 token 兜底)。
+            const headers: Record<string, string> = {
+              'Content-Type': 'application/json',
+            };
+            const identityRaw = process.env.RAG_IDENTITY_HEADERS?.trim() || '';
+            if (identityRaw) {
+              try {
+                const id = JSON.parse(identityRaw) as Record<string, string>;
+                for (const [key, header] of [
+                  ['user', 'X-Intellect-User'],
+                  ['tenant', 'X-Intellect-Tenant'],
+                  ['team', 'X-Intellect-Team'],
+                  ['project', 'X-Intellect-Project'],
+                  ['role', 'X-Intellect-Role'],
+                ] as const) {
+                  if (id[key]) headers[header] = id[key];
+                }
+              } catch {
+                console.warn(
+                  '[aistack-sync] RAG_IDENTITY_HEADERS 非法 JSON——忽略身份头',
+                );
+              }
+            }
             const token =
               (await resolveRagToken()) ||
               process.env.HARNESS_INTELLECT_RAG_ADMIN_TOKEN ||
               '';
-            const headers: Record<string, string> = {
-              'Content-Type': 'application/json',
-            };
-            if (token) {
+            if (token && !identityRaw) {
               headers['Authorization'] = token.startsWith('Bearer')
                 ? token
                 : `Bearer ${token}`;

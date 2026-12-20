@@ -1,0 +1,7 @@
+[d1b] 使用 RAG_IDENTITY_HEADERS 身份头通道(跳过登录)
+[d1b] === 租户 00000000000000000000000000000000 (dryRun=false) ===
+[d1b]   user: skip(user exists)
+[d1b]   key: reuse(existing key; secret 不可再取)
+[d1b]   provider: skip(provider exists)
+[d1b]   instanceModels: skip(instance+models exist)
+[d1b]   WARN key 已存在但 secret 无法取回——如需补写实例行,设 env D1B_TENANT_KEY_00000000000000000000000000000000

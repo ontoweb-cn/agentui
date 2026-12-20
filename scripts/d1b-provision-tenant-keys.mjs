@@ -57,7 +57,9 @@ const AISTACK_INSTANCE_BASE = ensureTrailingSlash(
 const EMB_MODEL = process.env.D1B_EMBEDDING_MODEL || 'qwen3-embedding-4b';
 const RERANK_MODEL = process.env.D1B_RERANK_MODEL || 'Qwen3-Reranker-8B';
 const GPUSTACK_FACTORY = 'GPUStack';
-const PROVIDER_NAME = process.env.D1B_PROVIDER_NAME || 'aistack';
+// kb 三表的 provider 行=工厂目录名(GPUStack——目录无 'aistack' 工厂,
+// code=102 "not allowed" 实证);aistack 专属语义由 instance 行承载。
+const PROVIDER_NAME = process.env.D1B_PROVIDER_NAME || GPUSTACK_FACTORY;
 const KEY_SCOPE = process.env.D1B_KEY_SCOPE || ''; // 如 INFERENCE;空=不带 scope 字段
 const KEY_ALLOWED = (process.env.D1B_KEY_ALLOWED_MODELS || '')
   .split(',')
@@ -161,10 +163,12 @@ function normalizeTenant(raw) {
 // ── 单租户发放流程 ─────────────────────────────────────────────────────────
 
 function randomSecret() {
-  return crypto.randomBytes(18).toString('base64url');
+  // aistack 密码策略要求含 !@#$%^&*_+. 特殊字符——base64url 主体不保证出现,
+  // 追加固定合规段(特殊字符 !/_ + 数字 + 大小写)兜底。
+  return `${crypto.randomBytes(12).toString('base64url')}!${crypto.randomInt(10)}_Xq`;
 }
 
-async function provisionTenant(tenant, { dryRun, ragToken }) {
+async function provisionTenant(tenant, { dryRun, ragHeaders }) {
   const report = {
     tenant,
     username: `svc-kb-${tenant}`,
@@ -232,7 +236,9 @@ async function provisionTenant(tenant, { dryRun, ragToken }) {
     const r = await fetchJson('POST', `${AISTACK_BASE}/v2/api-keys`, adminHeaders(), body);
     if (r.ok) {
       report.steps.key = 'created';
-      tenantKey = r.data?.secret ?? r.data?.key ?? '';
+      // aistack ApiKeyPublic:secret 仅创建时在 value 字段返回
+      // (gpustack/schemas/api_keys.py:"only available when creating")。
+      tenantKey = r.data?.value ?? r.data?.secret ?? r.data?.key ?? '';
       if (!tenantKey)
         report.warnings.push('响应未含 secret 字段——请人工从 aistack 管理面取 key 填实例行');
       report.tenantKey = tenantKey;
@@ -243,16 +249,10 @@ async function provisionTenant(tenant, { dryRun, ragToken }) {
   }
 
   // 步骤 3:kb 三表(直连 rag-go;v0.8.4 起页面通道已被网关接管)
-  if (!dryRun && !tenantKey) {
-    report.steps.provider = report.steps.instanceModels =
-      'skip(无租户 key 可用——见 warnings)';
-    return report;
-  }
-  if (!ragToken) {
+  if (!ragHeaders) {
     report.steps.provider = report.steps.instanceModels = 'skip(无 RAG 凭据)';
     return report;
   }
-  const ragHeaders = { Authorization: ragToken };
   const provRes = await fetchJson('GET', `${RAG_BASE}/api/v1/providers`, ragHeaders);
   const provOk = ragOk(provRes);
   if (!provOk.ok) {
@@ -267,8 +267,10 @@ async function provisionTenant(tenant, { dryRun, ragToken }) {
   } else if (dryRun) {
     report.steps.provider = 'plan(create)';
   } else {
+    // rag-go 契约:provider 创建是 PUT /api/v1/providers(POST 是 404——
+    // internal/httpapi/providers.go:162;body provider_name 必填)。
     const r = await fetchJson(
-      'POST',
+      'PUT',
       `${RAG_BASE}/api/v1/providers`,
       ragHeaders,
       { provider_name: PROVIDER_NAME },
@@ -302,8 +304,10 @@ async function provisionTenant(tenant, { dryRun, ragToken }) {
         ).then((r) => ragOk(r))
       )
     : { ok: true, data: [] };
+  // rag-go 模型列表契约:字段是 name/model_types(前端 IProviderModelItem 同形,
+  // 非 DB 列名 model_name——实测 undefined 踩坑)。
   const existingModels = new Set(
-    (Array.isArray(modelRows.data) ? modelRows.data : []).map((m) => m?.model_name),
+    (Array.isArray(modelRows.data) ? modelRows.data : []).map((m) => m?.name),
   );
   const wantModels = [
     { model_name: EMB_MODEL, model_type: 'embedding', max_tokens: 0 },
@@ -367,34 +371,56 @@ async function runBatch(tenants, { dryRun, apply }) {
     if (norm.changed) {
       console.log(`[d1b] WARN ${norm.warning}`);
     }
-    let ragToken = '';
+    let ragHeaders = null;
     if (!process.env.D1B_SKIP_RAG) {
-      if (process.env.RAG_API_TOKEN) {
-        // 直连 token(运维预取的 rag JWT;生产 pod 无 email/password 亦无预置
-        // token,BFF 靠用户 JWT 透传——脚本真实发放时由运维提供本 env)。
-        ragToken = process.env.RAG_API_TOKEN.startsWith('Bearer')
-          ? process.env.RAG_API_TOKEN
-          : `Bearer ${process.env.RAG_API_TOKEN}`;
+      // 凭据三通道:①RAG_IDENTITY_HEADERS(legacy X-Intellect-* 身份头,与
+      // BFF proxy.ts 注入同构,RAG_LEGACY_HEADERS_ENABLED 默认开即有效);
+      // ②RAG_API_TOKEN(预取 JWT);③email+password RSA 登录。
+      const identityRaw = process.env.RAG_IDENTITY_HEADERS?.trim() || '';
+      if (identityRaw) {
+        try {
+          const id = JSON.parse(identityRaw);
+          ragHeaders = {};
+          for (const [key, header] of [
+            ['user', 'X-Intellect-User'],
+            ['tenant', 'X-Intellect-Tenant'],
+            ['team', 'X-Intellect-Team'],
+            ['project', 'X-Intellect-Project'],
+            ['role', 'X-Intellect-Role'],
+          ]) {
+            if (id[key]) ragHeaders[header] = id[key];
+          }
+          console.log('[d1b] 使用 RAG_IDENTITY_HEADERS 身份头通道(跳过登录)');
+        } catch {
+          console.log('[d1b] WARN RAG_IDENTITY_HEADERS 非法 JSON——忽略');
+        }
+      } else if (process.env.RAG_API_TOKEN) {
+        const t = process.env.RAG_API_TOKEN;
+        ragHeaders = { Authorization: t.startsWith('Bearer') ? t : `Bearer ${t}` };
         console.log('[d1b] 使用 RAG_API_TOKEN 直连(跳过登录)');
-      }
-      const { email, password } = ragCreds();
-      if (!ragToken && (!email || !password)) {
-        console.log('[d1b] WARN 无 RAG 凭据(RAG_API_TOKEN 或 email/password)——步骤 3 跳过(仅 aistack 侧)');
-      } else if (!ragToken) {
-        const login = await fetchJson('POST', `${RAG_BASE}/api/v1/auth/login`, {}, {
-          email,
-          password: encryptPassword(password),
-        });
-        const auth = login.headers?.get?.('authorization') || '';
-        if (login.ok && auth) ragToken = auth;
-        else console.log(`[d1b] WARN RAG 登录失败: HTTP ${login.status}——步骤 3 跳过`);
+      } else {
+        const { email, password } = ragCreds();
+        if (!email || !password) {
+          console.log('[d1b] WARN 无 RAG 凭据(RAG_IDENTITY_HEADERS/RAG_API_TOKEN/email+password)——步骤 3 跳过(仅 aistack 侧)');
+        } else {
+          const login = await fetchJson('POST', `${RAG_BASE}/api/v1/auth/login`, {}, {
+            email,
+            password: encryptPassword(password),
+          });
+          const auth = login.headers?.get?.('authorization') || '';
+          if (login.ok && auth) {
+            ragHeaders = { Authorization: auth };
+            console.log('[d1b] RAG 登录成功');
+          } else {
+            console.log(`[d1b] WARN RAG 登录失败: HTTP ${login.status}——步骤 3 跳过`);
+          }
+        }
       }
     }
     console.log(`[d1b] === 租户 ${norm.name} (dryRun=${dryRun}) ===`);
     const report = await provisionTenant(norm.name, {
       dryRun,
-      ragToken,
-      log,
+      ragHeaders,
     });
     for (const [step, v] of Object.entries(report.steps)) {
       console.log(`[d1b]   ${step}: ${v}`);
@@ -472,7 +498,8 @@ function makeStub({ failKeyFor = '', prefill = {} } = {}) {
     if (u.endsWith('/api/v1/providers') && method === 'GET') {
       return json({ code: 0, data: state.providers });
     }
-    if (u.endsWith('/api/v1/providers') && method === 'POST') {
+    // rag-go 契约:provider 创建是 PUT(POST 路由不存在,404)。
+    if (u.endsWith('/api/v1/providers') && method === 'PUT') {
       state.providers.push({ name: body.provider_name });
       return json({ code: 0, data: { name: body.provider_name } });
     }
@@ -559,8 +586,9 @@ async function selfTest() {
     setFetcher(stub.fetch);
     const reports = await runBatch(['tenant-a'], { dryRun: false, apply: true });
     const r = reports[0];
+    // 变更调用序列含 PUT(provider 创建是 PUT 契约)。
     const seq = stub.calls
-      .filter((c) => c.method === 'POST')
+      .filter((c) => c.method === 'POST' || c.method === 'PUT')
       .map((c) => c.url.split('?')[0]);
     const idx = (frag) => seq.findIndex((u) => u.includes(frag));
     assert(
@@ -612,8 +640,8 @@ async function selfTest() {
         instances: [{ instance_name: 'kb-t1', llm_factory: GPUSTACK_FACTORY }],
         instanceModels: {
           'kb-t1': [
-            { model_name: EMB_MODEL },
-            { model_name: RERANK_MODEL },
+            { name: EMB_MODEL, model_types: ['embedding'] },
+            { name: RERANK_MODEL, model_types: ['rerank'] },
           ],
         },
       },

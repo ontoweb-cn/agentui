@@ -1,0 +1,9 @@
+[d1b] 使用 RAG_API_TOKEN 直连(跳过登录)
+[d1b] === 租户 00000000000000000000000000000000 (dryRun=true) ===
+[d1b]   user: plan(create)
+[d1b]   key: plan(create)
+[d1b]   provider: FAIL
+[d1b]   instanceModels: 
+[d1b]   ERROR rag providers GET 失败: HTTP 401 {"code":40101,"message":"identity required","data":{}}
+
+command terminated with exit code 1

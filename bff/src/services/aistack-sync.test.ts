@@ -235,7 +235,7 @@ describe('wave2 kb 目录 reconcile', () => {
     const state = {
       providers: [] as Array<{ name: string }>,
       instances: [] as Array<Record<string, unknown>>,
-      models: {} as Record<string, Array<{ model_name: string }>>,
+      models: {} as Record<string, Array<{ name: string }>>,
     };
     const impl = async (method: string, url: string, body?: unknown) => {
       calls.push({ method, url, body });
@@ -271,7 +271,7 @@ describe('wave2 kb 目录 reconcile', () => {
       }
       if (modelRe.test(url) && method === 'POST') {
         const inst = decodeURIComponent(url.match(modelRe)![1]);
-        (state.models[inst] ??= []).push(body as { model_name: string });
+        (state.models[inst] ??= []).push(body as { name: string });
         return json(body);
       }
       return { ok: false, status: 404, data: null, message: 'not found' };
@@ -344,7 +344,7 @@ describe('wave2 kb 目录 reconcile', () => {
     const provPost = stub.calls.find(
       (c) => c.method === 'POST' && c.url.endsWith('/api/v1/providers'),
     );
-    expect(provPost?.body).toEqual({ provider_name: 'aistack' });
+    expect(provPost?.body).toEqual({ provider_name: 'GPUStack' });
     const instPost = stub.calls.find(
       (c) => c.method === 'POST' && /\/instances$/.test(c.url),
     );
@@ -370,14 +370,14 @@ describe('wave2 kb 目录 reconcile', () => {
     vi.stubEnv('AISTACK_SYNC_WAVE2_ENABLED', 'true');
     vi.stubEnv('AISTACK_API_KEY', 'sk-shared');
     const stub = ragFetchStub();
-    stub.state.providers.push({ name: 'aistack' });
+    stub.state.providers.push({ name: 'GPUStack' });
     stub.state.instances.push({
       instance_name: 'kb-sync',
       llm_factory: 'GPUStack',
     });
     stub.state.models['kb-sync'] = [
-      { model_name: 'qwen3-embedding-4b' },
-      { model_name: 'GLM-9B' },
+      { name: 'qwen3-embedding-4b' },
+      { name: 'GLM-9B' },
     ];
     const report = await runSyncCycle(
       waveDeps({

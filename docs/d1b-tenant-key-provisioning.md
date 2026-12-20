@@ -33,6 +33,13 @@ D1 两条腿:
 
 v0.8.4 起生产 BFF 是 gateway 模式,llm-proxy 把 `/proxy/v1/providers*` 整体接管到**网关 Admin API**——模型页面的"添加实例/登记模型"现在写的是**网关 registry,不再写 kb 三表**(评审设计要求 6 预告的 UI 降级)。因此 runbook 第 3 步**不能再走模型页 API**:脚本直连 rag-go(`RAG_BASE_URL` 缺省集群内 `http://intellect-rag-rag-go.intellect.svc.cluster.local:9382`,与 RAG_GO_RULES 一致),用 RAG 管理员登录(与 BFF rag-token-provider 同一套 RSA 登录链,公钥静态内嵌)。
 
+## 4b. 首次真实发放实测记录(2026-12-20,生产已完成)
+
+- 对象:全零企业默认租户(唯一有成员的业务租户,见上节)。通道:**`RAG_IDENTITY_HEADERS` 身份头**(legacy X-Intellect-*,与 BFF proxy.ts 注入同构)——生产 pod 无 email/password/API token,这是唯一现成通道。
+- 过程抓出并修复四个契约缺陷(均回归 self-test):①aistack 密码策略(必须含 `!@#$%^&*_+.`);②key secret 字段名=`value`(仅创建时返回);③rag-go provider 创建是 **PUT** 非 POST(POST 404);④kb 模型列表字段=`name`/`model_types`(非 DB 列名 model_name)。
+- 结果:aistack 建号 `svc-kb-0000…`(随机强密码)+铸 key `kb-0000…`(scope/白名单可配,secret 已入报告 JSON 存 `.tmp/d1b-report-0000.json`,gitignored)+kb 三表三行全建(provider=GPUStack 行租户归属 0000;instance `kb-0000…` api_key 52 字符;qwen3-embedding-4b(embedding)+Qwen3-Reranker-8B(rerank) 两模型)。幂等复跑=四级全 skip 退出码 0。
+- 期间误铸一把孤儿 key(id=57)已 DELETE 清理。
+
 ## 5. 工具用法(scripts/d1b-provision-tenant-keys.mjs)
 
 ```bash
@@ -49,7 +56,7 @@ D1B_APPLY=YES node scripts/d1b-provision-tenant-keys.mjs --tenants tenantA --app
 node scripts/d1b-provision-tenant-keys.mjs --tenants-file tenants.txt
 ```
 
-- 凭据走 env:`AISTACK_BASE_URL`/`AISTACK_ADMIN_API_KEY` pod 内全齐;RAG 侧二选一——`RAG_API_TOKEN`(运维预取的 rag JWT)或 `INTELLECT_RAG_ADMIN_EMAIL`/`INTELLECT_RAG_ADMIN_PASSWORD`(RSA 登录链,与 BFF rag-token-provider 同构)。⚠️ 生产 pod 目前**两者皆缺**(BFF 靠用户 JWT 透传),真实发放前由运维提供其一;缺失时脚本显式跳过步骤 3,仅做 aistack 侧。
+- 凭据走 env,aistack 侧 pod 内全齐;RAG 侧三选一:`RAG_IDENTITY_HEADERS`(JSON 身份头,**生产实测可用**,与 BFF 注入同构)/`RAG_API_TOKEN`(预取 JWT)/`INTELLECT_RAG_ADMIN_EMAIL`+`INTELLECT_RAG_ADMIN_PASSWORD`(RSA 登录链)。缺失时脚本显式跳过步骤 3,仅做 aistack 侧。
 - 幂等:号存在跳过建号、key 存在复用、实例行存在跳过;**永不删除**;单租户失败不中断其余。
 - 输出:JSON report(`--json <path>` 可落盘)+逐租户 `[d1b]` 日志,含每租户的验收命令。
 
