@@ -116,6 +116,12 @@ data:
   AISTACK_SYNC_ENABLED: "true"
   AISTACK_SYNC_DRY_RUN: "false"
   AISTACK_SYNC_INTERVAL_MINUTES: "30"
+  # --- D2 wave2:aistack→kb 三表目录 reconcile(2026-12-20 拨默认开,用户拍板)。
+  # 镜像需 ≥ 含 wave2 的版本(0.8.5 起);共享消费 key 取 AISTACK_API_KEY,写入
+  # provider=GPUStack/instance=kb-sync(与 D1b 按租户实例 kb-0000… 互补:wave2=
+  # 目录可见性,D1b=按租户计量);只写目录永不触碰绑定;RAG 凭据走身份头通道。
+  AISTACK_SYNC_WAVE2_ENABLED: "true"
+  RAG_IDENTITY_HEADERS: '{"user":"2b0cdabce59e11f1983ab91783c2b4b9","tenant":"00000000000000000000000000000000","role":"admin"}'
 
   # --- AI DevOps（开发 → 机器学习：微调外链 / 评估任务；数据标注）---
   # 生产 aidevops 已关闭本地口令登录（/devops/login/ 会 302 到 IdP），BFF 用 Casdoor
