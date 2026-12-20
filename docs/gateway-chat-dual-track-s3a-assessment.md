@@ -1,7 +1,17 @@
 # S3a 立项评估:网关 chat-completions 接入 registry(双轨收敛)v2
 
 - 日期:2026-12-20(2026-12-19 初版细化;本轮全部落到 intellect-gateway 源码行)
-- 状态:**立项评估,未实施**(拍板后进 intellect-team 网关仓排期)
+- 状态:**已实施,待部署**(2026-12-20 用户拍板实施;intellect-team `feat/s3a-chat-registry-override` 1e1ac9a4 已推 github;默认关,部署后行为零变化,激活=拨 `agent.chat_registry_override: true`)
+
+## 0. 实施记录(2026-12-20)
+
+| 项 | 落地 |
+|---|---|
+| 开关 | `intellect-config` types.rs/parts.rs:`agent.chat_registry_override: Option<bool>`(yaml 解析/Default/finalize 全链);core `config.rs` 运行时字段+Default+from_intellect_config 映射(unwrap_or(false)) |
+| 路径收敛 | gateway `chat.rs` 新增 `chat_provider_set(st,cfg)` helper,四处调用点(62/258/850/959→99/295/891/1001)统一:开关关=纯 `build_provider_set()`;开=`resolve_from_state`→`build_provider_set_with_override` |
+| 语义 | legacy 恒 None;hybrid 命中整组覆盖/未命中回落静态;db 空集 fail-fast;req.model 先覆盖 cfg.model 再按其查 registry(缓存键含 model) |
+| 测试 | core 新增 `test_chat_registry_override_defaults_off_and_wires_from_yaml`(默认关+yaml 接通);core lib 1189 全绿(新测试在内)、gateway lib 1436 全绿;cargo check 三 crate 干净 |
+| 部署边界 | 网关镜像是独立流水线(agentui 发版链不含它);合分支→出镜像→生产 PVC config.yaml 拨 `agent.chat_registry_override: true`→gateway 滚 Pod;回退=拨回 false |
 - 关联:`docs/aistack-model-consumption-analysis.md` §5.1/§6.3(双轨事实)、REPORT-v083-gateway-sync-2026-12-20.md
 
 ## 1. 问题
