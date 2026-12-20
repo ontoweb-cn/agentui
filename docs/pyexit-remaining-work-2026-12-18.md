@@ -41,7 +41,8 @@
 | # | 项 | 状态 | 判定 |
 |---|---|---|---|
 | 9 | dataflow runner Go 消费接线 | **建议=暂缓** | 生产零需求:任务全历史 0 行+唯一 canvas=测试残留+**dsl-service 生产未部署=创建面结构性不可达**。dsl 仓 pipeline 底座(20 测绿)保留待命 |
-| 10 | 或:确认零使用→退役该任务族 | **判定=保持 F-D1 诚实失败守卫** | 不删 guard(保护唯一测试 canvas 潜在 rerun 不被静默损坏);数据卫生=测试 canvas 建议归档(用户操作) |
+| 10 | 或:确认零使用→退役该任务族 | **判定=保持 F-D1 诚实失败守卫** | 不删 guard(保护任何潜在 rerun 不被静默损坏);**数据卫生已执行(2026-12-20 建议批)**=测试 canvas 3c8fa130f7 及其版本行归档删除(全量 JSON 备份=/tmp/canvas-backup-full.json,user_canvas 73→72,dataflow canvas 归零) |
+| — | 决策固化 | ✅ | rag `internal/ingest/context.go` F-D1 注释落拍板(#9 暂缓/守卫保留/产品化三步同窗),ab8fb8504;回归测试=ingest_test.go F-D1 用例(已在库) |
 | — | 前置联动 | ⬜ | 未来 dataflow 产品化=dsl-service 部署(D-T6-04)→#9 接线批→F-D1 改造,三步同窗 |
 
 ## 摄取域另批(不阻塞 python 归零)
