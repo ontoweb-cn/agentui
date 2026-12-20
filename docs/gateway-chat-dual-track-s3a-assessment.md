@@ -14,6 +14,21 @@
 | 部署边界 | 网关镜像是独立流水线(agentui 发版链不含它);合分支→出镜像→生产 PVC config.yaml 拨 `agent.chat_registry_override: true`→gateway 滚 Pod;回退=拨回 false |
 - 关联:`docs/aistack-model-consumption-analysis.md` §5.1/§6.3(双轨事实)、REPORT-v083-gateway-sync-2026-12-20.md
 
+## 0b. 部署与验收记录（2026-12-20，全链闭环）
+
+| 项 | 结果 |
+|---|---|
+| 网关发版 | `intellect-team-release`（**tag 触发**：Gitee semver tag→webhook 自动双架构构建；build-main 已禁用勿用）。v0.8.23=release #67 SUCCESS（#66 失败教训：并行批把 resolve_from_state 扩成 3 参+requested_provider，merge 后必须重跑 cargo check）→ Harbor 双架构 manifest |
+| 部署 | values-aiwust.yaml gateway tag 0.8.22→0.8.23 推 Gitee → ArgoCD（automated+selfHeal）自动滚动（2 副本） |
+| 拨档 | PVC config.yaml 追加 `agent: chat_registry_override: true`（备份 .bak-s3a-20261220；回退=改 false+滚动）+ rollout restart |
+| 验收①hit | chat 探针模型（registry 假 base_url 行+假 key）→ gateway INFO `Provider: base_url=http://127.0.0.1:9 api_key_prefix=sk-a…`——**registry 完全接管 chat 的 provider 组装** |
+| 验收②hybrid 回退 | 同 provider 无 key 时 WARN「no DB API key or env binding; hybrid mode falls back」→ 回落静态腿（设计的回退语义活体） |
+| 验收③真模型回归 | Qwen3-14B / Qwen3-30B（registry 命中 aistack 有效行）均 200 |
+| 验收④miss 回落 | 删探针行后 chat 未知模型 → 静态腿→aistack Model not found（miss→静态路径成立） |
+| 清理 | 探针 provider 行已 DELETE；回退开关与备份文件留档 |
+
+**验收结论：S3a 双轨收敛在生产活体成立**——registry 命中即接管 chat 的 provider/base_url/key 组装，未命中或缺 key 按 hybrid 设计回落静态；runs/session 路径不受影响（并行批的三参签名演进随版兼容）。
+
 ## 1. 问题
 
 网关双轨:页面上配的 provider/model(动态层,Postgres registry)对 `/v1/runs`、session、后台 runner 生效(hybrid 模式,DB 命中整组覆盖静态层,30s 缓存);但 `/v1/chat/completions` **只看静态层**(config.yaml `model` 段)。后果:模型页/GatewayProviderPanel 停用某 provider 后,直连 OpenAI 兼容客户端仍能调它;计量/治理口径不一致。
