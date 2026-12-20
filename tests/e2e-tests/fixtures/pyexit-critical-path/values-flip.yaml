@@ -1,0 +1,12 @@
+# TC-PCP-S4-01B：worker-prod-cutover 四键生产 profile（helm -f 覆写，仅本地渲染用；
+# 真翻转时把同样四键写进 kb-app helm/values-aiwust.yaml ragGo.worker 块并走 GitOps）。
+ragGo:
+  worker:
+    replicas: 1
+    streamPrefix: "te"
+    group: "intellect_svr_task_broker"
+    allowProductionQueue: true
+    # D-PCP-04：现值 limit 1Gi，python 执行器实占 ~3GB；先放宽到 2Gi，观察窗实测后回调。
+    resources:
+      requests: { cpu: "500m", memory: "512Mi" }
+      limits: { cpu: "2", memory: "2Gi" }
