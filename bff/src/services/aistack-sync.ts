@@ -225,6 +225,13 @@ export interface SyncCycleDeps {
   ) => Promise<
     { ok: true; data: unknown } | { ok: false; status: number; message: string }
   >;
+  /** provider 创建用 POST(admin 契约);缺省由 gatewayPut 垫底(测试桩传 PUT 亦可)。 */
+  gatewayPost?: (
+    url: string,
+    body: unknown,
+  ) => Promise<
+    { ok: true; data: unknown } | { ok: false; status: number; message: string }
+  >;
   /**
    * wave2 可选:kb 三表(直连 rag-go)读改写。生产接线在 runGuardedCycle
    * (resolveRagToken→显式 Authorization;tests 注入桩)。
@@ -532,13 +539,17 @@ export async function runSyncCycle(
     return report;
   }
   if (plan.createProvider) {
-    const put = await deps.gatewayPut(`${LLM_BASE}/v1/admin/providers`, {
-      id: plan.providerId,
-      display_name: 'AIStack (model catalog sync)',
-      base_url: plan.providerBaseUrl,
-      api_mode: 'chat_completions',
-      enabled: true,
-    });
+    // 网关 admin 契约:provider 创建是 POST(admin_api.rs:1090,PUT=405)。
+    const put = await (deps.gatewayPost ?? deps.gatewayPut)(
+      `${LLM_BASE}/v1/admin/providers`,
+      {
+        id: plan.providerId,
+        display_name: 'AIStack (model catalog sync)',
+        base_url: plan.providerBaseUrl,
+        api_mode: 'chat_completions',
+        enabled: true,
+      },
+    );
     if (!put.ok) {
       report.errors.push(`provider PUT HTTP ${put.status}: ${put.message}`);
       return report;
