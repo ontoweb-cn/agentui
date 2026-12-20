@@ -58,6 +58,21 @@
 | combined/Dockerfile.rag-go tiktoken wget `;` 链加固 | 工程(小) | ⬜ | F-WDR-03 同形状(吞 wget 失败,v0.42.14 世代潜伏,生产靠运维表掩盖);rag-go 独立镜像轨已根治(COPY 仓根) |
 | -full 镜像维护节奏 | 可选 | ⬜ | go.mod crate 升级后重建(自动回退已兜底,重建只为保列车时长) |
 
+
+## pyexit-ragtree 批（2026-12-20，本文登记项的对账增量）
+
+> 用户令「参考 RAGFlow 迁移 intellect-rag 561 py；不能迁移出清单」→ 九步交付 +
+> 同夜 C 组删码批。rag=`815705725` / kb-app=`e4d6fbb` 双推 gitee；现行口径
+> rag `docs/pyexit-ragtree-manual.md`，REPORT=rag `tests/e2e-tests/reports/REPORT-pyexit-ragtree-2026-12-20.md`。
+
+| 本文关联项 | 本批进展 |
+|---|---|
+| python 归零（进程面 #8 已完成） | **镜像面归零**：combined 出图链去 python（Dockerfile.combined 删 builder/venv/wheel；kb-app build.sh 删 uv 组装段），boot 链 Go 化（bin/bootenv：dsn/secret/黄金 DDL ensure-db，schema 494↔494 零差异）；R6=runtime-base 基座解释器另批 |
+| 门禁静默失守风险 | **清零**：四闸 check-*.py→cmd/gatecheck（对拍零差异）、werkzeug 改冻结向量、迁移锁契约快照化（python 缺失不再静默 SKIP） |
+| python 源树保留问题 | **定案并执行**：563→70 口袋（B 组 spec/协议锚/oracle/golden 工具），kb-app python 面 24 文件归零（删除顺序契约履行）；不可迁移 9 类清单=manual §4 |
+| 连接器域残项 | 不变（dingtalk_ai_table 入 B 组 backlog B8） |
+| B 组 backlog（新登记 9 项） | B1 评测框架/B2 13 分块模板/B3 音频悬空接线/B4 title_chunker/B5 resume/B6 figure/B7 chunk_feedback 向量层/B8 dingtalk/B9 SM4——排期另批 |
+
 ## 判定口径注记
 
 - python 归零判定=combined pod 进程清单仅剩引擎侧零进程+task_executor 消失
