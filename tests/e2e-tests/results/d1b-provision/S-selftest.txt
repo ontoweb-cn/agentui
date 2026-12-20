@@ -1,0 +1,15 @@
+PASS S4-2 dry-run 默认零数据写 POST(仅允许登录)
+PASS S4-1 无 D1B_APPLY=YES 拒绝 apply(gate 返回 false)
+PASS S1-1a 全新租户建号+铸 key 成功
+PASS S1-1b 调用顺序 users→keys→providers→instances
+PASS S1-2 实例载体:GPUStack 工厂+尾斜杠 base_url+双模型 model_info
+PASS S1-2b key 载体:name=kb-<租户>+allowed_model_names 白名单
+PASS S1-2c 新铸 key 的 secret 进报告
+PASS S2 号/key/行全存在→零写,全 skip
+[d1b]   key: FAIL HTTP 500 boom
+[d1b]   ERROR 铸 key 失败: FAIL HTTP 500 boom
+PASS S3-1 t2 铸 key 失败被记录且不中断 t1
+PASS S3-2 有失败→报告含 errors(调用方按退出码 1 处置)
+PASS S5-1 租户名白名单归一(非法字符→-)
+PASS S5-2 GPUStack base_url 尾斜杠强制
+[d1b-selftest] 完成: 12/12 通过

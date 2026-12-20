@@ -1,0 +1,6 @@
+[d1b] WARN 无 RAG 凭据(RAG_API_TOKEN 或 email/password)——步骤 3 跳过(仅 aistack 侧)
+[d1b] === 租户 e2e-d1b-probe (dryRun=true) ===
+[d1b]   user: plan(create)
+[d1b]   key: plan(create)
+[d1b]   provider: skip(无 RAG 凭据)
+[d1b]   instanceModels: skip(无 RAG 凭据)
