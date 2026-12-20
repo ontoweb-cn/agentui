@@ -53,13 +53,17 @@ node scripts/d1b-provision-tenant-keys.mjs --tenants-file tenants.txt
 - 幂等:号存在跳过建号、key 存在复用、实例行存在跳过;**永不删除**;单租户失败不中断其余。
 - 输出:JSON report(`--json <path>` 可落盘)+逐租户 `[d1b]` 日志,含每租户的验收命令。
 
-## 6. 已就位底座与启动清单
+## 6. wave2(kb 三表目录同步)与本工具的关系
+
+同步器 wave2 已实施(2026-12-20,`bff/src/services/aistack-sync.ts`,`AISTACK_SYNC_WAVE2_ENABLED` **默认关**):开启后把 aistack ready 目录以**共享消费 key**(AISTACK_API_KEY)写入 kb 三表(provider=`aistack`/instance=`kb-sync`),与网关 registry 同源对齐,新上架模型免手工补录;**只写目录、永不触碰租户绑定**,按租户 key 的实例行仍归本工具(D1b 发放脚本)——两租户行形态互补:wave2=目录可见性,D1b=按租户计量。激活条件:发版(代码已在仓,镜像待下一次发版)+ RAG 凭据(同 §5 警告)+ 拨 `AISTACK_SYNC_WAVE2_ENABLED=true`(走 git,同 DRY_RUN 拨档口径)+ rollout restart。
+
+## 7. 已就位底座与启动清单
 
 已就位:计量旁路收口门控 `RAG_GO_EMBEDDING_FALLBACK_TENANTS`(intellect-rag `internal/embedding/config.go`,设置后未列入白名单的租户无自有凭证时响亮失败;空租户豁免;不设置=零变化)、三表 API、aistack 双轨鉴权。
 
 启动清单:①租户清单盘点→②脚本发放(本工具)→③部署侧设置 fallback 白名单→④metered_usage 报表核实(原 doc §8.7 待核)→⑤key 轮转流程。与 D1a 相互独立可并行;wave2(kb 三表目录同步)以本工具定的实例行/key 形态为前提。
 
-## 7. 常见问题
+## 8. 常见问题
 
 | 现象 | 解释 |
 |---|---|
