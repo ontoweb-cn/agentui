@@ -8,7 +8,7 @@
 
 | 层 | 记录 | 创建时点 | email/备注 |
 |---|---|---|---|
-| **auth(Casdoor) user ①** | owner=**built-in**/name=simon/Simon/**email 空** | 2026-10-03 | **pre-uid 时代手工建的管理员本地账号**（Casdoor 初装期的 built-in 组织账号，无 email） |
+| **auth(Casdoor) user ①** | owner=**built-in**/name=simon/Simon/**email=simon@ontoweb.wust.edu.cn**（2026-12-22 用户令补齐，行备份=auth-db pod /tmp/bak-user-builtin-simon.csv） | 2026-10-03 | **pre-uid 时代手工建的管理员本地账号**（Casdoor 初装期的 built-in 组织账号；email 原空） |
 | **auth user ②** | owner=wust/name=simon/Simon Gu/simon@ontoweb.wust.edu.cn | 2026-10-23 | wust 组织账号（10-23 手工/早期流创建，ontoweb 邮箱） |
 | **auth user ③** | owner=wust/name=**1302031**/顾进广/simon@wust.edu.cn | 2026-12-08 | **uid 建号产物**（Name=account_name=工号 1302031；email=uid person.email 原样写入） |
 | **uid person ①** | id=1/account=simon/name=**Simon Gu**/email=simon@ontoweb.wust.edu.cn/unified=simon | 初版种子 | 门户管理员（owner 已授予此人记录） |
@@ -55,9 +55,9 @@
    角色（owner）迁移至 person 2 后停用 person 1（或反之，以工号档案为唯一记录），
    走 uid 合并工具（A1 R-05 指出的工具缺位——建议 uid 仓补 `uid merge-person`
    小工具：绑定/角色/成员关系迁移+旧记录停用+审计）。
-3. **P1 休眠账号治理**：built-in/simon（无 email）与 wust/1302031（顾进广主数据
-   账号）——登录实际不用它们；built-in/simon 补 email 或明确保留为 break-glass；
-   wust/1302031 待 person 合并后自然收敛。
+3. **P1 休眠账号治理**：built-in/simon email 已补齐（2026-12-22 用户令执行，
+   simon@ontoweb.wust.edu.cn——忘记密码邮件通道对该账号打通）；wust/1302031 待
+   person 合并后自然收敛。
 4. **P2 三层唯一性对齐**：auth user.name（登录名）↔ uid person.account_name ↔
    team identities.sub 三层的键口径统一为 account_name（工号）或统一为统一登录名，
    避免"同一人多层不同键"再生产。
