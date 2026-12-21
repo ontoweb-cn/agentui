@@ -1,0 +1,21 @@
+# uid-assertion-chain 验证日志摘录（2026-12-21 晚）
+
+## TC-04/05 投影+闸回开
+- psql: INSERT 0 1 / INSERT 0 4 / INSERT 0 12 → tenant=1, local users=4, 0000 memberships=12
+- mem-go 启动: identity: db (identity schema, ttl=1m0s)（闸回开）
+- memories 重放(simon 完整头组): 200 {"code":0,"data":{"memory_list":[],"total_count":0},"message":true}
+- 负路径(bogus 身份): 200 信封 code:500 + mem-go 日志 "identity check failed (…user=mem_bogus0000000000000…): identity_unknown_user" → 闸真守门
+
+## 断言签名级验证（signer 私钥铸 JWS → mem-go）
+- 完整断言(303B, iss=signer URL/aud=kb-app/sub=verify-probe-222): 200 {"code":0,…,"total":0} → 验签通过
+- 管道截断坏 token 对照: 401 {"code":401,"message":"uid_assertion_invalid"} → 验签器真拒
+- 本机 mem-go 同源码探针: claims sub="verify-probe-222" iss=signer aud=[kb-app] PASS
+
+## 部署面
+- kb-platform 新 pod intellect-rag-6c9ddfb5c-d49qb（node .22,病变 .184 重排）启动无 jwks 告警; kb-platform listening :9381; identity sync full=true users=0
+- mem-go 新 pod: identity: db + 无 MEM_UID_ASSERTION_PUBLIC_KEY WARN（三键生效）
+- rag-go: RAG_UID_ASSERTION_PUBLIC_KEY 与 signer JWKS 逐字一致（运维预置）+ iss/aud 已配
+
+## 产线流量（断言未流动的证据）
+- rag-go legacy-only 日志近 30m: datasets/models/users-me-models 全部无断言（7/6/6/5 条）
+- BFF 换发日志 0 失败 0 成功; signer 日志 10m 无 exchange → BFF wust-sso 登录流不产 idp session（残余根因）
