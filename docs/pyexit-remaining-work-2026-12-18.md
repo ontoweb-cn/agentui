@@ -98,8 +98,9 @@
 | # | 项 | 性质 | 备注 |
 |---|---|---|---|
 | 20 | uid 同步成员在 rag tenant_membership 无行（同步链欠账） | 工程（中）+设计 | **根因**：uid/SSO 同步链（kb-app ensure-shell 语义）只建 per-user 租户行，从不给企业租户 0000 建成员行→rag-go 各 owner 门（如 SetTenantDefaultModel，pyexit 评审 S-1 加的门）对同步成员全数拒绝。**已止血**（2026-12-21 数据修复：0000 补 3 条 owner 行[4 个 gateway admin，1 个已有]，SQL 存档 /tmp/rag-owner-fix-2026-12-21.sql；UI 选模型 40401 即时解除）。**欠账**=同步链 admin→owner 映射（kb-app issuance/ensure-shell 给 enterprise tenant 的 admin 建行）+裸/mem_ 双形态 id 约定固化；**触发条件**=新增 admin、新租户面扩 owner 门时必踩；关联=REPORT-ui-regression-f-ui01-2026-12-21.md（F-UI-01 同族：那边=GET 40101 身份链，这边=PATCH 40401 owner 门） |
+| 21 | memories 页全员 500（mem-go 身份闸断裂，v0.42.19 上产后触发） | 运维拍板+伴签链工程 | **根因双断裂**（2026-12-21 晚诊断）：①`MEM_IDENTITY_SOURCE=db` 身份闸开启，但投影（intellect_rag.identity_*）只有 uid 租户 254da14c（8 用户/16 行）——BFF 注入租户 **0000 零行**+本地成员（simon/Admin）零行→`identity_unknown_user`（mem-go 日志实锤）；②伴签不对称老欠账实锤：`MEM_UID_ASSERTION_PUBLIC_KEY` 未下发（mem-go 启动 WARN：uid requests will be rejected）且 aud 不对齐（BFF 签 kb-app vs mem-go 期望 mem）→断言通道全线不可用。**形态**=HTTP 200 信封 code:500（BFF 日志全 200 的观测盲区）。**修法**：A=关闸止血（secret 删 MEM_IDENTITY_SOURCE+重启 mem-go，一键可回滚）；B=伴签链真修（uid-signer 公钥下发 mem-go/rag-go+aud 对齐，涉 BFF 代码）=e2e-recheck 台账"伴签不对称"正主；C=仅补数据行无效（resolve 需 identity_link，uid 源无单条拉取，本地成员修不了）。关联=#20（同族） |
 
-**结构判断**：临界路径（python 归零）已终结；当前主干=dataflow 产品化（#1-#4 依赖 #5 用户会话）与 dsl-service P2 收口；#9-#13 均为需求驱动的另批，无临期风险；#20（身份/租户域）为新登记欠账——数据修复已止血，同步链治本另批，触发面=新增 admin/新租户面。
+**结构判断**：临界路径（python 归零）已终结；当前主干=dataflow 产品化（#1-#4 依赖 #5 用户会话）与 dsl-service P2 收口；#9-#13 均为需求驱动的另批，无临期风险；#20/#21（身份/租户域）为新登记欠账——#20 已止血待同步链治本，#21 已诊断待用户在「关闸止血/伴签真修」间拍板。
 
 ## schema 审计迁移批（2026-12-21 v0.42.19 窗口，REPORT-schema-audit-v04219-2026-12-21.md）
 
