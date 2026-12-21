@@ -59,7 +59,7 @@
 |---|---|---|---|
 | kb.parser_id 回落 | 工程(小) | ⬜ | rag `connectorsync/runner.go:580` 注释明示"wave4 接线时补"(KB 行读取 fallback) |
 | 三缺口连接器适配 | 工程(中) | ⬜ | blob→s3 系/rdbms→postgresql 系/dingtalk_ai_table→上游 dingtalk 通道形态 |
-| dsl sync-runner run 模式真 sink | 悬置待定 | ⬜ | rag-go SourceDispatch 已是生产唯一同步执行方;Path B 独立 runner 必要性待重估 |
+| dsl sync-runner run 模式真 sink | 悬置待定 | ⬜ | rag-go SourceDispatch 已是生产唯一同步执行方;Path B 独立 runner 必要性待重估(dsl python 面已退役 149→27,runner=Go 二进制不受影响) |
 
 ## 生产部署面遗留(T6 台账)
 
@@ -78,6 +78,7 @@
 | ~~tiktoken wget `;` 链加固~~ | 工程(小) | ✅ | rag-go 轨=根治(COPY 仓根);combined Dockerfile.combined 实测 `&&` 链(12-20 核查)无同形状风险 |
 | worker checksum 注解 chart 设计改进 | 工程(小) | ⬜ | D-PCP-21 绕过(rollout restart)已生效;chart 侧改进另批 |
 | -full 镜像维护节奏 | 可选 | ⬜ | go.mod crate 升级后重建(自动回退已兜底,重建只为保列车时长) |
+| mem 镜像构建 --load(F-DR-09,f916a4c) | 工程(小) | ✅ | agent 默认 builder 漂移 container 驱动后自检 docker run 找不到本地镜像;#74 实证已修 |
 
 
 ## pyexit-ragtree 批（2026-12-20，本文登记项的对账增量）
@@ -112,7 +113,25 @@
 | rag/flow 主体 | 上游 Go pipeline 全量+我方 ingestpipeline 在产 | **删** |
 | 协议锚 task_executor.py | B2/B3 迁移后锚死 | **删**（行号注释转历史指针，C 批先例） |
 
-**删码=43 py，口袋 70→27**。坑与纪律：①上游组件父包=互联整体，闭包收敛按 build 误差全顶层同步（29 文件）；②glebarez(go-sqlite)+modernc 双注册 "sqlite" 驱动=同时链接即 panic（kgraph 先例注释在案）——**生产二进制仅链 glebarez 无险**，测试二进制统一改 glebarez 空导入（ingestpipeline handler_test 先改）；③full-r3 builder=commit 镜像 ENTRYPOINT=/bin/sh，docker run 须 `--entrypoint /bin/bash`（F-NWD-12 再+1）；④golden 再生成器三件 import 被删模块——黄金件已入库，再生成前置=`git checkout <本批删码前提交> -- rag/app rag/flow rag/svr`（冻结程序先例）。B 组残余=resume（B5）与评测（B1）保留、tag 模板的 LLM 词条抽取不随本批（chunk 形状已走 General）、媒体 ASR/图注模型分派腿随闭包在库（media_dispatch/dispatch_model），生产生效随 v0.42.17+ 列车。
+**删码=43 py，口袋 70→27**。坑与纪律：①上游组件父包=互联整体，闭包收敛按 build 误差全顶层同步（29 文件）；②glebarez(go-sqlite)+modernc 双注册 "sqlite" 驱动=同时链接即 panic（kgraph 先例注释在案）——**生产二进制仅链 glebarez 无险**，测试二进制统一改 glebarez 空导入（ingestpipeline handler_test 先改）；③full-r3 builder=commit 镜像 ENTRYPOINT=/bin/sh，docker run 须 `--entrypoint /bin/bash`（F-NWD-12 再+1）；④golden 再生成器三件 import 被删模块——黄金件已入库，再生成前置=`git checkout <本批删码前提交> -- rag/app rag/flow rag/svr`（冻结程序先例）。B 组残余=resume（B5）与评测（B1）保留、tag 模板的 LLM 词条抽取不随本批（chunk 形状已走 General）、媒体 ASR/图注模型分派腿随闭包在库（media_dispatch/dispatch_model），生产生效随 v0.42.17+ 列车(12-21 列车在备:rag F-DR-08=e9d13a5a1 build-native tar 注入
+补 --no-same-owner/--no-same-permissions,fork 供料目录 chmod EPERM 已修)。
+
+## dsl python 退役判定批（2026-12-20，REPORT-dsl-python-retirement-2026-12-20.md 对账增量）
+
+> 用户令(承 B 组批规则):dsl python 面对照上游删码。净变化 **149→27 py**,根 pyproject.toml+uv.lock 删除。
+
+| 项 | 处置 |
+|---|---|
+| 删 122 py | 引擎本体 47+工具 24+沙箱客户端族 10+引擎测试 21+parity harness 15+providers 测试 7(+comparator 邻件恢复 1) |
+| 保留 27 py | executor_manager 沙箱服务 18(上游无、独立部署件,Go SelfManaged provider 契约对端)+安全测试 3+compare_runs.py 归一化器 1+守护/邻件 5 |
+| 闸⑧→**闸⑫** | Go-only 语料回归建成:`ci/run_corpus_regress.sh`(36 语料×cmd_runparity 进程内 harness→入库黄金件 diff;四轮归一化收敛)——双引擎对拍保护以 Go 语料闸续命 |
+| 评审轮 | P1 死脚本簇 5 个已删+P2×2 落地(SANDBOX_API_KEY 占位 fail-fast+闸⑫ 接线三连绿) |
+| 台账联动 | 连接器域/保留清单注记已随本段刷新;**dsl python 面退役=摄取/agent 双域 python 面全部收口**(rag 27 口袋+kb-app 0+dsl 27+mem 3) |
+
+## 邻域完成（非本清单域,一句带过）
+
+agentui 0.8.4 网关同步激活批(REPORT-v083-gateway-sync-2026-12-20)+D1b 租户 key 发放工具批
+(REPORT-d1b-provision-2026-12-20,真实发放未执行)——aistack/网关域,详见各自 REPORT。
 
 ## 判定口径注记
 
