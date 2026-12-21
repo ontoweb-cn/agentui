@@ -53,7 +53,7 @@
 
 | # | 项 | 触发/前置 | 责任 |
 |---|---|---|---|
-| 1 | v0.42.18 列车翻转 dataflow：rag-worker env 两键（RAG_GO_DATAFLOW_RUNNER_URL/TOKEN，值=dsl-service-secrets）+ragGo.worker envFromSecretRefs 增 dsl-service-secrets | v0.42.18 列车（#9 代码晚于 v0.42.17 dsl 提版线） | 工程+用户拍板 |
+| 1 | ~~v0.42.18 翻转~~ → **v0.42.19 翻转完成**（2026-12-21：列车 #160 SUCCESS 24.6min+四镜像 v0.42.19 上产[rag-go server+worker/dsl-service v0.42.19/combined 0.42.19/mem]+worker env 两键在位+日志 "dataflow runner wired"+caps 五真） | ✅ | **dataflow leg 生产激活**；RAG_GO_DATAFLOW_RUNNER_URL 落 ragGo.env 块（首版误入 combined 块已修）；F-DSS-06=Node 192.168.1.184 CNI 挡 ClusterIP:5432→重排到 .40 收敛 |
 | 2 | dataflow 首解析生产者面：canvas 保存→入队（python queue_dataflow 已删；rerun API=当前唯一入队点） | 产品面出现（与 dsl-service UI 面齐） | 工程（另批） |
 | 3 | LLM 组件画布专项验证（Extractor/Compiler 经 dsl-service 执行） | #1 翻转后 | 工程 |
 | 4 | 带图 pdf 画布用例（媒体缓存跨进程验证） | 同上 | 工程 |
@@ -74,7 +74,7 @@
 | 9 | knowledge_compile Go 化 | 大（~8700 行/16 文件） | **详细设计方案定稿=docs/knowledge-compile-go-design-2026-12-21.md**（P1 调度机械 mindmap 等价迁移/P2 structure+tree/P3 wiki+LLMMergeDecider/P4 事件；落点=rag internal/kcompile 新包；实施=需求触发） |
 | ~~10~~ | ~~连接器缺口迁移~~ | ✅ **结案=映射文档化**（12-21 核验） | rag `internal/upstream/syncer/connector` 49 件**已含全部映射目标**（s3/s3_compatible/r2/oci_storage/azure_blob/mysql/postgresql/rdbms_query）——python blob/rdbms 用况=配置映射非代码缺口；dingtalk_ai_table=保留（B8）。无代码工作 |
 | 11 | kb.parser_id 回落 | 小 | `connectorsync/runner.go:580` 注记在案 |
-| 12 | B 组生产生效核验 | 小 | **12-21 核验：worker 仍 v0.42.16.9**（v0.42.17 rag-go 段未到产线）——词典束已在 worker pod 实证；chunker 腿生效待列车（F-DR-08 已修阻塞）；B1/B5/B8/B9=保留项 |
+| 12 | B 组生产生效核验 | ✅ | **v0.42.19 上产**（worker/server/dsl-service 三镜像 12-21 实证）——chunker_dispatch 腿+词典束随镜像生产生效；B1/B5/B8/B9=保留项 |
 | ~~13~~ | ~~dsl sync-runner run 模式真 sink~~ | ✅ **判定=不建**（12-21 收口） | rag-go SourceDispatch=生产唯一同步执行方（37 源+CronJob 活体）已实证；sync-runner 保持 report 模式作勘验工具；run 模式真 sink=永久搁置（双执行方风险>收益） |
 
 ### 四、运维/基础设施
@@ -94,6 +94,16 @@
 | 19 | 评测框架 evaluation_service.py（B1 保留） | 有需求时再议形态 |
 
 **结构判断**：临界路径（python 归零）已终结；当前主干=dataflow 产品化（#1-#4 依赖 #5 用户会话）与 dsl-service P2 收口；#9-#13 均为需求驱动的另批，无临期风险。
+
+## schema 审计迁移批（2026-12-21 v0.42.19 窗口，REPORT-schema-audit-v04219-2026-12-21.md）
+
+- **审计**：黄金 DDL（internal/bootenv/baseline_postgres.sql,44 表）vs 生产 62 表全量三面
+  对拍——分歧=**task 缺 name/tenant_id 两列+task_tenant_id 索引**（其余零分歧；prod 多出
+  18 张 Go-era 表=登记不处置）；根因=cutover 快照后 python-era peewee 迁移未在 PG 重放。
+- **增量迁移**：internal/bootenv/migrations/2026-12-21-task-name-tenant-id.sql（四句，全
+  可空列+IF NOT EXISTS=幂等零锁；空库快照语义未动）——**已实施**（ALTER×2+CREATE INDEX
+  产线实测）+全量复核**零分歧**+迁移后服务活体（kb ping/rag healthz/dsl healthz）。
+- **列车**：v0.42.19 四仓 tag 已切→kb-app-release **#160**（TAG=v0.42.19）触发监控中。
 
 ## 摄取域另批(不阻塞 python 归零)
 
