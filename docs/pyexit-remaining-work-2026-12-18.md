@@ -65,7 +65,7 @@
 
 | 项 | 性质 | 状态 | 备注 |
 |---|---|---|---|
-| dsl-service 生产部署 | 运维+拍板 | ⬜ | agents/agentbots 切流前置(D-T6-04);镜像已有;**dataflow 产品化三步同窗首步** |
+| dsl-service 生产部署 | 运维+拍板 | ⬜ | agents/agentbots 切流前置(D-T6-04);镜像已有;**dataflow 产品化三步同窗首步**。**阻塞项分析与解法已定稿=docs/dsl-service-deploy-blockers-2026-12-21.md**(B-1 chart 资产缺失/B-2 boot env 30+ 键 provision/B-3 切流三步/B-4 身份 NP/B-5 发版/B-6 验收回滚;P0-P3 里程碑;明确非阻塞项五条) |
 | UI 走查+R6-FU-01(.9 滚动后 UI 级检索回归) | 用户操作 | ⬜ | 用户 web 会话过期未重跑;.8→.9 仅 worker 侧差异,.8 已验结果继续有效 |
 | keychain hub 登录态恢复 | 用户手动 | ⬜ | puller robot 覆盖了个人 docker login 条目 |
 | F-S1(system tokens 页 vs W6 冲突) | 产品决策 | ⬜ | 长期挂起 |
