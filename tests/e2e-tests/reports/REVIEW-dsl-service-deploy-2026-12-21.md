@@ -47,3 +47,13 @@ NP 白名单内可达且无路径泄露——上游作者已处理）、容器�
 - 渲染断言复跑全绿（加固后）
 - provision 双路径（幂等/重建）产线实测绿
 - 三 pod 收敛（combined 2/2+dsl 1/1+rag-go 1/1）+401 负路径+boundary auth:token 复验绿
+
+## 5. 整改二轮（同日，评审批注的三个可落地项）
+
+| 项 | 修法 |
+|---|---|
+| R-DSS-07 二轮 | tempfile 失败路径残留密钥材料——set -e 下行尾 rm 走不到，改 `if ! apply` 显式失败清理（FATAL+rm+exit 1） |
+| R-DSS-14 | 模板探针处补匿名面前置条件注记（未来经 ingress 暴露须先加鉴权+改探针口径） |
+| R-DSS-15 | 台账 P2 段补 boundary fake 件生产语义判定项（document_store=sqlite/prompts/tokenizer word-fit，随真实画布用例判定） |
+
+回归：provision 幂等复跑绿；渲染断言复跑绿。

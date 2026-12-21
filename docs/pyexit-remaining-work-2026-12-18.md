@@ -65,7 +65,7 @@
 
 | 项 | 性质 | 状态 | 备注 |
 |---|---|---|---|
-| dsl-service 生产部署 | 运维+拍板 | ✅ **P0+P1 已上产**(2026-12-21) | pod 1/1+healthz 13 real+auth:token+combined→dsl NP 实通+kb-platform 两键在位;**P2 残项**=RULES agents/agentbots 两条+UI 级画布执行回归(R6-FU-01 同款受限)。分析=docs/dsl-service-deploy-blockers-2026-12-21.md;实施 REPORT=REPORT-dsl-service-deploy-2026-12-21.md |
+| dsl-service 生产部署 | 运维+拍板 | ✅ **P0+P1 已上产**(2026-12-21) | pod 1/1+healthz 13 real+auth:token+combined→dsl NP 实通+kb-platform 两键在位;**P2 残项**=RULES agents/agentbots 两条+UI 级画布执行回归(R6-FU-01 同款受限)+**boundary fake 件生产语义判定**(R-DSS-15:document_store=sqlite/prompts/tokenizer word-fit 是否满足真实画布运行,随真实画布用例判定)。分析=docs/dsl-service-deploy-blockers-2026-12-21.md;实施 REPORT=REPORT-dsl-service-deploy-2026-12-21.md;评审=REVIEW-dsl-service-deploy-2026-12-21.md(整改二轮:tempfile 失败路径清理/healthz 匿名面前置注记) |
 | UI 走查+R6-FU-01(.9 滚动后 UI 级检索回归) | 用户操作 | ⬜ | 用户 web 会话过期未重跑;.8→.9 仅 worker 侧差异,.8 已验结果继续有效 |
 | keychain hub 登录态恢复 | 用户手动 | ⬜ | puller robot 覆盖了个人 docker login 条目 |
 | F-S1(system tokens 页 vs W6 冲突) | 产品决策 | ⬜ | 长期挂起 |
