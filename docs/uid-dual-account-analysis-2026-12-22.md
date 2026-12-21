@@ -46,15 +46,31 @@
 | 权限 | owner 在 person 1（f818a3a8）与 local 行（已停用）；person 2（顾进广）= normal——若登录链改绑 person 2，权限跌 normal（F2 同款） |
 | idp_unified_id | person 1 unified=simon、person 2 unified=1302031——kb 断言链 sub=学工号口径下登录解析命中 **1302031→person 2（normal）**，与 G1 结论的"天然咬合"存在例外（unified 口径因人而异） |
 
+## 3.5 用户裁定（2026-12-22，推翻合并建议）
+
+**两条 uid person 记录=有意设计**：person 1（simon/Simon Gu，platform_admin+owner）
+为**管理员账号**，person 2（1302031/顾进广，TEACHER）为**实际工作账号**——管理员
+账号与工作账号分离（最小权限惯例：日常作业不携带管理特权）。据此：
+
+- **§4 的合并建议（P1 主数据合并）撤销**——双记录非数据质量问题，不作合并；
+- §4 其余条目重新定性：
+  - P0 止绑：mem_a4e3d7e16e2ad0cb↔person 1 已绑 ✓（管理员账号的登录绑定，符合设计）；
+  - mem_52b7f3b5bebee4a3 空 member 死绑定清理=仍有效（低优先级卫生项）；
+  - P1 休眠账号治理：built-in/simon email 已补✓；wust/1302031=工作账号的登录
+    通道**保留不禁用**（非休眠——是其本人第二登录口令通道）；
+  - P2 三层键口径统一：键分层（登录名 simon ↔ 工号 1302031）=设计使然，不统一；
+- **影响面重估**：密码重置按 person 选行=双账号设计的正确行为（管理员账号重置
+  管理员密码/工作账号重置工作密码），"选错则改错账号"不再是缺陷而是操作语义；
+- **巡检口径**：detectForeignRows 对双记录的 foreign_source_row 记账=仍正确
+  （记录来源标签），但后续分析/排障不得再据此判"待合并"。
+
 ## 4. 收敛路径（建议，按优先级）
 
 1. **P0 止绑**：bind-member 对该自然人补 `mem_a4e3d7e16e2ad0cb ↔ person 1` 绑定
    （若尚未绑——external_identity 2 条预存绑定疑似含此键，先查再补）；统一
    "登录 member ↔ uid person 1"的机器可读配对。
-2. **P1 主数据合并**：person 2（顾进广/工号档案）为 HR 权威记录——将 person 1 的
-   角色（owner）迁移至 person 2 后停用 person 1（或反之，以工号档案为唯一记录），
-   走 uid 合并工具（A1 R-05 指出的工具缺位——建议 uid 仓补 `uid merge-person`
-   小工具：绑定/角色/成员关系迁移+旧记录停用+审计）。
+2. **P1 主数据合并：已撤销**（§3.5 用户裁定——双账号为有意设计）。本条原建议
+   作废留痕；若未来出现真正的误建双记录（非管理员/工作分离），按当时数据另行评估。
 3. **P1 休眠账号治理**：built-in/simon email 已补齐（2026-12-22 用户令执行，
    simon@ontoweb.wust.edu.cn——忘记密码邮件通道对该账号打通）；wust/1302031 待
    person 合并后自然收敛。

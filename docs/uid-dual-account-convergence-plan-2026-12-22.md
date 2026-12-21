@@ -16,11 +16,11 @@
 | **C 产线执行序** | 产线数据+发版 | 数据动作+sync | merge --apply → backfill-sync person 重投 → 增量轮消费 → 投影终态断言（f818a3a8 owner kept/a1a068be disabled） | B 发版 |
 | **D 休眠账号治理** | auth 库 | 决策+一条 UPDATE | wust/1302031 Casdoor 账号 is_forbidden 决策点（合并后为休眠；建议保留不禁用=保留 1302031 登录口令通道，登记 break-glass 定位）；built-in/simon email 已补✓ | C |
 
-关键裁定（本方案与原分析 §4 的差异）：**合并方向=person 2→person 1（person 1 为
-canonical）**。理由：登录链（Casdoor sub=simon→external_identity→person 1）与
-owner/platform_admin 全部锚定 person 1；person 2 的 HR 键（person_no=1302031/staff_no）
-**迁入** person 1，person 2 停用——反向（person 2 canonical）会迁移登录绑定与
-owner，且断言链 sub=simon 的解析（account_name 两段式）需要改道，登录链风险不可控。
+**🔴 方案撤销（2026-12-22 用户裁定）**：两条 uid person 记录=有意设计——person 1
+（simon）=管理员账号、person 2（1302031）=实际工作账号（管理员/工作账号分离，
+最小权限惯例）。**Phase B（merge-person 合并）撤销不实施**；本方案保留为记录，
+其中仍然有效的残留项：Phase A-2（mem_52b7f3b5 空 member 死绑定清理，低优先级
+卫生项）与 Phase D（wust/1302031=工作账号登录通道保留不禁用）。
 
 ---
 
