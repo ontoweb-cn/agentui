@@ -28,13 +28,22 @@
 
 ## 2. 受限注记（R6）
 
+> 五项注记逐条深挖分析=docs/uid-sync-guard-r6-notes-analysis-2026-12-21.md
+> （UG-01/UG-03 已按该分析精化；lint 怪癖=预存工具层缺陷）。
+
 - R6-UG-01：**产线 provision 实跑与 helm upgrade 留发版窗**（spec §2 预裁定：避免与
-  v0.8.7/下一班列车窗口冲突）。部署顺序铁律=先 provision（dsl secret 补键）后
-  helm upgrade（env map 键→secretKeyRef，键缺失 pod 起不来，F-DSS 家族纪律）。
+  v0.8.7/下一班列车窗口冲突）。部署顺序=先 provision 后 helm upgrade。精化（终审）：
+  ISS/AUD 两键在 Helm env secret 内**同 release 原子渲染**（dslService.env→
+  dsl-service-env 同 chart 同值源，无先后风险）；真正约束=dsl-service-secrets 在
+  helm 之外（provision 管），envFrom 整挂无键级缺失失败面，pubkey 后到只是
+  "多一次重启才武装"（nil verifier=旧头姿态零破坏）；删除+重建共享 secret 才是
+  R-DSS-07 双 Deployment 重启纪律的真实触发面。
 - R6-UG-02：helm lint 报错=预存怪癖（rag-go.yaml 多文档分隔符，stash 验证与本批无关）；
   本批以 template 渲染为闸。
-- R6-UG-03：detectForeignRows 跨源匹配在增量轮只覆盖增量批次成员（全量轮覆盖全员）
-  ——已知限制，spec §1 记录。
+- R6-UG-03：detectForeignRows 跨源匹配在增量轮只覆盖增量批次成员。覆盖修复事实
+  （终审补）：uid 模式 NewScheduler(fullEvery=0) 兜底 defaultFullEvery=**24h 周期
+  全量**（scheduler.go:11,32）——跨源对最迟 24h 被记账，非永久漏检；spec §1 已知
+  限制表述按此精化。
 - R6-UG-04：detectForeignRows 记账失败不 fail 同步轮（lookup 失败只记日志）——语义钉
   TestDetectForeignRowsSkipsOnConflictLookupFailure；防未来误改 fail-closed 拖死整轮。
 - R6-UG-05：本批为后端批，UI 手册/浏览器 E2E 不适用；设计底档=分析文档+本 spec
