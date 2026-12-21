@@ -43,6 +43,7 @@ import {
   api,
   errorMessage,
   isApiError,
+  type PasswordResetResult,
   type Person,
   type PersonChange,
   type PersonRelation,
@@ -100,6 +101,7 @@ type DialogState =
   | { kind: 'edit' }
   | { kind: 'transfer' }
   | { kind: 'roles' }
+  | { kind: 'reset' }
   | { kind: 'end'; relation: PersonRelation };
 
 interface EditForm {
@@ -169,6 +171,12 @@ export default function PersonDetailPage() {
   const canViewRoles = hasPermission(me.permissions, 'role:admin');
   const canManageRoles = canViewRoles && isOrgScope;
   const canReadUnits = hasPermission(me.permissions, 'unit:read');
+  // 管理员重置成员密码（uid 后端 POST /api/persons/{id}/password-reset；F-UPR-01）。
+  // 三条件与后端校验同构：权限点 person:password:reset + 仅 active + 自重置拒绝（S3）。
+  const canResetPassword = hasPermission(
+    me.permissions,
+    'person:password:reset',
+  );
 
   const [person, setPerson] = useState<Person | null>(null);
   const [history, setHistory] = useState<PersonChange[]>([]);
@@ -186,6 +194,12 @@ export default function PersonDetailPage() {
     include_descendants: true,
   });
   const [dialog, setDialog] = useState<DialogState | null>(null);
+  // 密码重置结果（仅内存）：notify != 'done' 时含一次性展示密码（F-UPR-01）。
+  const [resetResult, setResetResult] = useState<PasswordResetResult | null>(
+    null,
+  );
+  const [resetBusy, setResetBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [editForm, setEditForm] = useState<EditForm>({
@@ -427,6 +441,40 @@ export default function PersonDetailPage() {
     }
   }
 
+  function openResetPassword() {
+    setResetResult(null);
+    setCopied(false);
+    setFormError(null);
+    setDialog({ kind: 'reset' });
+  }
+
+  function closeResetPassword() {
+    setDialog(null);
+    setResetResult(null);
+    setCopied(false);
+  }
+
+  // 管理员重置成员密码（F-UPR-01）：免旧密生成一次性初始密码；邮件送达则不在
+  // 响应携带，未送达（notify != 'done'）才单次展示。S1（force_change_pending）=
+  // 密码已生效但强改标记未落——对话框保持可重试态，重试出新密码并作废旧密码。
+  async function submitResetPassword() {
+    if (!person) return;
+    setResetBusy(true);
+    setFormError(null);
+    try {
+      const result = await api.resetPersonPassword(person.id);
+      setResetResult(result.data);
+    } catch (err) {
+      if (isApiError(err) && err.code === 'force_change_pending') {
+        setFormError(t('portal.personDetail.reset.forceChangePending'));
+      } else {
+        setFormError(writeErrorMessage(err, t));
+      }
+    } finally {
+      setResetBusy(false);
+    }
+  }
+
   async function submitTransfer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!person) return;
@@ -520,6 +568,14 @@ export default function PersonDetailPage() {
                   {t('portal.personDetail.transfer.action')}
                 </Button>
               </>
+            ) : null}
+            {person &&
+            canResetPassword &&
+            person.status === 'active' &&
+            me.person.id !== person.id ? (
+              <Button variant="outline" onClick={openResetPassword}>
+                {t('portal.personDetail.reset.action')}
+              </Button>
             ) : null}
           </>
         }
@@ -1042,6 +1098,109 @@ export default function PersonDetailPage() {
               </p>
             ) : null}
           </form>
+        </AppModal>
+      ) : null}
+
+      {dialog?.kind === 'reset' && person ? (
+        <AppModal
+          title={t('portal.personDetail.reset.title', { name: person.name })}
+          onClose={closeResetPassword}
+          footer={
+            resetResult ? (
+              <Button variant="outline" onClick={closeResetPassword}>
+                {t('portal.personDetail.reset.close')}
+              </Button>
+            ) : (
+              <>
+                <Button
+                  variant="outline"
+                  onClick={closeResetPassword}
+                  disabled={resetBusy}
+                >
+                  {t('portal.personDetail.reset.cancel')}
+                </Button>
+                <Button
+                  onClick={() => void submitResetPassword()}
+                  disabled={resetBusy}
+                  className="bg-state-error text-white hover:bg-state-error hover:text-white"
+                >
+                  {resetBusy
+                    ? t('portal.personDetail.reset.busy')
+                    : t('portal.personDetail.reset.confirm')}
+                </Button>
+              </>
+            )
+          }
+        >
+          {resetResult ? (
+            <div className="space-y-3">
+              {resetResult.notify === 'done' ? (
+                <p className="text-sm text-text-primary">
+                  {t('portal.personDetail.reset.mailDone', {
+                    email:
+                      resetResult.email_masked ??
+                      t('portal.personDetail.reset.mailBox'),
+                  })}
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  <p className="text-sm text-state-error">
+                    {t('portal.personDetail.reset.mailSkipped', {
+                      reason:
+                        resetResult.notify_detail ??
+                        resetResult.notify ??
+                        'failed',
+                    })}
+                  </p>
+                  <p className="text-xs text-text-secondary">
+                    {t('portal.personDetail.reset.oneTimeWarning')}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <code className="rounded bg-bg-secondary px-3 py-1.5 font-mono text-base tracking-wide">
+                      {resetResult.password}
+                    </code>
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        void navigator.clipboard
+                          ?.writeText(resetResult.password ?? '')
+                          .then(() => {
+                            setCopied(true);
+                            window.setTimeout(() => setCopied(false), 2000);
+                          })
+                          .catch(() => undefined);
+                      }}
+                    >
+                      {copied
+                        ? t('portal.personDetail.reset.copied')
+                        : t('portal.personDetail.reset.copy')}
+                    </Button>
+                  </div>
+                </div>
+              )}
+              {resetResult.notify_detail && resetResult.notify === 'done' ? (
+                <p className="text-xs text-text-secondary">
+                  {resetResult.notify_detail}
+                </p>
+              ) : null}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <p className="text-sm text-text-primary">
+                {t('portal.personDetail.reset.confirmWarning', {
+                  name: person.name,
+                })}
+              </p>
+              <p className="text-xs text-text-secondary">
+                {t('portal.personDetail.reset.deliveryNote')}
+              </p>
+              {formError ? (
+                <p role="alert" className="text-sm text-state-error">
+                  {formError}
+                </p>
+              ) : null}
+            </div>
+          )}
         </AppModal>
       ) : null}
 

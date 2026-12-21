@@ -36,7 +36,8 @@ export default {
         platform: 'Platform kind',
         project: 'Project kind',
         team: 'Team kind',
-        platformRbacOption: 'Platform kind (RBAC single source, not directly grantable)',
+        platformRbacOption:
+          'Platform kind (RBAC single source, not directly grantable)',
       },
       overview: {
         appCode: 'App code',
@@ -45,17 +46,24 @@ export default {
         idpRef: 'IdP app name',
         apiBase: 'API URL',
         m2mSecretHint: '(via environment variables; not stored or displayed)',
-        channelNotePrefix: 'Distribution channels: platform-kind permissions are delivered via the IdP role shell (',
-        channelNoteSuffix: ') together with userinfo/Token; project/team kinds are pushed via direct API connection (origin=uid rows); registration-only mode does not auto-distribute.',
+        channelNotePrefix:
+          'Distribution channels: platform-kind permissions are delivered via the IdP role shell (',
+        channelNoteSuffix:
+          ') together with userinfo/Token; project/team kinds are pushed via direct API connection (origin=uid rows); registration-only mode does not auto-distribute.',
       },
       perms: {
-        intro: 'Platform kind: the single source of truth is local RBAC (checked in the role editor) and it is not directly grantable; project/team kinds are distributed via direct grants or default-value seeds.',
+        intro:
+          'Platform kind: the single source of truth is local RBAC (checked in the role editor) and it is not directly grantable; project/team kinds are distributed via direct grants or default-value seeds.',
         addPerm: 'Add permission',
         contractLoading: 'Loading built-in permission contract...',
-        contractFailedTitle: 'Failed to load the built-in permission contract; please refresh and retry',
-        contractFailedHint: 'Failed to load the built-in permission contract: {{error}}. Adding permissions is temporarily unavailable; please refresh and retry.',
-        contractLoadRetry: 'Failed to load the permission contract; please refresh and retry',
-        manualCodeHint: 'This app has no registered permission contract; permission codes must be filled in manually.',
+        contractFailedTitle:
+          'Failed to load the built-in permission contract; please refresh and retry',
+        contractFailedHint:
+          'Failed to load the built-in permission contract: {{error}}. Adding permissions is temporarily unavailable; please refresh and retry.',
+        contractLoadRetry:
+          'Failed to load the permission contract; please refresh and retry',
+        manualCodeHint:
+          'This app has no registered permission contract; permission codes must be filled in manually.',
         colCode: 'Code',
         colAssignable: 'Directly grantable',
         colOwnerOnly: 'Owner restriction',
@@ -65,8 +73,10 @@ export default {
         revokeTitle: 'Disable permission',
         revoke: 'Disable',
         confirmRevoke: 'Confirm disable',
-        revokeBodyPrefix: 'Once disabled, this permission stops being distributed: the corresponding',
-        revokeBodySuffix: 'reference in roles no longer takes effect, and its active direct grants are revoked as well. Re-registering the same code restores it.',
+        revokeBodyPrefix:
+          'Once disabled, this permission stops being distributed: the corresponding',
+        revokeBodySuffix:
+          'reference in roles no longer takes effect, and its active direct grants are revoked as well. Re-registering the same code restores it.',
         codeLabel: 'Permission code *',
         codeFromContract: 'Permission code * (select from contract)',
         codePlaceholder: 'e.g. admin / project-dev',
@@ -75,18 +85,23 @@ export default {
         noteRevokedRestore: 'revoked (saving will restore)',
         displayNameLabel: 'Display name *',
         kindFromCode: 'Kind (carried in from the code)',
-        ownerOnlyField: 'Owner restriction (owner_only: only the project owner may hold it)',
+        ownerOnlyField:
+          'Owner restriction (owner_only: only the project owner may hold it)',
       },
       bindings: {
         loading: 'Loading references...',
-        intro: '"Role references" lists people who gain this app\'s permissions through local roles; for direct grants, see the "Direct grants" tab.',
+        intro:
+          '"Role references" lists people who gain this app\'s permissions through local roles; for direct grants, see the "Direct grants" tab.',
         colRoles: 'Referencing roles',
         emptyTitle: 'No role references yet',
-        emptyDescription: 'After you check this app\'s permissions in the "Roles & authorization" editor, the references will show up here.',
+        emptyDescription:
+          'After you check this app\'s permissions in the "Roles & authorization" editor, the references will show up here.',
       },
       plinks: {
-        intro: 'Once a mapping is established, project members converge to the app side via direct grants and default-value seeds (origin=uid rows).',
-        noWriteHint: '(maintaining mappings requires the project:write permission)',
+        intro:
+          'Once a mapping is established, project members converge to the app side via direct grants and default-value seeds (origin=uid rows).',
+        noWriteHint:
+          '(maintaining mappings requires the project:write permission)',
         add: 'Add mapping',
         colProjectId: 'Project ID',
         colAppName: 'App-side project name',
@@ -94,12 +109,16 @@ export default {
         addTitle: 'Add project mapping',
         nameLabel: 'App-side project name (DNS-1123) *',
         errorSelectProject: 'Select a project',
-        errorDnsFormat: 'The app-side project name must be in DNS-1123 format (lowercase letters/digits/hyphens)',
-        truncated: 'More projects than fit on one page; only the first {{count}} are shown. Narrow down the project scope or search by code first.',
+        errorDnsFormat:
+          'The app-side project name must be in DNS-1123 format (lowercase letters/digits/hyphens)',
+        truncated:
+          'More projects than fit on one page; only the first {{count}} are shown. Narrow down the project scope or search by code first.',
       },
       ulinks: {
-        intro: 'Mapping between teams (Unit) and app-side groups (Team); members converge via _tsync.',
-        noWriteHint: '(maintaining mappings requires the unit:write permission)',
+        intro:
+          'Mapping between teams (Unit) and app-side groups (Team); members converge via _tsync.',
+        noWriteHint:
+          '(maintaining mappings requires the unit:write permission)',
         add: 'Add mapping',
         colUnitId: 'Team ID',
         colGroupName: 'App-side group name',
@@ -108,11 +127,14 @@ export default {
         nameLabel: 'App-side group name (DNS-1123) *',
         errorSelectUnit: 'Select a team',
         errorDnsFormat: 'The app-side project name must be in DNS-1123 format',
-        truncated: 'More teams than fit on one page; only the first {{count}} are shown.',
+        truncated:
+          'More teams than fit on one page; only the first {{count}} are shown.',
       },
       grants: {
-        intro: 'For day-to-day grants, operate per member on the project/team member pages; this is the admin-side overview and fallback entry.',
-        noWriteHint: '(maintaining direct grants requires project:write or unit:write)',
+        intro:
+          'For day-to-day grants, operate per member on the project/team member pages; this is the admin-side overview and fallback entry.',
+        noWriteHint:
+          '(maintaining direct grants requires project:write or unit:write)',
         add: 'Add direct grant',
         colPerson: 'Person',
         colScope: 'Scope',
@@ -122,16 +144,20 @@ export default {
         scopeTeam: 'Team #{{id}}',
         revoke: 'Revoke',
         emptyTitle: 'No active direct grants',
-        emptyDescription: 'Members without direct grants are placed by the app\'s default-value seed (if configured).',
+        emptyDescription:
+          "Members without direct grants are placed by the app's default-value seed (if configured).",
         revokeTitle: 'Revoke direct grant',
         confirmRevoke: 'Confirm revoke',
-        revokeBody: 'After revocation, the member falls back to this app\'s default-value seed (if configured); otherwise no row is placed. Convergence is pushed to the app side via sync jobs.',
+        revokeBody:
+          "After revocation, the member falls back to this app's default-value seed (if configured); otherwise no row is placed. Convergence is pushed to the app side via sync jobs.",
         searchLabel: 'Search people (staff no. / student no. / name)',
         colName: 'Name',
         colNo: 'No.',
         choose: 'Select',
-        noPersonRead: 'Missing the person:read permission, so people cannot be searched here; grant per member on the project member page.',
-        searchNoPerm: 'Missing the person:read permission, so people cannot be searched; use the app role selector to grant on the project member page instead.',
+        noPersonRead:
+          'Missing the person:read permission, so people cannot be searched here; grant per member on the project member page.',
+        searchNoPerm:
+          'Missing the person:read permission, so people cannot be searched; use the app role selector to grant on the project member page instead.',
         errorSelectPerson: 'Select a person',
         errorSelectRole: 'Select an app role',
         errorSelectProject: 'Select a project',
@@ -141,10 +167,12 @@ export default {
         ownerOnlyNote: 'Owner only',
         granting: 'Granting...',
         confirmGrant: 'Confirm grant',
-        grantNote: 'Direct grants take precedence over the default-value seed; membership prerequisites and owner restrictions are validated by the backend.',
+        grantNote:
+          'Direct grants take precedence over the default-value seed; membership prerequisites and owner restrictions are validated by the backend.',
       },
       reconcile: {
-        intro: 'Three-way reconciliation: 1) mappings vs actual app-side state; 2) IdP role shell members; 3) direct grants vs memberships. Read-only report; uid-source differences are re-enqueued automatically for convergence.',
+        intro:
+          'Three-way reconciliation: 1) mappings vs actual app-side state; 2) IdP role shell members; 3) direct grants vs memberships. Read-only report; uid-source differences are re-enqueued automatically for convergence.',
         run: 'Run reconciliation',
         running: 'Reconciling...',
         noDriftPrefix: 'No drift in any of the three dimensions (app',
@@ -162,20 +190,45 @@ export default {
     },
     personDetail: {
       title: 'Person details',
-      description: 'View a person\'s basic information, assignments, and field change history.',
+      description:
+        "View a person's basic information, assignments, and field change history.",
       backToList: '← Back to person list',
       loading: 'Loading person details…',
       invalidId: 'Invalid person ID',
       forbidden: {
         message: 'No permission to view persons',
-        detail: 'The current account lacks the person:read permission and cannot access person records.',
+        detail:
+          'The current account lacks the person:read permission and cannot access person records.',
         thisPerson: 'No permission to view this person',
       },
       orgUnit: 'Organization',
       idpId: 'IdP unified ID',
       unitFallback: 'Department #{{id}}',
       unitOption: '{{name}} ({{code}})',
-      conflictError: '{{message}} The data has been modified by another user. Please close the dialog, reload, and try again.',
+      conflictError:
+        '{{message}} The data has been modified by another user. Please close the dialog, reload, and try again.',
+      reset: {
+        action: 'Reset password',
+        title: 'Reset password · {{name}}',
+        confirmWarning:
+          'A new one-time initial password will be generated for {{name}} and take effect immediately (the old password is invalidated).',
+        deliveryNote:
+          'The new password is delivered by email; if the email cannot be delivered it will be shown once in this window — hand it over to the person right away.',
+        cancel: 'Cancel',
+        close: 'Close',
+        busy: 'Resetting…',
+        confirm: 'Confirm reset',
+        mailDone: 'The new password has been emailed to {{email}}.',
+        mailBox: "the person's mailbox",
+        mailSkipped:
+          'The email could not be delivered ({{reason}}). Hand over the one-time password below immediately — it will not be shown again:',
+        oneTimeWarning:
+          'This password is shown only once and cannot be viewed after closing.',
+        copy: 'Copy password',
+        copied: 'Copied',
+        forceChangePending:
+          'The password is in effect but the force-change flag was not applied. Retry to issue a fresh one-time password (the old one will be invalidated).',
+      },
       sections: {
         basic: 'Basic information',
         relations: 'Assignments',
@@ -218,8 +271,10 @@ export default {
         onlyThisUnit: 'This department only',
         addAssignment: 'Add assignment',
         readonly: 'Read-only',
-        readonlyHint: 'The current account can only view role assignments of persons in scope; changes require a school-level role admin.',
-        readonlyNoUnitReadHint: 'The current account lacks unit:read, so department names are hidden and only department IDs are shown.',
+        readonlyHint:
+          'The current account can only view role assignments of persons in scope; changes require a school-level role admin.',
+        readonlyNoUnitReadHint:
+          'The current account lacks unit:read, so department names are hidden and only department IDs are shown.',
         selectRole: 'Select a role',
         selectUnit: 'Select a department',
         unitRequired: 'This role requires selecting a department',
@@ -231,7 +286,8 @@ export default {
         assigning: 'Assigning…',
         confirmAssign: 'Confirm assignment',
         roleOption: '{{name}} ({{code}})',
-        scopeHint: 'School-wide roles do not require a department; the permission takes effect for this person immediately after assignment.',
+        scopeHint:
+          'School-wide roles do not require a department; the permission takes effect for this person immediately after assignment.',
       },
       history: {
         field: 'Field',
@@ -253,8 +309,10 @@ export default {
         titleCodeLabel: 'Title code',
         titleCodePlaceholder: 'e.g. PROFESSOR',
         newEmailLabel: 'New email',
-        emailPlaceholder: 'Leave empty to keep unchanged; changing the email requires person:pii:write',
-        etagHint: 'An ETag is used for concurrency checks on save; on conflict you will be asked to reload.',
+        emailPlaceholder:
+          'Leave empty to keep unchanged; changing the email requires person:pii:write',
+        etagHint:
+          'An ETag is used for concurrency checks on save; on conflict you will be asked to reload.',
       },
       transfer: {
         action: 'Transfer',
@@ -268,29 +326,34 @@ export default {
         positionLabel: 'Position code',
         positionPlaceholder: 'e.g. LECTURER',
         oldEndDate: 'End date of current assignment',
-        scopeHint: 'Only active departments within the current data scope can be selected.',
+        scopeHint:
+          'Only active departments within the current data scope can be selected.',
       },
       end: {
         title: 'End assignment · {{unit}}',
         confirm: 'Confirm end',
         endDate: 'End date',
-        warning: 'Ending an assignment does not delete the record; it only sets the status to ended and writes history.',
+        warning:
+          'Ending an assignment does not delete the record; it only sets the status to ended and writes history.',
       },
     },
     personCreate: {
       title: 'Create person',
-      description: 'Creates a person record; persons with an account also get an IdP provisioning task, while account-less persons only get a business record.',
+      description:
+        'Creates a person record; persons with an account also get an IdP provisioning task, while account-less persons only get a business record.',
       backToList: '← Back to person list',
       loadingUnits: 'Loading departments…',
       forbidden: {
         message: 'No permission to create persons',
-        detail: 'The current account lacks the person:write permission and cannot create person records.',
+        detail:
+          'The current account lacks the person:write permission and cannot create person records.',
       },
       validation: {
         required: 'Person No. and name are required',
         studentNoRequired: 'Enter a student No.',
         staffNoRequired: 'Enter a staff No.',
-        accountUnavailable: 'Account name unavailable; adjust the staff/student No.',
+        accountUnavailable:
+          'Account name unavailable; adjust the staff/student No.',
       },
       field: {
         personNo: 'Person No.',
@@ -327,7 +390,8 @@ export default {
       submit: 'Create person',
     },
     persons: {
-      description: 'Search person records in scope by name, number, status, and type.',
+      description:
+        'Search person records in scope by name, number, status, and type.',
       create: 'Create person',
       searchPlaceholder: 'Name, person No., or staff/student No.',
       status: 'Status',
@@ -336,7 +400,8 @@ export default {
       loading: 'Loading person list…',
       forbidden: {
         message: 'No permission to view persons',
-        detail: 'The current account lacks the person:read permission and cannot access person records.',
+        detail:
+          'The current account lacks the person:read permission and cannot access person records.',
       },
       header: {
         name: 'Name',
@@ -347,7 +412,8 @@ export default {
       detail: 'Details',
       pageInfo: 'Page {{page}} · {{total}} records',
       emptyTitle: 'No persons found',
-      emptyHint: 'Adjust the search criteria or confirm person records exist in the current data scope.',
+      emptyHint:
+        'Adjust the search criteria or confirm person records exist in the current data scope.',
       statusOption: {
         all: 'All statuses',
         active: 'Active',
@@ -365,7 +431,8 @@ export default {
       },
     },
     classes: {
-      description: 'Classes are flat registry entries; they do not enter the org tree or project to IdP groups.',
+      description:
+        'Classes are flat registry entries; they do not enter the org tree or project to IdP groups.',
       create: 'Create class',
       searchPlaceholder: 'Class name or code',
       status: 'Status',
@@ -390,7 +457,8 @@ export default {
         unitRequired: 'Select a department',
         nameRequired: 'Class name is required',
       },
-      conflictMessage: 'Save conflict: the class has been modified by another operation. Close the dialog and reopen it to get the latest version.',
+      conflictMessage:
+        'Save conflict: the class has been modified by another operation. Close the dialog and reopen it to get the latest version.',
       field: {
         code: 'Class code',
         name: 'Class name',
@@ -415,7 +483,8 @@ export default {
     roles: {
       forbiddenMessage: 'No permission to access Roles & Permissions',
       forbiddenDetail: 'Requires school-wide role:admin permission.',
-      headerDesc: 'Maintain local RBAC roles, permissions and data scopes; permission changes take effect immediately for assigned members.',
+      headerDesc:
+        'Maintain local RBAC roles, permissions and data scopes; permission changes take effect immediately for assigned members.',
       createRole: 'New role',
       searchPlaceholder: 'Role code or name',
       status: 'Status',
@@ -431,17 +500,22 @@ export default {
       permissions: 'Permissions',
       scope: 'Scope',
       assignedCount: 'Assigned members',
-      appPermBadgeTitle: 'App permissions: app/{{code}}:* ×{{count}} (distributed via the IdP role shell)',
+      appPermBadgeTitle:
+        'App permissions: app/{{code}}:* ×{{count}} (distributed via the IdP role shell)',
       scopeAll: 'Whole school',
       scopeByAssignment: 'By assignment',
-      assignmentCountTitle: '{{count}} assignment records (including departed/graduated members)',
+      assignmentCountTitle:
+        '{{count}} assignment records (including departed/graduated members)',
       detail: 'Details',
       systemRoleDisableHint: 'System roles cannot be disabled',
       notFound: 'No roles found',
       notFoundDesc: 'Adjust the filters or create a new custom role.',
-      confirmEnable: 'Once enabled, assigned members will regain the permissions and data scope of "{{name}}". Confirm to enable?',
-      confirmDisable: 'Once disabled, {{count}} assigned members will immediately lose the permissions and data scope of "{{name}}"; assignment records are kept and restored when re-enabled. Confirm to disable?',
-      appsWarning: 'Failed to load the app catalog: {{error}} (local permissions remain editable)',
+      confirmEnable:
+        'Once enabled, assigned members will regain the permissions and data scope of "{{name}}". Confirm to enable?',
+      confirmDisable:
+        'Once disabled, {{count}} assigned members will immediately lose the permissions and data scope of "{{name}}"; assignment records are kept and restored when re-enabled. Confirm to disable?',
+      appsWarning:
+        'Failed to load the app catalog: {{error}} (local permissions remain editable)',
       badgeRisk: 'High risk',
       badgeOrgScope: 'School-wide required',
       outOfScope: 'Beyond your granted permissions',
@@ -451,33 +525,45 @@ export default {
       nameRequired: 'Role name is required',
       codeRequired: 'Role code is required',
       systemCodeAllowed: 'System role codes are limited to {{codes}}',
-      removeAdminWarning: '\nNote: Removing role:admin may lock the corresponding administrators out.',
-      confirmRiskyChange: 'This will add {{added}} and remove {{removed}} high-risk or app permissions, taking effect immediately after saving.{{removalWarning}}\nContinue?',
-      saved: 'Saved; permission changes take effect when affected members make their next request.',
-      conflictModified: 'The role has been modified by someone else. Refresh the page and edit again.',
-      conflictDuplicate: 'The role code already exists. Please use a different code.',
+      removeAdminWarning:
+        '\nNote: Removing role:admin may lock the corresponding administrators out.',
+      confirmRiskyChange:
+        'This will add {{added}} and remove {{removed}} high-risk or app permissions, taking effect immediately after saving.{{removalWarning}}\nContinue?',
+      saved:
+        'Saved; permission changes take effect when affected members make their next request.',
+      conflictModified:
+        'The role has been modified by someone else. Refresh the page and edit again.',
+      conflictDuplicate:
+        'The role code already exists. Please use a different code.',
       loadingCatalog: 'Loading permission catalog…',
       notExist: 'Role not found',
       editorTitle: 'Role · {{code}}',
-      systemRoleDesc: 'System role: name and permissions are editable; scope and type are not.',
-      customRoleDesc: 'Custom role: permissions can be configured and assigned to departments.',
-      createRoleDesc: 'Create a role and configure its permissions in the same editor; the code cannot be changed after creation.',
+      systemRoleDesc:
+        'System role: name and permissions are editable; scope and type are not.',
+      customRoleDesc:
+        'Custom role: permissions can be configured and assigned to departments.',
+      createRoleDesc:
+        'Create a role and configure its permissions in the same editor; the code cannot be changed after creation.',
       creating: 'Creating…',
       saving: 'Saving…',
       basicInfo: 'Basic info',
       roleCode: 'Role code',
-      codePlaceholder: 'Uppercase letters, digits or underscores; cannot be changed after creation',
+      codePlaceholder:
+        'Uppercase letters, digits or underscores; cannot be changed after creation',
       roleNameRequired: 'Role name *',
       roleName: 'Role name',
       dataScope: 'Data scope',
-      scopeAllDetail: 'Whole school (departments cannot be specified when assigning)',
+      scopeAllDetail:
+        'Whole school (departments cannot be specified when assigning)',
       scopeByDept: 'By assigned departments',
       assignmentStats: '{{persons}} people / {{records}} records',
       scopeAllCheckbox: 'Whole-school scope (system roles only)',
-      systemRoleHint: 'System role codes are limited to {{codes}}; system roles cannot be disabled after creation, and type and data scope cannot be changed.',
+      systemRoleHint:
+        'System role codes are limited to {{codes}}; system roles cannot be disabled after creation, and type and data scope cannot be changed.',
       selectedCount: '{{count}} selected',
       changeCount: ' · {{added}} added / {{removed}} removed',
-      grantHint: 'You can only grant local permissions you already hold; app permissions (app/*) are exempt from this limit and enforced by the app side. Permissions marked "school-wide required" do not take effect within department scopes.',
+      grantHint:
+        'You can only grant local permissions you already hold; app permissions (app/*) are exempt from this limit and enforced by the app side. Permissions marked "school-wide required" do not take effect within department scopes.',
       assignedPeople: 'Assigned members',
       totalRecords: '{{total}} records in total',
       person: 'Person',
@@ -496,7 +582,8 @@ export default {
     units: {
       forbiddenMessage: 'No permission to view the organization',
       forbiddenDetail: 'The current account lacks the unit:read permission.',
-      headerTotalPaged: '{{total}} units in total (limited by page size; {{shown}} shown in the tree)',
+      headerTotalPaged:
+        '{{total}} units in total (limited by page size; {{shown}} shown in the tree)',
       headerTotal: '{{total}} units in total',
       headerLoaded: '{{count}} units loaded',
       createUnit: 'New department',
@@ -508,7 +595,8 @@ export default {
       notFoundEmptyDesc: 'No departments to display in the current data scope.',
       nameAndCodeRequired: 'Department name and code are required',
       nameRequired: 'Department name is required',
-      conflict409: 'This department has been modified by someone else (409 conflict). Close the dialog, reopen it, and save again.',
+      conflict409:
+        'This department has been modified by someone else (409 conflict). Close the dialog, reopen it, and save again.',
       mergeTargetRequired: 'Please select the target department to merge into',
       submitting: 'Submitting…',
       saving: 'Saving…',
@@ -528,7 +616,8 @@ export default {
       idpProjection: 'Project to IdP groups',
       editUnitTitle: 'Edit department · {{name}}',
       keepParent: 'Keep unchanged',
-      editHint: 'The code cannot be changed; changing the parent cascades to subtree paths. ETag is used for concurrency checks when saving.',
+      editHint:
+        'The code cannot be changed; changing the parent cascades to subtree paths. ETag is used for concurrency checks when saving.',
       disableUnitTitle: 'Disable department · {{name}}',
       mergeUnitTitle: 'Merge department · {{name}}',
       dissolveUnitTitle: 'Dissolve department · {{name}}',
@@ -539,9 +628,12 @@ export default {
       classes: 'Classes',
       affectedGroups: 'Affected IdP groups: {{groups}}',
       targetDeptRequired: 'Target department *',
-      disableWarning: 'Once disabled, the department no longer participates in projection and scope decisions; member assignments need to be adjusted separately.',
-      mergeWarning: 'Merging migrates members, projects and role assignments and disables subordinate units level by level. This cannot be undone.',
-      dissolveWarning: 'Dissolving requires the department to have no active members or ongoing projects. This cannot be undone.',
+      disableWarning:
+        'Once disabled, the department no longer participates in projection and scope decisions; member assignments need to be adjusted separately.',
+      mergeWarning:
+        'Merging migrates members, projects and role assignments and disables subordinate units level by level. This cannot be undone.',
+      dissolveWarning:
+        'Dissolving requires the department to have no active members or ongoing projects. This cannot be undone.',
       disable: 'Disable',
       merge: 'Merge',
       dissolve: 'Dissolve',
@@ -549,12 +641,14 @@ export default {
     dicts: {
       forbiddenMessage: 'No permission to view the data dictionary',
       forbiddenDetail: 'Requires the dict:read permission.',
-      headerDesc: 'Centrally maintain codes such as POSITION and TITLE; items are disabled rather than deleted, and disabled items are excluded from new data validation.',
+      headerDesc:
+        'Centrally maintain codes such as POSITION and TITLE; items are disabled rather than deleted, and disabled items are excluded from new data validation.',
       createOrUpdate: 'New / update dictionary item',
       dictType: 'Dictionary type',
       typeFilterPlaceholder: 'Leave empty to see all, e.g. POSITION',
       query: 'Search',
-      orgScopeHint: 'Only school-wide scope can enable or disable dictionary items',
+      orgScopeHint:
+        'Only school-wide scope can enable or disable dictionary items',
       loading: 'Loading dictionary…',
       type: 'Type',
       code: 'Code',
@@ -576,15 +670,18 @@ export default {
       parentCode: 'Parent code',
       attrsJson: 'Extra attributes (JSON)',
       attrsPlaceholder: 'e.g. {"color":"blue"}',
-      upsertHint: 'Saving again with the same type and code updates the item; existing references are not deleted.',
+      upsertHint:
+        'Saving again with the same type and code updates the item; existing references are not deleted.',
       formRequired: 'Dictionary type, code and name are required',
       attrsInvalidJson: 'Extra attributes must be valid JSON',
     },
     jobs: {
-      headerDescShort: 'View IdP projection job progress, the manual queue and failure details.',
+      headerDescShort:
+        'View IdP projection job progress, the manual queue and failure details.',
       forbiddenMessage: 'No permission to access sync jobs',
       forbiddenDetail: 'The current account lacks the sync:write permission.',
-      headerDesc: 'View IdP projection job progress, the manual queue and failure details; retry and download require school-wide scope.',
+      headerDesc:
+        'View IdP projection job progress, the manual queue and failure details; retry and download require school-wide scope.',
       statusAll: 'All jobs',
       statusPending: 'Pending',
       statusManual: 'Manual handling',
@@ -593,7 +690,8 @@ export default {
       refresh: 'Refresh',
       loading: 'Loading jobs…',
       forbiddenListMessage: 'No permission to view sync jobs',
-      forbiddenListDetail: 'The current account\'s data scope is insufficient to read the job list.',
+      forbiddenListDetail:
+        "The current account's data scope is insufficient to read the job list.",
       notFound: 'No jobs',
       notFoundDesc: 'No sync jobs under the current filters.',
       type: 'Type',
@@ -612,7 +710,8 @@ export default {
       retry: 'Retry',
     },
     apps: {
-      description: 'Register apps available to this organization and their permission catalogs; app accounts and OAuth settings are still maintained in the unified authentication console.',
+      description:
+        'Register apps available to this organization and their permission catalogs; app accounts and OAuth settings are still maintained in the unified authentication console.',
       forbiddenMessage: 'You do not have permission to access app management',
       forbiddenDetail: 'School-wide role:admin permission is required.',
       registerApp: 'Register App',
@@ -635,10 +734,12 @@ export default {
       deregister: 'Deregister',
       purge: 'Purge',
       emptyTitle: 'No managed apps',
-      emptyDescription: 'Register an app from the IdP catalog below, or enter the app code manually.',
+      emptyDescription:
+        'Register an app from the IdP catalog below, or enter the app code manually.',
       idpTitle: 'Unmanaged IdP Apps',
       refreshCatalog: 'Refresh Catalog',
-      idpDescription: 'Registered in the unified authentication system (org {{org}}) but not yet managed on this page.',
+      idpDescription:
+        'Registered in the unified authentication system (org {{org}}) but not yet managed on this page.',
       idpLoading: 'Loading the IdP app catalog…',
       idpError: 'IdP app catalog unreachable: {{error}}',
       colAppName: 'App Name',
@@ -655,29 +756,39 @@ export default {
       apiPush: 'API Direct',
       idpRole: 'IdP Role',
       idpRefLabel: 'IdP App Name',
-      idpRefPlaceholder: 'App name in the unified authentication system (optional)',
+      idpRefPlaceholder:
+        'App name in the unified authentication system (optional)',
       apiUrlLabel: 'API URL',
       apiUrlPlaceholder: 'Only needed in API direct mode',
-      m2mPlaceholder: 'Only needed in API direct mode; the secret is provided via environment variable',
-      registerHint: 'After registration, the app\'s permission catalog (platform/project/team scopes) can be maintained on the detail page.',
-      appCodeInvalid: 'App code must be 2-31 characters of lowercase letters, digits, or hyphens',
+      m2mPlaceholder:
+        'Only needed in API direct mode; the secret is provided via environment variable',
+      registerHint:
+        "After registration, the app's permission catalog (platform/project/team scopes) can be maintained on the detail page.",
+      appCodeInvalid:
+        'App code must be 2-31 characters of lowercase letters, digits, or hyphens',
       displayNameRequired: 'Display name is required',
       deregisterTitle: 'Deregister App',
       deregisterConfirm: 'Confirm Deregistration',
       processing: 'Processing…',
-      deregisterDescription: 'After deregistration: catalog rows are softly invalidated (role references stop being issued), all direct grants of the app are revoked, mapping rows go offline, and a reverse cleanup task is queued (role shell removal plus member cleanup on the app side). The app can be restored by registering it again.',
+      deregisterDescription:
+        'After deregistration: catalog rows are softly invalidated (role references stop being issued), all direct grants of the app are revoked, mapping rows go offline, and a reverse cleanup task is queued (role shell removal plus member cleanup on the app side). The app can be restored by registering it again.',
       targetPrefix: 'App',
       purgeTitle: 'Purge App (Irreversible)',
       purgeConfirm: 'Confirm Purge',
-      purgeNoticePrefix: 'Physically deletes the registration row, permission catalog, mappings and direct-grant history, and purges dangling',
-      purgeNoticeSuffix: 'permission references in roles. Only used to prevent a purged app code from being resurrected by re-registration; normally not needed.',
+      purgeNoticePrefix:
+        'Physically deletes the registration row, permission catalog, mappings and direct-grant history, and purges dangling',
+      purgeNoticeSuffix:
+        'permission references in roles. Only used to prevent a purged app code from being resurrected by re-registration; normally not needed.',
       purgeConfirmLabel: 'Enter the app code to confirm',
     },
     imports: {
-      description: 'Imports are validated before submission (single file ≤8MB, ≤5000 rows); non-PII exports generate a CSV immediately, while PII exports require approval before download.',
-      descriptionForbidden: 'Imports are validated before submission; non-PII exports generate a CSV immediately, while PII exports require approval before download.',
+      description:
+        'Imports are validated before submission (single file ≤8MB, ≤5000 rows); non-PII exports generate a CSV immediately, while PII exports require approval before download.',
+      descriptionForbidden:
+        'Imports are validated before submission; non-PII exports generate a CSV immediately, while PII exports require approval before download.',
       forbiddenMessage: 'You do not have permission to access import/export',
-      forbiddenDetail: 'The current account lacks the system:import permission.',
+      forbiddenDetail:
+        'The current account lacks the system:import permission.',
       csvImport: 'CSV Import',
       insertTemplate: 'Insert Header Template',
       importType: 'Import Type',
@@ -694,11 +805,13 @@ export default {
       loading: 'Processing…',
       errorFileTooLarge: 'The file exceeds the 8MB limit',
       errorEmptyCsv: 'Paste CSV content or select a file',
-      errorNeedPreview: 'Precheck the CSV and review the results before submitting',
+      errorNeedPreview:
+        'Precheck the CSV and review the results before submitting',
       precheckResult: 'Precheck Results',
       previewSummary: '{{total}} rows · {{valid}} passed · {{invalid}} failed',
       precheckPassed: 'Precheck Passed',
-      precheckPassedDesc: 'All rows passed validation; the import can be submitted.',
+      precheckPassedDesc:
+        'All rows passed validation; the import can be submitted.',
       colRow: 'Row',
       colField: 'Field',
       colError: 'Error',
@@ -730,9 +843,12 @@ export default {
       exportJobIdPlaceholder: 'Job ID returned by the export',
     },
     reconcile: {
-      description: 'Compare local master data with IdP projections; repair diffs or record an ignore reason.',
-      forbiddenMessage: 'You do not have permission to access the reconcile dashboard',
-      forbiddenDetail: 'The current account lacks the reconcile:read permission.',
+      description:
+        'Compare local master data with IdP projections; repair diffs or record an ignore reason.',
+      forbiddenMessage:
+        'You do not have permission to access the reconcile dashboard',
+      forbiddenDetail:
+        'The current account lacks the reconcile:read permission.',
       metricTotal: 'Objects Checked',
       metricConverged: 'Converged',
       metricDiffs: 'Diffs',
@@ -742,16 +858,20 @@ export default {
       runNow: 'Reconcile Now',
       running: 'Reconciling…',
       loadingSnapshot: 'Loading reconcile snapshot…',
-      snapshotForbiddenMessage: 'You do not have permission to view the reconcile snapshot',
-      snapshotForbiddenDetail: 'Reconcile data is only available to school-wide scope; the current account\'s data scope is insufficient.',
+      snapshotForbiddenMessage:
+        'You do not have permission to view the reconcile snapshot',
+      snapshotForbiddenDetail:
+        "Reconcile data is only available to school-wide scope; the current account's data scope is insufficient.",
       statusPanel: 'Reconcile Status',
       lastRun: 'Last Run',
       noRunTitle: 'No reconciliation yet',
-      noRunDescription: 'Click "Reconcile Now" to generate the first diff report.',
+      noRunDescription:
+        'Click "Reconcile Now" to generate the first diff report.',
       diffsPanel: 'Diff Details',
       diffsCount: '{{count}} items',
       noDiffsTitle: 'No Diffs',
-      noDiffsDescription: 'The last reconciliation found no diffs requiring action.',
+      noDiffsDescription:
+        'The last reconciliation found no diffs requiring action.',
       colEntity: 'Entity',
       colAction: 'Action',
       colStatus: 'Status',
@@ -770,8 +890,10 @@ export default {
       reasonRequired: 'Ignore reason is required',
     },
     auditLogs: {
-      description: 'Only school-wide scope can query; records the subject, object, request and source info of write operations.',
-      descriptionForbidden: 'Records the subject, object, request and source info of write operations.',
+      description:
+        'Only school-wide scope can query; records the subject, object, request and source info of write operations.',
+      descriptionForbidden:
+        'Records the subject, object, request and source info of write operations.',
       forbiddenMessage: 'You do not have permission to access audit logs',
       forbiddenDetail: 'The current account lacks the audit:read permission.',
       keyword: 'Keyword',
@@ -786,7 +908,8 @@ export default {
       query: 'Query',
       loading: 'Loading audit logs…',
       viewForbiddenMessage: 'You do not have permission to view audit logs',
-      viewForbiddenDetail: 'Audit logs are only available to school-wide accounts with audit:read.',
+      viewForbiddenDetail:
+        'Audit logs are only available to school-wide accounts with audit:read.',
       emptyTitle: 'No audit logs found',
       emptyDescription: 'Adjust the filters or the time range.',
       colTime: 'Time',
@@ -801,7 +924,8 @@ export default {
       sourceIp: 'Source IP',
     },
     dashboard: {
-      description: 'An overview of organizations and people summarized by the current data scope.',
+      description:
+        'An overview of organizations and people summarized by the current data scope.',
       refresh: 'Refresh',
       loading: 'Loading workspace data…',
       cardUnits: 'Organizational Units',
@@ -821,22 +945,28 @@ export default {
       diffCount: 'Diffs',
       lastRun: 'Last Run',
       noReconcileTitle: 'No Reconcile Data',
-      noReconcileDescription: 'The backend has not returned a reconcile status yet.',
+      noReconcileDescription:
+        'The backend has not returned a reconcile status yet.',
       scopeTitle: 'Current Data Scope',
       allSchool: 'Entire School',
       includeDescendants: 'Including sub-departments',
       thisUnitOnly: 'This unit only',
       noScopeTitle: 'No Data Scope',
-      noScopeDescription: 'The current account has no department scope assigned.',
+      noScopeDescription:
+        'The current account has no department scope assigned.',
     },
     smtp: {
       loading: 'Loading email notification settings…',
-      description: 'SMTP sending configuration and email branding for account activation emails. Changes take effect immediately after saving (no restart needed); if no configuration is saved here, sending falls back to the deployment-side UID_SMTP_* environment variables when set.',
-      envFallbackNotice: 'No configuration is saved yet; notifications fall back to deployment-side environment variables (UID_SMTP_*). Saving here will take precedence over them.',
-      readOnlyNotice: 'Read-only: school-wide administrator (role:admin) permission is required to make changes.',
+      description:
+        'SMTP sending configuration and email branding for account activation emails. Changes take effect immediately after saving (no restart needed); if no configuration is saved here, sending falls back to the deployment-side UID_SMTP_* environment variables when set.',
+      envFallbackNotice:
+        'No configuration is saved yet; notifications fall back to deployment-side environment variables (UID_SMTP_*). Saving here will take precedence over them.',
+      readOnlyNotice:
+        'Read-only: school-wide administrator (role:admin) permission is required to make changes.',
       recentTitle: 'Recent Notifications',
       recentExtra: 'Last 1000 activation/reset notifications',
-      recentDescription: 'Delivery results of activation and reset notifications. If failures persist, check the configuration below and send a test email.',
+      recentDescription:
+        'Delivery results of activation and reset notifications. If failures persist, check the configuration below and send a test email.',
       statsLoadFailed: 'Failed to load statistics: {{error}}',
       statsDone: 'Sent',
       statsSkipped: 'Not Sent',
@@ -858,9 +988,11 @@ export default {
       sslNone: 'none (no encryption, intranet only)',
       saveAll: 'Save All Settings',
       saving: 'Saving…',
-      saveAllTitle: 'Saves both the SMTP settings and the branding/language settings on this page',
+      saveAllTitle:
+        'Saves both the SMTP settings and the branding/language settings on this page',
       brandPanelTitle: 'Branding and Language',
-      brandDescription: 'Used for activation, password reset and email change messages; takes effect immediately after saving. Previews use the saved configuration and a fixed placeholder password.',
+      brandDescription:
+        'Used for activation, password reset and email change messages; takes effect immediately after saving. Previews use the saved configuration and a fixed placeholder password.',
       localeLabel: 'Email Language',
       brandNameLabel: 'Brand Name',
       brandNamePlaceholder: 'Leave empty = organization code',
@@ -873,7 +1005,8 @@ export default {
       subjectLine: 'Subject: {{subject}}',
       mailPreviewTitle: 'Email Preview',
       templatePanelTitle: 'Template Editor',
-      templateDescription: 'Overrides the built-in template per event and language; takes effect immediately after saving. The subject uses text/template and the body uses an HTML template; only the variables below are allowed. Password is only available for the activation notice and must appear verbatim in visible text. Previews use the current draft and a fixed placeholder password.',
+      templateDescription:
+        'Overrides the built-in template per event and language; takes effect immediately after saving. The subject uses text/template and the body uses an HTML template; only the variables below are allowed. Password is only available for the activation notice and must appear verbatim in visible text. Previews use the current draft and a fixed placeholder password.',
       kindInitialPassword: 'Account Activation Notice',
       kindEmailChangedNew: 'Email Change (New Email)',
       kindEmailChangedOld: 'Email Change (Old Email)',
@@ -895,23 +1028,30 @@ export default {
       previewDraft: 'Preview Draft',
       tplPreviewTitle: 'Template Preview',
       sendTest: 'Send Test Email',
-      testDescription: 'Sends a test email to the given address using the saved configuration above (save before testing).',
+      testDescription:
+        'Sends a test email to the given address using the saved configuration above (save before testing).',
       testToLabel: 'Test Recipient Email',
       sending: 'Sending…',
       errorPortInvalid: 'Port must be a positive integer',
-      errorFromRequired: 'The from address is required when notifications are enabled',
+      errorFromRequired:
+        'The from address is required when notifications are enabled',
       savedDisabled: 'Saved; notifications are disabled',
-      savedEnabled: 'Saved; activation notifications are sent with the new configuration immediately',
+      savedEnabled:
+        'Saved; activation notifications are sent with the new configuration immediately',
       errorTestToRequired: 'Test recipient email is required',
       testSent: 'Test email sent to {{email}}, please check',
-      templateSaved: 'Template saved; subsequent notifications take effect immediately',
-      confirmReset: 'Restore the built-in default template? Current customizations will be deleted.',
+      templateSaved:
+        'Template saved; subsequent notifications take effect immediately',
+      confirmReset:
+        'Restore the built-in default template? Current customizations will be deleted.',
       resetDone: 'Restored the built-in default template',
-      confirmDiscard: 'The current template has unsaved changes and will be discarded if you switch. Continue?',
+      confirmDiscard:
+        'The current template has unsaved changes and will be discarded if you switch. Continue?',
     },
     projects: {
       title: 'Projects',
-      description: 'Manage teaching/research projects. After publishing, the IdP projects them into project groups; join invitations are managed here.',
+      description:
+        'Manage teaching/research projects. After publishing, the IdP projects them into project groups; join invitations are managed here.',
       newProject: 'New Project',
       newInvitation: 'New Invitation',
       searchPlaceholder: 'Project name or code',
@@ -946,7 +1086,8 @@ export default {
       inviteePublic: 'Public',
       revoke: 'Revoke',
       invitationsEmptyTitle: 'No invitations yet',
-      invitationsEmptyDescription: 'Invitations can only be created for active projects.',
+      invitationsEmptyDescription:
+        'Invitations can only be created for active projects.',
       creating: 'Creating…',
       fieldProjectCode: 'Project code *',
       projectCodePlaceholder: 'e.g. CS2026',
@@ -960,8 +1101,10 @@ export default {
       fieldEndDate: 'End date',
       fieldMaxMembers: 'Member limit',
       maxMembersPlaceholder: 'Defaults to 200',
-      createDraftNote: 'New projects start as drafts; the IdP project group is created only after publishing.',
-      tokenOnceWarning: 'The invitation token is shown only once. Copy it now and distribute it via a secure channel.',
+      createDraftNote:
+        'New projects start as drafts; the IdP project group is created only after publishing.',
+      tokenOnceWarning:
+        'The invitation token is shown only once. Copy it now and distribute it via a secure channel.',
       fieldToken: 'Invitation token',
       fieldProject: 'Project *',
       selectActiveProjectPlaceholder: 'Select an active project',
@@ -969,23 +1112,28 @@ export default {
       optionPublicInvitation: 'Public invitation',
       fieldMaxUses: 'Max uses',
       maxUsesPlaceholder: 'Defaults to 20 for public invitations',
-      noActiveProjectsNote: 'No active projects on this page: publish a project before creating invitations.',
+      noActiveProjectsNote:
+        'No active projects on this page: publish a project before creating invitations.',
       nameWithCode: '{{name}} ({{code}})',
       errorProjectCodeNameRequired: 'Project code and name are required',
       errorOwnerUnitRequired: 'Select an owner and a unit',
       errorCourseCodeRequired: 'Teaching projects require a course code',
       errorSelectProject: 'Select a project',
       forbiddenMessage: 'You do not have permission to view projects',
-      forbiddenDetail: 'Requires the project:read or project:read:own permission.',
+      forbiddenDetail:
+        'Requires the project:read or project:read:own permission.',
     },
     projectDetail: {
       forbiddenMessage: 'You do not have permission to access project details',
-      forbiddenDetail: 'Requires the project:read or project:read:own permission.',
+      forbiddenDetail:
+        'Requires the project:read or project:read:own permission.',
       invalidProjectId: 'Invalid project ID',
       loadMembersFailed: 'Failed to load the member list: {{detail}};',
-      personsWarning: 'The person list is unreadable; selection by name is unavailable ({{detail}})',
+      personsWarning:
+        'The person list is unreadable; selection by name is unavailable ({{detail}})',
       appListFailed: 'App list ({{detail}})',
-      degradeNotice: 'Failed to load data for these apps (hidden after degradation): {{list}}',
+      degradeNotice:
+        'Failed to load data for these apps (hidden after degradation): {{list}}',
       listSeparator: ', ',
       loadingProject: 'Loading project…',
       notFound: 'Project not found',
@@ -999,9 +1147,11 @@ export default {
       emptyMembersTitle: 'No members yet',
       emptyMembersDescription: 'Join via "Add Member" or an invitation link.',
       appsTitle: 'App Roles (by linked app)',
-      appsPriorityNote: 'App role priority: direct grant > default seed. Choosing "Default" revokes the direct grant; revocations/changes converge to the app via the sync job.',
+      appsPriorityNote:
+        'App role priority: direct grant > default seed. Choosing "Default" revokes the direct grant; revocations/changes converge to the app via the sync job.',
       noLinkedAppsTitle: 'No apps linked to this project yet',
-      noLinkedAppsDescription: 'After creating a mapping under "Apps → App details → Project mapping", you can assign app roles per member here.',
+      noLinkedAppsDescription:
+        'After creating a mapping under "Apps → App details → Project mapping", you can assign app roles per member here.',
       emptyProjectCatalog: 'project-scope catalog is empty',
       noMembersBrief: 'No members yet.',
       colAppRole: 'App role (direct grant)',
@@ -1013,12 +1163,15 @@ export default {
       selectPersonPlaceholder: 'Select an active staff/student member',
       fieldProjectRole: 'Project role',
       optionMember: 'Member (MEMBER)',
-      addMemberNote: 'After being added, members enter apps via the linked apps\' default seed. To assign a specific role, grant it directly in the "App roles" table.',
-      grantRevokedError: 'The previous direct grant was revoked but granting the new role failed ({{detail}}). Pick the role again to retry, or choose "Default" to keep no direct grant.',
+      addMemberNote:
+        'After being added, members enter apps via the linked apps\' default seed. To assign a specific role, grant it directly in the "App roles" table.',
+      grantRevokedError:
+        'The previous direct grant was revoked but granting the new role failed ({{detail}}). Pick the role again to retry, or choose "Default" to keep no direct grant.',
     },
     roleDetail: {
       forbiddenMessage: 'You do not have permission to access role details',
-      forbiddenDetail: 'Requires role admin permission and an institution-wide data scope.',
+      forbiddenDetail:
+        'Requires role admin permission and an institution-wide data scope.',
     },
     myWorkspace: {
       greeting: 'Hello, {{name}}',
@@ -1028,7 +1181,8 @@ export default {
       loadingMemberships: 'Loading memberships…',
       loadingInvitations: 'Loading invitations…',
       noProjectsTitle: 'Not in any project yet',
-      noProjectsDescription: 'New project invitations will appear in the "My Invitations" tab; projects show up here after you accept.',
+      noProjectsDescription:
+        'New project invitations will appear in the "My Invitations" tab; projects show up here after you accept.',
       roleManaged: 'Managed by me',
       roleJoined: 'Joined',
       roleCodeSuffix: '({{code}})',
@@ -1041,7 +1195,8 @@ export default {
       kindTeam: 'Team',
       kindOther: 'Other',
       noMembershipsTitle: 'No memberships yet',
-      noMembershipsDescription: 'You have not joined any department or team yet.',
+      noMembershipsDescription:
+        'You have not joined any department or team yet.',
       colType: 'Type',
       colRole: 'Role',
       noInvitationsTitle: 'No pending invitations',
@@ -1071,14 +1226,17 @@ export default {
       scopeIncludeDescendants: 'Includes sub-departments',
       scopeOnlySelf: 'This department only',
       noScopesTitle: 'No data scopes',
-      noScopesDescription: 'No department scopes have been assigned to this account.',
+      noScopesDescription:
+        'No department scopes have been assigned to this account.',
       permissionsTitle: 'Permissions',
       permissionCount: '{{count}} in total',
       noPermissionsTitle: 'No permissions',
-      noPermissionsDescription: 'No business permissions have been assigned to this account yet.',
+      noPermissionsDescription:
+        'No business permissions have been assigned to this account yet.',
     },
     groupPage: {
-      noGroupPermission: 'The current account has no permission for any feature in this group.',
+      noGroupPermission:
+        'The current account has no permission for any feature in this group.',
     },
     scope: {
       featureDisabledTitle: 'Portal capability is not enabled',
@@ -1089,7 +1247,8 @@ export default {
       loadingFeatures: 'Querying portal capability…',
       loadingSession: 'Verifying portal session…',
       unauthorizedTitle: 'Not signed in or session expired',
-      unauthorizedDetail: 'Please sign in to AgentUI again to access the portal.',
+      unauthorizedDetail:
+        'Please sign in to AgentUI again to access the portal.',
       goLogin: 'Go to sign-in',
       sessionError: 'Unable to retrieve the current session',
     },

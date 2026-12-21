@@ -46,14 +46,17 @@ export default {
         apiBase: 'API 地址',
         m2mSecretHint: '（走环境变量，不落库不展示）',
         channelNotePrefix: '分发通道：平台档权限经 IdP 角色壳（',
-        channelNoteSuffix: '）随 userinfo/Token 下发；项目/团队档经 API 直连推送（origin=uid 行）；仅登记模式不自动分发。',
+        channelNoteSuffix:
+          '）随 userinfo/Token 下发；项目/团队档经 API 直连推送（origin=uid 行）；仅登记模式不自动分发。',
       },
       perms: {
-        intro: '平台档：唯一事实源为本地 RBAC（角色编辑器勾选），不可直授；项目/团队档经直授或默认值 seed 分发。',
+        intro:
+          '平台档：唯一事实源为本地 RBAC（角色编辑器勾选），不可直授；项目/团队档经直授或默认值 seed 分发。',
         addPerm: '新增权限点',
         contractLoading: '正在加载内置权限契约…',
         contractFailedTitle: '内置权限契约加载失败，请刷新重试',
-        contractFailedHint: '内置权限契约加载失败：{{error}}。新增权限点暂不可用，请刷新重试。',
+        contractFailedHint:
+          '内置权限契约加载失败：{{error}}。新增权限点暂不可用，请刷新重试。',
         contractLoadRetry: '权限契约加载失败，请刷新后重试',
         manualCodeHint: '该应用未登记权限契约，权限编码需手动填写。',
         colCode: '编码',
@@ -66,7 +69,8 @@ export default {
         revoke: '停用',
         confirmRevoke: '确认停用',
         revokeBodyPrefix: '停用后该权限点停止分发：角色中对应的',
-        revokeBodySuffix: '引用不再生效，其名下 active 直授一并撤销。可重新登记同编码恢复。',
+        revokeBodySuffix:
+          '引用不再生效，其名下 active 直授一并撤销。可重新登记同编码恢复。',
         codeLabel: '权限编码 *',
         codeFromContract: '权限编码 *（从契约选择）',
         codePlaceholder: '如 admin / project-dev',
@@ -79,13 +83,16 @@ export default {
       },
       bindings: {
         loading: '正在加载引用关系…',
-        intro: '“角色引用”列出通过本地角色获得该应用权限的人员入口；直授见「直授授权」页签。',
+        intro:
+          '“角色引用”列出通过本地角色获得该应用权限的人员入口；直授见「直授授权」页签。',
         colRoles: '引用角色',
         emptyTitle: '尚无角色引用',
-        emptyDescription: '在「角色与授权」编辑器中勾选该应用的权限点后，这里会显示引用关系。',
+        emptyDescription:
+          '在「角色与授权」编辑器中勾选该应用的权限点后，这里会显示引用关系。',
       },
       plinks: {
-        intro: '建立映射后，项目成员按直授与默认值 seed 收敛到应用侧（origin=uid 行）。',
+        intro:
+          '建立映射后，项目成员按直授与默认值 seed 收敛到应用侧（origin=uid 行）。',
         noWriteHint: '（需要 project:write 权限维护映射）',
         add: '新增映射',
         colProjectId: '项目 ID',
@@ -94,8 +101,10 @@ export default {
         addTitle: '新增项目映射',
         nameLabel: '应用侧项目名（DNS-1123）*',
         errorSelectProject: '请选择项目',
-        errorDnsFormat: '应用侧项目名须为 DNS-1123 格式（小写字母/数字/连字符）',
-        truncated: '项目数超过一页，仅显示前 {{count}} 个；请先缩小项目规模或用编码检索。',
+        errorDnsFormat:
+          '应用侧项目名须为 DNS-1123 格式（小写字母/数字/连字符）',
+        truncated:
+          '项目数超过一页，仅显示前 {{count}} 个；请先缩小项目规模或用编码检索。',
       },
       ulinks: {
         intro: '团队（Unit）与应用侧组（Team）的映射，成员经 _tsync 收敛。',
@@ -111,7 +120,8 @@ export default {
         truncated: '团队数超过一页，仅显示前 {{count}} 个。',
       },
       grants: {
-        intro: '日常授权推荐在项目/团队成员页按成员操作；此处为管理员侧总览与兜底入口。',
+        intro:
+          '日常授权推荐在项目/团队成员页按成员操作；此处为管理员侧总览与兜底入口。',
         noWriteHint: '（需要 project:write 或 unit:write 才能维护直授）',
         add: '新增直授',
         colPerson: '人员',
@@ -125,13 +135,16 @@ export default {
         emptyDescription: '无直授的成员按应用默认值 seed（如有配置）落位。',
         revokeTitle: '撤销直授',
         confirmRevoke: '确认撤销',
-        revokeBody: '撤销后该成员在该应用回落到默认值 seed（如已配置），否则不再落行；收敛经同步任务下发到应用侧。',
+        revokeBody:
+          '撤销后该成员在该应用回落到默认值 seed（如已配置），否则不再落行；收敛经同步任务下发到应用侧。',
         searchLabel: '搜索人员（工号/学号/姓名）',
         colName: '姓名',
         colNo: '编号',
         choose: '选择',
-        noPersonRead: '缺少 person:read 权限，无法在此搜索人员；请在项目成员页按成员直授。',
-        searchNoPerm: '缺少 person:read 权限，无法搜索人员；请改用应用角色选择器在项目成员页授权。',
+        noPersonRead:
+          '缺少 person:read 权限，无法在此搜索人员；请在项目成员页按成员直授。',
+        searchNoPerm:
+          '缺少 person:read 权限，无法搜索人员；请改用应用角色选择器在项目成员页授权。',
         errorSelectPerson: '请选择人员',
         errorSelectRole: '请选择应用角色',
         errorSelectProject: '请选择项目',
@@ -141,10 +154,12 @@ export default {
         ownerOnlyNote: '仅负责人',
         granting: '授权中…',
         confirmGrant: '确认授权',
-        grantNote: '直授优先于默认值 seed；成员关系前提与 owner 限定由后端校验。',
+        grantNote:
+          '直授优先于默认值 seed；成员关系前提与 owner 限定由后端校验。',
       },
       reconcile: {
-        intro: '三维对账：① 映射↔应用侧实际状态 ② IdP 角色壳成员 ③ 直授↔成员关系。只读报告；uid 来源差异自动重投收敛。',
+        intro:
+          '三维对账：① 映射↔应用侧实际状态 ② IdP 角色壳成员 ③ 直授↔成员关系。只读报告；uid 来源差异自动重投收敛。',
         run: '运行对账',
         running: '对账中…',
         noDriftPrefix: '三维均无漂移（应用',
@@ -175,7 +190,29 @@ export default {
       idpId: 'IdP 统一身份',
       unitFallback: '部门 #{{id}}',
       unitOption: '{{name}}（{{code}}）',
-      conflictError: '{{message}}。数据已被其他用户修改，请关闭弹窗并重新加载后再试。',
+      conflictError:
+        '{{message}}。数据已被其他用户修改，请关闭弹窗并重新加载后再试。',
+      reset: {
+        action: '重置密码',
+        title: '重置密码 · {{name}}',
+        confirmWarning:
+          '将为 {{name}} 生成新的一次性初始密码并立即生效（旧密码作废）。',
+        deliveryNote:
+          '新密码通过邮件送达；邮件无法送达时将在本窗口单次展示，请立即交付本人。',
+        cancel: '取消',
+        close: '关闭',
+        busy: '重置中…',
+        confirm: '确认重置',
+        mailDone: '新密码已邮件送达 {{email}}。',
+        mailBox: '该人员邮箱',
+        mailSkipped:
+          '邮件未能送达（{{reason}}），以下一次性密码请立即交付，关闭后不再显示：',
+        oneTimeWarning: '该密码仅本次显示，关闭后不可再查看。',
+        copy: '复制密码',
+        copied: '已复制',
+        forceChangePending:
+          '密码已生效但强制首登改密标记未落库，请重试以生成新的一次性密码（旧密码将作废）。',
+      },
       sections: {
         basic: '基本信息',
         relations: '任职关系',
@@ -218,8 +255,10 @@ export default {
         onlyThisUnit: '仅本部门',
         addAssignment: '新增分配',
         readonly: '只读',
-        readonlyHint: '当前账号仅可查看范围内人员的角色分配，修改需校级角色管理员。',
-        readonlyNoUnitReadHint: '当前账号无 unit:read，部门名称不可见，仅显示部门 ID。',
+        readonlyHint:
+          '当前账号仅可查看范围内人员的角色分配，修改需校级角色管理员。',
+        readonlyNoUnitReadHint:
+          '当前账号无 unit:read，部门名称不可见，仅显示部门 ID。',
         selectRole: '请选择角色',
         selectUnit: '请选择部门',
         unitRequired: '该角色需要选择一个部门',
@@ -279,7 +318,8 @@ export default {
     },
     personCreate: {
       title: '新建人员',
-      description: '建立人员主档；有账号的人员会投递 IdP 建号任务，无账号仅建业务档案。',
+      description:
+        '建立人员主档；有账号的人员会投递 IdP 建号任务，无账号仅建业务档案。',
       backToList: '← 返回人员列表',
       loadingUnits: '正在加载部门列表…',
       forbidden: {
@@ -390,7 +430,8 @@ export default {
         unitRequired: '请选择所属部门',
         nameRequired: '班级名称为必填项',
       },
-      conflictMessage: '保存冲突：班级已被其他操作修改，请关闭弹窗后重新打开以获取最新版本。',
+      conflictMessage:
+        '保存冲突：班级已被其他操作修改，请关闭弹窗后重新打开以获取最新版本。',
       field: {
         code: '班级编码',
         name: '班级名称',
@@ -415,7 +456,8 @@ export default {
     roles: {
       forbiddenMessage: '无权限访问角色与授权',
       forbiddenDetail: '需要校级范围的 role:admin 权限。',
-      headerDesc: '维护本地 RBAC 角色、权限点与数据范围；权限变更即时对已分配人员生效。',
+      headerDesc:
+        '维护本地 RBAC 角色、权限点与数据范围；权限变更即时对已分配人员生效。',
       createRole: '新建角色',
       searchPlaceholder: '角色编码或名称',
       status: '状态',
@@ -431,7 +473,8 @@ export default {
       permissions: '权限点',
       scope: '范围',
       assignedCount: '已分配人数',
-      appPermBadgeTitle: '应用权限：app/{{code}}:* ×{{count}}（经 IdP 角色壳分发平台档）',
+      appPermBadgeTitle:
+        '应用权限：app/{{code}}:* ×{{count}}（经 IdP 角色壳分发平台档）',
       scopeAll: '全校',
       scopeByAssignment: '按分配',
       assignmentCountTitle: '分配记录 {{count}} 条（含离职/毕业人员）',
@@ -439,8 +482,10 @@ export default {
       systemRoleDisableHint: '系统角色不可停用',
       notFound: '未找到角色',
       notFoundDesc: '请调整筛选条件，或新建一个业务角色。',
-      confirmEnable: '启用后，已分配人员将重新获得「{{name}}」的权限点与数据范围。确认启用？',
-      confirmDisable: '停用后，{{count}} 名已分配人员将立即失去「{{name}}」的权限点与数据范围；分配记录保留，重新启用后恢复。确认停用？',
+      confirmEnable:
+        '启用后，已分配人员将重新获得「{{name}}」的权限点与数据范围。确认启用？',
+      confirmDisable:
+        '停用后，{{count}} 名已分配人员将立即失去「{{name}}」的权限点与数据范围；分配记录保留，重新启用后恢复。确认停用？',
       appsWarning: '应用目录加载失败：{{error}}（本地权限点仍可编辑）',
       badgeRisk: '高危',
       badgeOrgScope: '需校级',
@@ -451,8 +496,10 @@ export default {
       nameRequired: '角色名称不能为空',
       codeRequired: '角色编码不能为空',
       systemCodeAllowed: '系统角色编码仅允许 {{codes}}',
-      removeAdminWarning: '\n注意：移除 role:admin 可能导致对应管理员失去入口。',
-      confirmRiskyChange: '本次将新增 {{added}} 个、移除 {{removed}} 个高风险或应用权限点，保存后立即生效。{{removalWarning}}\n确认继续？',
+      removeAdminWarning:
+        '\n注意：移除 role:admin 可能导致对应管理员失去入口。',
+      confirmRiskyChange:
+        '本次将新增 {{added}} 个、移除 {{removed}} 个高风险或应用权限点，保存后立即生效。{{removalWarning}}\n确认继续？',
       saved: '已保存；权限变更将在相关人员下次请求时生效。',
       conflictModified: '角色已被他人修改，请刷新页面后重新编辑。',
       conflictDuplicate: '角色编码已存在，请更换编码。',
@@ -461,7 +508,8 @@ export default {
       editorTitle: '角色 · {{code}}',
       systemRoleDesc: '系统角色：名称与权限可改，范围与类型不可改。',
       customRoleDesc: '业务角色：可配置权限点并分配到部门。',
-      createRoleDesc: '在同一编辑器中创建角色并配置权限点；编码创建后不可修改。',
+      createRoleDesc:
+        '在同一编辑器中创建角色并配置权限点；编码创建后不可修改。',
       creating: '创建中…',
       saving: '保存中…',
       basicInfo: '基本信息',
@@ -474,10 +522,12 @@ export default {
       scopeByDept: '按分配部门',
       assignmentStats: '{{persons}} 人 / {{records}} 条记录',
       scopeAllCheckbox: '全校范围（仅系统角色）',
-      systemRoleHint: '系统角色编码仅允许 {{codes}}；创建后不可停用，类型与数据范围不可修改。',
+      systemRoleHint:
+        '系统角色编码仅允许 {{codes}}；创建后不可停用，类型与数据范围不可修改。',
       selectedCount: '已选 {{count}} 项',
       changeCount: ' · 本次新增 {{added}} / 移除 {{removed}}',
-      grantHint: '只能授予自己已持有的本地权限点；应用权限点（app/*）不受该限制，由应用侧执行。标记“需校级”的权限点在部门范围下不会生效。',
+      grantHint:
+        '只能授予自己已持有的本地权限点；应用权限点（app/*）不受该限制，由应用侧执行。标记“需校级”的权限点在部门范围下不会生效。',
       assignedPeople: '已分配人员',
       totalRecords: '共 {{total}} 条',
       person: '人员',
@@ -496,7 +546,8 @@ export default {
     units: {
       forbiddenMessage: '无权限查看组织架构',
       forbiddenDetail: '当前账号缺少 unit:read 权限。',
-      headerTotalPaged: '共 {{total}} 个单元（受分页上限限制，树中展示 {{shown}} 个）',
+      headerTotalPaged:
+        '共 {{total}} 个单元（受分页上限限制，树中展示 {{shown}} 个）',
       headerTotal: '共 {{total}} 个单元',
       headerLoaded: '已加载 {{count}} 个单元',
       createUnit: '新建部门',
@@ -508,7 +559,8 @@ export default {
       notFoundEmptyDesc: '当前数据范围内没有可展示的部门。',
       nameAndCodeRequired: '部门名称与编码为必填项',
       nameRequired: '部门名称为必填项',
-      conflict409: '该部门已被其他人修改（409 冲突），请关闭对话框后重新打开再保存。',
+      conflict409:
+        '该部门已被其他人修改（409 冲突），请关闭对话框后重新打开再保存。',
       mergeTargetRequired: '请选择撤并后的目标部门',
       submitting: '提交中…',
       saving: '保存中…',
@@ -528,7 +580,8 @@ export default {
       idpProjection: '投影到 IdP 组',
       editUnitTitle: '编辑部门 · {{name}}',
       keepParent: '不变更',
-      editHint: '编码不可修改；调整上级会级联子树路径。保存时使用 ETag 做并发校验。',
+      editHint:
+        '编码不可修改；调整上级会级联子树路径。保存时使用 ETag 做并发校验。',
       disableUnitTitle: '停用部门 · {{name}}',
       mergeUnitTitle: '撤并部门 · {{name}}',
       dissolveUnitTitle: '解散部门 · {{name}}',
@@ -539,8 +592,10 @@ export default {
       classes: '班级',
       affectedGroups: '受影响 IdP 组：{{groups}}',
       targetDeptRequired: '目标部门 *',
-      disableWarning: '停用后该部门不再参与投影与范围判定，人员任职需另行调整。',
-      mergeWarning: '撤并会迁移人员、项目与角色分配，并逐层停用下属单元，操作不可撤销。',
+      disableWarning:
+        '停用后该部门不再参与投影与范围判定，人员任职需另行调整。',
+      mergeWarning:
+        '撤并会迁移人员、项目与角色分配，并逐层停用下属单元，操作不可撤销。',
       dissolveWarning: '解散要求部门无在岗人员与在办项目，操作不可撤销。',
       disable: '停用',
       merge: '撤并',
@@ -549,7 +604,8 @@ export default {
     dicts: {
       forbiddenMessage: '无权限查看数据字典',
       forbiddenDetail: '需要 dict:read 权限。',
-      headerDesc: '统一维护 POSITION、TITLE 等代码；只停用不删除，停用项不参与新数据校验。',
+      headerDesc:
+        '统一维护 POSITION、TITLE 等代码；只停用不删除，停用项不参与新数据校验。',
       createOrUpdate: '新增 / 更新字典项',
       dictType: '字典类型',
       typeFilterPlaceholder: '留空查看全部，如 POSITION',
@@ -584,7 +640,8 @@ export default {
       headerDescShort: '查看 IdP 投影任务进度、人工队列与失败明细。',
       forbiddenMessage: '无权限访问同步任务',
       forbiddenDetail: '当前账号缺少 sync:write 权限。',
-      headerDesc: '查看 IdP 投影任务进度、人工队列与失败明细；重试与下载均要求校级范围。',
+      headerDesc:
+        '查看 IdP 投影任务进度、人工队列与失败明细；重试与下载均要求校级范围。',
       statusAll: '全部任务',
       statusPending: '待处理',
       statusManual: '人工处理',
@@ -612,7 +669,8 @@ export default {
       retry: '重试',
     },
     apps: {
-      description: '纳管本组织可使用的应用及其权限目录；应用账号与 OAuth 配置仍在统一认证管理台维护。',
+      description:
+        '纳管本组织可使用的应用及其权限目录；应用账号与 OAuth 配置仍在统一认证管理台维护。',
       forbiddenMessage: '无权限访问应用管理',
       forbiddenDetail: '需要校级范围的 role:admin 权限。',
       registerApp: '注册应用',
@@ -638,7 +696,8 @@ export default {
       emptyDescription: '从下方 IdP 目录注册一个应用，或手工填写应用编码。',
       idpTitle: 'IdP 未纳管应用',
       refreshCatalog: '刷新目录',
-      idpDescription: '统一认证（{{org}} 组织）中已注册、但尚未纳入本页管理的应用。',
+      idpDescription:
+        '统一认证（{{org}} 组织）中已注册、但尚未纳入本页管理的应用。',
       idpLoading: '正在拉取 IdP 应用目录…',
       idpError: 'IdP 应用目录不可达：{{error}}',
       colAppName: '应用名',
@@ -659,23 +718,28 @@ export default {
       apiUrlLabel: 'API 地址',
       apiUrlPlaceholder: '仅 API 直连模式需要',
       m2mPlaceholder: '仅 API 直连模式需要；secret 走环境变量',
-      registerHint: '注册后可在详情页维护该应用的权限目录（平台/项目/团队档）。',
+      registerHint:
+        '注册后可在详情页维护该应用的权限目录（平台/项目/团队档）。',
       appCodeInvalid: '应用编码须为小写字母/数字/连字符，2~31 位',
       displayNameRequired: '请填写显示名称',
       deregisterTitle: '注销应用',
       deregisterConfirm: '确认注销',
       processing: '处理中…',
-      deregisterDescription: '注销后：目录行软失效（停发角色引用）、该应用全部直授撤销、映射行下线，并投递反向清理任务（Role 壳摘除 + 应用侧成员清除）。可用「重新注册」恢复。',
+      deregisterDescription:
+        '注销后：目录行软失效（停发角色引用）、该应用全部直授撤销、映射行下线，并投递反向清理任务（Role 壳摘除 + 应用侧成员清除）。可用「重新注册」恢复。',
       targetPrefix: '应用',
       purgeTitle: '清除应用（不可恢复）',
       purgeConfirm: '确认清除',
-      purgeNoticePrefix: '物理删除注册行、权限目录、映射与直授历史，并清洗角色中悬空的',
+      purgeNoticePrefix:
+        '物理删除注册行、权限目录、映射与直授历史，并清洗角色中悬空的',
       purgeNoticeSuffix: '权限引用。仅用于防止同编码重注册复活，一般无需执行。',
       purgeConfirmLabel: '输入应用编码以确认',
     },
     imports: {
-      description: '导入先预检再提交（单文件 ≤8MB、≤5000 行）；非 PII 导出即时生成 CSV，PII 导出需审批后下载。',
-      descriptionForbidden: '导入先预检再提交；非 PII 导出即时生成 CSV，PII 导出需审批后下载。',
+      description:
+        '导入先预检再提交（单文件 ≤8MB、≤5000 行）；非 PII 导出即时生成 CSV，PII 导出需审批后下载。',
+      descriptionForbidden:
+        '导入先预检再提交；非 PII 导出即时生成 CSV，PII 导出需审批后下载。',
       forbiddenMessage: '无权限访问导入导出',
       forbiddenDetail: '当前账号缺少 system:import 权限。',
       csvImport: 'CSV 导入',
@@ -743,7 +807,8 @@ export default {
       running: '对账中…',
       loadingSnapshot: '正在加载对账快照…',
       snapshotForbiddenMessage: '无权限查看对账快照',
-      snapshotForbiddenDetail: '对账数据仅对校级范围开放，当前账号的数据范围不足。',
+      snapshotForbiddenDetail:
+        '对账数据仅对校级范围开放，当前账号的数据范围不足。',
       statusPanel: '对账状态',
       lastRun: '最近运行',
       noRunTitle: '尚未对账',
@@ -831,12 +896,15 @@ export default {
     },
     smtp: {
       loading: '正在加载邮件通知配置…',
-      description: '建号开通邮件的 SMTP 发件配置与邮件品牌。保存后即时生效（无需重启）；未在此保存配置时，若部署侧设置了 UID_SMTP_* 环境变量则按其回落发送。',
-      envFallbackNotice: '当前未保存配置，通知由部署侧环境变量（UID_SMTP_*）回落提供；在此保存后将优先使用下方设置。',
+      description:
+        '建号开通邮件的 SMTP 发件配置与邮件品牌。保存后即时生效（无需重启）；未在此保存配置时，若部署侧设置了 UID_SMTP_* 环境变量则按其回落发送。',
+      envFallbackNotice:
+        '当前未保存配置，通知由部署侧环境变量（UID_SMTP_*）回落提供；在此保存后将优先使用下方设置。',
       readOnlyNotice: '只读：需要校级管理员（role:admin）权限才能修改。',
       recentTitle: '最近通知',
       recentExtra: '最近 1000 条建号/重置通知',
-      recentDescription: '建号与重置通知的发送结果。失败持续出现时，请检查下方配置并发送测试邮件。',
+      recentDescription:
+        '建号与重置通知的发送结果。失败持续出现时，请检查下方配置并发送测试邮件。',
       statsLoadFailed: '统计加载失败：{{error}}',
       statsDone: '已发送',
       statsSkipped: '未发送',
@@ -860,7 +928,8 @@ export default {
       saving: '保存中…',
       saveAllTitle: '同时保存本页 SMTP 配置与品牌/语言设置',
       brandPanelTitle: '品牌与语言',
-      brandDescription: '用于开通通知、密码重置与邮箱变更邮件；保存后即时生效。预览使用已保存配置与固定占位密码。',
+      brandDescription:
+        '用于开通通知、密码重置与邮箱变更邮件；保存后即时生效。预览使用已保存配置与固定占位密码。',
       localeLabel: '邮件语言',
       brandNameLabel: '品牌名称',
       brandNamePlaceholder: '留空 = 组织编码',
@@ -873,7 +942,8 @@ export default {
       subjectLine: '主题：{{subject}}',
       mailPreviewTitle: '邮件预览',
       templatePanelTitle: '模板编辑',
-      templateDescription: '按事件与语言覆盖内置模板；保存后即时生效。主题使用 text/template，正文使用 HTML 模板，仅允许下列变量；Password 仅开通通知可用且必须原样出现在可见文本中。预览使用当前草稿与固定占位密码。',
+      templateDescription:
+        '按事件与语言覆盖内置模板；保存后即时生效。主题使用 text/template，正文使用 HTML 模板，仅允许下列变量；Password 仅开通通知可用且必须原样出现在可见文本中。预览使用当前草稿与固定占位密码。',
       kindInitialPassword: '开通通知',
       kindEmailChangedNew: '邮箱变更（新邮箱）',
       kindEmailChangedOld: '邮箱变更（旧邮箱）',
@@ -895,7 +965,8 @@ export default {
       previewDraft: '预览草稿',
       tplPreviewTitle: '模板预览',
       sendTest: '发送测试邮件',
-      testDescription: '使用上方已保存的配置向指定邮箱发送测试邮件（保存后再测试）。',
+      testDescription:
+        '使用上方已保存的配置向指定邮箱发送测试邮件（保存后再测试）。',
       testToLabel: '测试收件邮箱',
       sending: '发送中…',
       errorPortInvalid: '端口必须是正整数',
@@ -911,7 +982,8 @@ export default {
     },
     projects: {
       title: '项目管理',
-      description: '管理教学/科研项目，发布后由 IdP 投影生成项目组，并维护加入邀请。',
+      description:
+        '管理教学/科研项目，发布后由 IdP 投影生成项目组，并维护加入邀请。',
       newProject: '新建项目',
       newInvitation: '新建邀请',
       searchPlaceholder: '项目名称或编码',
@@ -969,7 +1041,8 @@ export default {
       optionPublicInvitation: '公开邀请',
       fieldMaxUses: '最大使用次数',
       maxUsesPlaceholder: '公开邀请默认 20',
-      noActiveProjectsNote: '当前页没有进行中的项目：请先发布项目后再创建邀请。',
+      noActiveProjectsNote:
+        '当前页没有进行中的项目：请先发布项目后再创建邀请。',
       nameWithCode: '{{name}}（{{code}}）',
       errorProjectCodeNameRequired: '项目编码与名称为必填项',
       errorOwnerUnitRequired: '请选择负责人与所属部门',
@@ -999,9 +1072,11 @@ export default {
       emptyMembersTitle: '暂无成员',
       emptyMembersDescription: '通过「添加成员」或邀请链接加入。',
       appsTitle: '应用角色（按已映射应用）',
-      appsPriorityNote: '成员的应用角色优先级：直授 > 默认值 seed；选择「默认」即撤销直授。撤销/换档经同步任务收敛到应用侧。',
+      appsPriorityNote:
+        '成员的应用角色优先级：直授 > 默认值 seed；选择「默认」即撤销直授。撤销/换档经同步任务收敛到应用侧。',
       noLinkedAppsTitle: '项目尚未映射任何应用',
-      noLinkedAppsDescription: '在「应用管理 → 应用详情 → 项目映射」建立映射后，可在此按成员分配应用角色。',
+      noLinkedAppsDescription:
+        '在「应用管理 → 应用详情 → 项目映射」建立映射后，可在此按成员分配应用角色。',
       emptyProjectCatalog: '项目档目录为空',
       noMembersBrief: '暂无成员。',
       colAppRole: '应用角色（直授）',
@@ -1013,8 +1088,10 @@ export default {
       selectPersonPlaceholder: '请选择在职/在校人员',
       fieldProjectRole: '项目角色',
       optionMember: '成员（MEMBER）',
-      addMemberNote: '添加后按已映射应用的默认值 seed 进入应用；如需指定档位，在「应用角色」表中直授。',
-      grantRevokedError: '原直授已撤销但新档位授予失败（{{detail}}）；可重新选择档位重试，或选“默认”保持无直授。',
+      addMemberNote:
+        '添加后按已映射应用的默认值 seed 进入应用；如需指定档位，在「应用角色」表中直授。',
+      grantRevokedError:
+        '原直授已撤销但新档位授予失败（{{detail}}）；可重新选择档位重试，或选“默认”保持无直授。',
     },
     roleDetail: {
       forbiddenMessage: '无权限访问角色详情',
@@ -1028,7 +1105,8 @@ export default {
       loadingMemberships: '正在加载成员关系…',
       loadingInvitations: '正在加载邀请…',
       noProjectsTitle: '尚未加入任何项目',
-      noProjectsDescription: '有新的项目邀请时会出现在「我的邀请」TAB，接受后项目会显示在这里。',
+      noProjectsDescription:
+        '有新的项目邀请时会出现在「我的邀请」TAB，接受后项目会显示在这里。',
       roleManaged: '我管理',
       roleJoined: '已加入',
       roleCodeSuffix: '（{{code}}）',
@@ -1083,7 +1161,8 @@ export default {
     scope: {
       featureDisabledTitle: '门户能力未启用',
       featureDisabledPrefix: '当前部署未开启 ',
-      featureDisabledMiddle: ' 能力，或断言代理配置不完整。请联系部署管理员开启',
+      featureDisabledMiddle:
+        ' 能力，或断言代理配置不完整。请联系部署管理员开启',
       featureDisabledSuffix: '并完成密钥配置。',
       loadingFeatures: '正在查询门户能力…',
       loadingSession: '正在校验门户会话…',
