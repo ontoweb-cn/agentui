@@ -45,7 +45,7 @@
 | — | 决策固化 | ✅ | rag `internal/ingest/context.go` F-D1 注释落拍板(#9 暂缓/守卫保留/产品化三步同窗),ab8fb8504;回归测试=ingest_test.go F-D1 用例(已在库) |
 | — | 前置联动 | ✅ 前两步已走 | 三步同窗=①dsl-service 部署(P0+P1+P2 ✅)→②#9 接线(代码双侧 ✅)→③F-D1 改造(=leg 内置形态:URL 翻转即激活)。**生产生效=v0.42.18+ 列车+worker env 两键** |
 
-## 未完成任务清单终态盘点（2026-12-21，19 条五域分组=当前权威口径）
+## 未完成任务清单终态盘点（2026-12-21，20 条六域分组=当前权威口径；12-21 晚增第六域）
 
 > 对上方各批次表的终态收敛口径：开放项全部收敛到下表，上方批次表保留为达成/判定史档。
 
@@ -62,7 +62,7 @@
 
 | # | 项 | 触发/前置 | 责任 |
 |---|---|---|---|
-| 5 | UI 级回归三合一：画布执行回归+R6-FU-01（.9 滚动后 UI 检索回归）+agentflow 执行五类端点矩阵 | **用户 web 会话** | 🔄 **12-21 浏览器回归启动即发现 F-UI-01(P1)(详 REPORT-ui-regression-f-ui01-2026-12-21.md;wust-b 隧道失效致对照探针中断=R6-UI-01,恢复后补跑)**：登录用户(顾进广/uid 同步租户 254da14c)经 UI 访问 rag-go 数据面全量 **40101 identity required**（datasets/models 页面 fetch 实锤；kb-platform 面 memories=401 会话门）→知识库列表空态+创建对话框嵌入模型下拉空=无法建库,回归矩阵阻断于此。诊断状态：BFF 会话 auth/me 正常(member 返回)/用户租户+membership+tenant_llm 种子全在位/40101 从 BFF 直出(rag-go 错误形态)——**疑似 BFF→rag-go 身份头注入或租户绑定断裂**，需 BFF 代理层深挖(下批)。截图与诊断留痕=REPORT-ui-regression-f-ui01-2026-12-21.md；测试数据卫生=种子 tenant_llm 2 行(0000+254da14c embedding qwen3-4b)已留产线(良性配置) |
+| 5 | UI 级回归三合一：画布执行回归+R6-FU-01（.9 滚动后 UI 检索回归）+agentflow 执行五类端点矩阵 | **用户 web 会话** | 🔄 **12-21 浏览器回归实测(详见 REPORT-ui-regression-f-ui01-2026-12-21.md)**:①**KB 创建 ✅**(对话框建库 e2e-ui-regr-1221 成功,POST datasets 200——嵌入模型下拉显示空=模型目录 UI 数据面缺口但默认字典自动填值绕过);②**上传 ✅**(DataTransfer 注入 txt×2 保存成功);③**解析:worker(v0.42.19)真实执行**——分块成功,**嵌入失败=GPUStack 端点 503**(外部依赖 ai.wust.edu.cn/gpustack 当前不可用,socket hang up/503 页面=环境事件非代码缺陷);④检索=待 GPUStack 恢复后补验;⑤**F-UI-01(P1)登记**:登录用户经 UI 访问 rag-go 数据面 40101 identity required(页面 fetch 实锤;BFF proxy models/default/users/me/models 两端点 200 返回正常=proxy 面 OK,/api/v1/* 直连面 40101;根因=UI 直连面无身份头注入,kb-platform models 路由 KB_IDENTITY_MODE=uid 闸要求 X-Intellect-*);⑥诊断辅助=tenant_llm 表全空(迁移缺口)已补种子 2 行(0000+254da14c embedding)。隧道失效=R6-UI-01(对照探针待补)：登录用户(顾进广/uid 同步租户 254da14c)经 UI 访问 rag-go 数据面全量 **40101 identity required**（datasets/models 页面 fetch 实锤；kb-platform 面 memories=401 会话门）→知识库列表空态+创建对话框嵌入模型下拉空=无法建库,回归矩阵阻断于此。诊断状态：BFF 会话 auth/me 正常(member 返回)/用户租户+membership+tenant_llm 种子全在位/40101 从 BFF 直出(rag-go 错误形态)——**疑似 BFF→rag-go 身份头注入或租户绑定断裂**，需 BFF 代理层深挖(下批)。截图与诊断留痕=REPORT-ui-regression-f-ui01-2026-12-21.md；测试数据卫生=种子 tenant_llm 2 行(0000+254da14c embedding qwen3-4b)已留产线(良性配置) |
 | 6 | boundary fake 件 chat 语义判定（prompts/tokenizer word-fit/document_store——chat 画布经 remote 路径的产出质量） | #5 同窗 | 工程 |
 | 7 | RULES 活体路径探针（R6-DW-03：pod bash 非 bash 态探针受限；机制级证据已足） | 探针工具面恢复 | 工程（小） |
 | 8 | BFF `/agents/*` 后端与 agentflow 面的前端消费面盘点（哪些前端页面吃哪路） | #5 同窗 | 工程 |
@@ -93,7 +93,13 @@
 | 18 | F-S1（system tokens 页 vs W6 冲突） | 长期挂起 |
 | 19 | 评测框架 evaluation_service.py（B1 保留） | 有需求时再议形态 |
 
-**结构判断**：临界路径（python 归零）已终结；当前主干=dataflow 产品化（#1-#4 依赖 #5 用户会话）与 dsl-service P2 收口；#9-#13 均为需求驱动的另批，无临期风险。
+### 六、身份/租户域（12-21 晚新登记，源起模型页三缺陷批+REPORT-ui-regression-f-ui01）
+
+| # | 项 | 性质 | 备注 |
+|---|---|---|---|
+| 20 | uid 同步成员在 rag tenant_membership 无行（同步链欠账） | 工程（中）+设计 | **根因**：uid/SSO 同步链（kb-app ensure-shell 语义）只建 per-user 租户行，从不给企业租户 0000 建成员行→rag-go 各 owner 门（如 SetTenantDefaultModel，pyexit 评审 S-1 加的门）对同步成员全数拒绝。**已止血**（2026-12-21 数据修复：0000 补 3 条 owner 行[4 个 gateway admin，1 个已有]，SQL 存档 /tmp/rag-owner-fix-2026-12-21.sql；UI 选模型 40401 即时解除）。**欠账**=同步链 admin→owner 映射（kb-app issuance/ensure-shell 给 enterprise tenant 的 admin 建行）+裸/mem_ 双形态 id 约定固化；**触发条件**=新增 admin、新租户面扩 owner 门时必踩；关联=REPORT-ui-regression-f-ui01-2026-12-21.md（F-UI-01 同族：那边=GET 40101 身份链，这边=PATCH 40401 owner 门） |
+
+**结构判断**：临界路径（python 归零）已终结；当前主干=dataflow 产品化（#1-#4 依赖 #5 用户会话）与 dsl-service P2 收口；#9-#13 均为需求驱动的另批，无临期风险；#20（身份/租户域）为新登记欠账——数据修复已止血，同步链治本另批，触发面=新增 admin/新租户面。
 
 ## schema 审计迁移批（2026-12-21 v0.42.19 窗口，REPORT-schema-audit-v04219-2026-12-21.md）
 
