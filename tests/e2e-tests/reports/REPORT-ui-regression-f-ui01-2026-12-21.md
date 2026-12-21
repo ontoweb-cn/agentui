@@ -39,3 +39,19 @@
 2. kb-app wizard.ts:723-740 有 intellectTenantId 32-hex 校验与自动探测逻辑——对比生产
    backend 配置是否走过该向导步骤
 3. 修复后回归矩阵续跑（建库→上传→解析→检索→画布→五类端点）
+
+
+## 4. 回归收尾清理（同日，R3 隔离义务履行）
+
+| 清理项 | 方式 | 结果 |
+|---|---|---|
+| 测试 KB e2e-ui-regr-1221 + 2 文档 | UI 同款 DELETE /api/bff/proxy/v1/datasets/{id}（级联删 2 文档） | ✅ kb=0/docs=0，0000 原 4 KB 完好 |
+| tenant_llm 种子 2 行（0000+254da14c embedding） | psql DELETE by 批次时间戳 | ✅ 恢复 pre-batch 态（表归零；真实模型配置走 D1b 发放流程另批） |
+| 浏览器 IAB | handoff 保留（登录态） | — |
+
+## 5. 遗留（下批）
+
+- F-UI-01 根因修复：BFF backend-context 注入链（backend 'endpoint' 的 intellectTenantId 配置核验+缺失修复）+UI 直连面身份方案（fork UI /api/v1/* 直连 vs BFF proxy 面统一切换）
+- R6-UI-01：wust-b 隧道恢复后补跑 X-Intellect-Tenant 对照探针
+- GPUStack 端点恢复后：检索回归补验（建库→上传→解析→检索全链）
+- D1b 真实发放：租户模型配置的正规发放流程（替代本批临时种子）
