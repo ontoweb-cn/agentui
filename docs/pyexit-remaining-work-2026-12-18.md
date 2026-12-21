@@ -62,7 +62,7 @@
 
 | # | 项 | 触发/前置 | 责任 |
 |---|---|---|---|
-| 5 | UI 级回归三合一：画布执行回归+R6-FU-01（.9 滚动后 UI 检索回归）+agentflow 执行五类端点矩阵 | **用户 web 会话** | 🔄 **12-21 浏览器回归启动即发现 F-UI-01(P1)**：登录用户(顾进广/uid 同步租户 254da14c)经 UI 访问 rag-go 数据面全量 **40101 identity required**（datasets/models 页面 fetch 实锤；kb-platform 面 memories=401 会话门）→知识库列表空态+创建对话框嵌入模型下拉空=无法建库,回归矩阵阻断于此。诊断状态：BFF 会话 auth/me 正常(member 返回)/用户租户+membership+tenant_llm 种子全在位/40101 从 BFF 直出(rag-go 错误形态)——**疑似 BFF→rag-go 身份头注入或租户绑定断裂**，需 BFF 代理层深挖(下批)。截图与诊断留痕=REPORT-ui-regression-f-ui01-2026-12-21.md；测试数据卫生=种子 tenant_llm 2 行(0000+254da14c embedding qwen3-4b)已留产线(良性配置) |
+| 5 | UI 级回归三合一：画布执行回归+R6-FU-01（.9 滚动后 UI 检索回归）+agentflow 执行五类端点矩阵 | **用户 web 会话** | 🔄 **12-21 浏览器回归启动即发现 F-UI-01(P1)(详 REPORT-ui-regression-f-ui01-2026-12-21.md;wust-b 隧道失效致对照探针中断=R6-UI-01,恢复后补跑)**：登录用户(顾进广/uid 同步租户 254da14c)经 UI 访问 rag-go 数据面全量 **40101 identity required**（datasets/models 页面 fetch 实锤；kb-platform 面 memories=401 会话门）→知识库列表空态+创建对话框嵌入模型下拉空=无法建库,回归矩阵阻断于此。诊断状态：BFF 会话 auth/me 正常(member 返回)/用户租户+membership+tenant_llm 种子全在位/40101 从 BFF 直出(rag-go 错误形态)——**疑似 BFF→rag-go 身份头注入或租户绑定断裂**，需 BFF 代理层深挖(下批)。截图与诊断留痕=REPORT-ui-regression-f-ui01-2026-12-21.md；测试数据卫生=种子 tenant_llm 2 行(0000+254da14c embedding qwen3-4b)已留产线(良性配置) |
 | 6 | boundary fake 件 chat 语义判定（prompts/tokenizer word-fit/document_store——chat 画布经 remote 路径的产出质量） | #5 同窗 | 工程 |
 | 7 | RULES 活体路径探针（R6-DW-03：pod bash 非 bash 态探针受限；机制级证据已足） | 探针工具面恢复 | 工程（小） |
 | 8 | BFF `/agents/*` 后端与 agentflow 面的前端消费面盘点（哪些前端页面吃哪路） | #5 同窗 | 工程 |
