@@ -1,4 +1,4 @@
-# T6/摄取域未完成功能清单（2026-12-18 立,2026-12-20 刷新:临界路径 #1→#8 已全部达成）
+# T6/摄取域未完成功能清单（2026-12-18 立,12-20 刷新临界路径达成,12-21 终态盘点:未完成项 19 条五域分组）
 
 > 权威对账清单,随批次滚动更新。上游链路=REPORT-t6-python-exit-2026-12-17.md(§15-17)
 > +REPORT-native-worker-arm64-2026-12-18.md+REPORT-wd-release-rewire-2026-12-18.md
@@ -43,7 +43,57 @@
 | 9 | dataflow runner Go 消费接线 | ✅ **代码落地(2026-12-21)** | 方案 A 双侧实现:rag(metadata 三缝/Load 穿透开关/handler 调度+leg/配置缝 RAG_GO_DATAFLOW_RUNNER_URL 空=零行为变化/caps.Dataflow)+dsl(POST /ingestion/pipeline/run 执行端点+三测绿含 R-DSS-15 判定)。**生产生效=v0.42.18+ 列车**(本轮代码晚于 v0.42.17 提版线)+worker env 两键;dsl 仓 dsl=83b15f0/rag 仓 rag=0b1e6ceee 已推 |
 | 10 | 或:确认零使用→退役该任务族 | **判定=保持 F-D1 诚实失败守卫** | 不删 guard(保护任何潜在 rerun 不被静默损坏);**数据卫生已执行(2026-12-20 建议批)**=测试 canvas 3c8fa130f7 及其版本行归档删除(全量 JSON 备份=/tmp/canvas-backup-full.json,user_canvas 73→72,dataflow canvas 归零) |
 | — | 决策固化 | ✅ | rag `internal/ingest/context.go` F-D1 注释落拍板(#9 暂缓/守卫保留/产品化三步同窗),ab8fb8504;回归测试=ingest_test.go F-D1 用例(已在库) |
-| — | 前置联动 | ⬜ | 未来 dataflow 产品化=dsl-service 部署(D-T6-04)→#9 接线批→F-D1 改造,三步同窗 |
+| — | 前置联动 | ✅ 前两步已走 | 三步同窗=①dsl-service 部署(P0+P1+P2 ✅)→②#9 接线(代码双侧 ✅)→③F-D1 改造(=leg 内置形态:URL 翻转即激活)。**生产生效=v0.42.18+ 列车+worker env 两键** |
+
+## 未完成任务清单终态盘点（2026-12-21，19 条五域分组=当前权威口径）
+
+> 对上方各批次表的终态收敛口径：开放项全部收敛到下表，上方批次表保留为达成/判定史档。
+
+### 一、dataflow 产品化收尾（三步同窗第三步）
+
+| # | 项 | 触发/前置 | 责任 |
+|---|---|---|---|
+| 1 | v0.42.18 列车翻转 dataflow：rag-worker env 两键（RAG_GO_DATAFLOW_RUNNER_URL/TOKEN，值=dsl-service-secrets）+ragGo.worker envFromSecretRefs 增 dsl-service-secrets | v0.42.18 列车（#9 代码晚于 v0.42.17 dsl 提版线） | 工程+用户拍板 |
+| 2 | dataflow 首解析生产者面：canvas 保存→入队（python queue_dataflow 已删；rerun API=当前唯一入队点） | 产品面出现（与 dsl-service UI 面齐） | 工程（另批） |
+| 3 | LLM 组件画布专项验证（Extractor/Compiler 经 dsl-service 执行） | #1 翻转后 | 工程 |
+| 4 | 带图 pdf 画布用例（媒体缓存跨进程验证） | 同上 | 工程 |
+
+### 二、dsl-service P2 残项
+
+| # | 项 | 触发/前置 | 责任 |
+|---|---|---|---|
+| 5 | UI 级回归三合一：画布执行回归+R6-FU-01（.9 滚动后 UI 检索回归）+agentflow 执行五类端点矩阵 | **用户 web 会话** | 用户+工程陪同 |
+| 6 | boundary fake 件 chat 语义判定（prompts/tokenizer word-fit/document_store——chat 画布经 remote 路径的产出质量） | #5 同窗 | 工程 |
+| 7 | RULES 活体路径探针（R6-DW-03：pod bash 非 bash 态探针受限；机制级证据已足） | 探针工具面恢复 | 工程（小） |
+| 8 | BFF `/agents/*` 后端与 agentflow 面的前端消费面盘点（哪些前端页面吃哪路） | #5 同窗 | 工程 |
+
+### 三、摄取/连接器域另批
+
+| # | 项 | 量级 | 备注 |
+|---|---|---|---|
+| 9 | knowledge_compile Go 化 | 大（~8000 行/16 文件） | canvas 编译面，需求随 dsl-service 产品化评估 |
+| 10 | 连接器缺口：blob→s3 系/rdbms→postgresql 系迁移 | 中 | dingtalk_ai_table 已判定保留（B8） |
+| 11 | kb.parser_id 回落 | 小 | `connectorsync/runner.go:580` 注记在案 |
+| 12 | B 组生产生效核验 | 小 | chunker 腿随 v0.42.17+；B1 评测/B5 resume/B8 dingtalk/B9 SM4=保留项 |
+| 13 | dsl sync-runner run 模式真 sink | 悬置 | rag-go SourceDispatch=唯一执行方已定；必要性待重估 |
+
+### 四、运维/基础设施
+
+| # | 项 | 触发 | 备注 |
+|---|---|---|---|
+| 14 | 节点 docker 18.9 升级 | 运维窗口 | 升级后关 ragGo.seccompUnconfined+移除 D-PCP-17d 缝+dsl NP 可再收窄出向（R-DSS-13） |
+| 15 | worker checksum chart 设计改进 | 另批 | D-PCP-21 绕过已生效 |
+| 16 | -full 镜像维护节奏 | 可选 | crate 升级重建（自动回退已兜底） |
+| 17 | keychain hub 登录态恢复 | 用户手动 | puller robot 覆盖个人条目 |
+
+### 五、产品决策挂起
+
+| # | 项 | 备注 |
+|---|---|---|
+| 18 | F-S1（system tokens 页 vs W6 冲突） | 长期挂起 |
+| 19 | 评测框架 evaluation_service.py（B1 保留） | 有需求时再议形态 |
+
+**结构判断**：临界路径（python 归零）已终结；当前主干=dataflow 产品化（#1-#4 依赖 #5 用户会话）与 dsl-service P2 收口；#9-#13 均为需求驱动的另批，无临期风险。
 
 ## 摄取域另批(不阻塞 python 归零)
 
