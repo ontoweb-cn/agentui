@@ -209,3 +209,5 @@ agentui 0.8.4 网关同步激活批(REPORT-v083-gateway-sync-2026-12-20)+D1b 租
   行再 sync(values 注释块已载,含 conf 路径 D-PCP-05 口径)。
 - 观察窗先例口径:RULES 切流 D10=双跑 ≥1 周;worker 翻转实际=12-19 翻转+三格式验活同日
   完成,12-20 复核零 pending/零 blocker——稳定。
+
+**身份域增量（2026-12-21 uid-sync-guard 批，kb-app 随本批提交）**：①同步器 detectForeignRows——每轮扫非本源 identity_user 行（人工 SQL 行 source='local'）WARN+identity_conflict(foreign_source_row/cross_source_identity) 记账（#20 人工行与 uid 行双身份并立从"静默"转"台账可见"）；②ensureTenant fail-closed——新 env KB_IDENTITY_EXPECTED_TENANT_ID（values-aiwust seed=254da14c…），租户缺失拒随机建行/不一致报错（A1 R-04 落码）；③dsl 断言三键（DSL_UID_EXPECTED_ISS/AUD gitops 面+DSL_UID_ASSERTION_PUBLIC_KEY provision 从 rag-go-secrets 复制）——产线实跑留发版窗（先 provision 后 helm upgrade，F-DSS 纪律）。分析底档=docs/uid-team-sync-mechanism-and-conflict-analysis-2026-12-21.md；REPORT=tests/e2e-tests/reports/REPORT-uid-sync-guard-2026-12-21.md。
