@@ -390,6 +390,17 @@ async function runBatch(tenants, { dryRun, apply }) {
           ]) {
             if (id[key]) ragHeaders[header] = id[key];
           }
+          // GAP-11 成对强制:rag-go 配置 RAG_SERVICE_TOKEN 后,任何带
+          // X-Intellect-* 身份头的请求必须同带服务令牌,否则一律 401
+          // identity_service_token_invalid。BFF 侧同源变量 BFF_RAG_SERVICE_TOKEN
+          // 亦可(pod 内运行时两者同值)。Bearer/api-token 通道不受影响(无身份头)。
+          const svcToken =
+            process.env.RAG_SERVICE_TOKEN?.trim() ||
+            process.env.BFF_RAG_SERVICE_TOKEN?.trim() ||
+            '';
+          if (svcToken) {
+            ragHeaders['X-Intellect-Service-Token'] = svcToken;
+          }
           console.log('[d1b] 使用 RAG_IDENTITY_HEADERS 身份头通道(跳过登录)');
         } catch {
           console.log('[d1b] WARN RAG_IDENTITY_HEADERS 非法 JSON——忽略');
