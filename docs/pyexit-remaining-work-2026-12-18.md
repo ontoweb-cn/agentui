@@ -40,7 +40,7 @@
 
 | # | 项 | 状态 | 判定 |
 |---|---|---|---|
-| 9 | dataflow runner Go 消费接线 | **建议=暂缓;设计方案已定稿** | 生产零需求:任务全历史 0 行+唯一 canvas=测试残留+**dsl-service 生产未部署=创建面结构性不可达**。dsl 仓 pipeline 底座(20 测绿)保留待命。**方案定稿=docs/dataflow-runner-go-wiring-design-2026-12-21.md**(选型=方案 A dsl-service 画布执行 API+rag-worker dataflow leg,方案 B 内联/C 独立 runner 归档;P1-P4 分期+python 行为契约逐条对照+风险登记;触发=dsl-service 部署+产品需求) |
+| 9 | dataflow runner Go 消费接线 | ✅ **代码落地(2026-12-21)** | 方案 A 双侧实现:rag(metadata 三缝/Load 穿透开关/handler 调度+leg/配置缝 RAG_GO_DATAFLOW_RUNNER_URL 空=零行为变化/caps.Dataflow)+dsl(POST /ingestion/pipeline/run 执行端点+三测绿含 R-DSS-15 判定)。**生产生效=v0.42.18+ 列车**(本轮代码晚于 v0.42.17 提版线)+worker env 两键;dsl 仓 dsl=83b15f0/rag 仓 rag=0b1e6ceee 已推 |
 | 10 | 或:确认零使用→退役该任务族 | **判定=保持 F-D1 诚实失败守卫** | 不删 guard(保护任何潜在 rerun 不被静默损坏);**数据卫生已执行(2026-12-20 建议批)**=测试 canvas 3c8fa130f7 及其版本行归档删除(全量 JSON 备份=/tmp/canvas-backup-full.json,user_canvas 73→72,dataflow canvas 归零) |
 | — | 决策固化 | ✅ | rag `internal/ingest/context.go` F-D1 注释落拍板(#9 暂缓/守卫保留/产品化三步同窗),ab8fb8504;回归测试=ingest_test.go F-D1 用例(已在库) |
 | — | 前置联动 | ⬜ | 未来 dataflow 产品化=dsl-service 部署(D-T6-04)→#9 接线批→F-D1 改造,三步同窗 |
@@ -65,7 +65,7 @@
 
 | 项 | 性质 | 状态 | 备注 |
 |---|---|---|---|
-| dsl-service 生产部署 | 运维+拍板 | ✅ **P0+P1 已上产**(2026-12-21) | pod 1/1+healthz 13 real+auth:token+combined→dsl NP 实通+kb-platform 两键在位;**P2 残项**=RULES agents/agentbots 两条+UI 级画布执行回归(R6-FU-01 同款受限)+**boundary fake 件生产语义判定**(R-DSS-15:document_store=sqlite/prompts/tokenizer word-fit 是否满足真实画布运行,随真实画布用例判定)。分析=docs/dsl-service-deploy-blockers-2026-12-21.md;实施 REPORT=REPORT-dsl-service-deploy-2026-12-21.md;评审=REVIEW-dsl-service-deploy-2026-12-21.md(整改二轮:tempfile 失败路径清理/healthz 匿名面前置注记) |
+| dsl-service 生产部署 | 运维+拍板 | ✅ **P0+P1+P2 已上产**(2026-12-21) | P0+P1= pod 1/1+healthz 13 real+auth:token+NP 实通;**P2=RULES agents/agentbots 两条已生效(agentui pod env 32 条实证)+boundary fake 件判定完结**(R-DSS-15:摄取画布不消费 DocumentStore,真实画布链测试为证)。UI 级回归=R6-FU-01 同款受限待用户会话。分析/实施/评审=docs 三文档(REVIEW §5 整改二轮) |
 | UI 走查+R6-FU-01(.9 滚动后 UI 级检索回归) | 用户操作 | ⬜ | 用户 web 会话过期未重跑;.8→.9 仅 worker 侧差异,.8 已验结果继续有效 |
 | keychain hub 登录态恢复 | 用户手动 | ⬜ | puller robot 覆盖了个人 docker login 条目 |
 | F-S1(system tokens 页 vs W6 冲突) | 产品决策 | ⬜ | 长期挂起 |
