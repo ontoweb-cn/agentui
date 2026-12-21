@@ -49,7 +49,8 @@ export const AddOrEditModal = memo(function AddOrEditModal(props: IProps) {
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="!w-[min(480px,calc(100vw-2rem))]">
+      {/* 单列 minmax(0,1fr)：防 grid 隐式轨道被子项 min-content(长模型标签不可收缩)撑破 480px 弹窗 */}
+      <DialogContent className="!w-[min(480px,calc(100vw-2rem))] grid-cols-[minmax(0,1fr)]">
         <DialogHeader>
           <DialogTitle>
             <div className="flex flex-col">
