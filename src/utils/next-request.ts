@@ -14,6 +14,7 @@ import axios from 'axios';
 import { convertTheKeysOfTheObjectToSnake, isFormData } from './common-util';
 import { addTenantParams } from './llm-util';
 import { isRagUnavailableEnvelope } from './rag-unavailable';
+import { envelopeCodeTitle, ragV2CodeDescription } from './rag-v2-code-message';
 import { resolveHttpErrorDescription } from './resolve-http-error-description';
 
 const FAILED_TO_FETCH = 'Failed to fetch';
@@ -152,9 +153,11 @@ request.interceptors.response.use(
       // 仅当响应显式包含非零 code 时才视为错误。
       // BFF 路由(如 /api/bff/agents/chat/sessions)可能返回无 {code,data,message} 信封的原始响应,
       // 此时 data.code 为 undefined,不应触发错误通知(否则会显示 "hint : undefined")。
+      // rag-go v2 已知五码走友好文案(F-MP-01:「提示 : 40401」产线不可读),
+      // 未知码维持旧形态;原码随 description 保留。
       notification.error({
-        message: `${i18n.t('message.hint')} : ${data?.code}`,
-        description: data?.message,
+        message: envelopeCodeTitle(data.code),
+        description: ragV2CodeDescription(data.code, data?.message),
         duration: 3,
       });
     }

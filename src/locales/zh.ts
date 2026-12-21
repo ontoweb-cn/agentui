@@ -2132,6 +2132,11 @@ NER：使用 spaCy NER 和基于规则的关键词提取来抽取实体和关系
       networkAnomalyDescription: '您的网络发生异常，无法连接服务器',
       networkAnomaly: '网络异常',
       hint: '提示',
+      ragCode40001: '请求参数无效，请检查输入',
+      ragCode40101: '登录状态已失效，请重新登录',
+      ragCode40301: '没有执行此操作的权限',
+      ragCode40401: '目标不存在，或当前账号无权操作',
+      ragCode50001: '服务内部错误，请稍后重试',
     },
     fileManager: {
       uploadFolderTitle: '上传文件夹',

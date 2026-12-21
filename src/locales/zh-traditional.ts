@@ -945,6 +945,11 @@ export default {
       networkAnomalyDescription: '您的網絡發生異常，無法連接服務器',
       networkAnomaly: '網絡異常',
       hint: '提示',
+      ragCode40001: '請求參數無效，請檢查輸入',
+      ragCode40101: '登入狀態已失效，請重新登入',
+      ragCode40301: '沒有執行此操作的權限',
+      ragCode40401: '目標不存在，或當前帳號無權操作',
+      ragCode50001: '服務內部錯誤，請稍後重試',
     },
     fileManager: {
       name: '名稱',

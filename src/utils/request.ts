@@ -22,6 +22,7 @@ import {
 import { RequestMethod, extend } from 'umi-request';
 import { convertTheKeysOfTheObjectToSnake, isFormData } from './common-util';
 import { addTenantParams } from './llm-util';
+import { envelopeCodeTitle, ragV2CodeDescription } from './rag-v2-code-message';
 
 const FAILED_TO_FETCH = 'Failed to fetch';
 
@@ -201,9 +202,10 @@ request.interceptors.response.use(async (response: Response, options) => {
       silentRagResponses.add(response);
       return response;
     }
+    // rag-go v2 已知五码走友好文案(F-MP-01),未知码维持旧形态;同 next-request.ts。
     notification.error({
-      message: `${i18n.t('message.hint')} : ${data?.code}`,
-      description: data?.message,
+      message: envelopeCodeTitle(data.code),
+      description: ragV2CodeDescription(data.code, data?.message),
       duration: 3,
     });
   }

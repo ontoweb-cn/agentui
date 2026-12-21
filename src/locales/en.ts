@@ -2246,6 +2246,12 @@ export default {
         'There is an abnormality in your network and you cannot connect to the server.',
       networkAnomaly: 'network anomaly',
       hint: 'hint',
+      ragCode40001: 'Invalid request. Please check your input.',
+      ragCode40101: 'Your session has expired. Please sign in again.',
+      ragCode40301: 'You do not have permission to perform this action.',
+      ragCode40401:
+        'The target does not exist, or your account is not allowed to operate on it.',
+      ragCode50001: 'Internal server error. Please try again later.',
     },
     fileManager: {
       uploadFolderTitle: 'Upload folder',

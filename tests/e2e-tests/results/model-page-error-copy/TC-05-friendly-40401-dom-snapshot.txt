@@ -1,0 +1,17 @@
+TC-05 界面级取证（2026-12-21，本地 S-OV 栈 /setting/model，simon 登录态）
+=================================================================
+真实 rag-go 40401（GET /proxy/v1/tenants，uid 同步租户无行）触发的前端 toast，
+DOM 快照（aria tree）原文：
+
+- region "Notifications alt+T":
+  - list:
+    - button "Close toast":
+    - generic: "Request error 404: http://localhost:9391/api/bff/proxy/v1/tenants The requested record does not exist; the server performed no operation."
+    - button "Close toast":
+    - generic: "The target does not exist, or your account is not allowed to operate on it. not found (code 40401)"
+
+判读：
+  第一行标题 = message.ragCode40401 友好文案（en 资源,界面语言 en）✓
+  第二行详情 = 上游 message "not found" + " (code 40401)" 原码保留 ✓
+  旧形态「提示 : 40401 / hint : 40401」未再出现 ✓
+（截图时序未中=toast 3s 时效与 vite dev 首屏编译竞速，R6 注记；文本证据+15 项单测为凭）
