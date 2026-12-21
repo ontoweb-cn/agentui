@@ -58,45 +58,57 @@ export function buildModelTree(
     modelList.push(model);
   }
 
-  return Array.from(providerMap.entries()).map(([provider, instances]) => ({
-    id: provider,
-    title: provider,
-    children: Array.from(instances.entries()).map(([instance, models]) => ({
-      id: `${provider}||${instance}`,
-      title: instance,
-      children: models.reduce<TreeSelectNode[]>((acc, m) => {
-        const modelName = getRealModelName(m.name);
-        const id = `${modelName}@${m.instance_name}@${m.provider_name}`;
-        if (seenLeafIds.has(id)) return acc;
-        seenLeafIds.add(id);
-        const leafNode: TreeSelectNode = {
-          id,
-          title: modelName,
-          label: (
-            <span className="flex items-center gap-1.5 truncate">
-              <LlmIcon
-                name={m.provider_name}
-                width={22}
-                height={22}
-                imgClass="size-[22px] shrink-0"
-              />
-              <span className="truncate">{modelName}</span>
-            </span>
-          ),
-          data: {
-            provider_name: m.provider_name,
-            instance_name: m.instance_name,
-            model_name: modelName,
-          },
-        };
-        if (renderLeafLabel) {
-          leafNode.label = renderLeafLabel(leafNode, m);
-        }
-        acc.push(leafNode);
-        return acc;
-      }, []),
-    })),
-  }));
+  return Array.from(providerMap.entries()).map(([provider, instances]) => {
+    const instanceNodes = Array.from(instances.entries()).map(
+      ([instance, models]) => ({
+        id: `${provider}||${instance}`,
+        title: instance,
+        children: models.reduce<TreeSelectNode[]>((acc, m) => {
+          const modelName = getRealModelName(m.name);
+          const id = `${modelName}@${m.instance_name}@${m.provider_name}`;
+          if (seenLeafIds.has(id)) return acc;
+          seenLeafIds.add(id);
+          const leafNode: TreeSelectNode = {
+            id,
+            title: modelName,
+            label: (
+              <span className="flex items-center gap-1.5 truncate">
+                <LlmIcon
+                  name={m.provider_name}
+                  width={22}
+                  height={22}
+                  imgClass="size-[22px] shrink-0"
+                />
+                <span className="truncate">{modelName}</span>
+              </span>
+            ),
+            data: {
+              provider_name: m.provider_name,
+              instance_name: m.instance_name,
+              model_name: modelName,
+            },
+          };
+          if (renderLeafLabel) {
+            leafNode.label = renderLeafLabel(leafNode, m);
+          }
+          acc.push(leafNode);
+          return acc;
+        }, []),
+      }),
+    );
+    // 网关聚合源(llm-proxy aggregateGatewayModels)无实例概念,instance 占位=
+    // provider display_name → 树出现"同名两层"。单实例且标题与 provider 相同
+    // 时提升一层;rag 源(如 GPUStack→kb-sync)实例名不同,不受影响。
+    const children =
+      instanceNodes.length === 1 && instanceNodes[0].title === provider
+        ? instanceNodes[0].children
+        : instanceNodes;
+    return {
+      id: provider,
+      title: provider,
+      children,
+    };
+  });
 }
 
 export interface ModelTreeSelectProps {

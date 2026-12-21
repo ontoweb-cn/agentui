@@ -15,8 +15,10 @@ vi.mock('../services/member-id-resolver', () => ({
 
 import {
   aggregateGatewayModels,
+  buildKbTypeIndex,
   buildLlmBase,
   llmProxyRoutes,
+  mergeKbModelTypes,
   type GatewayModelRecord,
 } from './llm-proxy';
 
@@ -112,6 +114,60 @@ describe('aggregateGatewayModels', () => {
 
   it('空 providers 与空 map 均返回空数组而非抛错', () => {
     expect(aggregateGatewayModels([], new Map())).toEqual([]);
+  });
+});
+
+// kb 目录类型富化(2026-12-21 模型页三缺陷批):网关聚合硬编码 ['chat'] 使
+// Embedding/VLM/Rerank 分类恒空;wave2 kb 三表带正确 model_type。按名 join。
+describe('buildKbTypeIndex + mergeKbModelTypes', () => {
+  it('kb model_type 词汇映射到前端词汇(llm→chat, image→image2text)', () => {
+    const index = buildKbTypeIndex([
+      { name: 'Qwen3-Embedding-8B', model_type: ['embedding'] },
+      { name: 'Qwen3-Reranker-8B', model_type: ['rerank'] },
+      { name: 'DeepSeek-V4.1-Flash', model_type: ['llm'] },
+      { name: 'Qianfan-OCR', model_type: ['image'] },
+      { name: 'Multi-Type', model_type: ['llm', 'embedding', 'bogus'] },
+    ]);
+    expect(index.get('Qwen3-Embedding-8B')).toEqual(['embedding']);
+    expect(index.get('DeepSeek-V4.1-Flash')).toEqual(['chat']);
+    expect(index.get('Qianfan-OCR')).toEqual(['image2text']);
+    expect(index.get('Multi-Type')).toEqual(['chat', 'embedding']);
+    expect(index.has('bogus')).toBe(false);
+  });
+
+  it('无名/坏行跳过,空类型不入索引', () => {
+    const index = buildKbTypeIndex([
+      { model_type: ['llm'] },
+      null,
+      { name: 'empty', model_type: [] },
+      { name: 'bad', model_type: 'llm' },
+    ]);
+    expect(index.size).toBe(0);
+  });
+
+  it('merge 只富化同名行,不新增 kb-only 行,不同名行保持默认', () => {
+    const models = aggregateGatewayModels(
+      [{ id: 'aistack', display_name: 'AIStack' }],
+      new Map([
+        [
+          'aistack',
+          [
+            { id: 'Qwen3-Embedding-8B', enabled: true },
+            { id: 'gateway-only-model', enabled: true },
+          ],
+        ],
+      ]),
+    );
+    const kbTypes = new Map<string, string[]>([
+      ['Qwen3-Embedding-8B', ['embedding']],
+      ['kb-only-model', ['rerank']], // 网关侧无此行,不得出现
+    ]);
+    mergeKbModelTypes(models, kbTypes);
+    expect(models).toHaveLength(2);
+    expect((models[0] as Record<string, unknown>).model_type).toEqual([
+      'embedding',
+    ]);
+    expect((models[1] as Record<string, unknown>).model_type).toEqual(['chat']);
   });
 });
 
@@ -238,6 +294,75 @@ describe('GET /proxy/v1/models 聚合分支', () => {
       data: Array<Record<string, unknown>>;
     };
     expect(body.data.map((m) => m.name)).toEqual(['m-on', 'm-off']);
+  });
+
+  it('kb 目录类型富化:同名行补 model_type,kb 读失败仅告警不炸列表', async () => {
+    vi.stubEnv('KB_PLATFORM_RAG_URL', 'http://rag-go:9382');
+    vi.stubEnv(
+      'RAG_IDENTITY_HEADERS',
+      JSON.stringify({ user: 'u1', tenant: 't1', role: 'admin' }),
+    );
+    resolveMemberInfoFromContextMock.mockResolvedValue({
+      memberId: 'm1',
+      role: 'member',
+    });
+    const seenUrls: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown) => {
+        const url = String(input);
+        seenUrls.push(url);
+        if (url === 'http://rag-go:9382/api/v1/models') {
+          return Response.json({
+            code: 0,
+            data: [
+              { name: 'm-on', model_type: ['embedding'] },
+              { name: 'kb-only', model_type: ['rerank'] },
+            ],
+          });
+        }
+        if (url.endsWith('/v1/admin/providers')) {
+          return Response.json({ providers: [{ id: 'a' }] });
+        }
+        return Response.json({ models: [{ id: 'm-on', enabled: true }] });
+      }),
+    );
+    const res = await app.request('/proxy/v1/models');
+    const body = (await res.json()) as {
+      code: number;
+      data: Array<Record<string, unknown>>;
+    };
+    expect(body.code).toBe(0);
+    expect(body.data).toHaveLength(1); // kb-only 行不追加
+    expect(body.data[0].model_type).toEqual(['embedding']); // 同名行已富化
+    expect(seenUrls.some((u) => u === 'http://rag-go:9382/api/v1/models')).toBe(
+      true,
+    );
+  });
+
+  it('未配 KB_PLATFORM_RAG_URL 时零额外请求,行为与旧版一致', async () => {
+    vi.stubEnv('KB_PLATFORM_RAG_URL', '');
+    resolveMemberInfoFromContextMock.mockResolvedValue({
+      memberId: 'm1',
+      role: 'member',
+    });
+    const fetchMock = vi.fn(async (input: unknown) => {
+      const url = String(input);
+      if (url.endsWith('/v1/admin/providers')) {
+        return Response.json({ providers: [{ id: 'a' }] });
+      }
+      return Response.json({ models: [{ id: 'm1', enabled: true }] });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await app.request('/proxy/v1/models');
+    const body = (await res.json()) as {
+      code: number;
+      data: Array<Record<string, unknown>>;
+    };
+    expect(body.code).toBe(0);
+    expect(body.data[0].model_type).toEqual(['chat']);
+    // 只有 providers + provider models 两次上游调用,无 kb 目录请求
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
 

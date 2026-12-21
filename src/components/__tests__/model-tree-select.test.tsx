@@ -45,4 +45,58 @@ describe('buildModelTree 非数组兜底', () => {
     expect(() => buildModelTree([weird], ['llm_id'])).not.toThrow();
     expect(buildModelTree([weird], ['llm_id'])).toEqual([]);
   });
+
+  // 网关聚合源(2026-12-21 模型页三缺陷批):aggregateGatewayModels 无实例概念,
+  // instance 占位=provider display_name → 树出现"AIStack→AIStack"同名两层。
+  it('单实例且实例名与 provider 同名时提升一层(网关占位去重)', () => {
+    const tree = buildModelTree(
+      [
+        model({
+          name: 'Qwen3-14B',
+          provider_name: 'AIStack (model catalog sync)',
+          instance_name: 'AIStack (model catalog sync)',
+          model_type: ['chat'],
+        }),
+        model({
+          name: 'Qwen3-Embedding-8B',
+          provider_name: 'AIStack (model catalog sync)',
+          instance_name: 'AIStack (model catalog sync)',
+          model_type: ['embedding'],
+        }),
+      ],
+      ['chat', 'embedding'],
+    );
+    expect(tree).toHaveLength(1);
+    expect(tree[0].title).toBe('AIStack (model catalog sync)');
+    // 模型直接挂在 provider 层,不再有同名中间层
+    expect(tree[0].children?.map((n) => n.title)).toEqual([
+      'Qwen3-14B',
+      'Qwen3-Embedding-8B',
+    ]);
+  });
+
+  it('rag 源实例名与 provider 不同时保留两层(GPUStack→kb-sync 不受影响)', () => {
+    const tree = buildModelTree(
+      [model({ provider_name: 'GPUStack', instance_name: 'kb-sync' })],
+      ['llm'],
+    );
+    expect(tree).toHaveLength(1);
+    expect(tree[0].title).toBe('GPUStack');
+    expect(tree[0].children?.[0].id).toBe('GPUStack||kb-sync');
+    expect(tree[0].children?.[0].children?.[0].id).toBe('m1@kb-sync@GPUStack');
+  });
+
+  it('同名但多实例时保留实例层(仅单实例提升)', () => {
+    const tree = buildModelTree(
+      [
+        model({ instance_name: 'kb-0000' }),
+        model({ instance_name: 'kb-sync', name: 'm2' }),
+      ],
+      ['llm'],
+    );
+    expect(tree[0].children?.map((n) => n.id)).toEqual([
+      'BAAI||kb-0000',
+      'BAAI||kb-sync',
+    ]);
+  });
 });

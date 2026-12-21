@@ -164,6 +164,113 @@ const gatewayAuthHeaders = (): Headers => {
   return headers;
 };
 
+// ---------------------------------------------------------------------------
+// kb 目录类型富化(2026-12-21 模型页三缺陷批)。网关 registry 无模型类型列
+// (admin ModelRequest 不收 metadata),聚合只能硬编码 ['chat'],模型页
+// Embedding/VLM/Rerank 等分类恒空;而 wave2 kb 三表目录(rag-go /api/v1/models)
+// 带正确 model_type(实测 embedding/rerank 行在库)。按模型名 join 补类型:
+// 只富化两侧同名的行,**不追加 kb-only 行**——聊天执行面走网关,kb-only 模型
+// 无网关执行绑定,混入聊天选择器会产生不可执行选项。
+// 数据通道与 aistack-sync wave2 ragFetch 同构:RAG_IDENTITY_HEADERS 静态身份头
+// (生产在配);读取失败仅告警并跳过富化,列表照常返回。
+// ---------------------------------------------------------------------------
+
+const KB_CATALOG_BASE = () =>
+  (process.env.KB_PLATFORM_RAG_URL || '').trim().replace(/\/+$/, '');
+
+// kb model_type 词汇(routeModelType 产 embedding/rerank/image/llm)→ 前端
+// LlmModelType 词汇(ModelTypeMap 过滤词 chat/image2text/embedding/rerank/…)。
+const KB_TYPE_TO_FRONTEND: Record<string, string> = {
+  llm: 'chat',
+  chat: 'chat',
+  image: 'image2text',
+  image2text: 'image2text',
+  embedding: 'embedding',
+  rerank: 'rerank',
+  speech2text: 'speech2text',
+  tts: 'tts',
+};
+
+export const buildKbTypeIndex = (rows: unknown[]): Map<string, string[]> => {
+  const index = new Map<string, string[]>();
+  for (const raw of rows) {
+    if (!raw || typeof raw !== 'object') continue;
+    const row = raw as Record<string, unknown>;
+    const name = typeof row.name === 'string' ? row.name : '';
+    if (!name) continue;
+    const rawTypes = Array.isArray(row.model_type) ? row.model_type : [];
+    const mapped = Array.from(
+      new Set(
+        rawTypes
+          .map((t) => KB_TYPE_TO_FRONTEND[String(t)])
+          .filter((t): t is string => !!t),
+      ),
+    );
+    if (mapped.length > 0) index.set(name, mapped);
+  }
+  return index;
+};
+
+export const mergeKbModelTypes = (
+  models: unknown[],
+  kbTypesByName: Map<string, string[]>,
+): void => {
+  for (const row of models) {
+    if (!row || typeof row !== 'object') continue;
+    const rec = row as Record<string, unknown>;
+    const types = kbTypesByName.get(String(rec.name ?? ''));
+    if (!types || types.length === 0) continue;
+    rec.model_type = types;
+  }
+};
+
+const kbIdentityHeaders = (): Headers => {
+  const headers = new Headers();
+  const raw = (process.env.RAG_IDENTITY_HEADERS || '').trim();
+  if (raw) {
+    try {
+      const id = JSON.parse(raw) as Record<string, string>;
+      // 与 aistack-sync ragFetch 同构:user/tenant/role 三头;缺 tenant 的配置
+      // 会被 rag-go 拒(401),富化按失败跳过,不影响主列表。
+      if (id.user) headers.set('X-Intellect-User', id.user);
+      if (id.tenant) headers.set('X-Intellect-Tenant', id.tenant);
+      if (id.role) headers.set('X-Intellect-Role', id.role);
+    } catch {
+      console.warn('[llm-proxy] RAG_IDENTITY_HEADERS 非法 JSON——类型富化跳过');
+    }
+  }
+  return headers;
+};
+
+const fetchKbTypeIndex = async (): Promise<Map<string, string[]>> => {
+  const base = KB_CATALOG_BASE();
+  if (!base) return new Map();
+  try {
+    const res = await fetch(`${base}/api/v1/models`, {
+      headers: kbIdentityHeaders(),
+      signal: AbortSignal.timeout(GATEWAY_FETCH_TIMEOUT_MS),
+    });
+    if (!res.ok) {
+      console.warn(
+        `[llm-proxy] kb catalog types fetch failed HTTP ${res.status}, enrichment skipped`,
+      );
+      return new Map();
+    }
+    const body = (await res.json().catch(() => null)) as {
+      code?: unknown;
+      data?: unknown;
+    } | null;
+    const rows =
+      body && body.code === 0 && Array.isArray(body.data) ? body.data : [];
+    return buildKbTypeIndex(rows);
+  } catch (err) {
+    console.warn(
+      `[llm-proxy] kb catalog types fetch error: ${(err as Error).message}, enrichment skipped`,
+    );
+    return new Map();
+  }
+};
+
 // 与网关自身 verify 的 10s 对齐;通用转发路径无超时是历史形态,聚合分支
 // 是 N+1 读,必须逐请求兜底,避免慢上游拖死页面。
 const GATEWAY_FETCH_TIMEOUT_MS = 10_000;
@@ -282,9 +389,18 @@ for (const p of llmPaths) {
             modelsByProviderId.set(providerId, models);
           }),
         );
+        const aggregated = aggregateGatewayModels(
+          providers,
+          modelsByProviderId,
+        );
+        // kb 目录类型富化(best-effort:fetch 失败回落 ['chat'],主列表不炸)
+        const kbTypes = await fetchKbTypeIndex();
+        if (kbTypes.size > 0) {
+          mergeKbModelTypes(aggregated, kbTypes);
+        }
         return c.json({
           code: 0,
-          data: aggregateGatewayModels(providers, modelsByProviderId),
+          data: aggregated,
           message: 'success',
         });
       } catch (err) {
