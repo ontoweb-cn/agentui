@@ -58,7 +58,7 @@
 | 3 | LLM 组件画布专项验证（Extractor/Compiler 经 dsl-service 执行） | #1 翻转后 | 工程 |
 | 4 | 带图 pdf 画布用例（媒体缓存跨进程验证） | 同上 | 工程 |
 
-### 二、dsl-service P2 残项
+### 二、dsl-service P2 残项（12-21 批：#6/#7/#8 已收口,仅 #5 待会话；详见 REPORT-ledger-cleanup-p2p3-2026-12-21.md）
 
 | # | 项 | 触发/前置 | 责任 |
 |---|---|---|---|
@@ -67,15 +67,15 @@
 | 7 | RULES 活体路径探针（R6-DW-03：pod bash 非 bash 态探针受限；机制级证据已足） | 探针工具面恢复 | 工程（小） |
 | 8 | BFF `/agents/*` 后端与 agentflow 面的前端消费面盘点（哪些前端页面吃哪路） | #5 同窗 | 工程 |
 
-### 三、摄取/连接器域另批
+### 三、摄取/连接器域另批（12-21 批：#10/#13 结案、#11 代码落地 rag fbc7d77c0、#9 设计定稿；详见同 REPORT）
 
 | # | 项 | 量级 | 备注 |
 |---|---|---|---|
-| 9 | knowledge_compile Go 化 | 大（~8000 行/16 文件） | canvas 编译面，需求随 dsl-service 产品化评估 |
-| 10 | 连接器缺口：blob→s3 系/rdbms→postgresql 系迁移 | 中 | dingtalk_ai_table 已判定保留（B8） |
+| 9 | knowledge_compile Go 化 | 大（~8700 行/16 文件） | **详细设计方案定稿=docs/knowledge-compile-go-design-2026-12-21.md**（P1 调度机械 mindmap 等价迁移/P2 structure+tree/P3 wiki+LLMMergeDecider/P4 事件；落点=rag internal/kcompile 新包；实施=需求触发） |
+| ~~10~~ | ~~连接器缺口迁移~~ | ✅ **结案=映射文档化**（12-21 核验） | rag `internal/upstream/syncer/connector` 49 件**已含全部映射目标**（s3/s3_compatible/r2/oci_storage/azure_blob/mysql/postgresql/rdbms_query）——python blob/rdbms 用况=配置映射非代码缺口；dingtalk_ai_table=保留（B8）。无代码工作 |
 | 11 | kb.parser_id 回落 | 小 | `connectorsync/runner.go:580` 注记在案 |
-| 12 | B 组生产生效核验 | 小 | chunker 腿随 v0.42.17+；B1 评测/B5 resume/B8 dingtalk/B9 SM4=保留项 |
-| 13 | dsl sync-runner run 模式真 sink | 悬置 | rag-go SourceDispatch=唯一执行方已定；必要性待重估 |
+| 12 | B 组生产生效核验 | 小 | **12-21 核验：worker 仍 v0.42.16.9**（v0.42.17 rag-go 段未到产线）——词典束已在 worker pod 实证；chunker 腿生效待列车（F-DR-08 已修阻塞）；B1/B5/B8/B9=保留项 |
+| ~~13~~ | ~~dsl sync-runner run 模式真 sink~~ | ✅ **判定=不建**（12-21 收口） | rag-go SourceDispatch=生产唯一同步执行方（37 源+CronJob 活体）已实证；sync-runner 保持 report 模式作勘验工具；run 模式真 sink=永久搁置（双执行方风险>收益） |
 
 ### 四、运维/基础设施
 
