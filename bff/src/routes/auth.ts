@@ -48,6 +48,11 @@ import {
   removeImtSessions,
 } from '../services/imt-session-map';
 import { loadSsoConfig } from '../services/sso-config';
+import {
+  buildIdpChainLoginUrl,
+  IDP_RETURN_TO_COOKIE,
+  shouldChainIdpAfterSso,
+} from '../services/sso-idp-chain';
 import { getLoginProviders } from '../services/sso-providers';
 import { clearSsoProviderCookie } from '../services/sso-state';
 import {
@@ -464,11 +469,9 @@ authRoutes.post('/auth/login', async (c) => {
     }
     if (resp.status === 429) {
       // gateway brute-force 锁定:透传上游错误信息,避免前端误判为凭证错误
-      const body = (await resp
-        .json()
-        .catch(() => ({
-          message: 'Too many failed attempts. Try again later.',
-        }))) as { message?: string };
+      const body = (await resp.json().catch(() => ({
+        message: 'Too many failed attempts. Try again later.',
+      }))) as { message?: string };
       return c.json(
         fail(429, body.message ?? 'Too many failed attempts. Try again later.'),
         429,
@@ -895,6 +898,19 @@ authRoutes.get('/auth/idp/login', (c) => {
     maxAge: 600,
     secure,
   });
+  // uid-identity-gap Phase 2 §4.1（方案 B）：SSO 串接链携带的站内回跳。站内相对路径
+  // 校验后落 cookie（10 分钟），回调成功据此回深链、失败据此降级；直接进入（无
+  // return_to）保持原行为。
+  const chainReturnTo = sanitizeReturnTo(c.req.query('return_to'));
+  if (chainReturnTo) {
+    setCookie(c, IDP_RETURN_TO_COOKIE, chainReturnTo, {
+      httpOnly: true,
+      sameSite: 'Lax',
+      path: '/',
+      maxAge: 600,
+      secure,
+    });
+  }
   return c.redirect(`${authorizeUrl}?${params.toString()}`, 302);
 });
 
@@ -910,11 +926,23 @@ authRoutes.get('/auth/idp/callback', async (c) => {
   const verifier = getCookie(c, IDP_VERIFIER_COOKIE);
   deleteCookie(c, IDP_STATE_COOKIE, { path: '/' });
   deleteCookie(c, IDP_VERIFIER_COOKIE, { path: '/' });
+  // 串接链降级：带 return_to 的会话在失败路径回原深链（登录主链不被 IdP 侧问题阻塞）。
+  const chainDegrade = (): ReturnType<typeof c.redirect> | null => {
+    const target = sanitizeReturnTo(getCookie(c, IDP_RETURN_TO_COOKIE));
+    if (!target) return null;
+    deleteCookie(c, IDP_RETURN_TO_COOKIE, { path: '/' });
+    console.warn(`[auth] idp chain degraded, falling back to ${target}`);
+    return c.redirect(target, 302);
+  };
   if (idpError) {
     console.warn(`[auth] idp authorize denied: ${idpError}`);
+    const degraded = chainDegrade();
+    if (degraded) return degraded;
     return c.json(fail(400, 'IdP authorization was denied'), 400);
   }
   if (!code || !state || !savedState || state !== savedState || !verifier) {
+    const degraded = chainDegrade();
+    if (degraded) return degraded;
     return c.json(fail(400, 'Invalid IdP callback'), 400);
   }
 
@@ -925,6 +953,8 @@ authRoutes.get('/auth/idp/callback', async (c) => {
   });
   if (!result.ok) {
     console.error(`[auth] idp token exchange failed: ${result.code}`);
+    const degraded = chainDegrade();
+    if (degraded) return degraded;
     return c.json(fail(502, 'IdP token exchange failed'), 502);
   }
 
@@ -940,6 +970,12 @@ authRoutes.get('/auth/idp/callback', async (c) => {
     maxAge: IDP_SESSION_MAX_AGE,
     secure: shouldUseSecureCookie(),
   });
+  // uid-identity-gap Phase 2 §4.1：串接链成功落地，回 SSO 登录的原深链。
+  const chainReturnTo = sanitizeReturnTo(getCookie(c, IDP_RETURN_TO_COOKIE));
+  if (chainReturnTo) {
+    deleteCookie(c, IDP_RETURN_TO_COOKIE, { path: '/' });
+    return c.redirect(chainReturnTo, 302);
+  }
   return c.redirect(resolveFrontendHomePath(), 302);
 });
 
@@ -1592,7 +1628,24 @@ authRoutes.get('/auth/oauth/callback', async (c) => {
     if (returnCookie) {
       deleteCookie(c, OAUTH_RETURN_TO_COOKIE, { path: '/' });
     }
-    return c.redirect(returnTo || frontendHome, 302);
+    // uid-identity-gap Phase 2 §4.1（方案 B）：wust-sso 登录后串接 BFF 自有 OIDC 流，
+    // 把 IdP 令牌落服务端 store（exchange 断言的米）。幂等：已有 IdP 会话不重复串接；
+    // kill-switch BFF_SSO_IDP_CHAIN=false；串接/降级失败都落回原深链，登录主链不被阻塞。
+    const chainTarget = returnTo || frontendHome;
+    const idpChainCookie = getCookie(c, IDP_SESSION_COOKIE);
+    if (
+      !idpChainCookie &&
+      shouldChainIdpAfterSso(
+        Boolean(idpChainCookie),
+        isIdpPassthroughUsable(loadIdpPassthroughConfig()),
+      )
+    ) {
+      return c.redirect(
+        buildIdpChainLoginUrl(resolvePublicOrigin(c), chainTarget),
+        302,
+      );
+    }
+    return c.redirect(chainTarget, 302);
   }
 
   // 社区版 OAuth callback 不走 BFF:

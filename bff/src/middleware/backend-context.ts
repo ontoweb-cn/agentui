@@ -90,6 +90,34 @@ export const backendContextMiddleware: MiddlewareHandler = async (c, next) => {
     // AuthSession 中间件未挂载时静默跳过
   }
 
+  // uid-identity-gap Phase 2 §4.2：断言注入扩面（BFF_ASSERTION_INJECT_RAG 门控，缺省关）。
+  // 在位探测通过才注入（未绑定账号不注入——断言消费端 fail-closed，BFF 侧降级安全）。
+  // 任何失败都不阻塞主链路。
+  try {
+    const { getCookie } = await import('hono/cookie');
+    const { IDP_SESSION_COOKIE } =
+      await import('../services/uid-assertion-exchange');
+    const { resolveInjectableUidAssertion } =
+      await import('../services/uid-inject');
+    const { getIdpTokens } = await import('../services/idp-token-store');
+    const sessionKey = getCookie(c, IDP_SESSION_COOKIE);
+    const tokens = sessionKey ? getIdpTokens(sessionKey) : undefined;
+    const assertion = await resolveInjectableUidAssertion(
+      sessionKey,
+      ctx.intellectUserId,
+      ctx.backendId,
+      tokens?.subject,
+      tokens?.loginName,
+    );
+    if (assertion) {
+      ctx.uidAssertion = assertion;
+    }
+  } catch (err) {
+    console.warn(
+      `[backend-context] uid assertion inject skipped: ${(err as Error).message}`,
+    );
+  }
+
   // P3:从 BackendStore 读取 BffTenant 绑定,注入企业版实例内 Team/Project 组织隔离字段(Principle V)。
   // store 注入由 index.ts 的 context middleware 完成;此处防御性获取。
   const backendStore = c.get('backendStore');

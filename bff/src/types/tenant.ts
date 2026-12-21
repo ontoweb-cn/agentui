@@ -20,7 +20,10 @@
  * - 'intellect-rag':旧版社区版(向后兼容,行为同 intellect-community)
  * - 'intellect-enterprise':企业版,BFF 调 intellect-team /api/members/* + /api/oauth/*
  */
-export type AuthMode = 'intellect-community' | 'intellect-rag' | 'intellect-enterprise';
+export type AuthMode =
+  | 'intellect-community'
+  | 'intellect-rag'
+  | 'intellect-enterprise';
 
 // ---------------------------------------------------------------------------
 // BFF Tenant (persisted to bff/data/bff-tenants.json, NO token)
@@ -111,6 +114,13 @@ export interface BackendContext {
    * 安全要求:绝不信任客户端 X-User-Id header,必须经服务端 token 解析。
    */
   intellectUserId?: string;
+  /**
+   * uid-identity-gap Phase 2 §4.2：经在位探测的换取式 uid 断言（aud=kb-app）。
+   * backendContextMiddleware 期解析（env BFF_ASSERTION_INJECT_RAG 门控，缺省关）；
+   * Adapter/客户端与身份头并列下发 X-UID-Assertion。null/undefined = 本请求不注入
+   * （未绑定用户、probe 未就绪、env 关闭），下游保持纯 legacy 头通道。
+   */
+  uidAssertion?: string;
   /**
    * Intellect 企业版解析后的 member role (来自 token → /api/members/me 的 role 字段)。
    * 值:'owner' | 'admin' | 'member'(intellect-team role)。Adapter 据此注入

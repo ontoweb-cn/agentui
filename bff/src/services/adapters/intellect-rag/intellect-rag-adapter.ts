@@ -18,16 +18,33 @@
  * Naming: 类名 IntellectRagAdapter,目录 intellect-rag/(Constitution 命名规范)
  */
 
-import type { IHarnessAdapter, ICanvasAdapter, IKnowledgeBaseAdapter } from '../../../types/adapter';
-import type { AgentSummary, Session, SendMessageRequest, Dataset, KbDocument } from '../../../types/domain';
+import type {
+  ICanvasAdapter,
+  IHarnessAdapter,
+  IKnowledgeBaseAdapter,
+} from '../../../types/adapter';
+import type {
+  CanvasAgent,
+  CreateCanvasBody,
+  SaveCanvasBody,
+} from '../../../types/canvas';
+import type {
+  AgentSummary,
+  Dataset,
+  KbDocument,
+  SendMessageRequest,
+  Session,
+} from '../../../types/domain';
+import type {
+  HarnessBackend,
+  HarnessCapabilities,
+} from '../../../types/harness';
 import type { StreamChunk, StreamIterable } from '../../../types/stream';
-import type { HarnessCapabilities, HarnessBackend } from '../../../types/harness';
 import type { BackendContext } from '../../../types/tenant';
-import type { CanvasAgent, CreateCanvasBody, SaveCanvasBody } from '../../../types/canvas';
+import { resolveRagBaseUrl } from '../../../utils/rag-base-url';
+import { redactSessionWebSearchSecrets } from '../../../utils/web-search-capability';
 import { fetchWithRagToken } from '../../rag-fetch';
 import { parseCanvasWorkflowSSE } from './parse-canvas-workflow-sse';
-import { redactSessionWebSearchSecrets } from '../../../utils/web-search-capability';
-import { resolveRagBaseUrl } from '../../../utils/rag-base-url';
 
 /**
  * Intellect RAG Adapter 实现。
@@ -36,7 +53,9 @@ import { resolveRagBaseUrl } from '../../../utils/rag-base-url';
  * spec-010 v8 A2-2: implements ICanvasAdapter,6 个高层画布方法路径拼接下沉到 Adapter。
  * spec-010 v8 A2-3: implements IKnowledgeBaseAdapter,KB 方法路径拼接下沉到 Adapter。
  */
-export class IntellectRagAdapter implements IHarnessAdapter, ICanvasAdapter, IKnowledgeBaseAdapter {
+export class IntellectRagAdapter
+  implements IHarnessAdapter, ICanvasAdapter, IKnowledgeBaseAdapter
+{
   readonly backendId: string;
   readonly adapterKind = 'canvas' as const;
   private readonly baseUrl: string;
@@ -57,12 +76,22 @@ export class IntellectRagAdapter implements IHarnessAdapter, ICanvasAdapter, IKn
   // -----------------------------------------------------------------------
 
   async listAgents(_ctx: BackendContext): Promise<AgentSummary[]> {
-    const data = await this.request<AgentSummary[]>('GET', '/api/v1/agents', undefined, _ctx);
+    const data = await this.request<AgentSummary[]>(
+      'GET',
+      '/api/v1/agents',
+      undefined,
+      _ctx,
+    );
     return data;
   }
 
   async getAgent(_ctx: BackendContext, agentId: string): Promise<AgentSummary> {
-    return this.request<AgentSummary>('GET', `/api/v1/agents/${encodeURIComponent(agentId)}`, undefined, _ctx);
+    return this.request<AgentSummary>(
+      'GET',
+      `/api/v1/agents/${encodeURIComponent(agentId)}`,
+      undefined,
+      _ctx,
+    );
   }
 
   // -----------------------------------------------------------------------
@@ -82,7 +111,10 @@ export class IntellectRagAdapter implements IHarnessAdapter, ICanvasAdapter, IKn
     );
   }
 
-  async listSessions(_ctx: BackendContext, agentId: string): Promise<Session[]> {
+  async listSessions(
+    _ctx: BackendContext,
+    agentId: string,
+  ): Promise<Session[]> {
     const raw = await this.request<unknown>(
       'GET',
       `/api/v1/agents/${encodeURIComponent(agentId)}/sessions`,
@@ -162,7 +194,9 @@ export class IntellectRagAdapter implements IHarnessAdapter, ICanvasAdapter, IKn
       undefined,
       _ctx,
     );
-    const arr = Array.isArray(data) ? data : (data as { messages?: unknown[] })?.messages ?? [];
+    const arr = Array.isArray(data)
+      ? data
+      : ((data as { messages?: unknown[] })?.messages ?? []);
     return arr;
   }
 
@@ -193,11 +227,18 @@ export class IntellectRagAdapter implements IHarnessAdapter, ICanvasAdapter, IKn
       model_id: req.modelId,
     };
 
-    const response = await fetchWithRagToken(url, {
-      method: 'POST',
-      headers: this.buildHeaders(_ctx),
-      body: JSON.stringify(body),
-    }, { fallbackStaticToken: this.adminToken, sessionToken: _ctx?.sessionToken });
+    const response = await fetchWithRagToken(
+      url,
+      {
+        method: 'POST',
+        headers: this.buildHeaders(_ctx),
+        body: JSON.stringify(body),
+      },
+      {
+        fallbackStaticToken: this.adminToken,
+        sessionToken: _ctx?.sessionToken,
+      },
+    );
 
     if (!response.ok || !response.body) {
       const text = await response.text().catch(() => '');
@@ -255,23 +296,50 @@ export class IntellectRagAdapter implements IHarnessAdapter, ICanvasAdapter, IKn
   }
 
   async getCanvas(ctx: BackendContext, id: string): Promise<CanvasAgent> {
-    return this.request<CanvasAgent>('GET', `/api/v1/agents/${encodeURIComponent(id)}`, undefined, ctx);
+    return this.request<CanvasAgent>(
+      'GET',
+      `/api/v1/agents/${encodeURIComponent(id)}`,
+      undefined,
+      ctx,
+    );
   }
 
-  async createCanvas(ctx: BackendContext, body: CreateCanvasBody): Promise<CanvasAgent> {
+  async createCanvas(
+    ctx: BackendContext,
+    body: CreateCanvasBody,
+  ): Promise<CanvasAgent> {
     return this.request<CanvasAgent>('POST', '/api/v1/agents', body, ctx);
   }
 
-  async saveCanvas(ctx: BackendContext, id: string, body: SaveCanvasBody): Promise<CanvasAgent> {
-    return this.request<CanvasAgent>('PUT', `/api/v1/agents/${encodeURIComponent(id)}`, body, ctx);
+  async saveCanvas(
+    ctx: BackendContext,
+    id: string,
+    body: SaveCanvasBody,
+  ): Promise<CanvasAgent> {
+    return this.request<CanvasAgent>(
+      'PUT',
+      `/api/v1/agents/${encodeURIComponent(id)}`,
+      body,
+      ctx,
+    );
   }
 
   async deleteCanvas(ctx: BackendContext, id: string): Promise<void> {
-    return this.request<void>('DELETE', `/api/v1/agents/${encodeURIComponent(id)}`, undefined, ctx);
+    return this.request<void>(
+      'DELETE',
+      `/api/v1/agents/${encodeURIComponent(id)}`,
+      undefined,
+      ctx,
+    );
   }
 
   async resetCanvas(ctx: BackendContext, id: string): Promise<void> {
-    return this.request<void>('POST', `/api/v1/agents/${encodeURIComponent(id)}/reset`, undefined, ctx);
+    return this.request<void>(
+      'POST',
+      `/api/v1/agents/${encodeURIComponent(id)}/reset`,
+      undefined,
+      ctx,
+    );
   }
 
   // -----------------------------------------------------------------------
@@ -283,7 +351,11 @@ export class IntellectRagAdapter implements IHarnessAdapter, ICanvasAdapter, IKn
     return this.request<Dataset[]>('GET', '/api/v1/datasets', undefined, ctx);
   }
 
-  async createDataset(ctx: BackendContext, name: string, description?: string): Promise<Dataset> {
+  async createDataset(
+    ctx: BackendContext,
+    name: string,
+    description?: string,
+  ): Promise<Dataset> {
     return this.request<Dataset>(
       'POST',
       '/api/v1/datasets',
@@ -328,7 +400,10 @@ export class IntellectRagAdapter implements IHarnessAdapter, ICanvasAdapter, IKn
     );
   }
 
-  async listDocuments(ctx: BackendContext, datasetId: string): Promise<KbDocument[]> {
+  async listDocuments(
+    ctx: BackendContext,
+    datasetId: string,
+  ): Promise<KbDocument[]> {
     return this.request<KbDocument[]>(
       'GET',
       `/api/v1/datasets/${encodeURIComponent(datasetId)}/documents`,
@@ -340,7 +415,11 @@ export class IntellectRagAdapter implements IHarnessAdapter, ICanvasAdapter, IKn
   async uploadDocument(
     ctx: BackendContext,
     datasetId: string,
-    file: { name: string; type: string; body: ReadableStream<Uint8Array> | Blob | unknown },
+    file: {
+      name: string;
+      type: string;
+      body: ReadableStream<Uint8Array> | Blob | unknown;
+    },
     metadata?: Record<string, unknown>,
   ): Promise<KbDocument> {
     // multipart 上传:不设置 Content-Type,fetch 自动加 boundary
@@ -355,11 +434,15 @@ export class IntellectRagAdapter implements IHarnessAdapter, ICanvasAdapter, IKn
 
     const path = `/api/v1/datasets/${encodeURIComponent(datasetId)}/documents`;
     const url = `${this.originFor(path)}${path}`;
-    const response = await fetchWithRagToken(url, {
-      method: 'POST',
-      headers,
-      body: formData,
-    }, { fallbackStaticToken: this.adminToken, sessionToken: ctx?.sessionToken });
+    const response = await fetchWithRagToken(
+      url,
+      {
+        method: 'POST',
+        headers,
+        body: formData,
+      },
+      { fallbackStaticToken: this.adminToken, sessionToken: ctx?.sessionToken },
+    );
     if (!response.ok) {
       const text = await response.text().catch(() => '');
       throw new Error(
@@ -398,11 +481,15 @@ export class IntellectRagAdapter implements IHarnessAdapter, ICanvasAdapter, IKn
     ctx?: BackendContext,
   ): Promise<T> {
     const url = `${this.originFor(path)}${path}`;
-    const response = await fetchWithRagToken(url, {
-      method,
-      headers: this.buildHeaders(ctx),
-      body: body != null ? JSON.stringify(body) : undefined,
-    }, { fallbackStaticToken: this.adminToken, sessionToken: ctx?.sessionToken });
+    const response = await fetchWithRagToken(
+      url,
+      {
+        method,
+        headers: this.buildHeaders(ctx),
+        body: body != null ? JSON.stringify(body) : undefined,
+      },
+      { fallbackStaticToken: this.adminToken, sessionToken: ctx?.sessionToken },
+    );
 
     if (!response.ok) {
       const text = await response.text().catch(() => '');
@@ -432,7 +519,11 @@ export class IntellectRagAdapter implements IHarnessAdapter, ICanvasAdapter, IKn
   async proxy(
     method: string,
     path: string,
-    req: { headers: Headers; body?: ReadableStream<Uint8Array> | null; query: string },
+    req: {
+      headers: Headers;
+      body?: ReadableStream<Uint8Array> | null;
+      query: string;
+    },
     ctx?: BackendContext,
   ): Promise<Response> {
     const url = `${this.originFor(path)}${path}${req.query}`;
@@ -487,15 +578,29 @@ export class IntellectRagAdapter implements IHarnessAdapter, ICanvasAdapter, IKn
       }
     }
 
+    // B1（uid-identity-gap Phase 2 §4.2）：在位探测通过的换取式断言与身份头并列下发
+    //（backend-context 期解析，env BFF_ASSERTION_INJECT_RAG 门控；见 services/uid-inject.ts）。
+    if (ctx?.uidAssertion) {
+      headers.set('X-UID-Assertion', ctx.uidAssertion);
+    }
+
     // fetchWithRagToken 处理:token 注入(动态优先,降级 adminToken)+ 401 重试。
     // bufferBody:false 保持原流式透传语义,避免大文件上传(如 100MB 附件)
     // 被完整读入内存导致内存压力与敏感数据驻留。
     // 代价:上传场景下 401 不重试(由调用方自行处理,或重发请求)。
-    return fetchWithRagToken(url, {
-      method,
-      headers,
-      body: req.body ?? undefined,
-    }, { fallbackStaticToken: this.adminToken, bufferBody: false, sessionToken: ctx?.sessionToken });
+    return fetchWithRagToken(
+      url,
+      {
+        method,
+        headers,
+        body: req.body ?? undefined,
+      },
+      {
+        fallbackStaticToken: this.adminToken,
+        bufferBody: false,
+        sessionToken: ctx?.sessionToken,
+      },
+    );
   }
 
   // -----------------------------------------------------------------------
@@ -567,6 +672,11 @@ export class IntellectRagAdapter implements IHarnessAdapter, ICanvasAdapter, IKn
       if (serviceToken) {
         headers['X-Intellect-Service-Token'] = serviceToken;
       }
+    }
+
+    // B1（uid-identity-gap Phase 2 §4.2）：同上——探测通过的断言并列下发。
+    if (ctx?.uidAssertion) {
+      headers['X-UID-Assertion'] = ctx.uidAssertion;
     }
     return headers;
   }
