@@ -51,16 +51,20 @@ function Notice({
   tone,
   children,
 }: {
-  tone: 'success' | 'warning';
+  tone: 'success' | 'warning' | 'error';
   children: React.ReactNode;
 }) {
   return (
     <p
-      role={tone === 'success' ? 'status' : undefined}
+      role={
+        tone === 'success' ? 'status' : tone === 'error' ? 'alert' : undefined
+      }
       className={
         tone === 'success'
           ? 'rounded-md border border-state-success/30 bg-state-success/5 px-3 py-2 text-sm text-state-success'
-          : 'rounded-md border border-state-warning/30 bg-state-warning/5 px-3 py-2 text-sm text-state-warning'
+          : tone === 'error'
+            ? 'rounded-md border border-state-error/30 bg-state-error/5 px-3 py-2 text-sm text-state-error'
+            : 'rounded-md border border-state-warning/30 bg-state-warning/5 px-3 py-2 text-sm text-state-warning'
       }
     >
       {children}
@@ -77,6 +81,10 @@ export default function SmtpSettingsPage() {
   const [loading, setLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState('');
   const [saved, setSaved] = React.useState<SmtpSettingsData | null>(null);
+  // 认证侧（auth/Casdoor）同步状态（uid-auth-smtp-sync：保存时 best-effort 上送）。
+  const [authSync, setAuthSync] = React.useState<
+    SmtpSettingsData['auth_sync'] | null
+  >(null);
   const [envFallback, setEnvFallback] = React.useState(false);
 
   const [host, setHost] = React.useState('');
@@ -197,6 +205,7 @@ export default function SmtpSettingsPage() {
       }
       const res = await api.updateSmtpSettings(body);
       setSaved(res.data);
+      setAuthSync(res.data?.auth_sync ?? null);
       setEnvFallback(Boolean(res.data.env_fallback));
       setPassword('');
       setMessage(
@@ -436,6 +445,24 @@ export default function SmtpSettingsPage() {
         <Notice tone="warning">{t('portal.smtp.envFallbackNotice')}</Notice>
       ) : null}
       {message ? <Notice tone="success">{message}</Notice> : null}
+      {authSync && !authSync.error ? (
+        <Notice tone="success">
+          {t('portal.smtp.authSyncDone', {
+            provider: authSync.provider,
+            apps: authSync.bound
+              ? t('portal.smtp.authSyncBound')
+              : t('portal.smtp.authSyncAlready'),
+          })}
+        </Notice>
+      ) : null}
+      {authSync?.error ? (
+        <Notice tone="error">
+          {t('portal.smtp.authSyncError', {
+            provider: authSync.provider,
+            error: authSync.error,
+          })}
+        </Notice>
+      ) : null}
       {formError ? (
         <p role="alert" className="text-sm text-state-error">
           {formError}

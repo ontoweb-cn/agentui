@@ -1038,6 +1038,11 @@ export default {
       savedDisabled: 'Saved; notifications are disabled',
       savedEnabled:
         'Saved; activation notifications are sent with the new configuration immediately',
+      authSyncDone: 'Synced to the auth side: provider {{provider}} ({{apps}})',
+      authSyncBound: 'login application binding updated',
+      authSyncAlready: 'binding already present, zero changes',
+      authSyncError:
+        'Auth-side sync failed: {{error}} (the uid mail channel is unaffected — fix and re-save to retry)',
       errorTestToRequired: 'Test recipient email is required',
       testSent: 'Test email sent to {{email}}, please check',
       templateSaved:

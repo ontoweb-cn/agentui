@@ -171,6 +171,13 @@ export interface SmtpSettings {
   updated_by?: string;
   updated_at?: string;
   env_fallback?: boolean;
+  /** 保存时向 auth（Casdoor）侧同步 SMTP provider 的 best-effort 结果（uid-auth-smtp-sync）。 */
+  auth_sync?: {
+    provider: string;
+    created: boolean;
+    bound: boolean;
+    error?: string;
+  };
 }
 
 /** 邮件模板预览（服务端渲染，密码为固定占位符）。 */

@@ -973,6 +973,11 @@ export default {
       errorFromRequired: '启用通知时发件地址（from）必填',
       savedDisabled: '已保存，通知处于关闭状态',
       savedEnabled: '已保存，建号通知即时按新配置发送',
+      authSyncDone: '已同步至认证侧（auth）：provider {{provider}}（{{apps}}）',
+      authSyncBound: '登录应用绑定已更新',
+      authSyncAlready: '绑定已存在，零改动',
+      authSyncError:
+        '认证侧（auth）同步失败：{{error}}（uid 邮件通道不受影响，可修正后重新保存重试）',
       errorTestToRequired: '请填写测试收件邮箱',
       testSent: '测试邮件已发送至 {{email}}，请查收',
       templateSaved: '模板已保存，后续通知即时生效',
