@@ -389,8 +389,10 @@ const Login = () => {
   );
   const [autoRedirecting, setAutoRedirecting] = useState(false);
   // F-SSO-UX-01：30s 防循环窗口内的静默抑制会让页面看起来"卡死"——置位后
-  // 在渠道区显示可见提示，引导用户点击渠道手动继续。
+  // 在渠道区显示可见提示（含倒计时），窗口过期自动重试一次。
   const [autoRedirectSuppressed, setAutoRedirectSuppressed] = useState(false);
+  const [suppressRemainingSec, setSuppressRemainingSec] = useState(0);
+  const [dedupTick, setDedupTick] = useState(0);
 
   // 自动跳转：只在 SSO 开启、开关打开、渠道就绪且无失败标记时触发。
   useEffect(() => {
@@ -407,12 +409,31 @@ const Login = () => {
           ? ready[0].channel
           : '';
     if (!provider) return;
-    // 30 秒内只自动跳一次（跨标签页共享），防止失败往复。
+    // 30 秒内只自动跳一次（跨标签页共享），防止失败往复。窗口内给出倒计时
+    // 提示，并在窗口过期后自动重试一次——否则页面只在挂载时评估一次，
+    // 用户会被永久卡在本地登录页（F-SSO-UX-01 生产实测）。
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    let countdownTimer: ReturnType<typeof setInterval> | undefined;
     try {
       const last = Number(localStorage.getItem('sso_auto_redirect_at') || 0);
-      if (Date.now() - last < 30_000) {
+      const elapsed = Date.now() - last;
+      if (elapsed < 30_000) {
+        const remainMs = 30_000 - elapsed;
         setAutoRedirectSuppressed(true);
-        return;
+        setSuppressRemainingSec(Math.ceil(remainMs / 1000));
+        countdownTimer = setInterval(() => {
+          setSuppressRemainingSec(
+            Math.max(0, Math.ceil((last + 30_000 - Date.now()) / 1000)),
+          );
+        }, 1000);
+        retryTimer = setTimeout(() => {
+          setAutoRedirectSuppressed(false);
+          setDedupTick((t) => t + 1);
+        }, remainMs + 200);
+        return () => {
+          clearInterval(countdownTimer);
+          clearTimeout(retryTimer);
+        };
       }
       localStorage.setItem('sso_auto_redirect_at', String(Date.now()));
     } catch {
@@ -422,6 +443,7 @@ const Login = () => {
     setAutoRedirecting(true);
     void loginWithChannel(provider);
   }, [
+    dedupTick,
     isEnterprise,
     sso.enabled,
     sso.autoRedirect,
@@ -635,10 +657,10 @@ const Login = () => {
             )}
           <div className="text-center text-text-secondary mb-4">
             {autoRedirecting && <p>{t('ssoRedirecting')}</p>}
-            {/* F-SSO-UX-01：防循环窗口内的静默抑制提示——页面并非"卡死"。 */}
+            {/* F-SSO-UX-01：防循环窗口内的静默抑制提示——页面并非"卡死"，倒计时结束后自动重试。 */}
             {autoRedirectSuppressed && !autoRedirecting && (
               <p className="rounded-lg border border-state-warning/20 bg-state-warning/10 px-4 py-2 text-sm text-state-warning">
-                {t('ssoAutoRedirectPaused')}
+                {t('ssoAutoRedirectPaused', { seconds: suppressRemainingSec })}
               </p>
             )}
           </div>
