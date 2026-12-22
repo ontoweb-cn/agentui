@@ -14,7 +14,7 @@ import {
 
 function baseConfig(): UidAssertionConfig {
   return {
-    baseUrl: new URL('http://uid:8099/'),
+    baseUrl: 'http://uid:8099',
     iss: 'https://ai.wust.edu.cn/uid-assertion',
     aud: 'uid',
     org: 'wust',
@@ -45,7 +45,9 @@ function depsWith(overrides: Partial<UidInjectDeps>): UidInjectDeps {
       new Response('ok', { status: 200 })) as typeof fetch,
     now: () => 1_700_000_000_000,
   };
-  return { ...defaults, ...overrides, ...({ calls } as never) };
+  return { ...defaults, ...overrides, calls } as UidInjectDeps & {
+    calls: { probe: number; exchange: number };
+  };
 }
 
 beforeEach(() => {
