@@ -60,7 +60,7 @@ data:
   # + uid 侧登录账号投影在位（2026-12-21 已实证：bind-member 回填 + backfill-sync 后
   # simon/1303027 等已落 kb identity_user）。开启后仅「在位探测通过」的会话注入断言，
   # 其余自动降级纯身份头通道。
-  BFF_ASSERTION_INJECT_RAG: "false"
+  BFF_ASSERTION_INJECT_RAG: "true"
   # 注：UID_SIGNER_EXCHANGE_SECRET 与 BFF_IDP_TOKEN_STORE_KEY（32 字节 base64，
   # IdP 令牌落盘加密）必须由集群 Secret 注入，切勿写入本 ConfigMap。
   # 会话 Cookie 的 Secure 标记（评审 N1，2026-12-04）：镜像未设 NODE_ENV，
