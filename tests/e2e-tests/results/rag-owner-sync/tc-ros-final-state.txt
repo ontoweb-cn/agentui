@@ -1,0 +1,10 @@
+            member_id             | role  
+----------------------------------+-------
+ 0586fa9e2979                     | owner
+ 058b18dc0e31                     | owner
+ 2b0cdabce59e11f1983ab91783c2b4b9 | owner
+ mem_3c53f7c5442ed83d             | owner
+ mem_968ab9af0c8f3e87             | owner
+ mem_a4e3d7e16e2ad0cb             | owner
+(6 rows)
+

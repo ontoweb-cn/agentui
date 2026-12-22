@@ -1,0 +1,12 @@
+── GET before ──
+{"code":0,"message":"","data":{"models":[{"enable":true,"model_instance":"kb-sync","model_name":"DeepSeek-V4.1-Flash-1017-hellobike","model_provider":"GPUStack","model_type":"chat"},{"enable":true,"model_instance":"kb-sync","model_name":"qwen3-embedding-4b","model_provider":"GPUStack","model_type":"embedding"}]}}
+
+__HTTP__200
+── PATCH (mem_968ab9af0c8f3e87 role=member) ──
+{"code":0,"message":"","data":{}}
+
+__HTTP__200
+── GET after ──
+{"code":0,"message":"","data":{"models":[{"enable":true,"model_instance":"kb-sync","model_name":"DeepSeek-V4.1-Flash-1017-hellobike","model_provider":"GPUStack","model_type":"chat"},{"enable":true,"model_instance":"kb-sync","model_name":"qwen3-embedding-4b","model_provider":"GPUStack","model_type":"embedding"}]}}
+
+__HTTP__200

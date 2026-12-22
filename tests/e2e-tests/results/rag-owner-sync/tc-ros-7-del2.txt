@@ -1,0 +1,6 @@
+DELETE 1
+ count 
+-------
+     5
+(1 row)
+

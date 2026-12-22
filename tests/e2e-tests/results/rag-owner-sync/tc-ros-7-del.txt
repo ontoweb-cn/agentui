@@ -1,0 +1,14 @@
+── before delete ──
+                id                |      member_id       | role  
+----------------------------------+----------------------+-------
+ 3afacc0be17f2eea9d5da724b962c7a5 | mem_a4e3d7e16e2ad0cb | owner
+ 83e7f5c55e4bc13cb396adfedf453575 | mem_968ab9af0c8f3e87 | owner
+(2 rows)
+
+DELETE 1
+── after delete ──
+ count 
+-------
+     5
+(1 row)
+
