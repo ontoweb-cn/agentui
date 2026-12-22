@@ -198,6 +198,8 @@ export default {
       continue: 'Continue',
       title: 'INTELLECT AGENT HARNESS',
       ssoRedirecting: 'Redirecting to unified sign-in…',
+      ssoAutoRedirectPaused:
+        'SSO auto-redirect is paused (30s loop protection). Click the channel above to continue, or refresh later.',
       ssoError: {
         sso_state_invalid: 'Sign-in request expired. Please try again.',
         sso_code_invalid: 'Sign-in failed. Please try again.',

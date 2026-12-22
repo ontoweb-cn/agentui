@@ -388,6 +388,9 @@ const Login = () => {
     [channels],
   );
   const [autoRedirecting, setAutoRedirecting] = useState(false);
+  // F-SSO-UX-01：30s 防循环窗口内的静默抑制会让页面看起来"卡死"——置位后
+  // 在渠道区显示可见提示，引导用户点击渠道手动继续。
+  const [autoRedirectSuppressed, setAutoRedirectSuppressed] = useState(false);
 
   // 自动跳转：只在 SSO 开启、开关打开、渠道就绪且无失败标记时触发。
   useEffect(() => {
@@ -407,11 +410,15 @@ const Login = () => {
     // 30 秒内只自动跳一次（跨标签页共享），防止失败往复。
     try {
       const last = Number(localStorage.getItem('sso_auto_redirect_at') || 0);
-      if (Date.now() - last < 30_000) return;
+      if (Date.now() - last < 30_000) {
+        setAutoRedirectSuppressed(true);
+        return;
+      }
       localStorage.setItem('sso_auto_redirect_at', String(Date.now()));
     } catch {
       /* localStorage 不可用时仍允许一次跳转 */
     }
+    setAutoRedirectSuppressed(false);
     setAutoRedirecting(true);
     void loginWithChannel(provider);
   }, [
@@ -628,6 +635,12 @@ const Login = () => {
             )}
           <div className="text-center text-text-secondary mb-4">
             {autoRedirecting && <p>{t('ssoRedirecting')}</p>}
+            {/* F-SSO-UX-01：防循环窗口内的静默抑制提示——页面并非"卡死"。 */}
+            {autoRedirectSuppressed && !autoRedirecting && (
+              <p className="rounded-lg border border-state-warning/20 bg-state-warning/10 px-4 py-2 text-sm text-state-warning">
+                {t('ssoAutoRedirectPaused')}
+              </p>
+            )}
           </div>
           {/* Login Form */}
           {!autoRedirecting && (

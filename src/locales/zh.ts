@@ -194,6 +194,8 @@ export default {
       continue: '继续',
       title: 'INTELLECT AGENT HARNESS',
       ssoRedirecting: '正在跳转统一认证…',
+      ssoAutoRedirectPaused:
+        'SSO 自动跳转已暂停（30 秒防循环保护），点击上方渠道继续，或稍后刷新重试。',
       ssoError: {
         sso_state_invalid: '登录请求已过期，请重新登录。',
         sso_code_invalid: '登录失败，请重试。',
