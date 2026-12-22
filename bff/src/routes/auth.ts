@@ -871,6 +871,10 @@ authRoutes.get('/auth/idp/login', (c) => {
   const verifier = randomBytes(32).toString('base64url');
   const challenge = createHash('sha256').update(verifier).digest('base64url');
   const state = randomBytes(16).toString('base64url');
+  // uid-identity-gap Phase 2 §4.1（方案 B）：SSO 串接链携带的站内回跳。站内相对路径
+  // 校验后落 cookie（10 分钟），回调成功据此回深链、失败据此降级；直接进入（无
+  // return_to）保持原行为。
+  const chainReturnTo = sanitizeReturnTo(c.req.query('return_to'));
   const authorizeUrl =
     (process.env.BFF_IDP_AUTHORIZE_URL ?? '').trim() ||
     `${config.issuer}/api/login/oauth/authorize`;
@@ -883,6 +887,13 @@ authRoutes.get('/auth/idp/login', (c) => {
     code_challenge: challenge,
     code_challenge_method: 'S256',
   });
+  // F-UAS-03：串接跳（带 return_to）用 prompt=none——SSO 第一跳刚建立 IdP 会话，
+  // 登录页对已有会话静默发码（无感）；会话缺失时 IdP 回 login_required，
+  // idp/callback 的 chainDegrade 据此回原深链（登录主链不被阻塞）。直接进入
+  // （无 return_to）不带 prompt，保持展示登录页的原行为。
+  if (chainReturnTo) {
+    params.set('prompt', 'none');
+  }
   const secure = shouldUseSecureCookie();
   setCookie(c, IDP_STATE_COOKIE, state, {
     httpOnly: true,
@@ -898,10 +909,6 @@ authRoutes.get('/auth/idp/login', (c) => {
     maxAge: 600,
     secure,
   });
-  // uid-identity-gap Phase 2 §4.1（方案 B）：SSO 串接链携带的站内回跳。站内相对路径
-  // 校验后落 cookie（10 分钟），回调成功据此回深链、失败据此降级；直接进入（无
-  // return_to）保持原行为。
-  const chainReturnTo = sanitizeReturnTo(c.req.query('return_to'));
   if (chainReturnTo) {
     setCookie(c, IDP_RETURN_TO_COOKIE, chainReturnTo, {
       httpOnly: true,

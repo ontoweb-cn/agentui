@@ -37,6 +37,36 @@ describe('BFF IdP login routes (B1)', () => {
     expect(location).toContain('code_challenge_method=S256');
     expect(location).toContain('response_type=code');
     expect(location).toContain('state=');
+    // 直接进入（无 return_to）不带 prompt：保持展示登录页。
+    expect(location).not.toContain('prompt=');
+  });
+
+  it('adds prompt=none for the SSO chain hop (return_to present)', async () => {
+    process.env.BFF_IDP_PASSTHROUGH_ENABLED = 'true';
+    process.env.BFF_IDP_ISSUER = 'https://idp.test';
+    process.env.BFF_IDP_CLIENT_ID = 'agentui';
+    process.env.BFF_IDP_AUTHORIZE_URL = 'https://idp.test/authorize';
+
+    const res = await app().request('/auth/idp/login?return_to=%2F');
+    expect(res.status).toBe(302);
+    const location = res.headers.get('location') ?? '';
+    // F-UAS-03：串接跳静默续用刚建立的 IdP 会话（无会话由 callback 降级回原深链）。
+    expect(location).toContain('prompt=none');
+  });
+
+  it('rejects a return_to pointing off-site', async () => {
+    process.env.BFF_IDP_PASSTHROUGH_ENABLED = 'true';
+    process.env.BFF_IDP_ISSUER = 'https://idp.test';
+    process.env.BFF_IDP_CLIENT_ID = 'agentui';
+    process.env.BFF_IDP_AUTHORIZE_URL = 'https://idp.test/authorize';
+
+    const res = await app().request(
+      '/auth/idp/login?return_to=https%3A%2F%2Fevil.example%2F',
+    );
+    expect(res.status).toBe(302);
+    const location = res.headers.get('location') ?? '';
+    // sanitizeReturnTo 拒绝外站回跳：按直接进入处理（无 prompt=none）。
+    expect(location).not.toContain('prompt=none');
   });
 
   it('rejects a callback whose state cookie is missing', async () => {
