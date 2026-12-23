@@ -11,15 +11,15 @@ jest.mock('@/hooks/use-feature-flags', () => ({
   useFeatureFlags: () => mockFeatures(),
 }));
 
-import i18n from 'i18next';
-import portalEn from '@/pages/portal/locales/en';
 import PortalLayout from '@/pages/portal';
+import { UidScope } from '@/pages/portal/components/uid-scope';
+import { useMe } from '@/pages/portal/hooks';
+import portalEn from '@/pages/portal/locales/en';
+import { UNAUTHORIZED_EVENT } from '@/services/uid/api';
+import i18n from 'i18next';
 
 // I1：门户页面词条在 feature manifest 懒加载，jest 环境手动并入（lng=en）
 i18n.addResourceBundle('en', 'translation', portalEn, true, true);
-import { UidScope } from '@/pages/portal/components/uid-scope';
-import { useMe } from '@/pages/portal/hooks';
-import { UNAUTHORIZED_EVENT } from '@/services/uid/api';
 
 const ADMIN = {
   person: { id: 1, name: '张三', person_no: '1001' },
@@ -118,7 +118,9 @@ describe('UidScope', () => {
     });
     renderNode(<Scope />);
 
-    expect(screen.getByText('Portal capability is not enabled')).toBeInTheDocument();
+    expect(
+      screen.getByText('Portal capability is not enabled'),
+    ).toBeInTheDocument();
     expect(screen.queryByText('child:张三')).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -138,7 +140,9 @@ describe('UidScope', () => {
     mockMe({ error: 'unauthorized' }, 401);
     renderNode(<Scope />);
 
-    expect(await screen.findByText('Not signed in or session expired')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Not signed in or session expired'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Go to sign-in')).toBeInTheDocument();
     expect(screen.queryByText('child:张三')).not.toBeInTheDocument();
   });
@@ -147,7 +151,9 @@ describe('UidScope', () => {
     mockMe({ error: 'forbidden' }, 403);
     renderNode(<Scope />);
 
-    expect(await screen.findByText('Portal identity not provisioned')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Portal identity not provisioned'),
+    ).toBeInTheDocument();
   });
 
   it('/api/me 其他失败显示错误并可重试', async () => {
@@ -168,7 +174,9 @@ describe('UidScope', () => {
     mockMeExpiring();
     renderNode(<Scope />);
 
-    expect(await screen.findByText('Not signed in or session expired')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Not signed in or session expired'),
+    ).toBeInTheDocument();
     await settle();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
@@ -191,7 +199,9 @@ describe('UidScope', () => {
       window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
     });
 
-    expect(await screen.findByText('Not signed in or session expired')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Not signed in or session expired'),
+    ).toBeInTheDocument();
     expect(screen.queryByText('child:张三')).not.toBeInTheDocument();
     await settle();
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -209,7 +219,9 @@ describe('UidScope', () => {
       window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
     });
 
-    expect(await screen.findByText('Not signed in or session expired')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Not signed in or session expired'),
+    ).toBeInTheDocument();
     await settle();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
@@ -291,7 +303,7 @@ describe('PortalLayout', () => {
     }
   });
 
-  it('管理员菜单：三个分组按序出现，旧管理项不再单列（门户 D5 后续）', async () => {
+  it('管理员菜单：三个分组按序出现，旧管理项不再单列（门户 D5 后续；导入导出并入运行维护）', async () => {
     mockMe(ADMIN);
     renderPortal();
     await screen.findByText('page:张三');
@@ -305,14 +317,7 @@ describe('PortalLayout', () => {
             el.getAttribute('data-testid')?.replace('portal-submenu-', ''),
         )
       : [];
-    expect(menuIds).toEqual([
-      'dashboard',
-      'my',
-      'settings',
-      'org',
-      'ops',
-      'imports',
-    ]);
+    expect(menuIds).toEqual(['dashboard', 'my', 'settings', 'org', 'ops']);
   });
 
   it('分组项可见性=任一子 TAB 可见：仅 dict:read 只见系统设置组', async () => {
@@ -341,7 +346,9 @@ describe('PortalLayout', () => {
     });
     renderPortal();
 
-    expect(screen.getByText('Portal capability is not enabled')).toBeInTheDocument();
+    expect(
+      screen.getByText('Portal capability is not enabled'),
+    ).toBeInTheDocument();
     expect(screen.queryByText('page:李四')).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });

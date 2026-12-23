@@ -4,9 +4,10 @@
  * routes.tsx 的 loader 302 无法单测到（路由表含全量 lazy 页面），本文件用
  * **真实路径常量 + 共享的 LEGACY_TAB_REDIRECTS 映射**复刻门户 children 的
  * 路由形状（面板用桩元素，不拖入页面组件），验证：
- * 1. 十条旧列表路径经 loader 重定向精确落到分组页对应 ?tab=；
+ * 1. 十一条旧列表路径（含 /uid/imports，导入导出并入运行维护后）经 loader
+ *    重定向精确落到分组页对应 ?tab=；
  * 2. react-router 静态段排名不误吞：/uid/persons/new、/uid/persons/:id、
- *    /uid/roles/:code、/uid/apps/:code、/uid/imports 仍命中各自路由。
+ *    /uid/roles/:code、/uid/apps/:code 仍命中各自路由。
  */
 
 import { render, screen, waitFor } from '@testing-library/react';
@@ -95,7 +96,6 @@ function buildRouter(entry: string) {
     { path: `${Routes.PortalApps}/:code`, Component: stub('app-detail') },
     { path: Routes.PortalPersonCreate, Component: stub('person-create') },
     { path: `${Routes.PortalPersons}/:id`, Component: stub('person-detail') },
-    { path: Routes.PortalImports, Component: stub('imports') },
   ];
   return createMemoryRouter(routes, { initialEntries: [entry] });
 }
@@ -119,13 +119,12 @@ describe('旧管理列表路径 loader 302（门户 D5 后续）', () => {
     },
   );
 
-  it('静态段排名不误吞：详情/新建/独立路由不受重定向影响', async () => {
+  it('静态段排名不误吞：详情/新建路由不受重定向影响', async () => {
     const cases: Array<[string, string]> = [
       [`${Routes.PortalRoles}/admin`, 'role-detail'],
       [`${Routes.PortalApps}/app-x`, 'app-detail'],
       [Routes.PortalPersonCreate, 'person-create'],
       [`${Routes.PortalPersons}/42`, 'person-detail'],
-      [Routes.PortalImports, 'imports'],
     ];
     for (const [entry, label] of cases) {
       const router = buildRouter(entry);

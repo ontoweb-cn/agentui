@@ -88,16 +88,34 @@ export const PORTAL_GROUPS: PortalGroup[] = [
     labelKey: 'portal.nav.operations',
     icon: LucideActivity,
     tabs: [
-      { key: 'jobs', labelKey: 'portal.nav.jobs', permission: 'sync:write' },
+      {
+        // 后端 GET /api/jobs|/api/reconcile|/api/audit-logs 均 handler 级强制
+        // Scope.All（校级范围）：TAB 必须同步 orgScope 门控，否则仅部门范围的
+        // 授权用户（如「专业教师」持有三权限点）会看到 TAB 但面板 403。
+        key: 'jobs',
+        labelKey: 'portal.nav.jobs',
+        permission: 'sync:write',
+        orgScope: true,
+      },
       {
         key: 'reconcile',
         labelKey: 'portal.nav.reconcile',
         permission: 'reconcile:read',
+        orgScope: true,
       },
       {
         key: 'auditLogs',
         labelKey: 'portal.nav.auditLogs',
         permission: 'audit:read',
+        orgScope: true,
+      },
+      {
+        // 导入导出并入运行维护（需求 2026-12-22）：权限点与后端
+        // /api/imports*|/api/exports* 的 require(system:import|system:export)
+        // 一致；导出后端另需校级范围，由页面提交时按后端裁决展示错误。
+        key: 'imports',
+        labelKey: 'portal.nav.imports',
+        permission: 'system:import',
       },
     ],
   },
@@ -151,4 +169,6 @@ export const LEGACY_TAB_REDIRECTS: ReadonlyArray<{ from: string; to: string }> =
     { from: Routes.PortalJobs, to: `${Routes.PortalOps}?tab=jobs` },
     { from: Routes.PortalReconcile, to: `${Routes.PortalOps}?tab=reconcile` },
     { from: Routes.PortalAuditLogs, to: `${Routes.PortalOps}?tab=auditLogs` },
+    // 导入导出并入运行维护 TAB 后，原独立入口 302 保书签。
+    { from: Routes.PortalImports, to: `${Routes.PortalOps}?tab=imports` },
   ];

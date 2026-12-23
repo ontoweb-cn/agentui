@@ -238,13 +238,14 @@ const routeConfigOptions = [
             path: Routes.PortalOps,
             Component: () => import('@/pages/portal/operations'),
           },
-          // 十条旧管理列表路径 302 到分组页对应 TAB（门户 D5 后续）。映射单一源
+          // 十一条旧管理列表路径 302 到分组页对应 TAB（门户 D5 后续；导入导出
+          // 并入运行维护后其独立入口 /uid/imports 同样 302）。映射单一源
           // nav-groups.LEGACY_TAB_REDIRECTS，本处不再逐条注释；速查：
           //   apps/dicts/smtp-settings → /uid/settings?tab=apps|dicts|smtp
           //   roles/units/persons/classes → /uid/org?tab=roles|units|persons|classes
-          //   jobs/reconcile/audit-logs → /uid/ops?tab=jobs|reconcile|auditLogs
-          // 新建/详情路由（persons/new、persons/:id、roles/:code、apps/:code）与
-          // imports 不在映射内，仍走原路径。
+          //   jobs/reconcile/audit-logs/imports → /uid/ops?tab=jobs|reconcile|auditLogs|imports
+          // 新建/详情路由（persons/new、persons/:id、roles/:code、apps/:code）
+          // 不在映射内，仍走原路径。
           ...LEGACY_TAB_REDIRECTS.map(({ from, to }) => ({
             path: from,
             loader: () => redirect(to),
@@ -277,10 +278,6 @@ const routeConfigOptions = [
           {
             path: `${Routes.PortalPersons}/:id`,
             Component: () => import('@/pages/portal/person-detail'),
-          },
-          {
-            path: Routes.PortalImports,
-            Component: () => import('@/pages/portal/imports'),
           },
           {
             path: Routes.PortalProfile,

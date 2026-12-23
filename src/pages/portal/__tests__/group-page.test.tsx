@@ -2,7 +2,8 @@
  * 门户管理三分组 TAB 容器（门户 D5 后续）组件测试。
  *
  * 覆盖：默认 TAB=首个可见 TAB、?tab= 深链、非法值与无权限 TAB 回落、
- * orgScope 门控（apps/roles/smtp）、TAB 切换、←/→ 键盘循环（CR-9 同款）、
+ * orgScope 门控（apps/roles/smtp；运维组 jobs/reconcile/auditLogs 后端
+ * handler 强制 Scope.All）、TAB 切换、←/→ 键盘循环（CR-9 同款）、
  * 零可见 TAB 的 ForbiddenState 兜底。
  * useMe 与十个面板页全部打桩（面板页自身的拉取/交互不在本测试范围）。
  */
@@ -122,6 +123,15 @@ jest.mock('../audit-logs', () => ({
       'p',
       { 'data-testid': 'pane-auditLogs' },
       'pane-auditLogs',
+    ),
+}));
+jest.mock('../imports', () => ({
+  __esModule: true,
+  default: () =>
+    (jest.requireActual('react') as typeof import('react')).createElement(
+      'p',
+      { 'data-testid': 'pane-imports' },
+      'pane-imports',
     ),
 }));
 
@@ -266,18 +276,23 @@ describe('机构与人员分组页（门户 D5 后续）', () => {
   });
 });
 
-describe('运行维护分组页（门户 D5 后续）', () => {
+describe('运行维护分组页（门户 D5 后续；导入导出并入 + 运维 TAB orgScope 门控）', () => {
   it('深链驼峰 key ?tab=auditLogs 直达审计日志', () => {
     renderAt('/uid/ops?tab=auditLogs', <OperationsPage />, '/uid/ops');
 
     expect(screen.getByTestId('pane-auditLogs')).toBeInTheDocument();
   });
 
-  it('默认 TAB=同步任务；缺 sync:write 的用户默认对账看板', () => {
-    const { unmount } = renderAt('/uid/ops', <OperationsPage />, '/uid/ops');
+  it('管理员四个 TAB 齐（同步/对账/审计/导入导出）；默认 TAB=同步任务', () => {
+    renderAt('/uid/ops', <OperationsPage />, '/uid/ops');
+    for (const key of ['jobs', 'reconcile', 'auditLogs', 'imports']) {
+      expect(screen.getByTestId(tabId('ops', key))).toBeInTheDocument();
+    }
     expect(screen.getByTestId('pane-jobs')).toBeInTheDocument();
-    unmount();
+    expect(screen.queryByTestId('pane-imports')).not.toBeInTheDocument();
+  });
 
+  it('缺 sync:write 的校级用户默认对账看板', () => {
     mockMeValue = { ...mockAdmin, permissions: ['reconcile:read'] };
     renderAt('/uid/ops', <OperationsPage />, '/uid/ops');
     expect(screen.getByTestId('pane-reconcile')).toBeInTheDocument();
@@ -285,5 +300,33 @@ describe('运行维护分组页（门户 D5 后续）', () => {
     expect(
       screen.queryByTestId(tabId('ops', 'auditLogs')),
     ).not.toBeInTheDocument();
+  });
+
+  it('有运维权限点但无校级范围：同步/对账/审计 TAB 全隐藏并兜底 ForbiddenState（后端 handler 强制 Scope.All）', () => {
+    mockMeValue = {
+      ...mockAdmin,
+      permissions: ['sync:write', 'reconcile:read', 'audit:read'],
+      scopes: [],
+    };
+    renderAt('/uid/ops?tab=jobs', <OperationsPage />, '/uid/ops');
+
+    for (const key of ['jobs', 'reconcile', 'auditLogs']) {
+      expect(screen.queryByTestId(tabId('ops', key))).not.toBeInTheDocument();
+    }
+    expect(
+      screen.getByText('portal.groupPage.noGroupPermission'),
+    ).toBeInTheDocument();
+  });
+
+  it('仅 system:import 的部门范围用户：导入导出为唯一可见 TAB 且为默认；深链 jobs 回落', () => {
+    mockMeValue = { ...mockAdmin, permissions: ['system:import'], scopes: [] };
+    const { unmount } = renderAt('/uid/ops', <OperationsPage />, '/uid/ops');
+    expect(screen.getByTestId(tabId('ops', 'imports'))).toBeInTheDocument();
+    expect(screen.getByTestId('pane-imports')).toBeInTheDocument();
+    unmount();
+
+    renderAt('/uid/ops?tab=jobs', <OperationsPage />, '/uid/ops');
+    expect(screen.getByTestId('pane-imports')).toBeInTheDocument();
+    expect(screen.queryByTestId(tabId('ops', 'jobs'))).not.toBeInTheDocument();
   });
 });

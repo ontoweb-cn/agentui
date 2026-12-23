@@ -5,11 +5,7 @@
  * 权限门控：/api/me 成功后按 permissions 过滤二级导航；后端仍是最终裁决。
  */
 
-import {
-  LucideLayoutDashboard,
-  LucideUpload,
-  type LucideIcon,
-} from 'lucide-react';
+import { LucideLayoutDashboard, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 
@@ -50,7 +46,7 @@ const NAV_ITEMS: NavItem[] = [
     icon: LucideLayoutDashboard,
   },
   // 管理菜单三分组（门户 D5 后续）：应用/字典/SMTP → 系统设置，
-  // 角色/组织/人员/班级 → 机构与人员，同步/对账/审计 → 运行维护；
+  // 角色/组织/人员/班级 → 机构与人员，同步/对账/审计/导入导出 → 运行维护；
   // 组内 TAB 与权限门控见 nav-groups.ts（语义与分组前逐项一致）。
   ...PORTAL_GROUPS.map(
     (group): NavItem => ({
@@ -62,12 +58,7 @@ const NAV_ITEMS: NavItem[] = [
   ),
   // 我的成员/我的邀请/个人资料已并入「我的工作台」TAB（门户工作台重构 R3），
   // 旧路径由路由层薄重定向到 /uid/my?tab=x，书签无损。
-  {
-    to: Routes.PortalImports,
-    labelKey: 'portal.nav.imports',
-    icon: LucideUpload,
-    permission: 'system:import',
-  },
+  // 导入导出已并入「运行维护」TAB（需求 2026-12-22），不再单列菜单项。
 ];
 
 function visibleNav(me: Me): NavItem[] {

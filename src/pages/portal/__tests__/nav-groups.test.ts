@@ -8,8 +8,8 @@ import { Routes } from '@/constants/routes';
 import { LEGACY_TAB_REDIRECTS, PORTAL_GROUPS } from '../nav-groups';
 
 describe('LEGACY_TAB_REDIRECTS 不变量（门户 D5 后续）', () => {
-  it('十条旧路径全部映射，落点 tab 都是目标分组已声明的 TAB', () => {
-    expect(LEGACY_TAB_REDIRECTS).toHaveLength(10);
+  it('十一条旧路径全部映射，落点 tab 都是目标分组已声明的 TAB', () => {
+    expect(LEGACY_TAB_REDIRECTS).toHaveLength(11);
     for (const { from, to } of LEGACY_TAB_REDIRECTS) {
       const url = new URL(to, 'http://localhost');
       const group = PORTAL_GROUPS.find((item) => item.to === url.pathname);
