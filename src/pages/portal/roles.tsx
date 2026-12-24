@@ -643,6 +643,8 @@ export function RoleEditor({
         // 服务端判定失效的（角色里带着的存量点）保持显示、保存时移除；其余行有在用的平台档
         // 目录行才能进角色。
         const stale = staleSet.has(code);
+        // loadFailed 时 perms 必为空数组，该分支实际不可达；保留是与 uid 对齐的语义
+        //（目录读不到时前端不自行判失效），非死代码清理对象。
         const roleGrantable =
           !stale && (loadFailed || badges.includes('platform'));
         return {
@@ -687,10 +689,10 @@ export function RoleEditor({
     }
     const orphanStale = [...staleSet].filter((code) => !shown.has(code));
     if (orphanStale.length > 0) {
-      const staleTitle = t('portal.roles.staleGroupTitle');
       groups.push({
-        key: staleTitle,
-        title: staleTitle,
+        // 固定 key（uid 同款）：标题走 t()，key 不随语言切换变化，避免无谓重挂载。
+        key: 'stale',
+        title: t('portal.roles.staleGroupTitle'),
         items: orphanStale.map((code) => ({
           code,
           label: code,

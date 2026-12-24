@@ -109,6 +109,9 @@ export default function ProjectDetailPage() {
     const seq = ++loadSeqRef.current;
     setLoading(true);
     setError(null);
+    // 降级提示每次加载重算（评审修正：成员失败与应用面板失败并存时都要显示，不能互相覆盖）。
+    setDegradeNotice('');
+    let membersNotice = '';
     try {
       const projectResult = await api.project(projectId);
       if (seq !== loadSeqRef.current) return;
@@ -129,11 +132,9 @@ export default function ProjectDetailPage() {
         } catch (err) {
           if (seq !== loadSeqRef.current) return;
           setMembers(null);
-          setDegradeNotice((prev) =>
-            `${prev}${t('portal.projectDetail.loadMembersFailed', {
-              detail: errorMessage(err),
-            })}`.trim(),
-          );
+          membersNotice = t('portal.projectDetail.loadMembersFailed', {
+            detail: errorMessage(err),
+          });
         }
       } else {
         setMembers(null);
@@ -221,15 +222,17 @@ export default function ProjectDetailPage() {
         }
         if (seq !== loadSeqRef.current) return;
         setLinkedApps(linked);
-        setDegradeNotice(
+        // 成员失败与应用面板失败并存时两段都要显示（评审修正：不能互相覆盖）。
+        const appsNotice =
           failures.length > 0
             ? t('portal.projectDetail.degradeNotice', {
                 list: failures.join(t('portal.projectDetail.listSeparator')),
               })
-            : '',
-        );
+            : '';
+        setDegradeNotice([membersNotice, appsNotice].filter(Boolean).join(' '));
       } else {
         setLinkedApps(null);
+        setDegradeNotice(membersNotice);
       }
     } catch (err) {
       if (seq !== loadSeqRef.current) return;

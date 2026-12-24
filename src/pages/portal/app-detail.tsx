@@ -83,16 +83,20 @@ const SELECT_CLASS =
 const DEFAULT_AUTO_LINK_SCOPE = 'team_units';
 
 function autoLinkScopeLabel(scope: string, t: TFunction): string {
-  return scope === 'all_non_draft'
-    ? t('portal.appDetail.autoLink.scopeAllNonDraft')
-    : t('portal.appDetail.autoLink.scopeTeamUnits');
+  // 未知枚举值回退显示原始值（与 uid 一致），避免掩盖后端新引入的范围值。
+  if (scope === 'all_non_draft')
+    return t('portal.appDetail.autoLink.scopeAllNonDraft');
+  if (scope === 'team_units')
+    return t('portal.appDetail.autoLink.scopeTeamUnits');
+  return scope;
 }
 
 /**
  * 与后端 normalizeLinkName 同口径的 DNS-1123 归一（uid-app-perm-tier F-10）：映射对话框
  * 自动填的名字要能过对话框自己的校验——带下划线的部门/项目编码此前直接填出来会被拦下。
+ * 导出仅供单测。
  */
-function normalizeLinkName(raw: string): string {
+export function normalizeLinkName(raw: string): string {
   let value = raw.trim().toLowerCase().replace(/_/g, '-');
   while (value.includes('--')) value = value.replace(/--/g, '-');
   value = value.replace(/^-+|-+$/g, '');
