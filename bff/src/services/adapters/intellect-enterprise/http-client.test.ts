@@ -1,13 +1,13 @@
 // Multi-Harness P3 (Phase 2 Foundational):HTTP 客户端单元测试。
 // Constitution Principle V (头注入) + VIII (API_SERVER_KEY 鉴权) + VII (Test-First)。
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { BackendContext } from '../../../types/tenant';
 import {
+  IntellectBackendError,
   IntellectEnterpriseHttpClient,
   IntellectNotFoundError,
-  IntellectBackendError,
 } from './http-client';
-import type { BackendContext } from '../../../types/tenant';
 
 const mockFetch = vi.fn();
 vi.stubGlobal('fetch', mockFetch);
@@ -77,14 +77,26 @@ describe('IntellectEnterpriseHttpClient', () => {
       expect(init.headers).not.toHaveProperty('X-Intellect-Team');
       expect(init.headers).not.toHaveProperty('X-Intellect-Project');
     });
+
+    it('D-03: 全零占位 team id 不注入 X-Intellect-Team', async () => {
+      mockFetch.mockResolvedValueOnce(makeJsonResponse({ ok: true }));
+      await client.request('GET', '/health', {
+        ...ctxMinimal,
+        intellectTeamId: '00000000000000000000000000000000',
+      });
+      const [, init] = mockFetch.mock.calls[0];
+      expect(init.headers).not.toHaveProperty('X-Intellect-Team');
+    });
   });
 
   describe('request - 错误转换', () => {
     it('404 转 IntellectNotFoundError', async () => {
-      mockFetch.mockResolvedValueOnce(makeJsonResponse({ msg: 'not found' }, 404));
-      await expect(client.request('GET', '/api/sessions/x', ctx)).rejects.toThrow(
-        IntellectNotFoundError,
+      mockFetch.mockResolvedValueOnce(
+        makeJsonResponse({ msg: 'not found' }, 404),
       );
+      await expect(
+        client.request('GET', '/api/sessions/x', ctx),
+      ).rejects.toThrow(IntellectNotFoundError);
     });
 
     it('500 转 IntellectBackendError (status=500)', async () => {
@@ -98,19 +110,17 @@ describe('IntellectEnterpriseHttpClient', () => {
 
     it('网络错误(fetch rejected)转 IntellectBackendError (status=502)', async () => {
       mockFetch.mockRejectedValueOnce(new Error('ECONNREFUSED'));
-      const err = await client
-        .request('GET', '/health', ctx)
-        .catch((e) => e);
+      const err = await client.request('GET', '/health', ctx).catch((e) => e);
       expect(err).toBeInstanceOf(IntellectBackendError);
       expect((err as IntellectBackendError).status).toBe(502);
     });
 
     it('AbortError(超时)转 IntellectBackendError (status=408)', async () => {
-      const abortErr = Object.assign(new Error('Aborted'), { name: 'AbortError' });
+      const abortErr = Object.assign(new Error('Aborted'), {
+        name: 'AbortError',
+      });
       mockFetch.mockRejectedValueOnce(abortErr);
-      const err = await client
-        .request('GET', '/health', ctx)
-        .catch((e) => e);
+      const err = await client.request('GET', '/health', ctx).catch((e) => e);
       expect(err).toBeInstanceOf(IntellectBackendError);
       expect((err as IntellectBackendError).status).toBe(408);
     });
@@ -119,7 +129,11 @@ describe('IntellectEnterpriseHttpClient', () => {
   describe('request - 响应解析', () => {
     it('2xx JSON 返回解析后的 body', async () => {
       mockFetch.mockResolvedValueOnce(makeJsonResponse({ id: 'sess-1' }));
-      const res = await client.request<{ id: string }>('GET', '/api/sessions/sess-1', ctx);
+      const res = await client.request<{ id: string }>(
+        'GET',
+        '/api/sessions/sess-1',
+        ctx,
+      );
       expect(res).toEqual({ id: 'sess-1' });
     });
 
@@ -141,9 +155,13 @@ describe('IntellectEnterpriseHttpClient', () => {
     it('返回 ReadableStream', async () => {
       const chunks = [new Uint8Array([1, 2]), new Uint8Array([3, 4])];
       mockFetch.mockResolvedValueOnce(makeStreamResponse(chunks));
-      const stream = await client.requestStream('/api/sessions/x/chat/stream', ctx, {
-        message: 'hi',
-      });
+      const stream = await client.requestStream(
+        '/api/sessions/x/chat/stream',
+        ctx,
+        {
+          message: 'hi',
+        },
+      );
       expect(stream).toBeInstanceOf(ReadableStream);
       const reader = stream.getReader();
       const r1 = await reader.read();
@@ -186,7 +204,11 @@ describe('IntellectEnterpriseHttpClient', () => {
       // 每个新 tenantId 触发一次 /api/tenant/info 调用
       mockFetch.mockImplementation(async (url: string) => {
         if (url.endsWith('/api/tenant/info')) {
-          return makeJsonResponse({ tenant_id: 'matched', enabled: true, source: 'db' });
+          return makeJsonResponse({
+            tenant_id: 'matched',
+            enabled: true,
+            source: 'db',
+          });
         }
         return makeJsonResponse({ ok: true });
       });
@@ -210,7 +232,8 @@ describe('IntellectEnterpriseHttpClient', () => {
 
       // 此测试无法有效验证容量(因 tenant_id 不匹配会抛错且不写 valid 缓存)
       // 保留测试占位,实际通过下面的"直接操作缓存"测试验证清理逻辑
-      const cache = (client as unknown as { tenantCache: Map<string, unknown> }).tenantCache;
+      const cache = (client as unknown as { tenantCache: Map<string, unknown> })
+        .tenantCache;
       expect(cache.size).toBeLessThanOrEqual(130);
     });
 
@@ -218,7 +241,10 @@ describe('IntellectEnterpriseHttpClient', () => {
       // 直接访问 private 字段,构造超限场景
       const cache = (
         client as unknown as {
-          tenantCache: Map<string, { valid: boolean; expiresAt: number; reason?: string }>;
+          tenantCache: Map<
+            string,
+            { valid: boolean; expiresAt: number; reason?: string }
+          >;
         }
       ).tenantCache;
 
@@ -235,7 +261,11 @@ describe('IntellectEnterpriseHttpClient', () => {
       // 通过 request 触发 setCacheEntry 写入第 129 条(应触发第二轮清理)
       mockFetch.mockImplementation(async (url: string) => {
         if (url.endsWith('/api/tenant/info')) {
-          return makeJsonResponse({ tenant_id: 'tenant-new', enabled: true, source: 'db' });
+          return makeJsonResponse({
+            tenant_id: 'tenant-new',
+            enabled: true,
+            source: 'db',
+          });
         }
         return makeJsonResponse({ ok: true });
       });
@@ -254,7 +284,10 @@ describe('IntellectEnterpriseHttpClient', () => {
     it('第一轮清理优先清理过期条目', async () => {
       const cache = (
         client as unknown as {
-          tenantCache: Map<string, { valid: boolean; expiresAt: number; reason?: string }>;
+          tenantCache: Map<
+            string,
+            { valid: boolean; expiresAt: number; reason?: string }
+          >;
         }
       ).tenantCache;
 
@@ -274,7 +307,11 @@ describe('IntellectEnterpriseHttpClient', () => {
 
       mockFetch.mockImplementation(async (url: string) => {
         if (url.endsWith('/api/tenant/info')) {
-          return makeJsonResponse({ tenant_id: 'tenant-new', enabled: true, source: 'db' });
+          return makeJsonResponse({
+            tenant_id: 'tenant-new',
+            enabled: true,
+            source: 'db',
+          });
         }
         return makeJsonResponse({ ok: true });
       });

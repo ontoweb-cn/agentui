@@ -104,7 +104,10 @@ export class IntellectEnterpriseHttpClient {
     const cached = this.tenantCache.get(cacheKey);
     if (cached && cached.expiresAt > now) {
       if (!cached.valid) {
-        throw new TenantDisabledError(ctx.intellectTenantId, cached.reason ?? 'unknown');
+        throw new TenantDisabledError(
+          ctx.intellectTenantId,
+          cached.reason ?? 'unknown',
+        );
       }
       return;
     }
@@ -124,7 +127,10 @@ export class IntellectEnterpriseHttpClient {
         reason: `configured="${ctx.intellectTenantId}" != actual="${info.tenant_id}"`,
         expiresAt: now + TENANT_CACHE_TTL_MS,
       });
-      throw new TenantDisabledError(ctx.intellectTenantId, `configured="${ctx.intellectTenantId}" != actual="${info.tenant_id}"`);
+      throw new TenantDisabledError(
+        ctx.intellectTenantId,
+        `configured="${ctx.intellectTenantId}" != actual="${info.tenant_id}"`,
+      );
     }
 
     // tenant 被禁用 → 拒绝
@@ -134,7 +140,10 @@ export class IntellectEnterpriseHttpClient {
         reason: 'tenant is disabled (enabled=false)',
         expiresAt: now + TENANT_CACHE_TTL_MS,
       });
-      throw new TenantDisabledError(ctx.intellectTenantId, 'tenant is disabled (enabled=false)');
+      throw new TenantDisabledError(
+        ctx.intellectTenantId,
+        'tenant is disabled (enabled=false)',
+      );
     }
 
     // 校验通过 → 写入缓存
@@ -150,7 +159,10 @@ export class IntellectEnterpriseHttpClient {
    */
   private setCacheEntry(key: string, entry: TenantCacheEntry): void {
     // 容量检查:超限时先清理过期条目
-    if (this.tenantCache.size >= TENANT_CACHE_MAX_ENTRIES && !this.tenantCache.has(key)) {
+    if (
+      this.tenantCache.size >= TENANT_CACHE_MAX_ENTRIES &&
+      !this.tenantCache.has(key)
+    ) {
       const now = Date.now();
       // 第一轮:清理已过期条目
       for (const [k, v] of this.tenantCache) {
@@ -227,7 +239,10 @@ export class IntellectEnterpriseHttpClient {
       }
       return (await response.json()) as T;
     } catch (err) {
-      if (err instanceof IntellectNotFoundError || err instanceof IntellectBackendError) {
+      if (
+        err instanceof IntellectNotFoundError ||
+        err instanceof IntellectBackendError
+      ) {
         throw err;
       }
       if (
@@ -328,7 +343,8 @@ export class IntellectEnterpriseHttpClient {
     }
     // Principle V:Team/Project 组织隔离头,仅在 BackendContext 提供时注入
     // (注意:真正的租户隔离通过多实例部署实现,非此头)
-    if (ctx.intellectTeamId) {
+    // D-03: all-zero placeholder team ids must never be forwarded.
+    if (ctx.intellectTeamId && !/^0+$/.test(ctx.intellectTeamId.trim())) {
       headers['X-Intellect-Team'] = ctx.intellectTeamId;
     }
     if (ctx.intellectProjectId) {
