@@ -16,11 +16,12 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { Link, useParams } from 'react-router';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import {
   Table,
@@ -42,6 +43,7 @@ import {
   type AppPermission,
   type AppReconcileReport,
   type AppRegistry,
+  type AutoLinkPreview,
   type GrantInput,
   type Me,
   type Project,
@@ -50,6 +52,7 @@ import {
   type UnitAppLink,
 } from '@/services/uid/api';
 import { formatDateTime, hasPermission } from '@/services/uid/format';
+import type { TFunction } from 'i18next';
 import {
   contractCandidates,
   formFromContract,
@@ -75,6 +78,40 @@ const APPS_BASE = `${Routes.PortalSettings}?tab=apps`;
 // 与 projects.tsx 同款原生 select 样式（下拉需带 disabled 选项与受控 value）。
 const SELECT_CLASS =
   'h-8 w-full rounded-md border-0.5 border-border-button bg-bg-input px-2 text-sm text-text-primary outline-hidden transition-colors focus-visible:ring-1 focus-visible:ring-accent-primary disabled:cursor-not-allowed disabled:opacity-50';
+
+// 自动建链项目范围缺省值（与后端缺省一致）。
+const DEFAULT_AUTO_LINK_SCOPE = 'team_units';
+
+function autoLinkScopeLabel(scope: string, t: TFunction): string {
+  return scope === 'all_non_draft'
+    ? t('portal.appDetail.autoLink.scopeAllNonDraft')
+    : t('portal.appDetail.autoLink.scopeTeamUnits');
+}
+
+/**
+ * 与后端 normalizeLinkName 同口径的 DNS-1123 归一（uid-app-perm-tier F-10）：映射对话框
+ * 自动填的名字要能过对话框自己的校验——带下划线的部门/项目编码此前直接填出来会被拦下。
+ */
+function normalizeLinkName(raw: string): string {
+  let value = raw.trim().toLowerCase().replace(/_/g, '-');
+  while (value.includes('--')) value = value.replace(/--/g, '-');
+  value = value.replace(/^-+|-+$/g, '');
+  if (value.length > 50) value = value.slice(0, 50).replace(/^-+|-+$/g, '');
+  return value;
+}
+
+// 预览清单最多列出 20 个，其余只报数量（范围选「全部非草稿项目」时清单可能很长）。
+function previewCodes(codes: string[], t: TFunction, labelKey: string): string {
+  if (codes.length === 0) return '';
+  const shown = codes.slice(0, 20).join('、');
+  return codes.length > 20
+    ? t('portal.appDetail.autoLink.previewListTruncated', {
+        label: t(labelKey),
+        codes: shown,
+        total: codes.length,
+      })
+    : ` ${t(labelKey)}: ${shown}`;
+}
 
 type TabKey =
   | 'overview'
@@ -222,7 +259,7 @@ export default function AppDetailPage() {
           ))}
         </TabsList>
         <TabsContent value="overview">
-          <OverviewTab app={app} />
+          <OverviewTab app={app} onChanged={() => void load()} />
         </TabsContent>
         <TabsContent value="perms">
           <PermsTab
@@ -239,6 +276,10 @@ export default function AppDetailPage() {
             appCode={app.app_code}
             active={app.status === 'active'}
             me={me}
+            autoLinkProjects={!!app.auto_link_projects}
+            autoLinkScope={
+              app.auto_link_project_scope || DEFAULT_AUTO_LINK_SCOPE
+            }
           />
         </TabsContent>
         <TabsContent value="ulinks">
@@ -263,8 +304,16 @@ export default function AppDetailPage() {
   );
 }
 
-function OverviewTab({ app }: { app: AppRegistry }) {
+function OverviewTab({
+  app,
+  onChanged,
+}: {
+  app: AppRegistry;
+  /** 自动建链设置保存后刷新应用详情（父级 load）。 */
+  onChanged?: () => void;
+}) {
   const { t } = useTranslation();
+  const [autoLinkOpen, setAutoLinkOpen] = useState(false);
   const rows: [string, string][] = [
     [t('portal.appDetail.overview.appCode'), app.app_code],
     [t('portal.appDetail.overview.displayName'), app.display_name],
@@ -294,7 +343,233 @@ function OverviewTab({ app }: { app: AppRegistry }) {
         <code className="rounded-md bg-bg-secondary px-1">user.app_roles</code>
         {t('portal.appDetail.overview.channelNoteSuffix')}
       </p>
+      {/* 自动建链（uid-app-perm-tier 功能③）：开关此前只能走接口，页面上没有入口。 */}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border-button pt-3">
+        <p className="mb-0 text-xs text-text-secondary">
+          {t('portal.appDetail.autoLink.overviewLine', {
+            projects: app.auto_link_projects
+              ? t('portal.appDetail.autoLink.scopeOn', {
+                  scope: autoLinkScopeLabel(
+                    app.auto_link_project_scope || DEFAULT_AUTO_LINK_SCOPE,
+                    t,
+                  ),
+                })
+              : t('portal.appDetail.autoLink.off'),
+            teams: app.auto_link_teams
+              ? t('portal.appDetail.autoLink.on')
+              : t('portal.appDetail.autoLink.off'),
+          })}
+        </p>
+        {app.status === 'active' ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setAutoLinkOpen(true)}
+          >
+            {t('portal.appDetail.autoLink.settings')}
+          </Button>
+        ) : null}
+      </div>
+      {autoLinkOpen ? (
+        <AutoLinkSettingsModal
+          app={app}
+          onClose={() => setAutoLinkOpen(false)}
+          onSaved={() => {
+            setAutoLinkOpen(false);
+            onChanged?.();
+          }}
+        />
+      ) : null}
     </Panel>
+  );
+}
+
+/** 自动建链设置（uid-app-perm-tier 功能③）：开关与项目范围按表单当前值预览，保存走 PATCH。 */
+function AutoLinkSettingsModal({
+  app,
+  onClose,
+  onSaved,
+}: {
+  app: AppRegistry;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const { t } = useTranslation();
+  const [autoLinkTeams, setAutoLinkTeams] = useState(!!app.auto_link_teams);
+  const [autoLinkProjects, setAutoLinkProjects] = useState(
+    !!app.auto_link_projects,
+  );
+  const [scope, setScope] = useState(
+    app.auto_link_project_scope || DEFAULT_AUTO_LINK_SCOPE,
+  );
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  // 自动建链预览（功能③）：按表单当前值计算，只读、不落库。
+  const [linkPreview, setLinkPreview] = useState<AutoLinkPreview | null>(null);
+  const [linkPreviewBusy, setLinkPreviewBusy] = useState(false);
+  const [linkPreviewError, setLinkPreviewError] = useState('');
+
+  async function runLinkPreview() {
+    setLinkPreviewBusy(true);
+    setLinkPreviewError('');
+    try {
+      const result = await api.appAutoLinkPreview(app.app_code, {
+        scope: scope || DEFAULT_AUTO_LINK_SCOPE,
+      });
+      setLinkPreview(result.data ?? null);
+    } catch (err) {
+      setLinkPreview(null);
+      setLinkPreviewError(errorMessage(err));
+    } finally {
+      setLinkPreviewBusy(false);
+    }
+  }
+
+  async function submit() {
+    setBusy(true);
+    setError('');
+    try {
+      await api.patchApp(app.app_code, {
+        auto_link_teams: autoLinkTeams,
+        auto_link_projects: autoLinkProjects,
+        auto_link_project_scope: scope || DEFAULT_AUTO_LINK_SCOPE,
+      });
+      onSaved();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <AppModal
+      title={t('portal.appDetail.autoLink.title')}
+      className="sm:max-w-2xl"
+      onClose={onClose}
+      footer={
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onClose}
+            disabled={busy}
+          >
+            {t('common.cancel')}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            loading={busy}
+            onClick={() => void submit()}
+          >
+            {busy ? t('portal.appDetail.saving') : t('common.save')}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-3">
+        <label className="flex items-start gap-2 text-sm text-text-primary">
+          <Checkbox
+            checked={autoLinkProjects}
+            disabled={busy}
+            onCheckedChange={(checked) => {
+              setAutoLinkProjects(checked === true);
+              setLinkPreview(null);
+            }}
+            className="mt-0.5"
+          />
+          {t('portal.appDetail.autoLink.projectsSwitch')}
+        </label>
+        <Field label={t('portal.appDetail.autoLink.scope')}>
+          <select
+            className={SELECT_CLASS}
+            value={scope || DEFAULT_AUTO_LINK_SCOPE}
+            disabled={busy}
+            onChange={(event) => {
+              setScope(event.target.value);
+              setLinkPreview(null);
+            }}
+          >
+            <option value="team_units">
+              {t('portal.appDetail.autoLink.scopeTeamUnits')}
+            </option>
+            <option value="all_non_draft">
+              {t('portal.appDetail.autoLink.scopeAllNonDraft')}
+            </option>
+          </select>
+        </Field>
+        <p className="mb-0 text-xs text-text-secondary">
+          {scope === 'all_non_draft'
+            ? t('portal.appDetail.autoLink.scopeAllHint')
+            : t('portal.appDetail.autoLink.scopeTeamUnitsHint')}
+        </p>
+        <label className="flex items-start gap-2 text-sm text-text-primary">
+          <Checkbox
+            checked={autoLinkTeams}
+            disabled={busy}
+            onCheckedChange={(checked) => {
+              setAutoLinkTeams(checked === true);
+              setLinkPreview(null);
+            }}
+            className="mt-0.5"
+          />
+          {t('portal.appDetail.autoLink.teamsSwitch')}
+        </label>
+        <p className="mb-0 text-xs text-text-secondary">
+          {t('portal.appDetail.autoLink.noBackfillNote')}
+        </p>
+        {app.scope_channel !== 'api_push' ? (
+          <p className="mb-0 rounded-md bg-bg-secondary px-3 py-2 text-xs text-text-secondary">
+            {t('portal.appDetail.autoLink.channelOffNote')}
+          </p>
+        ) : null}
+        <div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void runLinkPreview()}
+            disabled={linkPreviewBusy || busy}
+          >
+            {t('portal.appDetail.autoLink.preview')}
+          </Button>
+        </div>
+        {linkPreviewError ? (
+          <p className="mb-0 text-sm text-state-error">{linkPreviewError}</p>
+        ) : null}
+        {linkPreview ? (
+          <p className="mb-0 text-xs text-text-secondary">
+            {t('portal.appDetail.autoLink.previewSummary', {
+              units: linkPreview.unit_count,
+              projects: linkPreview.project_count,
+            })}
+            {previewCodes(
+              linkPreview.projects.map((item) => item.project_code),
+              t,
+              'portal.appDetail.autoLink.previewProjectsLabel',
+            )}
+            {previewCodes(
+              linkPreview.units.map((item) => item.unit_code),
+              t,
+              'portal.appDetail.autoLink.previewUnitsLabel',
+            )}
+            {t('portal.appDetail.autoLink.previewSwitchState', {
+              projects: autoLinkProjects
+                ? t('portal.appDetail.autoLink.on')
+                : t('portal.appDetail.autoLink.off'),
+              teams: autoLinkTeams
+                ? t('portal.appDetail.autoLink.on')
+                : t('portal.appDetail.autoLink.off'),
+            })}
+          </p>
+        ) : null}
+        {error ? (
+          <p className="mb-0 text-sm text-state-error">{error}</p>
+        ) : null}
+      </div>
+    </AppModal>
   );
 }
 
@@ -514,8 +789,12 @@ function PermsTab({
                 <TableHead>{t('portal.appDetail.perms.colCode')}</TableHead>
                 <TableHead>{t('common.name')}</TableHead>
                 <TableHead>{t('portal.appDetail.kindLabel')}</TableHead>
-                <TableHead>{t('portal.appDetail.perms.colAssignable')}</TableHead>
-                <TableHead>{t('portal.appDetail.perms.colOwnerOnly')}</TableHead>
+                <TableHead>
+                  {t('portal.appDetail.perms.colAssignable')}
+                </TableHead>
+                <TableHead>
+                  {t('portal.appDetail.perms.colOwnerOnly')}
+                </TableHead>
                 <TableHead>{t('portal.appDetail.statusLabel')}</TableHead>
                 <TableHead>{t('portal.appDetail.descriptionLabel')}</TableHead>
                 <TableHead>{t('common.action')}</TableHead>
@@ -539,7 +818,9 @@ function PermsTab({
                     {p.assignable ? t('common.yes') : t('common.no')}
                   </TableCell>
                   <TableCell className="text-text-secondary">
-                    {p.owner_only ? t('portal.appDetail.perms.ownerOnlyYes') : '—'}
+                    {p.owner_only
+                      ? t('portal.appDetail.perms.ownerOnlyYes')
+                      : '—'}
                   </TableCell>
                   <TableCell>
                     <AppStatusBadge
@@ -678,7 +959,9 @@ function PermsTab({
                   onChange={(event) => selectContractPerm(event.target.value)}
                   disabled={busy || candidates.length === 0}
                 >
-                  <option value="">{t('portal.appDetail.perms.selectCode')}</option>
+                  <option value="">
+                    {t('portal.appDetail.perms.selectCode')}
+                  </option>
                   {candidates.map((permission, index) => {
                     const status = registered.get(
                       pairKey(permission.perm_code, permission.kind),
@@ -730,7 +1013,9 @@ function PermsTab({
                 <option value="platform">
                   {t('portal.appDetail.kind.platformRbacOption')}
                 </option>
-                <option value="project">{t('portal.appDetail.kind.project')}</option>
+                <option value="project">
+                  {t('portal.appDetail.kind.project')}
+                </option>
                 <option value="team">{t('portal.appDetail.kind.team')}</option>
               </select>
             </Field>
@@ -799,7 +1084,8 @@ function BindingsTab({ appCode }: { appCode: string }) {
     };
   }, [appCode]);
 
-  if (loading) return <LoadingState label={t('portal.appDetail.bindings.loading')} />;
+  if (loading)
+    return <LoadingState label={t('portal.appDetail.bindings.loading')} />;
   if (error) return <ErrorState message={error} />;
   if (!bindings) return null;
 
@@ -807,6 +1093,7 @@ function BindingsTab({ appCode }: { appCode: string }) {
     <Panel className="overflow-hidden" bodyClassName="p-0">
       <p className="px-4 pt-4 text-sm text-text-secondary">
         {t('portal.appDetail.bindings.intro')}
+        {t('portal.appDetail.bindings.introNonRoleTier')}
       </p>
       {bindings.role_refs.length > 0 ? (
         <Table>
@@ -828,7 +1115,9 @@ function BindingsTab({ appCode }: { appCode: string }) {
                   {ref.display_name ? `（${ref.display_name}）` : ''}
                 </TableCell>
                 <TableCell className="text-text-secondary">
-                  {ref.kind ? t(KIND_LABEL_KEY[ref.kind] ?? ref.kind) : ref.kind}
+                  {ref.kind
+                    ? t(KIND_LABEL_KEY[ref.kind] ?? ref.kind)
+                    : ref.kind}
                 </TableCell>
                 <TableCell>
                   <AppStatusBadge
@@ -837,7 +1126,14 @@ function BindingsTab({ appCode }: { appCode: string }) {
                   />
                 </TableCell>
                 <TableCell>
-                  {ref.roles.length > 0 ? (
+                  {ref.kind && ref.kind !== 'platform' ? (
+                    // 存量角色可能还带着同码权限点，但不会生效：这里不列引用。
+                    <span className="text-text-secondary">
+                      {t('portal.appDetail.bindings.notRoleGrantable', {
+                        kind: t(KIND_LABEL_KEY[ref.kind] ?? ref.kind),
+                      })}
+                    </span>
+                  ) : ref.roles.length > 0 ? (
                     <div className="flex flex-wrap items-center gap-1">
                       {ref.roles.map((role) => (
                         <span
@@ -877,10 +1173,14 @@ function ProjectLinksTab({
   appCode,
   active,
   me,
+  autoLinkProjects,
+  autoLinkScope,
 }: {
   appCode: string;
   active: boolean;
   me: Me;
+  autoLinkProjects: boolean;
+  autoLinkScope: string;
 }) {
   const { t } = useTranslation();
   const canWrite = hasPermission(me.permissions, 'project:write');
@@ -970,6 +1270,14 @@ function ProjectLinksTab({
           </Button>
         ) : null}
       </div>
+      {/* 自动建链开启时说明来路（uid-app-perm-tier 功能③）：新出现的映射不是有人手工建的。 */}
+      {autoLinkProjects ? (
+        <p className="px-4 pb-3 mb-0 text-sm text-text-secondary">
+          {t('portal.appDetail.autoLink.plinksNotice', {
+            scope: autoLinkScopeLabel(autoLinkScope, t),
+          })}
+        </p>
+      ) : null}
       {loading ? (
         <div className="px-4 pb-4">
           <LoadingState />
@@ -985,7 +1293,9 @@ function ProjectLinksTab({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>{t('portal.appDetail.plinks.colProjectId')}</TableHead>
+                <TableHead>
+                  {t('portal.appDetail.plinks.colProjectId')}
+                </TableHead>
                 <TableHead>{t('portal.appDetail.plinks.colAppName')}</TableHead>
                 <TableHead>{t('portal.appDetail.statusLabel')}</TableHead>
                 <TableHead>{t('portal.appDetail.lastSynced')}</TableHead>
@@ -1061,7 +1371,9 @@ function ProjectLinksTab({
                     (p) => String(p.id) === event.target.value,
                   );
                   if (project)
-                    setName(`uid-prj-${project.project_code.toLowerCase()}`);
+                    setName(
+                      normalizeLinkName(`uid-prj-${project.project_code}`),
+                    );
                 }}
                 disabled={busy}
               >
@@ -1214,7 +1526,9 @@ function UnitLinksTab({
             <TableHeader>
               <TableRow>
                 <TableHead>{t('portal.appDetail.ulinks.colUnitId')}</TableHead>
-                <TableHead>{t('portal.appDetail.ulinks.colGroupName')}</TableHead>
+                <TableHead>
+                  {t('portal.appDetail.ulinks.colGroupName')}
+                </TableHead>
                 <TableHead>{t('portal.appDetail.statusLabel')}</TableHead>
                 <TableHead>{t('portal.appDetail.lastSynced')}</TableHead>
                 <TableHead>{t('portal.appDetail.lastError')}</TableHead>
@@ -1288,7 +1602,8 @@ function UnitLinksTab({
                   const unit = activeUnits.find(
                     (u) => String(u.id) === event.target.value,
                   );
-                  if (unit) setName(`uid-team-${unit.unit_code.toLowerCase()}`);
+                  if (unit)
+                    setName(normalizeLinkName(`uid-team-${unit.unit_code}`));
                 }}
                 disabled={busy}
               >
@@ -1528,7 +1843,9 @@ function GrantsTab({
                 <TableHead>{t('portal.appDetail.kindLabel')}</TableHead>
                 <TableHead>{t('portal.appDetail.grants.colScope')}</TableHead>
                 <TableHead>{t('portal.appDetail.grants.appRole')}</TableHead>
-                <TableHead>{t('portal.appDetail.grants.colGrantedBy')}</TableHead>
+                <TableHead>
+                  {t('portal.appDetail.grants.colGrantedBy')}
+                </TableHead>
                 <TableHead>{t('common.action')}</TableHead>
               </TableRow>
             </TableHeader>
@@ -1771,11 +2088,15 @@ function GrantsTab({
                 >
                   <option value="project" disabled={!canGrantProject}>
                     {t('portal.appDetail.kind.project')}
-                    {canGrantProject ? '' : t('portal.appDetail.grants.noProjectWrite')}
+                    {canGrantProject
+                      ? ''
+                      : t('portal.appDetail.grants.noProjectWrite')}
                   </option>
                   <option value="team" disabled={!canGrantUnit}>
                     {t('portal.appDetail.kind.team')}
-                    {canGrantUnit ? '' : t('portal.appDetail.grants.noUnitWrite')}
+                    {canGrantUnit
+                      ? ''
+                      : t('portal.appDetail.grants.noUnitWrite')}
                   </option>
                 </select>
               </Field>
@@ -1923,7 +2244,9 @@ function ReconcileTab({ appCode, me }: { appCode: string; me: Me }) {
                 key={`g-${index}`}
                 className="flex flex-wrap items-center gap-1.5"
               >
-                <DriftBadge>{t('portal.appDetail.reconcile.badgeGrants')}</DriftBadge>
+                <DriftBadge>
+                  {t('portal.appDetail.reconcile.badgeGrants')}
+                </DriftBadge>
                 <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
                   {d.app_role}
                 </code>
@@ -1937,7 +2260,9 @@ function ReconcileTab({ appCode, me }: { appCode: string; me: Me }) {
                 key={`l-${index}`}
                 className="flex flex-wrap items-center gap-1.5"
               >
-                <DriftBadge>{t('portal.appDetail.reconcile.badgeLinks')}</DriftBadge>
+                <DriftBadge>
+                  {t('portal.appDetail.reconcile.badgeLinks')}
+                </DriftBadge>
                 <span>
                   {d.scope_kind === 'project'
                     ? t('portal.appDetail.reconcile.projectWord')
@@ -1958,7 +2283,9 @@ function ReconcileTab({ appCode, me }: { appCode: string; me: Me }) {
                 key={`r-${index}`}
                 className="flex flex-wrap items-center gap-1.5"
               >
-                <DriftBadge>{t('portal.appDetail.reconcile.badgeRoles')}</DriftBadge>
+                <DriftBadge>
+                  {t('portal.appDetail.reconcile.badgeRoles')}
+                </DriftBadge>
                 <span>
                   <code className="rounded-md bg-bg-secondary px-1 text-xs text-text-secondary">
                     {d.role_name}

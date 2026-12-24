@@ -252,6 +252,8 @@ export interface RoleSummary extends Role {
   assignment_count: number;
   assigned_person_count: number;
   updated_at?: string;
+  /** 角色里已不能经角色授予的权限点（服务端判定；详情接口返回）：保存时会被剔除。 */
+  stale_permissions?: string[];
 }
 
 export interface RoleInput {
@@ -304,6 +306,12 @@ export interface AppRegistry {
   scope_channel: string;
   /** 平台档分发通道：none|idp_role。 */
   platform_channel: string;
+  /** 自动建链开关（缺省关闭）：新建部门时建团队映射 / 发布项目时建项目映射。 */
+  auto_link_teams?: boolean;
+  auto_link_projects?: boolean;
+  auto_link_unit_subtypes?: string;
+  /** 自动建链的项目范围：team_units（仅所属部门已建团队映射的项目）|all_non_draft。 */
+  auto_link_project_scope?: string;
   api_base_url?: string;
   m2m_client_id?: string;
   idp_ref?: string;
@@ -412,7 +420,7 @@ export interface AppPermImportResult {
 
 /** 通道开启预检单项（三态：pass|warn|fail；只读不落库）。 */
 export interface AppPreflightCheck {
-  id: string; // P1..P6
+  id: string; // P1..P7
   name: string;
   status: string;
   detail?: string;
@@ -425,15 +433,46 @@ export interface AppPreflightReport {
   warn: number;
 }
 
+/** 自动建链预览（只读）：开启后将建立映射的团队/项目清单。 */
+export interface AutoLinkPreview {
+  org_code: string;
+  app_code: string;
+  auto_link_teams: boolean;
+  auto_link_projects: boolean;
+  auto_link_unit_subtypes?: string;
+  /** 本次预览实际使用的项目范围（传了候选 scope 时即该值）。 */
+  auto_link_project_scope?: string;
+  unit_count: number;
+  project_count: number;
+  units: Array<{
+    id: number;
+    unit_code: string;
+    name: string;
+    subtype_code?: string;
+    status: string;
+  }>;
+  projects: Array<{
+    id: number;
+    project_code: string;
+    name: string;
+    unit_id?: number;
+    status: string;
+  }>;
+}
+
 /** PATCH /api/apps/{code} 入参（S4/D-S4 选 a）：undefined=不变更。
- *  可改：display_name/api_base_url/m2m_client_id/scope_channel/platform_channel；
- *  不可改（org_code/app_code/status/idp_ref）不接受（传不同值后端 400）。 */
+ *  可改：display_name/api_base_url/m2m_client_id/scope_channel/platform_channel
+ *  及自动建链四字段；不可改（org_code/app_code/status/idp_ref）不接受（传不同值后端 400）。 */
 export interface AppPatchInput {
   display_name?: string;
   api_base_url?: string;
   m2m_client_id?: string;
   scope_channel?: string;
   platform_channel?: string;
+  auto_link_teams?: boolean;
+  auto_link_projects?: boolean;
+  auto_link_unit_subtypes?: string;
+  auto_link_project_scope?: string;
 }
 
 export interface ProjectAppLink {
@@ -1231,10 +1270,21 @@ export function createResources(c: UIDClient) {
       );
     },
 
-    /** 通道开启预检（只读、不落库；P1-P6 三态清单）。 */
+    /** 通道开启预检（只读、不落库；P1-P7 三态清单）。 */
     appPreflight(appCode: string): Promise<ApiResult<AppPreflightReport>> {
       return c.requestJSON<AppPreflightReport>(
         `/api/apps/${encodeURIComponent(appCode)}/preflight`,
+      );
+    },
+
+    /** 自动建链预览（只读、不落库）。params.scope 为候选项目范围，省略按应用已存配置。 */
+    appAutoLinkPreview(
+      appCode: string,
+      params?: { scope?: string },
+    ): Promise<ApiResult<AutoLinkPreview>> {
+      return c.requestJSON<AutoLinkPreview>(
+        `/api/apps/${encodeURIComponent(appCode)}/autolink/preview`,
+        { params },
       );
     },
 

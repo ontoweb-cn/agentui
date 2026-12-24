@@ -15,6 +15,8 @@ export const PERM = {
   ProjectReadOwn: 'project:read:own',
   ProjectReadMember: 'project:read:member',
   ProjectWrite: 'project:write',
+  /** 仅本人负责的项目的写权限（自动具备本人项目的读取）。 */
+  ProjectWriteOwn: 'project:write:own',
   ProjectTransferOwner: 'project:transfer_owner',
   ClassRead: 'class:read',
   ClassWrite: 'class:write',
@@ -77,6 +79,11 @@ export const PERMISSIONS: PermissionMeta[] = [
     group: '项目',
   },
   { code: PERM.ProjectWrite, label: '项目写入', group: '项目' },
+  {
+    code: PERM.ProjectWriteOwn,
+    label: '项目写入（仅本人负责）',
+    group: '项目',
+  },
   { code: PERM.ProjectTransferOwner, label: '项目负责人转移', group: '项目' },
   { code: PERM.ClassRead, label: '班级读取', group: '班级与学籍' },
   { code: PERM.ClassWrite, label: '班级写入', group: '班级与学籍' },

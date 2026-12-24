@@ -38,6 +38,7 @@ import {
   api,
   errorMessage,
   isApiError,
+  type AppPermission,
   type AppRegistry,
   type Me,
   type RoleAssignmentDetail,
@@ -91,7 +92,10 @@ async function cachedCatalog<T>(
 
 interface AppGroupState {
   app: AppRegistry;
-  perms: { code: string; label: string; kind: string }[];
+  /** 该应用在用目录行（status=active）；读取失败时为空且 loadFailed=true。 */
+  perms: AppPermission[];
+  /** 目录读取失败：无法判定档位，保持权限点原样（由后端判定），不置灰也不剔除。 */
+  loadFailed?: boolean;
 }
 
 interface PermissionOption {
@@ -461,6 +465,8 @@ export function RoleEditor({
   const [name, setName] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
   const [initial, setInitial] = useState<string[]>([]);
+  // 角色里已不能经角色授予的权限点（服务端判定，随角色详情返回）：保存时不提交、由服务端剔除。
+  const [stalePerms, setStalePerms] = useState<string[]>([]);
   const [catalog, setCatalog] = useState<string[]>([]);
   const [appGroups, setAppGroups] = useState<AppGroupState[]>([]);
   const [message, setMessage] = useState('');
@@ -473,6 +479,18 @@ export function RoleEditor({
 
   const grantable = useMemo(() => new Set(me.permissions), [me.permissions]);
   const hasWildcard = me.permissions.includes('*');
+
+  // 角色只能携带平台档应用权限点（通道② 只认平台档、通道③ 不读角色）。已选的权限点是否失效
+  // 以服务端判定为准（角色详情的 stale_permissions）；应用目录在这里只用来决定「没选的行能不能
+  // 勾」——目录读不到、应用已注销时，前端自己反推不出失效。
+  const staleSet = useMemo(() => new Set(stalePerms), [stalePerms]);
+
+  // 提交给后端的权限清单：失效点不提交，保存即从角色移除（存量清理路径）。
+  const effective = useMemo(
+    () => selected.filter((code) => !staleSet.has(code)),
+    [selected, staleSet],
+  );
+  const staleCount = selected.length - effective.length;
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -502,19 +520,10 @@ export function RoleEditor({
             const perms = await cachedCatalog(`app-perms:${app.app_code}`, () =>
               api.appPermissions(app.app_code),
             );
-            return {
-              app,
-              perms: (perms.data ?? [])
-                .filter((item) => item.status === 'active')
-                .map((item) => ({
-                  code: `app/${app.app_code}:${item.perm_code}`,
-                  label: item.display_name || item.perm_code,
-                  kind: item.kind,
-                })),
-            };
+            return { app, perms: perms.data ?? [] };
           } catch {
             // 单个应用目录不可读不影响角色本身的加载。
-            return { app, perms: [] };
+            return { app, perms: [] as AppPermission[], loadFailed: true };
           }
         }),
       );
@@ -524,6 +533,7 @@ export function RoleEditor({
         setName(roleRes.data.name);
         setSelected([...(roleRes.data.permissions ?? [])]);
         setInitial([...(roleRes.data.permissions ?? [])]);
+        setStalePerms(roleRes.data.stale_permissions ?? []);
       } else {
         // 创建模式：角色本体留空，权限点从零开始勾选。
         setRole(null);
@@ -531,6 +541,7 @@ export function RoleEditor({
         setName('');
         setSelected([]);
         setInitial([]);
+        setStalePerms([]);
       }
       setCatalog(permsRes.data.local ?? []);
       setAppGroups(details);
@@ -592,26 +603,112 @@ export function RoleEditor({
         ),
       });
     }
-    for (const { app, perms } of appGroups) {
+    // 已在各分组里显示过的权限点；剩下的失效点单独成组（所属应用已注销、权限点已停用等）。
+    const shown = new Set<string>();
+    for (const { app, perms, loadFailed } of appGroups) {
+      // 平台档经 IdP 角色壳（通道②）下发；未开启该通道的应用，角色里的平台档点只登记、
+      // 不会到达应用（分发与否由通道决定）。
+      const channelNote =
+        app.platform_channel === 'idp_role'
+          ? ''
+          : t('portal.roles.appGroupChannelNote');
+      // 空态区分与指引：目录 0 行=未登记；有行但无 active=全停用；读取失败=无法判定档位。
+      const emptyHint = loadFailed
+        ? t('portal.roles.appGroupEmptyLoadFailed')
+        : perms.length === 0
+          ? t('portal.roles.appGroupEmpty')
+          : t('portal.roles.appGroupEmptyAllRevoked');
+      // 同码可跨 kind 各一行（platform admin + team admin）——RBAC 权限点
+      // app/<code>:<perm> 语义唯一，按 perm_code 去重且 platform 行优先；输出保持目录序。
+      const byCode = new Map<
+        string,
+        { perm: AppPermission; badges: string[] }
+      >();
+      const ordered: { perm: AppPermission; badges: string[] }[] = [];
+      for (const item of perms) {
+        if (item.status !== 'active') continue;
+        const hit = byCode.get(item.perm_code);
+        if (!hit) {
+          const entry = { perm: item, badges: [item.kind] };
+          byCode.set(item.perm_code, entry);
+          ordered.push(entry);
+        } else {
+          hit.badges.push(item.kind);
+          if (item.kind === 'platform') hit.perm = item;
+        }
+      }
+      const items: PermissionOption[] = ordered.map(({ perm, badges }) => {
+        const code = `app/${app.app_code}:${perm.perm_code}`;
+        shown.add(code);
+        // 服务端判定失效的（角色里带着的存量点）保持显示、保存时移除；其余行有在用的平台档
+        // 目录行才能进角色。
+        const stale = staleSet.has(code);
+        const roleGrantable =
+          !stale && (loadFailed || badges.includes('platform'));
+        return {
+          code,
+          label: perm.display_name || perm.perm_code,
+          checked: selected.includes(code),
+          disabled: !roleGrantable,
+          badges,
+          note: roleGrantable
+            ? undefined
+            : stale
+              ? t('portal.roles.staleNote')
+              : t('portal.roles.otherTierNote'),
+        };
+      });
+      // 角色里还带着、目录里却已没有这一行的应用权限点：补一行。是否失效同样以服务端判定为准；
+      // 目录读取失败且服务端没判失效的，原样提交、由服务端校验。
+      const prefix = `app/${app.app_code}:`;
+      for (const code of selected) {
+        if (!code.startsWith(prefix) || shown.has(code)) continue;
+        shown.add(code);
+        items.push({
+          code,
+          label: code,
+          checked: true,
+          disabled: true,
+          badges: [],
+          note: staleSet.has(code)
+            ? t('portal.roles.staleNote')
+            : t('portal.roles.staleFallbackNote'),
+        });
+      }
       groups.push({
         key: app.app_code,
-        title: t('portal.roles.appGroupTitle', {
-          name: app.display_name || app.app_code,
-        }),
-        emptyHint: t('portal.roles.appGroupEmpty'),
-        items: perms.map((item) => ({
-          code: item.code,
-          label: item.label,
-          checked: selected.includes(item.code),
-          badges: [item.kind],
+        title:
+          t('portal.roles.appGroupTitle', {
+            name: app.display_name || app.app_code,
+          }) + channelNote,
+        emptyHint: items.length > 0 ? undefined : emptyHint,
+        items,
+      });
+    }
+    const orphanStale = [...staleSet].filter((code) => !shown.has(code));
+    if (orphanStale.length > 0) {
+      const staleTitle = t('portal.roles.staleGroupTitle');
+      groups.push({
+        key: staleTitle,
+        title: staleTitle,
+        items: orphanStale.map((code) => ({
+          code,
+          label: code,
+          checked: true,
+          disabled: true,
+          badges: [],
+          note: t('portal.roles.staleGroupNote'),
         })),
       });
     }
     return groups;
-  }, [catalog, appGroups, selected, grantable, hasWildcard, t]);
+  }, [catalog, appGroups, selected, grantable, hasWildcard, staleSet, t]);
 
-  const added = selected.filter((item) => !initial.includes(item));
-  const removed = initial.filter((item) => !selected.includes(item));
+  // 增删对比只看会提交的权限点：失效项不计入「新增/移除」，不触发高风险确认。
+  const added = effective.filter((item) => !initial.includes(item));
+  const removed = initial.filter(
+    (item) => !effective.includes(item) && !staleSet.has(item),
+  );
 
   function toggle(code: string) {
     setSelected((current) =>
@@ -668,7 +765,7 @@ export function RoleEditor({
         await api.upsertRole({
           code: targetCode,
           name: trimmed,
-          permissions: selected,
+          permissions: effective,
           is_system: isSystem,
           scope_all: isSystem ? scopeAll : false,
           create_only: true,
@@ -686,15 +783,22 @@ export function RoleEditor({
         {
           code: role.code,
           name: trimmed,
-          permissions: selected,
+          permissions: effective,
           scope_all: role.scope_all,
           is_system: role.is_system,
         },
         roleEtag ?? undefined,
       );
-      setInitial([...selected]);
+      // 失效点已随保存移除：编辑器同步收起，不必刷新页面。
+      setSelected([...effective]);
+      setInitial([...effective]);
+      setStalePerms([]);
       await refreshRole();
-      setMessage(t('portal.roles.saved'));
+      setMessage(
+        staleCount > 0
+          ? t('portal.roles.savedWithStaleRemoved', { count: staleCount })
+          : t('portal.roles.saved'),
+      );
       onSaved();
     } catch (err) {
       if (isApiError(err) && err.status === 409) {
@@ -883,7 +987,10 @@ export function RoleEditor({
         title={t('portal.roles.permissions')}
         extra={
           <span className="text-xs text-text-secondary">
-            {t('portal.roles.selectedCount', { count: selected.length })}
+            {t('portal.roles.selectedCount', { count: effective.length })}
+            {staleCount > 0
+              ? t('portal.roles.selectedStaleSuffix', { count: staleCount })
+              : ''}
             {added.length || removed.length
               ? t('portal.roles.changeCount', {
                   added: added.length,
@@ -895,6 +1002,9 @@ export function RoleEditor({
       >
         <p className="mb-3 text-xs text-text-secondary">
           {t('portal.roles.grantHint')}
+        </p>
+        <p className="mb-3 text-xs text-text-secondary">
+          {t('portal.roles.appGroupNote')}
         </p>
         {appsWarning ? (
           <p className="mb-3 rounded-md bg-bg-secondary px-3 py-2 text-xs text-text-secondary">

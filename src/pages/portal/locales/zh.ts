@@ -6,6 +6,37 @@
 export default {
   portal: {
     appDetail: {
+      autoLink: {
+        title: '自动建链',
+        settings: '自动建链设置',
+        overviewLine:
+          '自动建链：项目{{projects}} · 团队{{teams}}。只对开启之后发布的项目、新建的部门生效。',
+        scopeOn: '开启（{{scope}}）',
+        on: '开启',
+        off: '关闭',
+        projectsSwitch: '发布项目时自动建立映射',
+        teamsSwitch: '新建部门时自动建立团队映射',
+        scope: '项目范围',
+        scopeTeamUnits: '仅所属部门已建团队映射的项目',
+        scopeAllNonDraft: '全部非草稿项目',
+        scopeTeamUnitsHint:
+          '只有所属部门已建立团队映射的项目，发布时才会自动建立映射。',
+        scopeAllHint: '全校每个发布的项目都会在该应用建立对应项目。',
+        noBackfillNote:
+          '只对开启之后发布的项目、新建的部门生效，不回补存量；存量请到「项目映射」「团队映射」页签手工建立。',
+        channelOffNote:
+          '分发通道未开启，自动建链只建立映射，不会推送到应用侧。',
+        preview: '预览影响范围',
+        previewSummary:
+          '按当前表单值的项目范围，将涉及：团队 {{units}} 个，项目数 {{projects}} 个。',
+        previewProjectsLabel: '项目',
+        previewUnitsLabel: '团队',
+        previewListTruncated: ' {{label}}：{{codes}} 等 {{total}} 个',
+        previewSwitchState:
+          ' 项目开关{{projects}}、团队开关{{teams}}——关闭的维度保存后不会建立映射。',
+        plinksNotice:
+          '自动建链已开启（{{scope}}）：项目发布时自动在这里建立映射，只对开启后发布的项目生效，不回补存量。',
+      },
       statusManaged: '在管',
       statusActive: '有效',
       statusLabel: '状态',
@@ -85,6 +116,8 @@ export default {
         loading: '正在加载引用关系…',
         intro:
           '“角色引用”列出通过本地角色获得该应用权限的人员入口；直授见「直授授权」页签。',
+        introNonRoleTier: '项目档/团队档不经角色授予，只走默认角色映射与直授。',
+        notRoleGrantable: '不经角色授予（{{kind}}）',
         colRoles: '引用角色',
         emptyTitle: '尚无角色引用',
         emptyDescription:
@@ -492,15 +525,29 @@ export default {
       outOfScope: '超出你的授权范围',
       otherGroup: '其他',
       appGroupTitle: '应用 · {{name}}',
-      appGroupEmpty: '该应用暂无可用权限点。',
+      appGroupEmpty:
+        '该应用尚未登记权限目录：请到应用详情「权限目录」批量导入契约模板或逐行登记（目录缓存约 30 秒，导入后稍候生效）。',
+      appGroupEmptyLoadFailed:
+        '该应用权限目录读取失败，无法判定档位：请刷新重试。',
+      appGroupEmptyAllRevoked:
+        '该应用目录行均已停用：请到应用详情「权限目录」恢复或重新登记。',
+      appGroupChannelNote: '（未启用分发通道，仅登记）',
+      staleNote: '已失效，保存时移除',
+      staleFallbackNote: '目录读取失败，无法判定档位；保存时由服务端校验',
+      staleGroupTitle: '已失效的权限点',
+      staleGroupNote: '所属应用已注销或权限点已停用，保存时移除',
+      otherTierNote: '项目档/团队档不能经角色授予',
       nameRequired: '角色名称不能为空',
       codeRequired: '角色编码不能为空',
       systemCodeAllowed: '系统角色编码仅允许 {{codes}}',
       removeAdminWarning:
         '\n注意：移除 role:admin 可能导致对应管理员失去入口。',
       confirmRiskyChange:
-        '本次将新增 {{added}} 个、移除 {{removed}} 个高风险或应用权限点，保存后立即生效。{{removalWarning}}\n确认继续？',
-      saved: '已保存；权限变更将在相关人员下次请求时生效。',
+        '本次将新增 {{added}} 个、移除 {{removed}} 个高风险或应用权限点。本地权限点在相关人员下次请求时生效；应用权限点经分发通道下发，应用未开启通道时不会同步到应用侧。{{removalWarning}}确认继续？',
+      saved:
+        '已保存；权限变更将在相关人员下次请求时生效。应用权限点另经分发通道下发，应用未开启通道时不会同步到应用侧。',
+      savedWithStaleRemoved:
+        '已保存；权限变更将在相关人员下次请求时生效。应用权限点另经分发通道下发，应用未开启通道时不会同步到应用侧。已移除 {{count}} 个失效的应用权限点。',
       conflictModified: '角色已被他人修改，请刷新页面后重新编辑。',
       conflictDuplicate: '角色编码已存在，请更换编码。',
       loadingCatalog: '正在加载权限目录…',
@@ -525,9 +572,12 @@ export default {
       systemRoleHint:
         '系统角色编码仅允许 {{codes}}；创建后不可停用，类型与数据范围不可修改。',
       selectedCount: '已选 {{count}} 项',
+      selectedStaleSuffix: ' · 另有 {{count}} 项已失效，保存时移除',
       changeCount: ' · 本次新增 {{added}} / 移除 {{removed}}',
       grantHint:
         '只能授予自己已持有的本地权限点；应用权限点（app/*）不受该限制，由应用侧执行。标记“需校级”的权限点在部门范围下不会生效。',
+      appGroupNote:
+        '角色只能携带平台档（platform）权限点，经分发通道下发到应用；项目档/团队档不能经角色授予，请到应用详情的「默认角色映射」配置项目成员默认值规则，或由项目负责人/部门负责人直授。',
       assignedPeople: '已分配人员',
       totalRecords: '共 {{total}} 条',
       person: '人员',
@@ -1043,6 +1093,11 @@ export default {
       fieldProject: '项目 *',
       selectActiveProjectPlaceholder: '请选择进行中的项目',
       optionNoInviter: '不指定',
+      revokedLabel: '已撤销',
+      selfOnlyOwnerNote:
+        '你持有的是「项目写入（仅本人负责）」：负责人固定为本人，只能发布和管理自己负责的项目。',
+      selfOnlyInviterNote:
+        '你持有的是「项目写入（仅本人负责）」：邀请人固定为本人，只能为自己负责的项目创建邀请。',
       optionPublicInvitation: '公开邀请',
       fieldMaxUses: '最大使用次数',
       maxUsesPlaceholder: '公开邀请默认 20',
@@ -1062,6 +1117,7 @@ export default {
       invalidProjectId: '无效的项目 ID',
       loadMembersFailed: '成员列表加载失败：{{detail}}；',
       personsWarning: '人员列表不可读，无法按姓名选择（{{detail}}）',
+      personsNoReadPermission: '没有「人员读取」权限，无法按姓名选择人员',
       appListFailed: '应用列表（{{detail}}）',
       degradeNotice: '以下应用数据加载失败（已降级隐藏）：{{list}}',
       listSeparator: '、',

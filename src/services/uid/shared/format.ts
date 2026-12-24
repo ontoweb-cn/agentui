@@ -136,3 +136,20 @@ export function hasPermission(
 ): boolean {
   return permissions.includes('*') || permissions.includes(permission);
 }
+
+/**
+ * 项目写权限门（uid-app-perm-tier 功能②）。project:write 按数据范围；project:write:own
+ * 只对本人负责的项目生效——页面按钮按此显示，接口侧由 CheckProjectWrite 做同一判定。
+ */
+export function canWriteProject(
+  permissions: string[],
+  personId: number | undefined,
+  ownerId: number | undefined,
+): boolean {
+  if (hasPermission(permissions, 'project:write')) return true;
+  return (
+    hasPermission(permissions, 'project:write:own') &&
+    !!personId &&
+    personId === ownerId
+  );
+}

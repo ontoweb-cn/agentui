@@ -32,7 +32,7 @@ import {
   type ProjectAppLink,
   type ProjectMember,
 } from '@/services/uid/api';
-import { hasPermission } from '@/services/uid/format';
+import { canWriteProject, hasPermission } from '@/services/uid/format';
 import { AppModal } from './components/modal';
 import { Field, PageHeader, Panel } from './components/page';
 import {
@@ -63,15 +63,25 @@ export default function ProjectDetailPage() {
   const me = useMe();
   const params = useParams<{ id: string }>();
   const projectId = Number(params.id ?? '');
-  // 页内权限门控:anyOf(project:read | project:read:own),对齐源仓路由门。
+  // 页内权限门控:anyOf(project:read | project:read:own | project:write:own),对齐源仓路由门。
   const canReadAny =
     hasPermission(me.permissions, 'project:read') ||
-    hasPermission(me.permissions, 'project:read:own');
+    hasPermission(me.permissions, 'project:read:own') ||
+    hasPermission(me.permissions, 'project:write:own');
+  // 写权限门：project:write 按数据范围；project:write:own 只对本人负责的项目生效
+  //（uid-app-perm-tier 功能②）。应用映射与成员应用角色直授仍只认 project:write（canWrite）。
   const canWrite = hasPermission(me.permissions, 'project:write');
-  const canReadMembers = hasPermission(me.permissions, 'project:read');
+  const ownWrite = hasPermission(me.permissions, 'project:write:own');
+  // 成员名册不随数据范围放开（与服务层 checkProjectRosterVisible 一致）：project:read 按范围可读；
+  // 只持「本人负责」读/写权限点的人只对本人负责的项目取成员，对他人项目不发请求（会被 403 并写审计）。
+  const scopeReadMembers = hasPermission(me.permissions, 'project:read');
+  const ownReadMembers =
+    ownWrite || hasPermission(me.permissions, 'project:read:own');
+  const canReadPersons = hasPermission(me.permissions, 'person:read');
+  const myId = me.person.id;
 
   const [project, setProject] = useState<Project | null>(null);
-  // null = 无 project:read 权限，成员区块整体隐藏（read:own 主体仍可看项目信息）。
+  // null = 成员区块整体隐藏（无读取权限，且不是本人负责的项目）。
   const [members, setMembers] = useState<ProjectMember[] | null>(null);
   const [persons, setPersons] = useState<Person[]>([]);
   const [personsWarning, setPersonsWarning] = useState('');
@@ -103,9 +113,15 @@ export default function ProjectDetailPage() {
       const projectResult = await api.project(projectId);
       if (seq !== loadSeqRef.current) return;
       setProject(projectResult.data);
+      const ownProject =
+        ownWrite && projectResult.data.owner_person_id === myId;
 
       // 分层加载（评审 #1）：各区块按其权限点独立拉取，403 时降级隐藏而非整页报错。
-      if (canReadMembers) {
+      // 成员列表：project:read；或持「本人负责」读/写权限点且是本人负责的项目（自动具备读取）。
+      if (
+        scopeReadMembers ||
+        (ownReadMembers && projectResult.data.owner_person_id === myId)
+      ) {
         try {
           const memberResult = await api.projectMembers(projectId);
           if (seq !== loadSeqRef.current) return;
@@ -123,27 +139,37 @@ export default function ProjectDetailPage() {
         setMembers(null);
       }
 
-      if (canWrite) {
+      if (canWrite || ownProject) {
         // 直授选择器需要：已映射应用 + 目录 + 直授。persons 仅“添加成员”用，失败单独降级。
-        try {
-          const personResult = await api.persons({
-            status: 'active',
-            page: 1,
-            page_size: 500,
-          });
-          if (seq !== loadSeqRef.current) return;
-          setPersons(Array.isArray(personResult.data) ? personResult.data : []);
-          setPersonsWarning('');
-        } catch (err) {
-          if (seq !== loadSeqRef.current) return;
+        // 没有「人员读取」就不发请求：路由门拦下的 403 会写一条 api.reject 审计。
+        if (!canReadPersons) {
           setPersons([]);
-          setPersonsWarning(
-            t('portal.projectDetail.personsWarning', {
-              detail: errorMessage(err),
-            }),
-          );
+          setPersonsWarning(t('portal.projectDetail.personsNoReadPermission'));
+        } else {
+          try {
+            const personResult = await api.persons({
+              status: 'active',
+              page: 1,
+              page_size: 500,
+            });
+            if (seq !== loadSeqRef.current) return;
+            setPersons(
+              Array.isArray(personResult.data) ? personResult.data : [],
+            );
+            setPersonsWarning('');
+          } catch (err) {
+            if (seq !== loadSeqRef.current) return;
+            setPersons([]);
+            setPersonsWarning(
+              t('portal.projectDetail.personsWarning', {
+                detail: errorMessage(err),
+              }),
+            );
+          }
         }
+      }
 
+      if (canWrite) {
         const failures: string[] = [];
         const linked: LinkedApp[] = [];
         try {
@@ -211,7 +237,16 @@ export default function ProjectDetailPage() {
     } finally {
       if (seq === loadSeqRef.current) setLoading(false);
     }
-  }, [canReadMembers, canWrite, projectId, t]);
+  }, [
+    scopeReadMembers,
+    ownReadMembers,
+    canReadPersons,
+    canWrite,
+    ownWrite,
+    myId,
+    projectId,
+    t,
+  ]);
 
   useEffect(() => {
     // 未授权不发业务请求(避免噪音 403)。
@@ -328,6 +363,12 @@ export default function ProjectDetailPage() {
   const activeMembers = (members ?? []).filter(
     (member) => member.Status === 'active',
   );
+  // 本项目可写：按范围，或是本人负责的项目。
+  const canManage = canWriteProject(
+    me.permissions,
+    myId,
+    project.owner_person_id,
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -357,7 +398,7 @@ export default function ProjectDetailPage() {
         actions={
           <>
             <StatusBadge status={project.status} />
-            {canWrite && project.status === 'active' ? (
+            {canManage && project.status === 'active' ? (
               <Button
                 size="sm"
                 onClick={() => {
@@ -428,7 +469,7 @@ export default function ProjectDetailPage() {
                         <StatusBadge status={member.Status} />
                       </TableCell>
                       <TableCell>
-                        {canWrite ? (
+                        {canManage ? (
                           <Button
                             variant="ghost"
                             size="sm"

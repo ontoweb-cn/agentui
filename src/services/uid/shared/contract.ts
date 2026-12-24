@@ -224,6 +224,8 @@ export interface Invitation {
   used_count: number;
   expires_at?: string;
   status: string;
+  /** 列表接口附带：当前主体能否撤销这条邀请（与撤销接口同一判定）。 */
+  can_manage?: boolean;
 }
 
 export interface JobItem {

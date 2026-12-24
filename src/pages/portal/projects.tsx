@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/table';
 import {
   api,
+  canWriteProject,
   errorMessage,
   type Invitation,
   type Person,
@@ -106,10 +107,19 @@ function personLabel(person: Person, t: Translate): string {
 export default function ProjectsPage() {
   const { t } = useTranslation();
   const me = useMe();
+  // 写权限门：project:write 按数据范围；project:write:own 只对本人负责的项目生效
+  //（uid-app-perm-tier 功能②）。canWrite = 持有任一写权限点（入口按钮）；逐项目的操作按 canManage。
+  const scopeWrite = hasPermission(me.permissions, 'project:write');
+  const ownWrite = hasPermission(me.permissions, 'project:write:own');
+  const canWrite = scopeWrite || ownWrite;
+  const myId = me.person.id;
+  const canManage = (project?: Project) =>
+    canWriteProject(me.permissions, myId, project?.owner_person_id);
   const canRead =
     hasPermission(me.permissions, 'project:read') ||
-    hasPermission(me.permissions, 'project:read:own');
-  const canWrite = hasPermission(me.permissions, 'project:write');
+    hasPermission(me.permissions, 'project:read:own') ||
+    // project:write:own 自动具备本人项目的读取（与后端路由门一致）。
+    ownWrite;
 
   const [qInput, setQInput] = useState('');
   const [q, setQ] = useState('');
@@ -123,6 +133,8 @@ export default function ProjectsPage() {
 
   const [units, setUnits] = useState<Unit[]>([]);
   const [persons, setPersons] = useState<Person[]>([]);
+  // 仅本人持有者建项目时，所属部门默认本人任职部门（须在下拉可选范围内）。
+  const [myUnitId, setMyUnitId] = useState<number | null>(null);
 
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [invLoading, setInvLoading] = useState(false);
@@ -171,25 +183,57 @@ export default function ProjectsPage() {
     void load();
   }, [load]);
 
+  // 按权限点取数：没有对应权限点就不发请求——路由门拦下的每个 403 都会写一条 api.reject 审计。
+  const canReadUnits = hasPermission(me.permissions, 'unit:read');
+  const canReadPersons = hasPermission(me.permissions, 'person:read');
   useEffect(() => {
     if (!canRead) return;
-    api
-      .units({ include_inactive: 'false', page: 1, page_size: 500 })
-      .then((result) =>
-        setUnits(
-          Array.isArray(result.data)
-            ? result.data.filter((unit) => unit.status === 'active')
-            : [],
-        ),
-      )
-      .catch(() => setUnits([]));
-    api
-      .persons({ page: 1, page_size: OPTION_LIMIT, status: 'active' })
-      .then((result) =>
-        setPersons(Array.isArray(result.data) ? result.data : []),
-      )
-      .catch(() => setPersons([]));
-  }, [canRead]);
+    if (canReadUnits) {
+      api
+        .units({ include_inactive: 'false', page: 1, page_size: 500 })
+        .then((result) =>
+          setUnits(
+            Array.isArray(result.data)
+              ? result.data.filter((unit) => unit.status === 'active')
+              : [],
+          ),
+        )
+        .catch(() => setUnits([]));
+    }
+    if (canReadPersons) {
+      api
+        .persons({ page: 1, page_size: OPTION_LIMIT, status: 'active' })
+        .then((result) =>
+          setPersons(Array.isArray(result.data) ? result.data : []),
+        )
+        .catch(() => setPersons([]));
+    }
+    if (ownWrite) {
+      api
+        .meMemberships()
+        .then((result) => {
+          const mine = (Array.isArray(result.data) ? result.data : []).find(
+            (item) => item.kind === 'unit' && item.status === 'active',
+          );
+          setMyUnitId(mine ? mine.scope_id : null);
+        })
+        .catch(() => setMyUnitId(null));
+    }
+  }, [canRead, canReadUnits, canReadPersons, ownWrite]);
+
+  useEffect(() => {
+    // 对话框打开且下拉已加载后回填默认部门；部门不在可选范围内时保持为空，由用户自选。
+    if (
+      dialog !== 'create' ||
+      !ownWrite ||
+      createForm.unit_id ||
+      myUnitId === null
+    )
+      return;
+    if (units.some((unit) => unit.id === myUnitId)) {
+      setCreateForm((current) => ({ ...current, unit_id: String(myUnitId) }));
+    }
+  }, [dialog, ownWrite, createForm.unit_id, myUnitId, units]);
 
   const loadInvitations = useCallback(async () => {
     if (!canRead) {
@@ -230,7 +274,9 @@ export default function ProjectsPage() {
   }
 
   function openInvite() {
-    const active = projects.find((project) => project.status === 'active');
+    const active = projects.find(
+      (project) => project.status === 'active' && canManage(project),
+    );
     setInviteForm({
       ...EMPTY_INVITE,
       project_id: active ? String(active.id) : '',
@@ -255,7 +301,10 @@ export default function ProjectsPage() {
       setFormError(t('portal.projects.errorProjectCodeNameRequired'));
       return;
     }
-    if (!createForm.owner_person_id || !createForm.unit_id) {
+    // 仅本人负责的写权限：负责人固定为本人（下拉即如此显示）。
+    const ownerId =
+      ownWrite && !scopeWrite ? myId : Number(createForm.owner_person_id);
+    if (!ownerId || !createForm.unit_id) {
       setFormError(t('portal.projects.errorOwnerUnitRequired'));
       return;
     }
@@ -272,7 +321,7 @@ export default function ProjectsPage() {
         project_code: code,
         name,
         category_code: createForm.category_code,
-        owner_person_id: Number(createForm.owner_person_id),
+        owner_person_id: ownerId,
         unit_id: Number(createForm.unit_id),
         course_code: createForm.course_code.trim() || undefined,
         start_date: createForm.start_date || undefined,
@@ -303,6 +352,9 @@ export default function ProjectsPage() {
     }
   }
 
+  // 仅本人负责的写权限：邀请人固定为本人（接口侧同样只认本人）。
+  const selfInvite = ownWrite && !scopeWrite;
+
   async function submitInvite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(null);
@@ -314,9 +366,11 @@ export default function ProjectsPage() {
     try {
       const result = await api.createInvitation({
         project_id: Number(inviteForm.project_id),
-        inviter_person_id: inviteForm.inviter_person_id
-          ? Number(inviteForm.inviter_person_id)
-          : undefined,
+        inviter_person_id: selfInvite
+          ? myId
+          : inviteForm.inviter_person_id
+            ? Number(inviteForm.inviter_person_id)
+            : undefined,
         invitee_person_id: inviteForm.invitee_person_id
           ? Number(inviteForm.invitee_person_id)
           : undefined,
@@ -354,12 +408,20 @@ export default function ProjectsPage() {
 
   const hasMore =
     total !== null ? page * PAGE_SIZE < total : projects.length >= PAGE_SIZE;
+  // 新建邀请只能选自己可写的进行中项目。
   const activeProjects = projects.filter(
-    (project) => project.status === 'active',
+    (project) => project.status === 'active' && canManage(project),
   );
   const staffOptions = persons.filter(
     (person) => person.person_type === 'STAFF',
   );
+  const selfLabel = t('portal.projects.nameWithCode', {
+    name: me.person.name,
+    code: me.person.person_no ?? '—',
+  });
+  // 撤销按钮按服务端判定（can_manage，与撤销接口同一判定）。此前从当前页的项目列表反推，
+  // 邀请所属项目不在当前页时会被误判成无权。
+  const canInvite = (invitation: Invitation) => !!invitation.can_manage;
 
   return (
     <div className="flex flex-col gap-4">
@@ -477,7 +539,7 @@ export default function ProjectsPage() {
                         <StatusBadge status={project.status} />
                       </TableCell>
                       <TableCell>
-                        {canWrite && project.status === 'draft' ? (
+                        {canManage(project) && project.status === 'draft' ? (
                           <Button
                             variant="ghost"
                             size="sm"
@@ -598,13 +660,21 @@ export default function ProjectsPage() {
                       {invitation.used_count} / {invitation.max_uses}
                     </TableCell>
                     <TableCell>
-                      <StatusBadge status={invitation.status} />
+                      <StatusBadge
+                        status={invitation.status}
+                        // 操作叫「撤销」，状态文案随操作名（通用映射里 revoked 是「已吊销」）。
+                        label={
+                          invitation.status === 'revoked'
+                            ? t('portal.projects.revokedLabel')
+                            : undefined
+                        }
+                      />
                     </TableCell>
                     <TableCell className="text-text-secondary">
                       {formatDateTime(invitation.expires_at)}
                     </TableCell>
                     <TableCell>
-                      {canWrite && invitation.status === 'open' ? (
+                      {canInvite(invitation) && invitation.status === 'open' ? (
                         <Button
                           variant="danger"
                           size="sm"
@@ -718,25 +788,32 @@ export default function ProjectsPage() {
               />
             </Field>
             <Field label={t('portal.projects.fieldOwner')}>
-              <select
-                className={SELECT_CLASS}
-                value={createForm.owner_person_id}
-                onChange={(event) =>
-                  setCreateForm({
-                    ...createForm,
-                    owner_person_id: event.target.value,
-                  })
-                }
-              >
-                <option value="">
-                  {t('portal.projects.selectStaffPlaceholder')}
-                </option>
-                {staffOptions.map((person) => (
-                  <option key={person.id} value={person.id}>
-                    {personLabel(person, t)}
+              {ownWrite && !scopeWrite ? (
+                // 仅本人负责的写权限：负责人固定为本人（接口侧同样只认本人）。
+                <select className={SELECT_CLASS} value={String(myId)} disabled>
+                  <option value={myId}>{selfLabel}</option>
+                </select>
+              ) : (
+                <select
+                  className={SELECT_CLASS}
+                  value={createForm.owner_person_id}
+                  onChange={(event) =>
+                    setCreateForm({
+                      ...createForm,
+                      owner_person_id: event.target.value,
+                    })
+                  }
+                >
+                  <option value="">
+                    {t('portal.projects.selectStaffPlaceholder')}
                   </option>
-                ))}
-              </select>
+                  {staffOptions.map((person) => (
+                    <option key={person.id} value={person.id}>
+                      {personLabel(person, t)}
+                    </option>
+                  ))}
+                </select>
+              )}
             </Field>
             <Field label={t('portal.projects.fieldUnit')}>
               <select
@@ -795,6 +872,9 @@ export default function ProjectsPage() {
             </Field>
             <p className="text-xs text-text-secondary sm:col-span-2">
               {t('portal.projects.createDraftNote')}
+              {ownWrite && !scopeWrite
+                ? ` ${t('portal.projects.selfOnlyOwnerNote')}`
+                : ''}
             </p>
             {formError ? (
               <p className="text-sm text-state-error sm:col-span-2">
@@ -883,25 +963,35 @@ export default function ProjectsPage() {
                 </select>
               </Field>
               <Field label={t('portal.projects.inviter')}>
-                <select
-                  className={SELECT_CLASS}
-                  value={inviteForm.inviter_person_id}
-                  onChange={(event) =>
-                    setInviteForm({
-                      ...inviteForm,
-                      inviter_person_id: event.target.value,
-                    })
-                  }
-                >
-                  <option value="">
-                    {t('portal.projects.optionNoInviter')}
-                  </option>
-                  {staffOptions.map((person) => (
-                    <option key={person.id} value={person.id}>
-                      {personLabel(person, t)}
+                {selfInvite ? (
+                  <select
+                    className={SELECT_CLASS}
+                    value={String(myId)}
+                    disabled
+                  >
+                    <option value={myId}>{selfLabel}</option>
+                  </select>
+                ) : (
+                  <select
+                    className={SELECT_CLASS}
+                    value={inviteForm.inviter_person_id}
+                    onChange={(event) =>
+                      setInviteForm({
+                        ...inviteForm,
+                        inviter_person_id: event.target.value,
+                      })
+                    }
+                  >
+                    <option value="">
+                      {t('portal.projects.optionNoInviter')}
                     </option>
-                  ))}
-                </select>
+                    {staffOptions.map((person) => (
+                      <option key={person.id} value={person.id}>
+                        {personLabel(person, t)}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </Field>
               <Field label={t('portal.projects.invitee')}>
                 <select
@@ -942,6 +1032,11 @@ export default function ProjectsPage() {
               {activeProjects.length === 0 ? (
                 <p className="text-xs text-text-secondary sm:col-span-2">
                   {t('portal.projects.noActiveProjectsNote')}
+                </p>
+              ) : null}
+              {selfInvite ? (
+                <p className="text-xs text-text-secondary sm:col-span-2">
+                  {t('portal.projects.selfOnlyInviterNote')}
                 </p>
               ) : null}
               {formError ? (

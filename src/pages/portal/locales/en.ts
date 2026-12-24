@@ -92,6 +92,9 @@ export default {
         loading: 'Loading references...',
         intro:
           '"Role references" lists people who gain this app\'s permissions through local roles; for direct grants, see the "Direct grants" tab.',
+        introNonRoleTier:
+          ' Project/team tiers are not granted via roles; use default role mappings and direct grants.',
+        notRoleGrantable: 'Not role-grantable ({{kind}})',
         colRoles: 'Referencing roles',
         emptyTitle: 'No role references yet',
         emptyDescription:
@@ -521,16 +524,32 @@ export default {
       outOfScope: 'Beyond your granted permissions',
       otherGroup: 'Other',
       appGroupTitle: 'App · {{name}}',
-      appGroupEmpty: 'This app has no available permissions.',
+      appGroupEmpty:
+        'No permission catalog registered for this app: import the contract template or add rows in the app detail "Permissions" tab (catalog cache ~30s).',
+      appGroupEmptyLoadFailed:
+        'Failed to load the permission catalog for this app; tier cannot be determined. Please retry.',
+      appGroupEmptyAllRevoked:
+        'All catalog rows of this app are revoked: restore or re-register them in the app detail "Permissions" tab.',
+      appGroupChannelNote: ' (no distribution channel; registration only)',
+      staleNote: 'Stale; removed on save',
+      staleFallbackNote:
+        'Catalog unreadable; tier unknown; validated server-side on save',
+      staleGroupTitle: 'Stale permissions',
+      staleGroupNote:
+        'The app was deregistered or the permission deactivated; removed on save',
+      otherTierNote:
+        'Project/team-tier permissions cannot be granted via roles',
       nameRequired: 'Role name is required',
       codeRequired: 'Role code is required',
       systemCodeAllowed: 'System role codes are limited to {{codes}}',
       removeAdminWarning:
         '\nNote: Removing role:admin may lock the corresponding administrators out.',
       confirmRiskyChange:
-        'This will add {{added}} and remove {{removed}} high-risk or app permissions, taking effect immediately after saving.{{removalWarning}}\nContinue?',
+        "This will add {{added}} and remove {{removed}} high-risk or app permissions. Local permissions take effect on the members' next request; app permissions are distributed via channels and will not reach apps without an enabled channel.{{removalWarning}}Continue?",
       saved:
-        'Saved; permission changes take effect when affected members make their next request.',
+        'Saved; permission changes take effect when affected members make their next request. App permissions are distributed via channels and will not reach apps without an enabled channel.',
+      savedWithStaleRemoved:
+        'Saved; permission changes take effect when affected members make their next request. App permissions are distributed via channels and will not reach apps without an enabled channel. Removed {{count}} stale app permissions.',
       conflictModified:
         'The role has been modified by someone else. Refresh the page and edit again.',
       conflictDuplicate:
@@ -561,7 +580,10 @@ export default {
       systemRoleHint:
         'System role codes are limited to {{codes}}; system roles cannot be disabled after creation, and type and data scope cannot be changed.',
       selectedCount: '{{count}} selected',
+      selectedStaleSuffix: ' · {{count}} stale, removed on save',
       changeCount: ' · {{added}} added / {{removed}} removed',
+      appGroupNote:
+        'Roles can only carry platform-tier app permissions, distributed via channels; project/team tiers cannot be granted via roles — configure default role mappings in the app detail or grant directly as a project owner / department owner.',
       grantHint:
         'You can only grant local permissions you already hold; app permissions (app/*) are exempt from this limit and enforced by the app side. Permissions marked "school-wide required" do not take effect within department scopes.',
       assignedPeople: 'Assigned members',
@@ -1114,6 +1136,11 @@ export default {
       fieldProject: 'Project *',
       selectActiveProjectPlaceholder: 'Select an active project',
       optionNoInviter: 'Unspecified',
+      revokedLabel: 'Revoked',
+      selfOnlyOwnerNote:
+        'You hold "Project write (own projects only)": the owner is fixed to yourself, and you can only publish and manage your own projects.',
+      selfOnlyInviterNote:
+        'You hold "Project write (own projects only)": the inviter is fixed to yourself, and you can only create invitations for your own projects.',
       optionPublicInvitation: 'Public invitation',
       fieldMaxUses: 'Max uses',
       maxUsesPlaceholder: 'Defaults to 20 for public invitations',
@@ -1134,6 +1161,8 @@ export default {
         'Requires the project:read or project:read:own permission.',
       invalidProjectId: 'Invalid project ID',
       loadMembersFailed: 'Failed to load the member list: {{detail}};',
+      personsNoReadPermission:
+        'Missing the person:read permission; cannot pick people by name.',
       personsWarning:
         'The person list is unreadable; selection by name is unavailable ({{detail}})',
       appListFailed: 'App list ({{detail}})',

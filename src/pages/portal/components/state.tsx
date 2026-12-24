@@ -77,12 +77,15 @@ const TONE_CLASS: Record<string, string> = {
   muted: 'bg-bg-secondary text-text-secondary',
 };
 
-/** 业务状态徽标，沿用 uid 的 statusLabel/statusTone 口径。 */
+/** 业务状态徽标，沿用 uid 的 statusLabel/statusTone 口径；label 可覆盖个别语境的文案。 */
 export function StatusBadge({
   status,
+  label,
   className,
 }: {
   status?: string;
+  /** 覆盖默认 statusLabel 的显示文案（如邀请语境的 revoked=「已撤销」）。 */
+  label?: string;
   className?: string;
 }) {
   const tone = statusTone(status);
@@ -95,7 +98,7 @@ export function StatusBadge({
         className,
       )}
     >
-      {statusLabel(status)}
+      {label ?? statusLabel(status)}
     </Badge>
   );
 }
