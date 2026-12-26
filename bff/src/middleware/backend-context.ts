@@ -18,6 +18,17 @@ import type { BackendContext } from '../types/tenant';
 export const BACKEND_CONTEXT_KEY = 'backendContext';
 
 /**
+ * D-03: all-zero org ids ('0', '00000000000000000000000000000000') are
+ * placeholders (bff-tenants.json default tenant ships 32 zeros), not real
+ * teams. Treating them as X-Intellect-Team made Gateway bind sessions to a
+ * fake team (visibility=team) and broke the strict team filter on listing.
+ */
+export function isPlaceholderOrgId(value: string | undefined | null): boolean {
+  if (!value) return true;
+  return /^0+$/.test(value.trim());
+}
+
+/**
  * BackendContext 中间件。
  *
  * 行为:
@@ -131,7 +142,8 @@ export const backendContextMiddleware: MiddlewareHandler = async (c, next) => {
       // P4b (FR-006):缺省 TenantID="0" 时不注入 X-Intellect-Team 头。
       // intellect-team 侧 _resolve_member_context 检测到无此头时使用全局默认上下文,
       // 实现企业版零 Team/Project 改动兼容(见 intellect-team/docs/agentui-integration/default-tenant-compat.md)。
-      if (bffTenant.intellectTenantId === '0') {
+      // D-03: also skip all-zero placeholder ids (bff-tenants.json ships 32 zeros).
+      if (isPlaceholderOrgId(bffTenant.intellectTenantId)) {
         // 缺省租户:不注入 intellectTeamId,留空让 intellect-team 走全局默认
       } else {
         // research.md R3:intellectTenantId 视为 team_id 同义词

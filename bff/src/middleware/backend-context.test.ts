@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { backendContextMiddleware } from './backend-context';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BackendContext } from '../types/tenant';
+import { backendContextMiddleware } from './backend-context';
 
 interface MockContext {
   req: {
@@ -174,6 +174,27 @@ describe('backendContextMiddleware', () => {
     expect(ctx.storedContext?.backendId).toBe('tenant-enterprise-default');
   });
 
+  it('D-03:intellectTenantId 为 32 个 0 占位符时不注入 intellectTeamId', async () => {
+    const ctx = createMockContext(
+      {
+        'X-Backend-Id': 'tenant-enterprise-default',
+        'X-User-Id': 'user-001',
+      },
+      {
+        getBackend: (id: string) =>
+          id === 'tenant-enterprise-default'
+            ? { id, intellectTenantId: '00000000000000000000000000000000' }
+            : undefined,
+      },
+    );
+    const next = vi.fn().mockResolvedValue(undefined);
+
+    await backendContextMiddleware(ctx as never, next);
+
+    expect(ctx.storedContext?.intellectTeamId).toBeUndefined();
+    expect(ctx.storedContext?.backendId).toBe('tenant-enterprise-default');
+  });
+
   it('P5 (FR-005):BffTenant.intellectProjectId 存在时注入 intellectProjectId', async () => {
     const ctx = createMockContext(
       {
@@ -231,7 +252,11 @@ describe('backendContextMiddleware', () => {
       {
         getBackend: (id: string) =>
           id === 'tenant-edge'
-            ? { id, intellectTenantId: '0', intellectProjectId: 'project-orphan' }
+            ? {
+                id,
+                intellectTenantId: '0',
+                intellectProjectId: 'project-orphan',
+              }
             : undefined,
       },
     );
@@ -287,7 +312,7 @@ describe('backendContextMiddleware', () => {
       {
         get: (id: string) =>
           id === 'backend-enterprise-1'
-            ? { id }  // 无 intellectTenantId
+            ? { id } // 无 intellectTenantId
             : undefined,
       },
     );

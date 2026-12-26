@@ -573,16 +573,41 @@ export const useSendAgentMessageWithSse = () => {
         });
 
         if (!response.ok) {
+          const errorText = await response.text().catch(() => '');
+          let errorBody: {
+            code?: number;
+            message?: string;
+            errorCode?: string;
+          } | null = null;
+          try {
+            errorBody = JSON.parse(errorText) as {
+              code?: number;
+              message?: string;
+              errorCode?: string;
+            };
+          } catch {
+            // 非 JSON 错误响应,保持 null 走通用提示
+          }
           console.warn(
             '[useSendAgentMessageWithSse] submitApproval failed:',
             response.status,
-            await response.text().catch(() => ''),
+            errorText,
           );
           // P2-Q4 修复:网络/上游错误时 toast 提示用户
           if (response.status === 403) {
             toast.error(t('approval.forbidden'));
           } else if (response.status === 409) {
             toast.error(t('approval.alreadyResolved'));
+          } else if (
+            errorBody?.errorCode === 'always_not_allowed_in_shared_session'
+          ) {
+            toast.error(t('approval.sharedAlwaysNotAllowed'));
+          } else if (
+            typeof errorBody?.message === 'string' &&
+            errorBody.message &&
+            errorBody.message !== 'Adapter error'
+          ) {
+            toast.error(errorBody.message);
           } else {
             toast.error(t('approval.submitFailed'));
           }
