@@ -1,0 +1,1560 @@
+
+> intellect-agentui-bff@0.8.5 test
+> vitest run
+
+
+[1m[46m RUN [49m[22m [36mv3.2.6 [39m[90m/Users/simon/project/agentui/bff[39m
+
+[90mstderr[2m | src/services/adapters/kag/kag-adapter.test.ts[2m > [22m[2mKagAdapter[2m > [22m[2mdispose (评审 Q3 修复)[2m > [22m[2mclose 失败时 dispose 不抛错(仅记录日志)
+[22m[39mFailed to close MCP client: Error: close failed
+    at [90m/Users/simon/project/agentui/bff/[39msrc/services/adapters/kag/kag-adapter.test.ts:412:39
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at file:///Users/simon/project/agentui/node_modules/[4m@vitest/runner[24m/dist/chunk-hooks.js:752:20
+
+ [32m✓[39m src/services/adapters/kag/kag-adapter.test.ts [2m([22m[2m38 tests[22m[2m)[22m[32m 49[2mms[22m[39m
+[90mstderr[2m | src/routes/wizard.test.ts[2m > [22m[2mwizard 路由 (B-3)[2m > [22m[2mwizard-sso(P2)[2m > [22m[2mU-15: GET sso/providers 上游失败 → 502
+[22m[39m[wizard] sso providers fetch failed: provider list returned 500
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 能力门控(P1)[2m > [22m[2m未声明 chat 能力 → 403(逐请求校验)
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/plain-plugin/chat/sessions)
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2mlists all services with defaults and read/write capability
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-RNhj77/system-services.json, using defaults
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 能力门控(P1)[2m > [22m[2m未声明 chat 能力 → 403(逐请求校验)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2mmarks ordinary members as read-only and rejects their writes
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-Ajt8gq/system-services.json, using defaults
+
+[90mstdout[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2mmarks ordinary members as read-only and rejects their writes
+[22m[39m[system-services][audit] {"action":"update","serviceId":"team","actorRole":"viewer","actorMemberId":"viewer-1","rejected":"forbidden","at":"2026-12-26T00:41:12.636Z"}
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2mallows team-level owner/admin to write when global role is member
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-KpKdyC/system-services.json, using defaults
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2munlocks writes locally when BFF_SYSTEM_SERVICES_LOCAL_ADMIN=1 (non-production)
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-Ngo2gb/system-services.json, using defaults
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2munlocks writes locally when BFF_SYSTEM_SERVICES_LOCAL_ADMIN=1 (non-production)
+[22m[39m[system-services] LOCAL ADMIN OVERRIDE enabled (BFF_SYSTEM_SERVICES_LOCAL_ADMIN=1, local development only)
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2mignores local admin override in production even with local origin
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-PiSGzb/system-services.json, using defaults
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2mignores local admin override for non-local origin
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-LzNBkj/system-services.json, using defaults
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2mrejects uid_assertion audiences outside the signer allowlist
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-ty0g4p/system-services.json, using defaults
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2memits an audit event on successful config update
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-FGMeoW/system-services.json, using defaults
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2maccepts aidevops audience that signer whitelists by default
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-2Ugo99/system-services.json, using defaults
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mGET /agents/:agentId/sessions/:sessionId (chat-session-load)[2m > [22m[2msession id 含 404 但上游为 500 时不得误判为 404
+[22m[39m[member-id-resolver] no session in context
+
+[90mstdout[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2maccepts aidevops audience that signer whitelists by default
+[22m[39m[system-services][audit] {"action":"update","serviceId":"aidevops","actorRole":"admin","actorMemberId":"admin-1","fields":["baseUrl","authMode","audience"],"at":"2026-12-26T00:41:12.652Z"}
+
+[90mstderr[2m | src/routes/auth.test.ts[2m > [22m[2mauth 路由 (P4b US1)[2m > [22m[2mUS1:企业版登录 intellect-team 不可达 → 502
+[22m[39m[auth] intellect-team login fetch error: ECONNREFUSED
+
+ [32m✓[39m src/routes/aidevops-path2.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 181[2mms[22m[39m
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2mrefuses to enable a uid_assertion service with unsupported audience
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-ZrqvCn/system-services.json, using defaults
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2mfails closed for enterprise sessions without resolved member identity
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-9BXJQM/system-services.json, using defaults
+
+[90mstdout[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2mfails closed for enterprise sessions without resolved member identity
+[22m[39m[system-services][audit] {"action":"update","serviceId":"rag","actorRole":null,"actorMemberId":null,"rejected":"forbidden","at":"2026-12-26T00:41:12.659Z"}
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2mrejects invalid url, empty audience, out-of-range timeout and unknown id
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-gwT8mV/system-services.json, using defaults
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 能力门控(P1)[2m > [22m[2m停用插件 chat 通道 404(断路覆盖 chat);未安装插件 404
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/completions)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 能力门控(P1)[2m > [22m[2m停用插件 chat 通道 404(断路覆盖 chat);未安装插件 404
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2mpersists parameters without exposing secrets
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-zA1RsO/system-services.json, using defaults
+
+[90mstdout[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2mpersists parameters without exposing secrets
+[22m[39m[system-services][audit] {"action":"update","serviceId":"team","actorRole":"admin","actorMemberId":"admin-1","fields":["baseUrl","authMode","audience","timeoutMs","secretEnv"],"at":"2026-12-26T00:41:12.663Z"}
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2menables only after baseUrl and audience are configured
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-T8pkXg/system-services.json, using defaults
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mGET /agents/:agentId/sessions/:sessionId (chat-session-load)[2m > [22m[2m结构化 status=404 仍映射为 404
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/auth.test.ts[2m > [22m[2mauth 路由 (P4b US1)[2m > [22m[2mUS2:企业版注册带 invite_code → 原样透传网关;网关 400 提及 invite 时返回可自助修复文案
+[22m[39m[auth] intellect-team register failed: 400 {"message":"Missing invite code"}
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 能力门控(P1)[2m > [22m[2m停用插件 chat 通道 404(断路覆盖 chat);未安装插件 404
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/ghost/chat/sessions)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 能力门控(P1)[2m > [22m[2m停用插件 chat 通道 404(断路覆盖 chat);未安装插件 404
+[22m[39m[member-id-resolver] no session in context
+
+[90mstdout[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2menables only after baseUrl and audience are configured
+[22m[39m[system-services][audit] {"action":"enable","serviceId":"team","actorRole":"admin","actorMemberId":"admin-1","at":"2026-12-26T00:41:12.669Z"}
+
+[90mstderr[2m | src/routes/auth.test.ts[2m > [22m[2mauth 路由 (P4b US1)[2m > [22m[2mUS2/D6:网关结构化 400 code=invite_required → 转译可自助修复文案(优先于正则兜底)
+[22m[39m[auth] intellect-team register failed: 400 {"error":{"message":"Registration requires a valid invite code","code":"invite_required"}}
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 能力门控(P1)[2m > [22m[2m通过全部门控后进入 adapter 解析(测试 harness 无 registry → 503)
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/sessions)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 能力门控(P1)[2m > [22m[2m通过全部门控后进入 adapter 解析(测试 harness 无 registry → 503)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mGET /agents/:agentId/sessions/:sessionId (chat-session-load)[2m > [22m[2m仅文案含词边界 404 时兼容映射为 404
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/auth.test.ts[2m > [22m[2mauth 路由 (P4b US1)[2m > [22m[2mUS2/D6:结构化 400 code=invite_used / invite_expired → 分别转译
+[22m[39m[auth] intellect-team register failed: 400 {"error":{"message":"invite_used","code":"invite_used"}}
+
+[90mstderr[2m | src/routes/auth.test.ts[2m > [22m[2mauth 路由 (P4b US1)[2m > [22m[2mUS2/D6:结构化 400 code=invite_used / invite_expired → 分别转译
+[22m[39m[auth] intellect-team register failed: 400 {"error":{"message":"invite_expired","code":"invite_expired"}}
+
+[90mstdout[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2menables only after baseUrl and audience are configured
+[22m[39m[system-services][audit] {"action":"disable","serviceId":"team","actorRole":"admin","actorMemberId":"admin-1","at":"2026-12-26T00:41:12.672Z"}
+
+[90mstderr[2m | src/routes/auth.test.ts[2m > [22m[2mauth 路由 (P4b US1)[2m > [22m[2mUS2/D6:结构化 400 code=invite_used / invite_expired → 分别转译
+[22m[39m[auth] intellect-team register failed: 400 {"error":{"message":"invite_revoked","code":"invite_revoked"}}
+
+[90mstderr[2m | src/routes/auth.test.ts[2m > [22m[2mauth 路由 (P4b US1)[2m > [22m[2mUS2/D6:结构化 400 code=invite_used / invite_expired → 分别转译
+[22m[39m[auth] intellect-team register failed: 400 {"error":{"message":"display_name_taken","code":"display_name_taken"}}
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2mreports probe failures without blocking the list
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-PZ8ETh/system-services.json, using defaults
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH /agents/:agentId/sessions/:sessionId (T2.10)[2m > [22m[2m整包保存:name/kb_ids/prompt_config → 透传为 title/kbIds/promptConfig
+[22m[39m[backend-context] Using defaults for missing header(s): X-User-Id (req /agents/agent-1/sessions/sess-1)
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH /agents/:agentId/sessions/:sessionId (T2.10)[2m > [22m[2m整包保存:name/kb_ids/prompt_config → 透传为 title/kbIds/promptConfig
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 路由(P1 快乐路径)[2m > [22m[2mchat/sessions:标题强制 plugin:<id>: 前缀,返回 gateway 会话
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/sessions)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 路由(P1 快乐路径)[2m > [22m[2mchat/sessions:标题强制 plugin:<id>: 前缀,返回 gateway 会话
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2mforces a health check for a single service
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-1XpgYO/system-services.json, using defaults
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 路由(P1 快乐路径)[2m > [22m[2mchat/sessions:标题强制 plugin:<id>: 前缀,返回 gateway 会话
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/sessions)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 路由(P1 快乐路径)[2m > [22m[2mchat/sessions:标题强制 plugin:<id>: 前缀,返回 gateway 会话
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/auth.test.ts[2m > [22m[2mauth 路由 (P4b US1)[2m > [22m[2mUS2:企业版注册 intellect-team 不可达 → 502
+[22m[39m[auth] intellect-team register fetch error: ECONNREFUSED
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2mkeeps community sessions read-only unless the deployment admin token is provided
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-S6i9CE/system-services.json, using defaults
+
+[90mstdout[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2mkeeps community sessions read-only unless the deployment admin token is provided
+[22m[39m[system-services][audit] {"action":"update","serviceId":"team","actorRole":null,"actorMemberId":"community-admin","rejected":"forbidden","at":"2026-12-26T00:41:12.680Z"}
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 路由(P1 快乐路径)[2m > [22m[2mchat/sessions:超长 title 截断到 200 字符(含 plugin: 前缀,评审 P3)
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/sessions)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 路由(P1 快乐路径)[2m > [22m[2mchat/sessions:超长 title 截断到 200 字符(含 plugin: 前缀,评审 P3)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH /agents/:agentId/sessions/:sessionId (T2.10)[2m > [22m[2m仅 kb_ids 空数组(清空绑定)也放行,不再要求 title
+[22m[39m[backend-context] Using defaults for missing header(s): X-User-Id (req /agents/agent-1/sessions/sess-1)
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH /agents/:agentId/sessions/:sessionId (T2.10)[2m > [22m[2m仅 kb_ids 空数组(清空绑定)也放行,不再要求 title
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 路由(P1 快乐路径)[2m > [22m[2mchat/sessions:超长 title 截断到 200 字符(含 plugin: 前缀,评审 P3)
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/sessions)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 路由(P1 快乐路径)[2m > [22m[2mchat/sessions:超长 title 截断到 200 字符(含 plugin: 前缀,评审 P3)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstdout[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2mkeeps community sessions read-only unless the deployment admin token is provided
+[22m[39m[system-services][audit] {"action":"update","serviceId":"team","actorRole":null,"actorMemberId":"community-admin","fields":["baseUrl"],"at":"2026-12-26T00:41:12.683Z"}
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2mrefuses to blank a required field while the service is enabled
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-cf2Qig/system-services.json, using defaults
+
+[90mstderr[2m | src/routes/auth.test.ts[2m > [22m[2mauth 路由 (P4b US1)[2m > [22m[2mUS2:企业版登出 intellect-team 不可达 → 仍清 cookie + 200(本地登出成功)
+[22m[39m[auth] intellect-team logout fetch error: ECONNREFUSED
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH /agents/:agentId/sessions/:sessionId (T2.10)[2m > [22m[2mcamelCase 键名(kbIds/promptConfig)同样接受
+[22m[39m[backend-context] Using defaults for missing header(s): X-User-Id (req /agents/agent-1/sessions/sess-1)
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH /agents/:agentId/sessions/:sessionId (T2.10)[2m > [22m[2mcamelCase 键名(kbIds/promptConfig)同样接受
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 路由(P1 快乐路径)[2m > [22m[2mchat/completions:请求透传 adapter(含 model_id),帧协议与宿主 chat 一致
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/completions)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 路由(P1 快乐路径)[2m > [22m[2mchat/completions:请求透传 adapter(含 model_id),帧协议与宿主 chat 一致
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH /agents/:agentId/sessions/:sessionId (T2.10)[2m > [22m[2m非法 kb_ids(含非字符串项)被过滤;全空 body → 400
+[22m[39m[backend-context] Using defaults for missing header(s): X-User-Id (req /agents/agent-1/sessions/sess-1)
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH /agents/:agentId/sessions/:sessionId (T2.10)[2m > [22m[2m非法 kb_ids(含非字符串项)被过滤;全空 body → 400
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 路由(P1 快乐路径)[2m > [22m[2mchat/completions:请求透传 adapter(含 model_id),帧协议与宿主 chat 一致
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/completions)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 路由(P1 快乐路径)[2m > [22m[2mchat/completions:请求透传 adapter(含 model_id),帧协议与宿主 chat 一致
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH /agents/:agentId/sessions/:sessionId (T2.10)[2m > [22m[2m非法 kb_ids(含非字符串项)被过滤;全空 body → 400
+[22m[39m[backend-context] Using defaults for missing header(s): X-User-Id (req /agents/agent-1/sessions/sess-1)
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH /agents/:agentId/sessions/:sessionId (T2.10)[2m > [22m[2m非法 kb_ids(含非字符串项)被过滤;全空 body → 400
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/auth.test.ts[2m > [22m[2mauth 路由 (P4b US1)[2m > [22m[2mUS2:企业版登出 token 已过期(intellect-team 返回 401)→ 仍清 cookie + 200(用户视角已登出)
+[22m[39m[auth] intellect-team logout returned 401, cookie cleared anyway
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services routes[2m > [22m[2mrejects metadata endpoints even when private addresses are allowed
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-N9OUdd/system-services.json, using defaults
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services config center (P1)[2m > [22m[2mreturns valueSource to everyone and runtimeDeps to admins only (R3)
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-p1-NmDUgk/system-services.json, using defaults
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services config center (P1)[2m > [22m[2mrejects stale revision with 409 and bumps revision on success (R5)
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-p1-ibrBg6/system-services.json, using defaults
+
+[90mstdout[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services config center (P1)[2m > [22m[2mrejects stale revision with 409 and bumps revision on success (R5)
+[22m[39m[system-services][audit] {"action":"update","serviceId":"team","actorRole":"admin","actorMemberId":"admin-1","rejected":"revision_conflict","at":"2026-12-26T00:41:12.693Z"}
+
+[90mstdout[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services config center (P1)[2m > [22m[2mrejects stale revision with 409 and bumps revision on success (R5)
+[22m[39m[system-services][audit] {"action":"update","serviceId":"team","actorRole":"admin","actorMemberId":"admin-1","fields":["baseUrl"],"at":"2026-12-26T00:41:12.694Z"}
+
+[90mstdout[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services config center (P1)[2m > [22m[2mrejects stale revision with 409 and bumps revision on success (R5)
+[22m[39m[system-services][audit] {"action":"update","serviceId":"team","actorRole":"admin","actorMemberId":"admin-1","rejected":"revision_conflict","at":"2026-12-26T00:41:12.694Z"}
+
+ [32m✓[39m src/routes/wizard.test.ts [2m([22m[2m82 tests[22m[2m)[22m[32m 129[2mms[22m[39m
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 路由(P1 快乐路径)[2m > [22m[2m缺 content/session_id → 400
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/completions)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 路由(P1 快乐路径)[2m > [22m[2m缺 content/session_id → 400
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services config center (P1)[2m > [22m[2msaves aistack secret after a passing gate probe; audit has no value (R1/D1)
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-p1-W5MWxb/system-services.json, using defaults
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH /agents/:agentId/sessions/:sessionId (T2.10)[2m > [22m[2mprompt_config 非 JSON 对象(字符串)不透传
+[22m[39m[backend-context] Using defaults for missing header(s): X-User-Id (req /agents/agent-1/sessions/sess-1)
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH /agents/:agentId/sessions/:sessionId (T2.10)[2m > [22m[2mprompt_config 非 JSON 对象(字符串)不透传
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 路由(P1 快乐路径)[2m > [22m[2m缺 content/session_id → 400
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/completions)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 路由(P1 快乐路径)[2m > [22m[2m缺 content/session_id → 400
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services config center (P1)[2m > [22m[2mblocks unreachable upstream with 422 and persists only with force (R1/D9)
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-p1-WErtVj/system-services.json, using defaults
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services config center (P1)[2m > [22m[2mrejects non-whitelisted runtimeParams keys with 400 (R2)
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-p1-TZq7QK/system-services.json, using defaults
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services config center (P1)[2m > [22m[2mclears the secret via empty secretValue
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-p1-w59Yiw/system-services.json, using defaults
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/runs/:runId/approval[2m > [22m[2m合法请求 → 调用 adapter.submitApproval 并返回响应
+[22m[39m[member-id-resolver] no session in context
+
+[90mstdout[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services config center (P1)[2m > [22m[2mclears the secret via empty secretValue
+[22m[39m[system-services][audit] {"action":"update","serviceId":"aistack","actorRole":"admin","actorMemberId":"admin-1","fields":["secretRef"],"at":"2026-12-26T00:41:12.703Z"}
+
+[90mstdout[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services config center (P1)[2m > [22m[2mclears the secret via empty secretValue
+[22m[39m[system-services][audit] {"action":"update","serviceId":"aistack","actorRole":"admin","actorMemberId":"admin-1","fields":["secretRef"],"at":"2026-12-26T00:41:12.704Z"}
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/runs/:runId/approval[2m > [22m[2m无 adapter 配置 → 503
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 路由(P1 快乐路径)[2m > [22m[2mchat/completions:无 adapter(裸 app 无 registry)→ 503
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/completions)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 路由(P1 快乐路径)[2m > [22m[2mchat/completions:无 adapter(裸 app 无 registry)→ 503
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services config center (review fixes)[2m > [22m[2mCR-2: rejects secretValue for services without UI-secret support
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-cr-cYDutG/system-services.json, using defaults
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services config center (review fixes)[2m > [22m[2mCR-1: enable gate blocks failing aistack probe with 422; force enables with unverified audit
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-cr-8dVhHI/system-services.json, using defaults
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 路由(P1 快乐路径)[2m > [22m[2mchat/completions:无 adapter(裸 app 无 registry)→ 503
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/completions)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat 路由(P1 快乐路径)[2m > [22m[2mchat/completions:无 adapter(裸 app 无 registry)→ 503
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/runs/:runId/approval[2m > [22m[2madapter 未实现 submitApproval(IntellectRagAdapter) → 501
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/runs/:runId/approval[2m > [22m[2mchoice 缺失 → 400
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P2(审批/澄清/历史)[2m > [22m[2mchat/runs/:runId/approval:runId 归属校验通过后提交,返回审批结果
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/runs/run-ok/approval)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P2(审批/澄清/历史)[2m > [22m[2mchat/runs/:runId/approval:runId 归属校验通过后提交,返回审批结果
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/auth.test.ts[2m > [22m[2mauth 路由 (P4b US1)[2m > [22m[2mUS3:企业版 login/{channel} intellect-team 返回非 302(错误)→ 302 回登录页+错误参数(agentui-sso-logout-loop B1)
+[22m[39m[auth] intellect-team /oauth/login/github failed: 400 {"error":"provider not found"}
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/runs/:runId/approval[2m > [22m[2mchoice 无效 → 400
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P2(审批/澄清/历史)[2m > [22m[2mchat/runs/:runId/approval:runId 归属校验通过后提交,返回审批结果
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/runs/run-ok/approval)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P2(审批/澄清/历史)[2m > [22m[2mchat/runs/:runId/approval:runId 归属校验通过后提交,返回审批结果
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services config center (review fixes)[2m > [22m[2mCR-1: enable gate passes for non-aistack services without probing
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-cr-He7mOZ/system-services.json, using defaults
+
+[90mstdout[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services config center (review fixes)[2m > [22m[2mCR-1: enable gate passes for non-aistack services without probing
+[22m[39m[system-services][audit] {"action":"enable","serviceId":"team","actorRole":"admin","actorMemberId":"admin-1","at":"2026-12-26T00:41:12.719Z"}
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/runs/:runId/approval[2m > [22m[2mbody 非 JSON → 400
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/auth.test.ts[2m > [22m[2mauth 路由 (P4b US1)[2m > [22m[2mUS3:登出回跳的跨源覆盖值被忽略，回落登录页
+[22m[39m[auth] BFF_OAUTH_POST_LOGOUT_REDIRECT_URI 与前端不同源,已忽略
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/runs/:runId/approval[2m > [22m[2madapter.submitApproval 抛 404 → 404 Not found(handleAdapterError)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/auth.test.ts[2m > [22m[2mauth 路由 (P4b US1)[2m > [22m[2mUS3:企业版 login/{channel} intellect-team 不可达 → 302 回登录页+错误参数(B1)
+[22m[39m[auth] intellect-team /oauth/login fetch error: ECONNREFUSED
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services config center (P3 review fixes)[2m > [22m[2mCR-4: audits revision-conflict and probe-failure rejections
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-p3-Zkz2to/system-services.json, using defaults
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services config center (P3 review fixes)[2m > [22m[2mCR-4: audits forbidden write attempts
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-p3-7hCTsR/system-services.json, using defaults
+
+[90mstderr[2m | src/routes/system-services.test.ts[2m > [22m[2msystem services config center (P3 review fixes)[2m > [22m[2mCR-8: rate-limits write endpoints with 429 and audited rejection
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/system-services-p3-XEYvoi/system-services.json, using defaults
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P2(审批/澄清/历史)[2m > [22m[2mchat/runs/:runId/approval:未注册 runId → 403;非法 choice → 400
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/runs/run-ghost/approval)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P2(审批/澄清/历史)[2m > [22m[2mchat/runs/:runId/approval:未注册 runId → 403;非法 choice → 400
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P2(审批/澄清/历史)[2m > [22m[2mchat/runs/:runId/approval:未注册 runId → 403;非法 choice → 400
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/runs/run-ghost/approval)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P2(审批/澄清/历史)[2m > [22m[2mchat/runs/:runId/approval:未注册 runId → 403;非法 choice → 400
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P2(审批/澄清/历史)[2m > [22m[2mchat/runs/:runId/approval:未注册 runId → 403;非法 choice → 400
+[22m[39m[plugins-chat] POST /plugins/chat-app/chat/runs/run-ghost/approval ownership check failed: runId not registered
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P2(审批/澄清/历史)[2m > [22m[2mchat/runs/:runId/approval:未注册 runId → 403;非法 choice → 400
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/runs/run-choice/approval)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P2(审批/澄清/历史)[2m > [22m[2mchat/runs/:runId/approval:未注册 runId → 403;非法 choice → 400
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/runs/:runId/approval[2m > [22m[2madapter.submitApproval 抛通用错误 → 502 Adapter error(不透传 err.message)
+[22m[39m[member-id-resolver] no session in context
+
+ [32m✓[39m src/routes/system-services.test.ts [2m([22m[2m31 tests[22m[2m)[22m[32m 103[2mms[22m[39m
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P2(审批/澄清/历史)[2m > [22m[2mchat/runs/:runId/approval:未注册 runId → 403;非法 choice → 400
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/runs/run-choice/approval)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P2(审批/澄清/历史)[2m > [22m[2mchat/runs/:runId/approval:未注册 runId → 403;非法 choice → 400
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P2(审批/澄清/历史)[2m > [22m[2mchat/sessions/:sid/clarify:提交澄清答案
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/sessions/s1/clarify)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P2(审批/澄清/历史)[2m > [22m[2mchat/sessions/:sid/clarify:提交澄清答案
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/runs/:runId/approval[2m > [22m[2m所有合法 choice 值均被接受(once/session/always/deny)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P2(审批/澄清/历史)[2m > [22m[2mchat/sessions/:sid/clarify:提交澄清答案
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/sessions/s1/clarify)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P2(审批/澄清/历史)[2m > [22m[2mchat/sessions/:sid/clarify:提交澄清答案
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/runs/:runId/approval[2m > [22m[2m所有合法 choice 值均被接受(once/session/always/deny)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/runs/:runId/approval[2m > [22m[2m所有合法 choice 值均被接受(once/session/always/deny)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P2(审批/澄清/历史)[2m > [22m[2mchat/sessions/:sid/clarify:提交澄清答案
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/sessions/s1/clarify)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P2(审批/澄清/历史)[2m > [22m[2mchat/sessions/:sid/clarify:提交澄清答案
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P2(审批/澄清/历史)[2m > [22m[2mchat/sessions/:sid/clarify:提交澄清答案
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/sessions/s1/clarify)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P2(审批/澄清/历史)[2m > [22m[2mchat/sessions/:sid/clarify:提交澄清答案
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/runs/:runId/approval[2m > [22m[2m所有合法 choice 值均被接受(once/session/always/deny)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P2(审批/澄清/历史)[2m > [22m[2mchat/sessions/:sid/history:读取会话消息
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/sessions/s1/history)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P2(审批/澄清/历史)[2m > [22m[2mchat/sessions/:sid/history:读取会话消息
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/auth.test.ts[2m > [22m[2mauth 路由 (P4b US1)[2m > [22m[2mUS3:企业版 callback 403 member_disabled → account_disabled
+[22m[39m[auth] intellect-team callback failed: 403 {"error":"member_disabled"}
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/runs/:runId/approval[2m > [22m[2mregistry 抛 TenantNotFoundError → 404(handleAdapterError 不覆盖,由 registry 抛出)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/runs/:runId/approval[2m > [22m[2mregistry 抛 TenantNotFoundError → 404(handleAdapterError 不覆盖,由 registry 抛出)
+[22m[39m[bff-agents] Registry lookup failed for tenant unknown: Tenant not found: unknown
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P2(审批/澄清/历史)[2m > [22m[2mchat/sessions/:sid/history:读取会话消息
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/sessions/s1/history)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P2(审批/澄清/历史)[2m > [22m[2mchat/sessions/:sid/history:读取会话消息
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/runs/:runId/approval[2m > [22m[2mrunId 未注册到当前 backend → 403 Forbidden(跨租户越权拦截)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/auth.test.ts[2m > [22m[2mauth 路由 (P4b US1)[2m > [22m[2mUS3:企业版 callback 403 其他错误 → idp_error
+[22m[39m[auth] intellect-team callback failed: 403 {"error":"forbidden"}
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/runs/:runId/approval[2m > [22m[2mrunId 未注册到当前 backend → 403 Forbidden(跨租户越权拦截)
+[22m[39m[bff-agents] POST /agents/:agentId/runs/run-unregistered/approval runId ownership check failed: runId not registered
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P3 数据面(模型白名单 + 用量审计)[2m > [22m[2m白名单命中 → 200 且 model_id 透传(逗号分隔 + 空格容错)
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/completions)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P3 数据面(模型白名单 + 用量审计)[2m > [22m[2m白名单命中 → 200 且 model_id 透传(逗号分隔 + 空格容错)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/runs/:runId/approval[2m > [22m[2mrunId 注册到其他 backend → 403 Forbidden(跨租户越权拦截)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P3 数据面(模型白名单 + 用量审计)[2m > [22m[2m白名单命中 → 200 且 model_id 透传(逗号分隔 + 空格容错)
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/completions)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P3 数据面(模型白名单 + 用量审计)[2m > [22m[2m白名单命中 → 200 且 model_id 透传(逗号分隔 + 空格容错)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/runs/:runId/approval[2m > [22m[2mrunId 注册到其他 backend → 403 Forbidden(跨租户越权拦截)
+[22m[39m[bff-agents] POST /agents/:agentId/runs/run-other-tenant/approval runId ownership check failed: runId belongs to backend "tenant-other", not "tenant-1"
+
+[90mstderr[2m | src/routes/auth.test.ts[2m > [22m[2mauth 路由 (P4b US1)[2m > [22m[2mUS3:企业版 callback 未返回 token → 302 回登录页(降级)
+[22m[39m[auth] GATEWAY_INCOMPATIBLE: intellect-team did not return a member token from /api/oauth/callback — upgrade the gateway before agentui
+
+[90mstderr[2m | src/routes/auth.test.ts[2m > [22m[2mauth 路由 (P4b US1)[2m > [22m[2mUS3:企业版 callback 不可达 → 302 回登录页(降级)
+[22m[39m[auth] intellect-team callback fetch error: ECONNREFUSED
+
+[90mstderr[2m | src/routes/auth.test.ts[2m > [22m[2mauth 路由 (P4b US1)[2m > [22m[2mUS3:社区版 callback 返回 400(社区版 OAuth 直连 intellect-rag,不走 BFF)
+[22m[39m[auth] OAuth callback received in community mode — redirect_uri misconfigured
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P3 数据面(模型白名单 + 用量审计)[2m > [22m[2m白名单未命中(model_id 与 modelId 两种写法)→ 403 且不触达 adapter
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/completions)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P3 数据面(模型白名单 + 用量审计)[2m > [22m[2m白名单未命中(model_id 与 modelId 两种写法)→ 403 且不触达 adapter
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P3 数据面(模型白名单 + 用量审计)[2m > [22m[2m白名单未命中(model_id 与 modelId 两种写法)→ 403 且不触达 adapter
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/completions)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P3 数据面(模型白名单 + 用量审计)[2m > [22m[2m白名单未命中(model_id 与 modelId 两种写法)→ 403 且不触达 adapter
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/auth.test.ts[2m > [22m[2mauth 路由 — SSO 配置面 (spec-014)[2m > [22m[2mchannels：开关开启 → 公开端点、不带 Authorization、过滤停用/缺字段
+[22m[39m[sso-providers] provider broken-provider missing authorize_url; hidden from channels
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/sessions/:sessionId/clarify[2m > [22m[2m合法请求 → 调用 adapter.submitClarify 并返回 {code:0, data:{status:"ok"}}
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P3 数据面(模型白名单 + 用量审计)[2m > [22m[2m白名单未命中(model_id 与 modelId 两种写法)→ 403 且不触达 adapter
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/completions)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P3 数据面(模型白名单 + 用量审计)[2m > [22m[2m白名单未命中(model_id 与 modelId 两种写法)→ 403 且不触达 adapter
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P3 数据面(模型白名单 + 用量审计)[2m > [22m[2m白名单未命中(model_id 与 modelId 两种写法)→ 403 且不触达 adapter
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/completions)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P3 数据面(模型白名单 + 用量审计)[2m > [22m[2m白名单未命中(model_id 与 modelId 两种写法)→ 403 且不触达 adapter
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/sessions/:sessionId/clarify[2m > [22m[2m无 adapter 配置 → 503
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P3 数据面(模型白名单 + 用量审计)[2m > [22m[2m白名单设置但未传 model_id → 放行(走部署默认模型,不受名单约束)
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/completions)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P3 数据面(模型白名单 + 用量审计)[2m > [22m[2m白名单设置但未传 model_id → 放行(走部署默认模型,不受名单约束)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/auth.test.ts[2m > [22m[2mauth 路由 — SSO 配置面 (spec-014)[2m > [22m[2mchannels：公开列表不可达 → 502，不影响密码登录
+[22m[39m[auth] sso provider list fetch error: ECONNREFUSED
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P3 数据面(模型白名单 + 用量审计)[2m > [22m[2m白名单设置但未传 model_id → 放行(走部署默认模型,不受名单约束)
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/completions)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P3 数据面(模型白名单 + 用量审计)[2m > [22m[2m白名单设置但未传 model_id → 放行(走部署默认模型,不受名单约束)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/sessions/:sessionId/clarify[2m > [22m[2madapter 未实现 submitClarify → 501
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P3 数据面(模型白名单 + 用量审计)[2m > [22m[2m完整流结束后落 chat_completion 审计(含 pluginId/session/model/usage)
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/completions)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P3 数据面(模型白名单 + 用量审计)[2m > [22m[2m完整流结束后落 chat_completion 审计(含 pluginId/session/model/usage)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/sessions/:sessionId/clarify[2m > [22m[2mclarify_id 缺失 → 400
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P3 数据面(模型白名单 + 用量审计)[2m > [22m[2m完整流结束后落 chat_completion 审计(含 pluginId/session/model/usage)
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/completions)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P3 数据面(模型白名单 + 用量审计)[2m > [22m[2m完整流结束后落 chat_completion 审计(含 pluginId/session/model/usage)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/sessions/:sessionId/clarify[2m > [22m[2manswer 缺失 → 400
+[22m[39m[member-id-resolver] no session in context
+
+ [32m✓[39m src/routes/auth.test.ts [2m([22m[2m70 tests[22m[2m)[22m[32m 158[2mms[22m[39m
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/sessions/:sessionId/clarify[2m > [22m[2mbody 非 JSON → 400
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/sessions/:sessionId/clarify[2m > [22m[2mclarify_id 和 answer 均缺失 → 400(同时提示两者)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/sessions/:sessionId/clarify[2m > [22m[2mclarify_id 类型错误(非字符串)→ 400
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/sessions/:sessionId/clarify[2m > [22m[2madapter.submitClarify 抛 404 → 404 Not found(handleAdapterError)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P3 数据面(模型白名单 + 用量审计)[2m > [22m[2m流中断(上游抛错)→ 仍落审计,usage 为 null
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/completions)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P3 数据面(模型白名单 + 用量审计)[2m > [22m[2m流中断(上游抛错)→ 仍落审计,usage 为 null
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2m提取 X-Backend-Id 和 X-User-Id header,构造 BackendContext 并注入
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P3 数据面(模型白名单 + 用量审计)[2m > [22m[2m流中断(上游抛错)→ 仍落审计,usage 为 null
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req /plugins/chat-app/chat/completions)
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P3 数据面(模型白名单 + 用量审计)[2m > [22m[2m流中断(上游抛错)→ 仍落审计,usage 为 null
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/sessions/:sessionId/clarify[2m > [22m[2madapter.submitClarify 抛通用错误 → 502 Adapter error(不透传 err.message)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/plugins-chat.test.ts[2m > [22m[2m插件 chat P3 数据面(模型白名单 + 用量审计)[2m > [22m[2m流中断(上游抛错)→ 仍落审计,usage 为 null
+[22m[39m[bff-agents] streamChunksAsSSE stream error: Error: upstream boom
+    at [90m/Users/simon/project/agentui/bff/[39msrc/routes/plugins-chat.test.ts:556:17
+    at AsyncGenerator.next (<anonymous>)
+    at observed [90m(/Users/simon/project/agentui/bff/[39msrc/routes/plugins-chat.ts:90:24[90m)[39m
+    at observed.next (<anonymous>)
+    at Object.start [90m(/Users/simon/project/agentui/bff/[39msrc/routes/bff-agents.ts:725:57[90m)[39m
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/sessions/:sessionId/stop[2m > [22m[2m合法请求 → 调用 adapter.cancelMessage 并返回 204
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2m提取 X-Backend-Id 和 X-User-Id header,构造 BackendContext 并注入
+[22m[39m[backend-context] uid assertion inject skipped: Cannot read properties of undefined (reading 'headers')
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/sessions/:sessionId/stop[2m > [22m[2m无 adapter 配置 → 503
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2m缺失 X-Backend-Id 降级使用默认值 0 并调用 next(P1 兼容)
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id (req undefined)
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2m缺失 X-Backend-Id 降级使用默认值 0 并调用 next(P1 兼容)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2m缺失 X-Backend-Id 降级使用默认值 0 并调用 next(P1 兼容)
+[22m[39m[backend-context] uid assertion inject skipped: Cannot read properties of undefined (reading 'headers')
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/sessions/:sessionId/stop[2m > [22m[2madapter 未实现 cancelMessage → 501
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2m缺失 X-User-Id 降级使用默认值 bff-default 并调用 next(P1 兼容)
+[22m[39m[backend-context] Using defaults for missing header(s): X-User-Id (req undefined)
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2m缺失 X-User-Id 降级使用默认值 bff-default 并调用 next(P1 兼容)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2m缺失 X-User-Id 降级使用默认值 bff-default 并调用 next(P1 兼容)
+[22m[39m[backend-context] uid assertion inject skipped: Cannot read properties of undefined (reading 'headers')
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2m两个 header 都缺失降级使用默认值并调用 next(P1 兼容)
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id, X-User-Id (req undefined)
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2m两个 header 都缺失降级使用默认值并调用 next(P1 兼容)
+[22m[39m[member-id-resolver] no session in context
+
+ [32m✓[39m src/services/backchannel-logout.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 310[2mms[22m[39m
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2m两个 header 都缺失降级使用默认值并调用 next(P1 兼容)
+[22m[39m[backend-context] uid assertion inject skipped: Cannot read properties of undefined (reading 'headers')
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/sessions/:sessionId/stop[2m > [22m[2m缺 sessionId(空参数)→ 400
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2mP3:store 无 BffTenant 绑定时不注入 intellectTeamId(单租户场景兼容)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2mP3:store 无 BffTenant 绑定时不注入 intellectTeamId(单租户场景兼容)
+[22m[39m[backend-context] uid assertion inject skipped: Cannot read properties of undefined (reading 'headers')
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2mP3:store 含 BffTenant.intellectTenantId → 注入 intellectTeamId(企业版)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/sessions/:sessionId/stop[2m > [22m[2madapter 抛错 → 502 通用文案(不泄露内部信息)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2mP3:store 含 BffTenant.intellectTenantId → 注入 intellectTeamId(企业版)
+[22m[39m[backend-context] uid assertion inject skipped: Cannot read properties of undefined (reading 'headers')
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2mheader 大小写不敏感(经 Hono 标准化)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2mheader 大小写不敏感(经 Hono 标准化)
+[22m[39m[backend-context] uid assertion inject skipped: Cannot read properties of undefined (reading 'headers')
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2mP4b (FR-006):intellectTenantId="0" 时不注入 intellectTeamId(缺省 TenantID 兼容)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2mP4b (FR-006):intellectTenantId="0" 时不注入 intellectTeamId(缺省 TenantID 兼容)
+[22m[39m[backend-context] uid assertion inject skipped: Cannot read properties of undefined (reading 'headers')
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2mP5 (FR-005):BffTenant.intellectProjectId 存在时注入 intellectProjectId
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2mP5 (FR-005):BffTenant.intellectProjectId 存在时注入 intellectProjectId
+[22m[39m[backend-context] uid assertion inject skipped: Cannot read properties of undefined (reading 'headers')
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2mP5 (FR-005):BffTenant 无 intellectProjectId 时不注入(向后兼容)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPOST /agents/:agentId/sessions/:sessionId/stop[2m > [22m[2madapter 抛错 → 502 通用文案(不泄露内部信息)
+[22m[39m[bff-agents] POST /agents/:agentId/sessions/sess-1/stop adapter error: Error: internal url http://10.0.0.1 leaked
+    at [90m/Users/simon/project/agentui/bff/[39msrc/routes/bff-agents.test.ts:1414:38
+    at file:///Users/simon/project/agentui/node_modules/[4m@vitest/runner[24m/dist/chunk-hooks.js:155:11
+    at file:///Users/simon/project/agentui/node_modules/[4m@vitest/runner[24m/dist/chunk-hooks.js:752:26
+    at file:///Users/simon/project/agentui/node_modules/[4m@vitest/runner[24m/dist/chunk-hooks.js:1897:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///Users/simon/project/agentui/node_modules/[4m@vitest/runner[24m/dist/chunk-hooks.js:1863:10)
+    at runTest (file:///Users/simon/project/agentui/node_modules/[4m@vitest/runner[24m/dist/chunk-hooks.js:1574:12)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at runSuite (file:///Users/simon/project/agentui/node_modules/[4m@vitest/runner[24m/dist/chunk-hooks.js:1729:8)
+    at runSuite (file:///Users/simon/project/agentui/node_modules/[4m@vitest/runner[24m/dist/chunk-hooks.js:1729:8)
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2mP5 (FR-005):BffTenant 无 intellectProjectId 时不注入(向后兼容)
+[22m[39m[backend-context] uid assertion inject skipped: Cannot read properties of undefined (reading 'headers')
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2mP5:intellectTenantId="0" 但 intellectProjectId 存在 → project 仍注入(透传灵活性)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2mP5:intellectTenantId="0" 但 intellectProjectId 存在 → project 仍注入(透传灵活性)
+[22m[39m[backend-context] uid assertion inject skipped: Cannot read properties of undefined (reading 'headers')
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH 字段体积上限[2m > [22m[2mtitle 超长(>200 字符)→ 400
+[22m[39m[backend-context] Using defaults for missing header(s): X-User-Id (req /agents/agent-1/sessions/sess-1)
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH 字段体积上限[2m > [22m[2mtitle 超长(>200 字符)→ 400
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2m方案 B:HarnessBackend.intellectTenantId 存在时注入到 ctx.intellectTenantId
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2m方案 B:HarnessBackend.intellectTenantId 存在时注入到 ctx.intellectTenantId
+[22m[39m[backend-context] uid assertion inject skipped: Cannot read properties of undefined (reading 'headers')
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2m方案 B:HarnessBackend 无 intellectTenantId 时不注入(向后兼容)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH 字段体积上限[2m > [22m[2mkb_ids 超量(>100 项)→ 400
+[22m[39m[backend-context] Using defaults for missing header(s): X-User-Id (req /agents/agent-1/sessions/sess-1)
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH 字段体积上限[2m > [22m[2mkb_ids 超量(>100 项)→ 400
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2m方案 B:HarnessBackend 无 intellectTenantId 时不注入(向后兼容)
+[22m[39m[backend-context] uid assertion inject skipped: Cannot read properties of undefined (reading 'headers')
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2m方案 B:harnessStore 未挂载时不阻塞,intellectTenantId 留空
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/middleware/backend-context.test.ts[2m > [22m[2mbackendContextMiddleware[2m > [22m[2m方案 B:harnessStore 未挂载时不阻塞,intellectTenantId 留空
+[22m[39m[backend-context] uid assertion inject skipped: Cannot read properties of undefined (reading 'headers')
+
+ [32m✓[39m src/middleware/backend-context.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 49[2mms[22m[39m
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH 字段体积上限[2m > [22m[2mprompt_config 序列化超 256KB → 400
+[22m[39m[backend-context] Using defaults for missing header(s): X-User-Id (req /agents/agent-1/sessions/sess-1)
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH 字段体积上限[2m > [22m[2mprompt_config 序列化超 256KB → 400
+[22m[39m[member-id-resolver] no session in context
+
+ [32m✓[39m src/routes/plugins-chat.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 295[2mms[22m[39m
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH 字段体积上限[2m > [22m[2m上限边界内(200 字符/100 项)正常放行
+[22m[39m[backend-context] Using defaults for missing header(s): X-User-Id (req /agents/agent-1/sessions/sess-1)
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH 字段体积上限[2m > [22m[2m上限边界内(200 字符/100 项)正常放行
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH prompt_config 联网搜索校验 (T2.7)[2m > [22m[2m合法配置(需 key provider 带非空 key)→ 200 且透传不变
+[22m[39m[backend-context] Using defaults for missing header(s): X-User-Id (req /agents/agent-1/sessions/sess-1)
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH prompt_config 联网搜索校验 (T2.7)[2m > [22m[2m合法配置(需 key provider 带非空 key)→ 200 且透传不变
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH prompt_config 联网搜索校验 (T2.7)[2m > [22m[2m已存 Gateway secret 的 provider → 空 key 保存放行(M3)
+[22m[39m[backend-context] Using defaults for missing header(s): X-User-Id (req /agents/agent-1/sessions/sess-1)
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH prompt_config 联网搜索校验 (T2.7)[2m > [22m[2m已存 Gateway secret 的 provider → 空 key 保存放行(M3)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH prompt_config 联网搜索校验 (T2.7)[2m > [22m[2m需 key provider 缺 key → 400,message 含字段名
+[22m[39m[backend-context] Using defaults for missing header(s): X-User-Id (req /agents/agent-1/sessions/sess-1)
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH prompt_config 联网搜索校验 (T2.7)[2m > [22m[2m需 key provider 缺 key → 400,message 含字段名
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH prompt_config 联网搜索校验 (T2.7)[2m > [22m[2m未知 provider → 400
+[22m[39m[backend-context] Using defaults for missing header(s): X-User-Id (req /agents/agent-1/sessions/sess-1)
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH prompt_config 联网搜索校验 (T2.7)[2m > [22m[2m未知 provider → 400
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH prompt_config 联网搜索校验 (T2.7)[2m > [22m[2mkeyless provider 无 key → 200
+[22m[39m[backend-context] Using defaults for missing header(s): X-User-Id (req /agents/agent-1/sessions/sess-1)
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH prompt_config 联网搜索校验 (T2.7)[2m > [22m[2mkeyless provider 无 key → 200
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH prompt_config 联网搜索校验 (T2.7)[2m > [22m[2m清除态(provider 空串)与 legacy 数据(仅 tavily key)→ 200
+[22m[39m[backend-context] Using defaults for missing header(s): X-User-Id (req /agents/agent-1/sessions/sess-1)
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH prompt_config 联网搜索校验 (T2.7)[2m > [22m[2m清除态(provider 空串)与 legacy 数据(仅 tavily key)→ 200
+[22m[39m[member-id-resolver] no session in context
+
+ [32m✓[39m src/routes/plugins.test.ts [2m([22m[2m65 tests[22m[2m)[22m[33m 392[2mms[22m[39m
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH prompt_config 联网搜索校验 (T2.7)[2m > [22m[2m清除态(provider 空串)与 legacy 数据(仅 tavily key)→ 200
+[22m[39m[backend-context] Using defaults for missing header(s): X-User-Id (req /agents/agent-1/sessions/sess-1)
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH prompt_config 联网搜索校验 (T2.7)[2m > [22m[2m清除态(provider 空串)与 legacy 数据(仅 tavily key)→ 200
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH prompt_config 联网搜索校验 (T2.7)[2m > [22m[2m无 prompt_config(仅 title/kb_ids)→ 200,校验不误伤
+[22m[39m[backend-context] Using defaults for missing header(s): X-User-Id (req /agents/agent-1/sessions/sess-1)
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH prompt_config 联网搜索校验 (T2.7)[2m > [22m[2m无 prompt_config(仅 title/kb_ids)→ 200,校验不误伤
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH prompt_config 联网搜索校验 (T2.7)[2m > [22m[2mcamelCase 键名同样校验(webSearchProvider 缺 key → 400)
+[22m[39m[backend-context] Using defaults for missing header(s): X-User-Id (req /agents/agent-1/sessions/sess-1)
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH prompt_config 联网搜索校验 (T2.7)[2m > [22m[2mcamelCase 键名同样校验(webSearchProvider 缺 key → 400)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH prompt_config 联网搜索校验 (T2.7)[2m > [22m[2mT4.1a ①:多 provider key 共存整包透传(写侧不 prune)
+[22m[39m[backend-context] Using defaults for missing header(s): X-User-Id (req /agents/agent-1/sessions/sess-1)
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mPATCH prompt_config 联网搜索校验 (T2.7)[2m > [22m[2mT4.1a ①:多 provider key 共存整包透传(写侧不 prune)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mGET /agents/:agentId/sessions/:sessionId/external-info (T4.1a)[2m > [22m[2mTC-T41A-03:Gateway session 含 exa+key → has_web_search_provider true
+[22m[39m[backend-context] Using defaults for missing header(s): X-User-Id (req /agents/chat/sessions/sess-1/external-info)
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mGET /agents/:agentId/sessions/:sessionId/external-info (T4.1a)[2m > [22m[2mTC-T41A-03:Gateway session 含 exa+key → has_web_search_provider true
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mGET /agents/:agentId/sessions/:sessionId/external-info (T4.1a)[2m > [22m[2mTC-T41A-04:无 prompt_config → flags false(不伪造可用)
+[22m[39m[backend-context] Using defaults for missing header(s): X-User-Id (req /agents/chat/sessions/sess-1/external-info)
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mGET /agents/:agentId/sessions/:sessionId/external-info (T4.1a)[2m > [22m[2mTC-T41A-04:无 prompt_config → flags false(不伪造可用)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mGET /agents/:agentId/sessions/:sessionId/external-info (T4.1a)[2m > [22m[2msession 404 → 404
+[22m[39m[backend-context] Using defaults for missing header(s): X-User-Id (req /agents/chat/sessions/missing/external-info)
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mGET /agents/:agentId/sessions/:sessionId/external-info (T4.1a)[2m > [22m[2msession 404 → 404
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mGET /agents/:agentId/sessions/:sessionId/external-info (T4.1a)[2m > [22m[2msession 404 → 404
+[22m[39m[bff-agents] GET /agents/:agentId/sessions/:sessionId/external-info adapter error: Error: upstream 404 Not Found
+    at [90m/Users/simon/project/agentui/bff/[39msrc/routes/bff-agents.test.ts:1708:7
+    at file:///Users/simon/project/agentui/node_modules/[4m@vitest/runner[24m/dist/chunk-hooks.js:155:11
+    at file:///Users/simon/project/agentui/node_modules/[4m@vitest/runner[24m/dist/chunk-hooks.js:752:26
+    at file:///Users/simon/project/agentui/node_modules/[4m@vitest/runner[24m/dist/chunk-hooks.js:1897:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///Users/simon/project/agentui/node_modules/[4m@vitest/runner[24m/dist/chunk-hooks.js:1863:10)
+    at runTest (file:///Users/simon/project/agentui/node_modules/[4m@vitest/runner[24m/dist/chunk-hooks.js:1574:12)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at runSuite (file:///Users/simon/project/agentui/node_modules/[4m@vitest/runner[24m/dist/chunk-hooks.js:1729:8)
+    at runSuite (file:///Users/simon/project/agentui/node_modules/[4m@vitest/runner[24m/dist/chunk-hooks.js:1729:8)
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mGET /agents/:agentId/sessions/:sessionId/external-info (T4.1a)[2m > [22m[2m评审加固:跨用户/无权 session → 404 且响应体无 prompt_config/密钥
+[22m[39m[backend-context] Using defaults for missing header(s): X-User-Id (req /agents/chat/sessions/other-user-sess/external-info)
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mGET /agents/:agentId/sessions/:sessionId/external-info (T4.1a)[2m > [22m[2m评审加固:跨用户/无权 session → 404 且响应体无 prompt_config/密钥
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/bff-agents.test.ts[2m > [22m[2mGET /agents/:agentId/sessions/:sessionId/external-info (T4.1a)[2m > [22m[2m评审加固:跨用户/无权 session → 404 且响应体无 prompt_config/密钥
+[22m[39m[bff-agents] GET /agents/:agentId/sessions/:sessionId/external-info adapter error: Error: upstream 404 Not Found
+    at [90m/Users/simon/project/agentui/bff/[39msrc/routes/bff-agents.test.ts:1719:7
+    at file:///Users/simon/project/agentui/node_modules/[4m@vitest/runner[24m/dist/chunk-hooks.js:155:11
+    at file:///Users/simon/project/agentui/node_modules/[4m@vitest/runner[24m/dist/chunk-hooks.js:752:26
+    at file:///Users/simon/project/agentui/node_modules/[4m@vitest/runner[24m/dist/chunk-hooks.js:1897:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///Users/simon/project/agentui/node_modules/[4m@vitest/runner[24m/dist/chunk-hooks.js:1863:10)
+    at runTest (file:///Users/simon/project/agentui/node_modules/[4m@vitest/runner[24m/dist/chunk-hooks.js:1574:12)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at runSuite (file:///Users/simon/project/agentui/node_modules/[4m@vitest/runner[24m/dist/chunk-hooks.js:1729:8)
+    at runSuite (file:///Users/simon/project/agentui/node_modules/[4m@vitest/runner[24m/dist/chunk-hooks.js:1729:8)
+
+ [32m✓[39m src/routes/bff-agents.test.ts [2m([22m[2m69 tests[22m[2m)[22m[32m 281[2mms[22m[39m
+[90mstderr[2m | src/routes/plugins-swap-rollback.test.ts[2m > [22m[2m原子换入回滚(评审 P2 #1)[2m > [22m[2m兜底自身失败 → 回滚 retired→dest,dest 保持旧装,上抛 500
+[22m[39mError: EPERM
+    at errno [90m(/Users/simon/project/agentui/bff/[39msrc/routes/plugins-swap-rollback.test.ts:37:24[90m)[39m
+    at [90m/Users/simon/project/agentui/bff/[39msrc/routes/plugins-swap-rollback.test.ts:110:40
+    at file:///Users/simon/project/agentui/node_modules/[4m@vitest/runner[24m/dist/chunk-hooks.js:752:20 {
+  code: [32m'EPERM'[39m
+}
+
+[90mstderr[2m | src/routes/capabilities.test.ts[2m > [22m[2mcapabilities 路由 (P2 US2)[2m > [22m[2mGET /capabilities[2m > [22m[2m合法 tenant 返回 CapabilitiesResponse
+[22m[39m[member-id-resolver] no session in context
+
+ [32m✓[39m src/routes/plugins-swap-rollback.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 141[2mms[22m[39m
+[90mstderr[2m | src/routes/capabilities.test.ts[2m > [22m[2mcapabilities 路由 (P2 US2)[2m > [22m[2mGET /capabilities[2m > [22m[2m缺失 X-Backend-Id header 降级使用默认 tenant 并返回 200(P1 兼容)
+[22m[39m[backend-context] Using defaults for missing header(s): X-Backend-Id (req /capabilities)
+
+[90mstderr[2m | src/routes/capabilities.test.ts[2m > [22m[2mcapabilities 路由 (P2 US2)[2m > [22m[2mGET /capabilities[2m > [22m[2m缺失 X-Backend-Id header 降级使用默认 tenant 并返回 200(P1 兼容)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/capabilities.test.ts[2m > [22m[2mcapabilities 路由 (P2 US2)[2m > [22m[2mGET /capabilities[2m > [22m[2m缺失 X-User-Id header 降级使用默认 user 并返回 200(P1 兼容)
+[22m[39m[backend-context] Using defaults for missing header(s): X-User-Id (req /capabilities)
+
+[90mstderr[2m | src/routes/capabilities.test.ts[2m > [22m[2mcapabilities 路由 (P2 US2)[2m > [22m[2mGET /capabilities[2m > [22m[2m缺失 X-User-Id header 降级使用默认 user 并返回 200(P1 兼容)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/capabilities.test.ts[2m > [22m[2mcapabilities 路由 (P2 US2)[2m > [22m[2mGET /capabilities[2m > [22m[2mtenant 不存在返回 404
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/capabilities.test.ts[2m > [22m[2mcapabilities 路由 (P2 US2)[2m > [22m[2mGET /capabilities[2m > [22m[2mRegistry 未就绪返回 503
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/capabilities.test.ts[2m > [22m[2mcapabilities 路由 (P2 US2)[2m > [22m[2mGET /capabilities[2m > [22m[2mtenant 绑定的 backendId 不存在返回 503(配置不一致)
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/capabilities.test.ts[2m > [22m[2mGET /capabilities — RAG 可用性合并[2m > [22m[2m租户解析不到 intellect-rag 后端时,RAG 依赖能力置 false(multiTenant 保留)
+[22m[39m[member-id-resolver] no session in context
+
+ [32m✓[39m src/services/kg-health.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 71[2mms[22m[39m
+[90mstderr[2m | src/routes/capabilities.test.ts[2m > [22m[2mGET /capabilities — RAG 可用性合并[2m > [22m[2m合并逻辑不得 mutation discoverCapabilities 返回的共享配置对象
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/capabilities.test.ts[2m > [22m[2mGET /capabilities — RAG 可用性合并[2m > [22m[2mRAG 后端可用时,RAG 依赖能力以 RAG 后端声明为准(而非 enterprise 网关自声明)
+[22m[39m[member-id-resolver] no session in context
+
+ [32m✓[39m src/routes/capabilities.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 63[2mms[22m[39m
+ [32m✓[39m src/routes/admin-rest.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m src/routes/admin-kb-app.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+ [32m✓[39m src/routes/admin-users.test.ts [2m([22m[2m46 tests[22m[2m)[22m[32m 72[2mms[22m[39m
+ [32m✓[39m src/services/adapters/shared/sse-parser.integration.test.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 40[2mms[22m[39m
+[90mstdout[2m | src/routes/kg.test.ts[2m > [22m[2mkg gate[2m > [22m[2mreturns 404 when kg is disabled
+[22m[39m[kg.metric] {"event":"kg.gate.blocked","reason":"flag_disabled"}
+
+[90mstdout[2m | src/routes/kg.test.ts[2m > [22m[2mkg proxy[2m > [22m[2mreturns 503 with Retry-After when the upstream is unreachable
+[22m[39m[kg.metric] {"event":"kg.proxy.error","reason":"upstream_unreachable","prefix":"/api/kgmcp","tenant":"0","status":503}
+
+[90mstderr[2m | src/routes/kg.test.ts[2m > [22m[2mkg proxy[2m > [22m[2mreturns 503 with Retry-After when the upstream is unreachable
+[22m[39m[kg] upstream error GET /api/kgmcp/status: ECONNREFUSED
+
+[90mstdout[2m | src/routes/kg.test.ts[2m > [22m[2mkg proxy[2m > [22m[2mfails fast during the breaker cooldown window
+[22m[39m[kg.metric] {"event":"kg.proxy.error","reason":"upstream_unreachable","prefix":"/api/kgmcp","tenant":"0","status":503}
+
+[90mstderr[2m | src/routes/kg.test.ts[2m > [22m[2mkg proxy[2m > [22m[2mfails fast during the breaker cooldown window
+[22m[39m[kg] upstream error GET /api/kgmcp/status: ECONNREFUSED
+
+[90mstdout[2m | src/routes/kg.test.ts[2m > [22m[2mkg proxy[2m > [22m[2mfails fast during the breaker cooldown window
+[22m[39m[kg.metric] {"event":"kg.proxy.error","reason":"upstream_unreachable","prefix":"/api/kgmcp","tenant":"0","status":503}
+
+[90mstderr[2m | src/routes/kg.test.ts[2m > [22m[2mkg proxy[2m > [22m[2mfails fast during the breaker cooldown window
+[22m[39m[kg] upstream error GET /api/kgmcp/status: ECONNREFUSED
+
+[90mstdout[2m | src/routes/kg.test.ts[2m > [22m[2mkg proxy[2m > [22m[2mfails fast during the breaker cooldown window
+[22m[39m[kg.metric] {"event":"kg.proxy.error","reason":"upstream_unreachable","prefix":"/api/kgmcp","tenant":"0","status":503}
+
+[90mstderr[2m | src/routes/kg.test.ts[2m > [22m[2mkg proxy[2m > [22m[2mfails fast during the breaker cooldown window
+[22m[39m[kg] upstream error GET /api/kgmcp/status: ECONNREFUSED
+
+[90mstdout[2m | src/routes/kg.test.ts[2m > [22m[2mkg proxy[2m > [22m[2mfails fast during the breaker cooldown window
+[22m[39m[kg.metric] {"event":"kg.proxy.error","reason":"breaker_open","prefix":"/api/kgmcp","tenant":"0","status":503}
+
+[90mstdout[2m | src/routes/kg.test.ts[2m > [22m[2mkg proxy[2m > [22m[2mfails fast during the breaker cooldown window
+[22m[39m[kg.metric] {"event":"kg.proxy.error","reason":"upstream_unreachable","prefix":"/api/kgmcp","tenant":"0","status":503}
+
+[90mstderr[2m | src/routes/kg.test.ts[2m > [22m[2mkg proxy[2m > [22m[2mfails fast during the breaker cooldown window
+[22m[39m[kg] upstream error GET /api/kgmcp/status: ECONNREFUSED
+
+[90mstdout[2m | src/routes/kg.test.ts[2m > [22m[2mkg proxy[2m > [22m[2mpasses through upstream 4xx/5xx and strips set-cookie
+[22m[39m[kg.metric] {"event":"kg.proxy.error","reason":"upstream_5xx","prefix":"/api/kgmcp","tenant":"0","status":500}
+
+[90mstdout[2m | src/routes/kg.test.ts[2m > [22m[2mkg proxy[2m > [22m[2mreports misconfiguration as 503
+[22m[39m[kg.metric] {"event":"kg.proxy.error","reason":"misconfigured","prefix":"/api/kgmcp","tenant":"0","status":503}
+
+[90mstderr[2m | src/routes/kg.test.ts[2m > [22m[2mkg observability[2m > [22m[2memits kg.proxy.error on upstream failure without leaking the full path
+[22m[39m[kg] upstream error GET /api/taskcenter/tasks/42/detail: ECONNREFUSED
+
+[90mstderr[2m | src/routes/kg.test.ts[2m > [22m[2mkg observability[2m > [22m[2memits kg.proxy.error with breaker_open during cooldown
+[22m[39m[kg] upstream error GET /api/kgmcp/status: ECONNREFUSED
+
+[90mstderr[2m | src/routes/kg.test.ts[2m > [22m[2mkg observability[2m > [22m[2memits kg.proxy.error with breaker_open during cooldown
+[22m[39m[kg] upstream error GET /api/kgmcp/status: ECONNREFUSED
+
+[90mstderr[2m | src/routes/kg.test.ts[2m > [22m[2mkg observability[2m > [22m[2memits kg.proxy.error with breaker_open during cooldown
+[22m[39m[kg] upstream error GET /api/kgmcp/status: ECONNREFUSED
+
+ [32m✓[39m src/routes/kg.test.ts [2m([22m[2m23 tests[22m[2m)[22m[32m 34[2mms[22m[39m
+[90mstdout[2m | src/services/backend-store.test.ts[2m > [22m[2mJSONFileBackendStore[2m > [22m[2mload() 绑定关系校验[2m > [22m[2mcanvasBackendId 是 intellect-rag 类型时正常加载
+[22m[39m[backend-store] Loaded tenant: t1 (backend: intellect-rag-default)
+
+[90mstdout[2m | src/services/backend-store.test.ts[2m > [22m[2mJSONFileBackendStore[2m > [22m[2mload() 正常路径[2m > [22m[2m加载多个 tenant
+[22m[39m[backend-store] Loaded tenant: t1 (backend: intellect-rag-default)
+[backend-store] Loaded tenant: t2 (backend: intellect-enterprise-1)
+
+ [32m✓[39m src/services/backend-store.test.ts [2m([22m[2m32 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+[90mstderr[2m | src/routes/tgc-aihub.test.ts[2m > [22m[2mcreateTgcAihubRoutes[2m > [22m[2mproxies to the configured upstream and injects tenant/user headers
+[22m[39m[member-id-resolver] stores missing in context
+
+[90mstderr[2m | src/routes/tgc-aihub.test.ts[2m > [22m[2mcreateTgcAihubRoutes[2m > [22m[2mopens the breaker after repeated upstream failures
+[22m[39m[member-id-resolver] stores missing in context
+
+[90mstderr[2m | src/routes/tgc-aihub.test.ts[2m > [22m[2mcreateTgcAihubRoutes[2m > [22m[2mopens the breaker after repeated upstream failures
+[22m[39m[tgc-aihub] upstream error GET /api/v1/datasets: boom
+
+[90mstderr[2m | src/routes/tgc-aihub.test.ts[2m > [22m[2mcreateTgcAihubRoutes[2m > [22m[2mopens the breaker after repeated upstream failures
+[22m[39m[member-id-resolver] stores missing in context
+
+[90mstderr[2m | src/routes/tgc-aihub.test.ts[2m > [22m[2mcreateTgcAihubRoutes[2m > [22m[2mopens the breaker after repeated upstream failures
+[22m[39m[tgc-aihub] upstream error GET /api/v1/datasets: boom
+
+[90mstderr[2m | src/routes/tgc-aihub.test.ts[2m > [22m[2mcreateTgcAihubRoutes[2m > [22m[2mopens the breaker after repeated upstream failures
+[22m[39m[member-id-resolver] stores missing in context
+
+[90mstderr[2m | src/routes/tgc-aihub.test.ts[2m > [22m[2mcreateTgcAihubRoutes[2m > [22m[2mopens the breaker after repeated upstream failures
+[22m[39m[tgc-aihub] upstream error GET /api/v1/datasets: boom
+
+[90mstderr[2m | src/middleware/imt-canvas-session.test.ts[2m > [22m[2mauthSessionMiddleware → backendContextMiddleware 组合(方案 A C1)[2m > [22m[2m有 imt_ cookie 时,先挂 session 中间件后 backendContext 注入 sessionToken
+[22m[39m[member-id-resolver] stores missing in context
+
+[90mstderr[2m | src/routes/tgc-aihub.test.ts[2m > [22m[2mcreateTgcAihubGate[2m > [22m[2mpasses through when enabled
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/routes/tgc-aihub.test.ts[2m > [22m[2mcreateTgcAihubGate[2m > [22m[2mpasses through when enabled
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/middleware/imt-canvas-session.test.ts[2m > [22m[2mauthSessionMiddleware → backendContextMiddleware 组合(方案 A C1)[2m > [22m[2m无 cookie 时不注入 sessionToken(现行为,避免误注入超管兜底之外的身份)
+[22m[39m[member-id-resolver] no session in context
+
+ [32m✓[39m src/middleware/imt-canvas-session.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+[90mstderr[2m | src/routes/harness-admin.test.ts[2m > [22m[2mharness-admin 路由 (P2 US1)[2m > [22m[2mPOST /admin/harness-backends[2m > [22m[2m合法表单新增成功,触发 saveConfig + load 热加载 + invalidate
+[22m[39m[harness-admin:POST] Ignoring frontend-provided adminTokenEnvVar="HARNESS_NEW_TOKEN" for backend "intellect-rag-new"; BFF auto-generates HARNESS_<ID>_TOKEN.
+
+ [32m✓[39m src/routes/tgc-aihub.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 45[2mms[22m[39m
+[90mstderr[2m | src/routes/harness-admin.test.ts[2m > [22m[2mharness-admin 路由 (P2 US1)[2m > [22m[2mPOST /admin/harness-backends[2m > [22m[2m响应不含 adminToken 明文(即使有也不暴露)
+[22m[39m[harness-admin:POST] Ignoring frontend-provided adminTokenEnvVar="HARNESS_NEW_TOKEN" for backend "intellect-rag-new"; BFF auto-generates HARNESS_<ID>_TOKEN.
+
+[90mstderr[2m | src/routes/harness-admin.test.ts[2m > [22m[2mharness-admin 路由 (P2 US1)[2m > [22m[2mPOST /admin/harness-backends[2m > [22m[2mPOST 自动生成 adminTokenEnvVar = HARNESS_<ID>_TOKEN(忽略 body 中的值)
+[22m[39m[harness-admin:POST] Ignoring frontend-provided adminTokenEnvVar="HARNESS_NEW_TOKEN" for backend "intellect-rag-new"; BFF auto-generates HARNESS_<ID>_TOKEN.
+
+ [32m✓[39m src/routes/kb-connection.test.ts [2m([22m[2m26 tests[22m[2m)[22m[32m 52[2mms[22m[39m
+ [32m✓[39m src/routes/proxy.test.ts [2m([22m[2m37 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+ [32m✓[39m src/routes/harness-admin.test.ts [2m([22m[2m34 tests[22m[2m)[22m[32m 65[2mms[22m[39m
+ [32m✓[39m src/routes/canvas.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+[90mstderr[2m | src/routes/uid.test.ts[2m > [22m[2muid 断言代理路由[2m > [22m[2m上游超时 → 504 UID_UPSTREAM_TIMEOUT
+[22m[39m[uid] upstream timeout GET /api/me
+
+[90mstderr[2m | src/routes/uid.test.ts[2m > [22m[2muid 断言代理路由[2m > [22m[2m上游 3xx → 502 UID_UPSTREAM_REDIRECT,不跟随
+[22m[39m[uid] upstream redirect rejected GET /api/me: status=302
+
+[90mstderr[2m | src/routes/aihub.test.ts[2m > [22m[2maihub proxy[2m > [22m[2mallows POST only on admin paths (then enforces session)
+[22m[39m{"event":"auth.reject","feature":"aihub","ts":"2026-12-26T00:41:13.514Z","requestId":"ab68c9ba-4f77-421f-b92d-1d779204c2f7","method":"POST","path":"/aihub/admin/seed/import","reason":"missing_session"}
+
+[90mstderr[2m | src/routes/aihub.test.ts[2m > [22m[2maihub proxy[2m > [22m[2mallows POST on the favorite toggle route only
+[22m[39m{"event":"auth.reject","feature":"aihub","ts":"2026-12-26T00:41:13.517Z","requestId":"f13d2958-aaac-4ba4-9923-9e95e563c929","method":"POST","path":"/aihub/assets/abc/favorite","reason":"missing_session"}
+
+[90mstderr[2m | src/routes/aihub.test.ts[2m > [22m[2maihub proxy[2m > [22m[2mallows M2 write routes and blocks other writes
+[22m[39m{"event":"auth.reject","feature":"aihub","ts":"2026-12-26T00:41:13.520Z","requestId":"980630a1-b537-43a7-a572-b27d089efa54","method":"POST","path":"/aihub/assets","reason":"missing_session"}
+
+[90mstderr[2m | src/routes/aihub.test.ts[2m > [22m[2maihub proxy[2m > [22m[2mallows M2 write routes and blocks other writes
+[22m[39m{"event":"auth.reject","feature":"aihub","ts":"2026-12-26T00:41:13.520Z","requestId":"d89ddb37-44c2-41e4-b1f8-667b8bf7cafc","method":"PATCH","path":"/aihub/assets/abc","reason":"missing_session"}
+
+[90mstderr[2m | src/routes/aihub.test.ts[2m > [22m[2maihub proxy[2m > [22m[2mallows M2 write routes and blocks other writes
+[22m[39m{"event":"auth.reject","feature":"aihub","ts":"2026-12-26T00:41:13.520Z","requestId":"7e9b784d-df9b-4e14-9d22-30270ec3b708","method":"POST","path":"/aihub/assets/abc/actions/download","reason":"missing_session"}
+
+[90mstderr[2m | src/routes/aihub.test.ts[2m > [22m[2maihub proxy[2m > [22m[2mallows M2 write routes and blocks other writes
+[22m[39m{"event":"auth.reject","feature":"aihub","ts":"2026-12-26T00:41:13.520Z","requestId":"f2927cfb-442d-4ff3-b958-4f864414686f","method":"POST","path":"/aihub/assets/abc/install","reason":"missing_session"}
+
+[90mstderr[2m | src/routes/aihub.test.ts[2m > [22m[2maihub proxy[2m > [22m[2mallows M2 write routes and blocks other writes
+[22m[39m{"event":"auth.reject","feature":"aihub","ts":"2026-12-26T00:41:13.521Z","requestId":"84432c30-f37c-45a2-aa4c-bc2cdb1e65d2","method":"POST","path":"/aihub/assets/abc/publish","reason":"missing_session"}
+
+[90mstderr[2m | src/routes/aihub.test.ts[2m > [22m[2maihub proxy[2m > [22m[2mallows M2 write routes and blocks other writes
+[22m[39m{"event":"auth.reject","feature":"aihub","ts":"2026-12-26T00:41:13.521Z","requestId":"76cb828e-5559-4e92-9083-93bbc1d7adb6","method":"POST","path":"/aihub/skills","reason":"missing_session"}
+
+[90mstderr[2m | src/routes/aihub.test.ts[2m > [22m[2maihub proxy[2m > [22m[2mallows M2 write routes and blocks other writes
+[22m[39m{"event":"auth.reject","feature":"aihub","ts":"2026-12-26T00:41:13.521Z","requestId":"9b1cc45d-3acd-4578-a4e1-45dc0edb0178","method":"POST","path":"/aihub/installations/inst-1/open","reason":"missing_session"}
+
+[90mstderr[2m | src/routes/aihub.test.ts[2m > [22m[2maihub proxy[2m > [22m[2mallows M2 write routes and blocks other writes
+[22m[39m{"event":"auth.reject","feature":"aihub","ts":"2026-12-26T00:41:13.521Z","requestId":"8b768504-9cb4-46ca-ab86-8775f3aea86d","method":"DELETE","path":"/aihub/installations/inst-1","reason":"missing_session"}
+
+[90mstderr[2m | src/routes/aihub.test.ts[2m > [22m[2maihub proxy[2m > [22m[2mallows M2 write routes and blocks other writes
+[22m[39m{"event":"auth.reject","feature":"aihub","ts":"2026-12-26T00:41:13.521Z","requestId":"4856661b-a1f0-474e-a386-7fb5f12bc895","method":"POST","path":"/api/bff/aihub/chat/completions","reason":"missing_session"}
+
+[90mstderr[2m | src/routes/aihub.test.ts[2m > [22m[2maihub proxy[2m > [22m[2mallows M2 write routes and blocks other writes
+[22m[39m{"event":"auth.reject","feature":"aihub","ts":"2026-12-26T00:41:13.521Z","requestId":"0618f4ba-473a-42d6-8b67-c538b7364ab3","method":"DELETE","path":"/aihub/chat/sessions/api_1","reason":"missing_session"}
+
+[90mstderr[2m | src/routes/aihub.test.ts[2m > [22m[2maihub proxy[2m > [22m[2mforwards request body for write methods and omits it for GET
+[22m[39m[member-id-resolver] stores missing in context
+
+ [32m✓[39m src/routes/uid.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 40[2mms[22m[39m
+[90mstderr[2m | src/routes/aihub.test.ts[2m > [22m[2maihub proxy[2m > [22m[2mforwards request body for write methods and omits it for GET
+[22m[39m[member-id-resolver] stores missing in context
+
+[90mstderr[2m | src/routes/aihub.test.ts[2m > [22m[2maihub proxy[2m > [22m[2mrejects streamed request bodies above the proxy limit
+[22m[39m[member-id-resolver] stores missing in context
+
+[90mstderr[2m | src/routes/aihub.test.ts[2m > [22m[2maihub proxy[2m > [22m[2mmaps upstream network failure to 502
+[22m[39m[member-id-resolver] stores missing in context
+
+[90mstderr[2m | src/routes/aihub.test.ts[2m > [22m[2maihub proxy[2m > [22m[2mmaps upstream network failure to 502
+[22m[39m[aihub] upstream error GET /api/v1/aihub/meta: connect ECONNREFUSED
+
+[90mstderr[2m | src/routes/aihub.test.ts[2m > [22m[2maihub proxy[2m > [22m[2minjects assertion and forwards to /api/v1/aihub
+[22m[39m[member-id-resolver] stores missing in context
+
+ [32m✓[39m src/routes/aihub.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+[90mstderr[2m | src/services/adapters/intellect-enterprise/intellect-enterprise-adapter.test.ts[2m > [22m[2mIntellectEnterpriseAdapter cancelMessage/submitClarify 加固[2m > [22m[2mcancelMessage 跨租户未命中:不发起 stop(S1 租户隔离)
+[22m[39m[IntellectEnterpriseAdapter] cancelMessage: no run tracked for tenant-002:sess-1 (client abort only)
+
+[90mstderr[2m | src/services/adapters/intellect-enterprise/intellect-enterprise-adapter.test.ts[2m > [22m[2mIntellectEnterpriseAdapter cancelMessage/submitClarify 加固[2m > [22m[2mcancelMessage 无映射(BFF 重启/降级路径):不发起请求且不抛异常
+[22m[39m[IntellectEnterpriseAdapter] cancelMessage: no run tracked for tenant-001:unknown-session (client abort only)
+
+[90mstderr[2m | src/services/adapters/intellect-enterprise/intellect-enterprise-adapter.test.ts[2m > [22m[2mIntellectEnterpriseAdapter cancelMessage/submitClarify 加固[2m > [22m[2mcancelMessage 二次调用:映射一次性消费,第二次未命中
+[22m[39m[IntellectEnterpriseAdapter] cancelMessage: no run tracked for tenant-001:sess-1 (client abort only)
+
+ [32m✓[39m src/services/adapters/intellect-enterprise/intellect-enterprise-adapter.test.ts [2m([22m[2m53 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+[90mstdout[2m | src/services/rag-token-provider.login-base.test.ts[2m > [22m[2mrag-token-provider doLogin RULES 感知基址[2m > [22m[2mauth 在 RULES 表内时登录打 Go 上游
+[22m[39m[rag-token] Logging into intellect-rag as admin@example.com...
+
+[90mstdout[2m | src/services/rag-token-provider.login-base.test.ts[2m > [22m[2mrag-token-provider doLogin RULES 感知基址[2m > [22m[2mauth 在 RULES 表内时登录打 Go 上游
+[22m[39m[rag-token] RAG login successful, token cached
+
+[90mstdout[2m | src/services/rag-token-provider.login-base.test.ts[2m > [22m[2mrag-token-provider doLogin RULES 感知基址[2m > [22m[2mRULES 为空时回退 INTELLECT_RAG_URL
+[22m[39m[rag-token] Logging into intellect-rag as admin@example.com...
+
+[90mstdout[2m | src/services/rag-token-provider.login-base.test.ts[2m > [22m[2mrag-token-provider doLogin RULES 感知基址[2m > [22m[2mRULES 为空时回退 INTELLECT_RAG_URL
+[22m[39m[rag-token] RAG login successful, token cached
+
+ [32m✓[39m src/services/rag-token-provider.login-base.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m src/services/uid-assertion.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 35[2mms[22m[39m
+[90mstderr[2m | src/services/system-services-resolve.test.ts[2m > [22m[2msystem-services-resolve[2m > [22m[2misExplicitEnv:非空才算显式;空串/undefined 为隐式
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/ss-resolve-AeC6Q2/system-services.json, using defaults
+
+[90mstderr[2m | src/services/system-services-resolve.test.ts[2m > [22m[2msystem-services-resolve[2m > [22m[2mruntimeParams 白名单:P1 仅 aistack.enabled
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/ss-resolve-YFtL90/system-services.json, using defaults
+
+[90mstderr[2m | src/services/system-services-resolve.test.ts[2m > [22m[2msystem-services-resolve[2m > [22m[2mA11:env 与 UI 均未配置时,全部为 default 且值为空
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/ss-resolve-921Ig9/system-services.json, using defaults
+
+[90mstderr[2m | src/services/system-services-resolve.test.ts[2m > [22m[2msystem-services-resolve[2m > [22m[2menv 显式 > UI > 默认(baseUrl)
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/ss-resolve-IoZZPc/system-services.json, using defaults
+
+[90mstderr[2m | src/services/system-services-resolve.test.ts[2m > [22m[2msystem-services-resolve[2m > [22m[2menabled:env 字面 true 显式生效;UI 走 runtimeParams.enabled
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/ss-resolve-QJ0PHu/system-services.json, using defaults
+
+[90mstderr[2m | src/services/system-services-resolve.test.ts[2m > [22m[2msystem-services-resolve[2m > [22m[2m密钥:vault 镜像作为 UI 值,env 显式时优先
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/ss-resolve-g5ZhX0/system-services.json, using defaults
+
+[90mstderr[2m | src/services/system-services-resolve.test.ts[2m > [22m[2msystem-services-resolve[2m > [22m[2mhydrate:从 vault 读回 bearer 凭据填充镜像;失败按未配置
+[22m[39m[system-services-store] Config file not found: /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/ss-resolve-NEPFGH/system-services.json, using defaults
+
+ [32m✓[39m src/services/system-services-resolve.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m src/routes/projects.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m src/routes/teams.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m src/routes/invites.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m src/routes/platform.test.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m src/services/harness-store.test.ts [2m([22m[2m26 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m src/middleware/uid-gate.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m src/services/adapter-registry.test.ts [2m([22m[2m29 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+[90mstderr[2m | src/routes/sso-admin.test.ts[2m > [22m[2msso-admin v1.4 管理页扩展[2m > [22m[2mV-05: GET /admin/sso/providers → 裁剪视图;无绑定 → 400;上游失败 → 502
+[22m[39m[sso-admin] providers fetch failed: provider list returned 500
+
+ [32m✓[39m src/routes/sso-admin.test.ts [2m([22m[2m23 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+ [32m✓[39m src/routes/service-health.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m src/services/adapters/intellect-community/intellect-community-adapter.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+[90mstdout[2m | src/routes/aistack.test.ts[2m > [22m[2mcreateAistackRoutes[2m > [22m[2mstreams inference responses without buffering the SSE body
+[22m[39m{"event":"aistack.proxy","method":"POST","path":"/v1/chat/completions","status":200,"tenant":"0","user":"member-1","role":"member","keyTier":"read","requestId":"6d409744-4672-4042-a6e6-1b4448372a85"}
+
+[90mstdout[2m | src/routes/aistack.test.ts[2m > [22m[2mcreateAistackRoutes[2m > [22m[2mallows inference POST while management writes stay disabled
+[22m[39m{"event":"aistack.proxy","method":"POST","path":"/v1/chat/completions","status":200,"tenant":"0","user":"member-1","role":"member","keyTier":"read","requestId":"7964fd5f-6946-44e1-8f63-f254275fc1e1"}
+
+[90mstdout[2m | src/routes/aistack.test.ts[2m > [22m[2mcreateAistackRoutes[2m > [22m[2mblocks sensitive reads by default
+[22m[39m{"event":"aistack.proxy.denied","method":"GET","path":"/v2/gpu-instance-ssh-public-keys","status":403,"reason":"sensitive_disabled"}
+
+[90mstderr[2m | src/routes/aistack.test.ts[2m > [22m[2mcreateAistackRoutes[2m > [22m[2mopens the breaker after repeated upstream failures
+[22m[39m[aistack] upstream error GET /v2/models: boom
+
+[90mstderr[2m | src/routes/aistack.test.ts[2m > [22m[2mcreateAistackRoutes[2m > [22m[2mopens the breaker after repeated upstream failures
+[22m[39m[aistack] upstream error GET /v2/models: boom
+
+[90mstderr[2m | src/routes/aistack.test.ts[2m > [22m[2mcreateAistackRoutes[2m > [22m[2mopens the breaker after repeated upstream failures
+[22m[39m[aistack] upstream error GET /v2/models: boom
+
+[90mstderr[2m | src/routes/aistack.test.ts[2m > [22m[2mcreateAistackGate[2m > [22m[2mpasses through when enabled
+[22m[39m[member-id-resolver] no session in context
+
+[90mstdout[2m | src/routes/aistack.test.ts[2m > [22m[2mcreateAistackGate[2m > [22m[2mpasses through when enabled
+[22m[39m{"event":"aistack.proxy","method":"GET","path":"/v2/models","status":200,"tenant":"0","user":"anonymous","role":"unknown","keyTier":"read","requestId":"f0408c3e-6956-4b91-bfe7-9aa4b8330274"}
+
+ [32m✓[39m src/routes/aistack.test.ts [2m([22m[2m28 tests[22m[2m)[22m[32m 43[2mms[22m[39m
+[90mstderr[2m | src/services/idp-outbound-auth.test.ts[2m > [22m[2mD2 出站 Authorization 选择[2m > [22m[2m刷新失败 → fail-closed（空 Authorization）
+[22m[39m[idp-outbound-auth] refresh failed (invalid_grant); denying request (fail-closed)
+
+[90mstderr[2m | src/services/idp-outbound-auth.test.ts[2m > [22m[2mD2 出站 Authorization 选择[2m > [22m[2m已过期且无 refresh token → fail-closed（不回退 imt_token）
+[22m[39m[idp-outbound-auth] access token expired without refresh token; denying request
+
+ [32m✓[39m src/services/idp-outbound-auth.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m src/services/canvas-sse-audit.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m src/services/idp-client.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+[90mstdout[2m | src/services/bootstrap-token.test.ts[2m > [22m[2mBootstrapTokenManager (spec-010 v8 B-1)[2m > [22m[2mgenerate 返回 64 字符 hex 字符串并持久化到文件
+[22m[39m════════════════════════════════════════════════════
+  首次安装检测到无后端配置,已启用 Bootstrap 模式
+  Token(前 8 位):ef6b724c...67c7
+  完整 token 请从文件读取:/Users/simon/project/agentui/bff/data/.bootstrap-token
+  TTL:3600s,超时自动失效
+  向导端点 /api/bff/admin/wizard/setup 接受此 token 鉴权
+  首个后端配置完成后,此 token 自动失效
+════════════════════════════════════════════════════
+
+[90mstdout[2m | src/services/bootstrap-token.test.ts[2m > [22m[2mBootstrapTokenManager (spec-010 v8 B-1)[2m > [22m[2mverify 正确 token 返回 true,且 token 立即失效(一次性,文件删除)
+[22m[39m════════════════════════════════════════════════════
+  首次安装检测到无后端配置,已启用 Bootstrap 模式
+  Token(前 8 位):89068afb...ab5c
+  完整 token 请从文件读取:/Users/simon/project/agentui/bff/data/.bootstrap-token
+  TTL:3600s,超时自动失效
+  向导端点 /api/bff/admin/wizard/setup 接受此 token 鉴权
+  首个后端配置完成后,此 token 自动失效
+════════════════════════════════════════════════════
+
+[90mstdout[2m | src/services/bootstrap-token.test.ts[2m > [22m[2mBootstrapTokenManager (spec-010 v8 B-1)[2m > [22m[2mverify 错误 token 返回 false,token 不失效
+[22m[39m════════════════════════════════════════════════════
+  首次安装检测到无后端配置,已启用 Bootstrap 模式
+  Token(前 8 位):dc8ef13d...431a
+  完整 token 请从文件读取:/Users/simon/project/agentui/bff/data/.bootstrap-token
+  TTL:3600s,超时自动失效
+  向导端点 /api/bff/admin/wizard/setup 接受此 token 鉴权
+  首个后端配置完成后,此 token 自动失效
+════════════════════════════════════════════════════
+
+[90mstdout[2m | src/services/bootstrap-token.test.ts[2m > [22m[2mBootstrapTokenManager (spec-010 v8 B-1)[2m > [22m[2mmatches 正确 token 返回 true 且不消费(可重复匹配,文件保留)
+[22m[39m════════════════════════════════════════════════════
+  首次安装检测到无后端配置,已启用 Bootstrap 模式
+  Token(前 8 位):56594e75...e357
+  完整 token 请从文件读取:/Users/simon/project/agentui/bff/data/.bootstrap-token
+  TTL:3600s,超时自动失效
+  向导端点 /api/bff/admin/wizard/setup 接受此 token 鉴权
+  首个后端配置完成后,此 token 自动失效
+════════════════════════════════════════════════════
+
+[90mstdout[2m | src/services/bootstrap-token.test.ts[2m > [22m[2mBootstrapTokenManager (spec-010 v8 B-1)[2m > [22m[2mmatches 错误 token 返回 false 且不消费
+[22m[39m════════════════════════════════════════════════════
+  首次安装检测到无后端配置,已启用 Bootstrap 模式
+  Token(前 8 位):edf43846...978d
+  完整 token 请从文件读取:/Users/simon/project/agentui/bff/data/.bootstrap-token
+  TTL:3600s,超时自动失效
+  向导端点 /api/bff/admin/wizard/setup 接受此 token 鉴权
+  首个后端配置完成后,此 token 自动失效
+════════════════════════════════════════════════════
+
+[90mstdout[2m | src/services/bootstrap-token.test.ts[2m > [22m[2mBootstrapTokenManager (spec-010 v8 B-1)[2m > [22m[2mmatches 过期 token 返回 false 并清理文件
+[22m[39m════════════════════════════════════════════════════
+  首次安装检测到无后端配置,已启用 Bootstrap 模式
+  Token(前 8 位):9e22e4a5...9e73
+  完整 token 请从文件读取:/Users/simon/project/agentui/bff/data/.bootstrap-token
+  TTL:3600s,超时自动失效
+  向导端点 /api/bff/admin/wizard/setup 接受此 token 鉴权
+  首个后端配置完成后,此 token 自动失效
+════════════════════════════════════════════════════
+[Bootstrap] Token expired (TTL exceeded), invalidated
+
+[90mstdout[2m | src/services/bootstrap-token.test.ts[2m > [22m[2mBootstrapTokenManager (spec-010 v8 B-1)[2m > [22m[2mTTL 过期后 verify 返回 false 并清理文件
+[22m[39m════════════════════════════════════════════════════
+  首次安装检测到无后端配置,已启用 Bootstrap 模式
+  Token(前 8 位):5bfaf338...03af
+  完整 token 请从文件读取:/Users/simon/project/agentui/bff/data/.bootstrap-token
+  TTL:3600s,超时自动失效
+  向导端点 /api/bff/admin/wizard/setup 接受此 token 鉴权
+  首个后端配置完成后,此 token 自动失效
+════════════════════════════════════════════════════
+[Bootstrap] Token expired (TTL exceeded), invalidated
+
+[90mstdout[2m | src/services/bootstrap-token.test.ts[2m > [22m[2mBootstrapTokenManager (spec-010 v8 B-1)[2m > [22m[2mBOOTSTRAP_TOKEN_TTL_SECONDS 可配置 TTL
+[22m[39m════════════════════════════════════════════════════
+  首次安装检测到无后端配置,已启用 Bootstrap 模式
+  Token(前 8 位):955bef3e...3545
+  完整 token 请从文件读取:/Users/simon/project/agentui/bff/data/.bootstrap-token
+  TTL:60s,超时自动失效
+  向导端点 /api/bff/admin/wizard/setup 接受此 token 鉴权
+  首个后端配置完成后,此 token 自动失效
+════════════════════════════════════════════════════
+[Bootstrap] Token expired (TTL exceeded), invalidated
+
+[90mstdout[2m | src/services/bootstrap-token.test.ts[2m > [22m[2mBootstrapTokenManager (spec-010 v8 B-1)[2m > [22m[2mgenerate 已有未过期 token 时返回现有 token(幂等)
+[22m[39m════════════════════════════════════════════════════
+  首次安装检测到无后端配置,已启用 Bootstrap 模式
+  Token(前 8 位):a6292c31...6820
+  完整 token 请从文件读取:/Users/simon/project/agentui/bff/data/.bootstrap-token
+  TTL:3600s,超时自动失效
+  向导端点 /api/bff/admin/wizard/setup 接受此 token 鉴权
+  首个后端配置完成后,此 token 自动失效
+════════════════════════════════════════════════════
+
+[90mstdout[2m | src/services/bootstrap-token.test.ts[2m > [22m[2mBootstrapTokenManager (spec-010 v8 B-1)[2m > [22m[2m新实例可验证旧实例生成的 token(进程重启模拟)
+[22m[39m════════════════════════════════════════════════════
+  首次安装检测到无后端配置,已启用 Bootstrap 模式
+  Token(前 8 位):3ad647eb...ca48
+  完整 token 请从文件读取:/Users/simon/project/agentui/bff/data/.bootstrap-token
+  TTL:3600s,超时自动失效
+  向导端点 /api/bff/admin/wizard/setup 接受此 token 鉴权
+  首个后端配置完成后,此 token 自动失效
+════════════════════════════════════════════════════
+
+ [32m✓[39m src/services/bootstrap-token.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+[90mstderr[2m | src/services/token-vault-encrypted.test.ts[2m > [22m[2mEncryptedFileTokenVault (B-5)[2m > [22m[2m缺少 HARNESS_TOKEN_ENCRYPTION_KEY 时自动生成密钥(dev 模式)
+[22m[39m[token-vault] HARNESS_TOKEN_ENCRYPTION_KEY not set; using auto-generated key at /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/token-vault-test-1798245674285-bh5v5jiaqj.json. For production, set HARNESS_TOKEN_ENCRYPTION_KEY env var.
+
+[90mstderr[2m | src/services/token-vault-encrypted.test.ts[2m > [22m[2mEncryptedFileTokenVault (B-5)[2m > [22m[2m自动生成密钥持久化:新实例复用同一密钥文件
+[22m[39m[token-vault] HARNESS_TOKEN_ENCRYPTION_KEY not set; using auto-generated key at /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/token-vault-test-1798245674285-pq5du11s3mf.json. For production, set HARNESS_TOKEN_ENCRYPTION_KEY env var.
+
+[90mstderr[2m | src/services/token-vault-encrypted.test.ts[2m > [22m[2mEncryptedFileTokenVault (B-5)[2m > [22m[2m自动生成密钥持久化:新实例复用同一密钥文件
+[22m[39m[token-vault] HARNESS_TOKEN_ENCRYPTION_KEY not set; using auto-generated key at /var/folders/53/m7kp4w0d2n39bx4chrnlfscw0000gn/T/token-vault-test-1798245674285-pq5du11s3mf.json. For production, set HARNESS_TOKEN_ENCRYPTION_KEY env var.
+
+ [32m✓[39m src/services/token-vault-encrypted.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+[90mstderr[2m | src/services/membership-resolver.test.ts[2m > [22m[2mresolveMemberships[2m > [22m[2mteams 返回 500 时返回 undefined
+[22m[39m[membership-resolver] /api/teams failed: 500 Internal Server Error
+
+[90mstderr[2m | src/services/membership-resolver.test.ts[2m > [22m[2mresolveMemberships[2m > [22m[2mteams 网络错误时返回 undefined
+[22m[39m[membership-resolver] /api/teams fetch rejected: ECONNREFUSED
+
+[90mstderr[2m | src/services/membership-resolver.test.ts[2m > [22m[2mresolveMemberships[2m > [22m[2mprojects 网络错误时不阻塞,仍返回 teams 结果(空 projectIds)
+[22m[39m[membership-resolver] /api/projects fetch rejected: projects ECONNREFUSED
+
+[90mstderr[2m | src/services/membership-resolver.test.ts[2m > [22m[2mresolveMemberships[2m > [22m[2mprojects 返回 503(功能未启用)时不阻塞,仍返回 teams 结果
+[22m[39m[membership-resolver] /api/projects returned 503, project validation will be skipped
+
+[90mstderr[2m | src/services/membership-resolver.test.ts[2m > [22m[2mresolveMemberships[2m > [22m[2mteams JSON 解析失败时返回 undefined
+[22m[39m[membership-resolver] /api/teams JSON parse error: Invalid JSON
+
+[90mstderr[2m | src/services/membership-resolver.test.ts[2m > [22m[2mresolveMemberships[2m > [22m[2mprojects JSON 解析失败时不阻塞,仍返回 teams 结果(空 projectIds)
+[22m[39m[membership-resolver] /api/projects JSON parse error: Invalid JSON
+
+ [32m✓[39m src/services/membership-resolver.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+[90mstderr[2m | src/routes/aidevops.test.ts[2m > [22m[2maidevops dataset detail fallback[2m > [22m[2mresolves a 500 detail response from the paged dataset list
+[22m[39m[aidevops] dataset detail fallback used for /dataset_modelview/api/5
+
+ [32m✓[39m src/routes/tenant-bindings.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+[90mstderr[2m | src/services/adapters/intellect-enterprise/parse-intellect-enterprise-run-events-sse.test.ts[2m > [22m[2mparseIntellectEnterpriseRunEventsSSE[2m > [22m[2mclarify 事件(缺失 question)→ 产出 error chunk 而非静默跳过(M11 修复)
+[22m[39m[parseIntellectEnterpriseRunEventsSSE] clarify event missing question or clarify_id, skipping
+
+ [32m✓[39m src/services/adapters/intellect-enterprise/parse-intellect-enterprise-run-events-sse.test.ts [2m([22m[2m28 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m src/routes/aidevops.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+ [32m✓[39m src/services/adapters/shared/sse-parser-boundaries.integration.test.ts [2m([22m[2m61 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m src/routes/canvas-resume.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m src/services/adapters/agent-scope/agent-scope-adapter.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m src/services/adapters/hermes/hermes-adapter.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m src/services/uid-service-health.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/utils/response.integration.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+[90mstderr[2m | src/services/imt-session-map.test.ts[2m > [22m[2mimt 会话映射（A1+A4）[2m > [22m[2m记录 → 撤销返回全部令牌并清空
+[22m[39m[imt-session-map] record sub=e2epwd001 token=imt_a… count=1 at=2026-12-26T00:41:14.574Z
+[imt-session-map] record sub=e2epwd001 token=imt_b… count=2 at=2026-12-26T00:41:14.576Z
+[imt-session-map] record sub=other token=imt_c… count=1 at=2026-12-26T00:41:14.576Z
+
+[90mstderr[2m | src/services/imt-session-map.test.ts[2m > [22m[2mimt 会话映射（A1+A4）[2m > [22m[2m重复记录同一令牌去重
+[22m[39m[imt-session-map] record sub=e2epwd001 token=imt_a… count=1 at=2026-12-26T00:41:14.579Z
+[imt-session-map] record sub=e2epwd001 token=imt_a… count=1 at=2026-12-26T00:41:14.579Z
+
+[90mstderr[2m | src/services/imt-session-map.test.ts[2m > [22m[2mimt 会话映射（A1+A4）[2m > [22m[2m持久化跨实例（重开文件读取）
+[22m[39m[imt-session-map] record sub=e2epwd001 token=imt_persist… count=1 at=2026-12-26T00:41:14.582Z
+
+[90mstderr[2m | src/services/imt-session-map.test.ts[2m > [22m[2mimt 会话映射（A1+A4）[2m > [22m[2mlookup 与 remove 分离：撤销失败可保留映射待重试（评审 F-R1）
+[22m[39m[imt-session-map] record sub=e2epwd001 token=imt_keep… count=1 at=2026-12-26T00:41:14.584Z
+
+[90mstderr[2m | src/services/imt-session-map.test.ts[2m > [22m[2mimt 会话映射（A1+A4）[2m > [22m[2m记录超过上限丢弃最旧（评审 F-Q1）
+[22m[39m[imt-session-map] record sub=e2epwd001 token=imt_0… count=1 at=2026-12-26T00:41:14.584Z
+[imt-session-map] record sub=e2epwd001 token=imt_1… count=2 at=2026-12-26T00:41:14.584Z
+[imt-session-map] record sub=e2epwd001 token=imt_2… count=3 at=2026-12-26T00:41:14.586Z
+[imt-session-map] record sub=e2epwd001 token=imt_3… count=4 at=2026-12-26T00:41:14.586Z
+[imt-session-map] record sub=e2epwd001 token=imt_4… count=5 at=2026-12-26T00:41:14.586Z
+[imt-session-map] record sub=e2epwd001 token=imt_5… count=6 at=2026-12-26T00:41:14.586Z
+[imt-session-map] record sub=e2epwd001 token=imt_6… count=7 at=2026-12-26T00:41:14.587Z
+[imt-session-map] record sub=e2epwd001 token=imt_7… count=8 at=2026-12-26T00:41:14.587Z
+[imt-session-map] record sub=e2epwd001 token=imt_8… count=8 at=2026-12-26T00:41:14.587Z
+[imt-session-map] record sub=e2epwd001 token=imt_9… count=8 at=2026-12-26T00:41:14.589Z
+
+ [32m✓[39m src/services/imt-session-map.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+[90mstderr[2m | src/services/uid-assertion-exchange.test.ts[2m > [22m[2mresolveUidAssertion (B1)[2m > [22m[2mreturns null when the exchange is rejected (falls back to the old channel)
+[22m[39m[uid-assertion-exchange] exchange failed for aud=rag: invalid_audience
+
+[90mstderr[2m | src/services/idp-token-store.test.ts[2m > [22m[2mD2 IdP token 服务端存储[2m > [22m[2m密钥错误时读取为空且不崩溃
+[22m[39m[idp-token-store] decrypt failed (wrong BFF_IDP_TOKEN_STORE_KEY?): error:1C800064:Provider routines::bad decrypt
+
+[90mstderr[2m | src/services/idp-token-store.test.ts[2m > [22m[2mD2 IdP token 服务端存储[2m > [22m[2m加密文件缺少密钥时按空存储处理
+[22m[39m[idp-token-store] store is encrypted but BFF_IDP_TOKEN_STORE_KEY is missing
+
+[90mstderr[2m | src/services/uid-assertion-exchange.test.ts[2m > [22m[2mresolveUidAssertion (B1)[2m > [22m[2mbacks off after a failed exchange instead of retrying every request
+[22m[39m[uid-assertion-exchange] exchange failed for aud=rag: invalid_audience
+
+ [32m✓[39m src/services/uid-assertion-exchange.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m src/services/idp-token-store.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+[90mstderr[2m | src/routes/llm-proxy.test.ts[2m > [22m[2mGET /proxy/v1/models 聚合分支[2m > [22m[2m并行聚合:单 provider models 列举失败仅跳过该 provider
+[22m[39m[llm-proxy] models aggregate: provider b listing failed HTTP 500, skipped
+
+[90mstderr[2m | src/routes/llm-proxy.test.ts[2m > [22m[2mGET /proxy/v1/models 聚合分支[2m > [22m[2mfetch 抛错(如超时)时返回 502 信封
+[22m[39m[llm-proxy] ERROR models aggregate → http://localhost:9091 - connect refused
+
+ [32m✓[39m src/routes/llm-proxy.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m src/services/adapters/intellect-enterprise/parse-intellect-enterprise-sse.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m src/middleware/imt-session-guard.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+[90mstderr[2m | src/services/sso-providers.test.ts[2m > [22m[2msso-providers (§9 S1 safeFetch)[2m > [22m[2m缺 authorize_url 的渠道进 misconfigured 而非静默展示
+[22m[39m[sso-providers] provider broken missing authorize_url; hidden from channels
+
+ [32m✓[39m src/services/sso-providers.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/services/fs-windows-retry.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m src/services/adapters/intellect-enterprise/http-client.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+[90mstdout[2m | src/services/rag-fetch.test.ts[2m > [22m[2mrag-fetch[2m > [22m[2mresolveRagToken[2m > [22m[2m动态 login 抛错时降级到 HARNESS_INTELLECT_RAG_ADMIN_TOKEN env var
+[22m[39m[rag-fetch] dynamic token login failed, falling back to env var: login failed
+
+[90mstdout[2m | src/services/rag-fetch.test.ts[2m > [22m[2mrag-fetch[2m > [22m[2mresolveRagToken[2m > [22m[2m动态 login 失败且 env var 未设置时返回 null
+[22m[39m[rag-fetch] dynamic token login failed, falling back to env var: login failed
+
+[90mstdout[2m | src/services/rag-fetch.test.ts[2m > [22m[2mrag-fetch[2m > [22m[2mtoken 优先级[2m > [22m[2m动态 token 不可用时降级到 fallbackStaticToken
+[22m[39m[rag-fetch] dynamic token login failed, falling back to env var: not configured
+
+[90mstdout[2m | src/services/rag-fetch.test.ts[2m > [22m[2mrag-fetch[2m > [22m[2mtoken 优先级[2m > [22m[2m动态 token 与 fallbackStaticToken 都不可用时不注入 Authorization
+[22m[39m[rag-fetch] dynamic token login failed, falling back to env var: not configured
+
+ [32m✓[39m src/services/canvas-service.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m src/types/auth.cookie.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+[90mstdout[2m | src/services/rag-fetch.test.ts[2m > [22m[2mrag-fetch[2m > [22m[2m401 重试[2m > [22m[2m动态 token 场景下重试 login 失败时不重试,返回原 401
+[22m[39m[rag-fetch] dynamic token login failed, falling back to env var: login service down
+
+[90mstdout[2m | src/services/rag-fetch.test.ts[2m > [22m[2mrag-fetch[2m > [22m[2m401 重试[2m > [22m[2m静态 token (fallbackStaticToken) 场景下 401 不重试
+[22m[39m[rag-fetch] dynamic token login failed, falling back to env var: not configured
+
+[90mstdout[2m | src/services/rag-fetch.test.ts[2m > [22m[2mrag-fetch[2m > [22m[2m401 重试[2m > [22m[2m无 token 场景下 401 不重试
+[22m[39m[rag-fetch] dynamic token login failed, falling back to env var: not configured
+
+ [32m✓[39m src/routes/features.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+[90mstdout[2m | src/services/rag-fetch.test.ts[2m > [22m[2mrag-fetch[2m > [22m[2mbody 缓冲[2m > [22m[2mstring body 被缓冲到 Buffer
+[22m[39m[rag-fetch] dynamic token login failed, falling back to env var: not configured
+
+[90mstdout[2m | src/services/rag-fetch.test.ts[2m > [22m[2mrag-fetch[2m > [22m[2mbody 缓冲[2m > [22m[2m无 body 时不缓冲,fetch 收到 undefined
+[22m[39m[rag-fetch] dynamic token login failed, falling back to env var: not configured
+
+[90mstdout[2m | src/services/rag-fetch.test.ts[2m > [22m[2mrag-fetch[2m > [22m[2mbody 缓冲[2m > [22m[2mbufferBody=false 时不缓冲 body(用于不需要重试的 GET 场景)
+[22m[39m[rag-fetch] dynamic token login failed, falling back to env var: not configured
+
+[90mstdout[2m | src/services/rag-fetch.test.ts[2m > [22m[2mrag-fetch[2m > [22m[2mheaders 处理[2m > [22m[2m删除 host 头避免上游冲突
+[22m[39m[rag-fetch] dynamic token login failed, falling back to env var: not configured
+
+ [32m✓[39m src/services/rag-fetch.test.ts [2m([22m[2m28 tests[22m[2m)[22m[32m 39[2mms[22m[39m
+ [32m✓[39m src/services/adapters/intellect-rag/parse-canvas-workflow-sse.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m src/services/adapters/intellect-rag/intellect-rag-adapter.test.ts [2m([22m[2m41 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+[90mstderr[2m | src/services/member-id-resolver.test.ts[2m > [22m[2mresolveMemberId[2m > [22m[2m500 时返回 undefined 且不缓存
+[22m[39m[member-id-resolver] intellect-team /me failed: 500 Internal Server Error
+
+[90mstderr[2m | src/services/member-id-resolver.test.ts[2m > [22m[2mresolveMemberId[2m > [22m[2mfetch 网络错误时返回 undefined
+[22m[39m[member-id-resolver] intellect-team /me fetch error: ECONNREFUSED
+
+[90mstderr[2m | src/services/member-id-resolver.test.ts[2m > [22m[2mresolveMemberId[2m > [22m[2m响应缺少 member_id 时返回 undefined
+[22m[39m[member-id-resolver] intellect-team /me returned invalid response: missing or invalid id { role: [32m'member'[39m }
+
+[90mstderr[2m | src/services/member-id-resolver.test.ts[2m > [22m[2mresolveMemberId[2m > [22m[2mmember_id 为空字符串时返回 undefined
+[22m[39m[member-id-resolver] intellect-team /me returned invalid response: missing or invalid id { id: [32m''[39m, role: [32m'member'[39m }
+
+[90mstderr[2m | src/services/member-id-resolver.test.ts[2m > [22m[2mresolveMemberId[2m > [22m[2mJSON 解析失败时返回 undefined
+[22m[39m[member-id-resolver] intellect-team /me JSON parse error: Invalid JSON
+
+[90mstderr[2m | src/services/member-id-resolver.test.ts[2m > [22m[2mresolveMemberIdFromContext[2m > [22m[2m无 session 时返回 undefined
+[22m[39m[member-id-resolver] no session in context
+
+[90mstderr[2m | src/services/member-id-resolver.test.ts[2m > [22m[2mresolveMemberIdFromContext[2m > [22m[2m企业版 session 缺少 backendStore 时返回 undefined
+[22m[39m[member-id-resolver] stores missing in context
+
+ [32m✓[39m src/services/member-id-resolver.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/services/uid-exchange.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+[90mstderr[2m | src/services/sso-store.test.ts[2m > [22m[2mSsoStore[2m > [22m[2m损坏 JSON → null + 不抛错
+[22m[39m[sso-store] failed to read sso-config.json, falling back to env: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+
+[90mstderr[2m | src/services/sso-store.test.ts[2m > [22m[2mSsoStore[2m > [22m[2mschema 不符(缺字段)→ null
+[22m[39m[sso-store] invalid sso-config.json, falling back to env: Required
+
+ [32m✓[39m src/services/sso-store.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m src/services/enterprise-sso-check.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/utils/response-boundaries.integration.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/services/frontend-base.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/utils/web-search-capability.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/utils/rag-base-url.test.ts [2m([22m[2m36 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/routes/auth-idp.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m src/services/features.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/services/uid-inject.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/services/run-registry.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/services/membership-cache.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m src/services/member-id-cache.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/services/uid-audit.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/utils/map-go-stream-agent-event.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/services/adapters/intellect-enterprise/__integration__/multi-tenant-isolation.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+[90mstdout[2m | src/services/aistack-sync.test.ts[2m > [22m[2mrunSyncCycle[2m > [22m[2mdry-run:只产计划,零网关写
+[22m[39m[aistack-sync] dry-run plan: provider=aistack existed=false newModels=[Qwen3-30B-A3B-Instruct-2507,Qwen2.5-VL-72B] keepModels=0 standby=[GLM-5.3-Flash-w8a8] skipped=[wust/some-model,has space]
+
+[90mstdout[2m | src/services/aistack-sync.test.ts[2m > [22m[2mwave2 kb 目录 reconcile[2m > [22m[2mw2 开启+dry-run:kb plan 报告 ready 缺行清单,零 rag 写
+[22m[39m[aistack-sync] dry-run plan: provider=aistack existed=false newModels=[qwen3-embedding-4b,GLM-9B] keepModels=0 standby=[GLM-5.3-Flash-w8a8] skipped=[] kb(provider=GPUStack/kb-sync addModels=[qwen3-embedding-4b,GLM-9B] keep=0)
+
+ [32m✓[39m src/services/aistack-sync.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+[90mstdout[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2m配置一致时返回 true
+[22m[39m[tenant-validator] Validating intellectTenantId for 1 enterprise backend(s)...
+
+[90mstdout[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2m配置一致时返回 true
+[22m[39m[tenant-validator] Backend "intellect-enterprise-default": tenant_id OK (configured="00000000000000000000000000000000" == actual="00000000000000000000000000000000", source="env")
+
+[90mstdout[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2m配置一致时返回 true
+[22m[39m[tenant-validator] All enterprise backends passed tenant_id validation.
+
+[90mstdout[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2m配置不一致时返回 false(fail-fast)
+[22m[39m[tenant-validator] Validating intellectTenantId for 1 enterprise backend(s)...
+
+[90mstderr[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2m配置不一致时返回 false(fail-fast)
+[22m[39m[tenant-validator] FATAL: Backend "intellect-enterprise-default" tenant_id MISMATCH! configured intellectTenantId="00000000000000000000000000000001" != actual tenant_id from intellect-team="00000000000000000000000000000000". This will cause TEAM/RAG tenant data split. Fix: update bff/data/harness-backends.json or intellect-team INTELLECT_TENANT_ID env var.
+
+[90mstderr[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2m配置不一致时返回 false(fail-fast)
+[22m[39m[tenant-validator] FATAL: One or more enterprise backends have tenant_id mismatch. Aborting BFF startup to prevent data split. See logs above for details.
+
+[90mstdout[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2m未配置 intellectTenantId 时自动从 endpoint 拉取并填充运行时对象
+[22m[39m[tenant-validator] Validating intellectTenantId for 1 enterprise backend(s)...
+
+[90mstderr[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2m未配置 intellectTenantId 时自动从 endpoint 拉取并填充运行时对象
+[22m[39m[tenant-validator] Backend "intellect-enterprise-default": intellectTenantId not configured; auto-filling from intellect-team: "00000000000000000000000000000002" (source="env"). Recommend: set intellectTenantId="00000000000000000000000000000002" in bff/data/harness-backends.json to make config explicit.
+
+[90mstdout[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2m未配置 intellectTenantId 时自动从 endpoint 拉取并填充运行时对象
+[22m[39m[tenant-validator] All enterprise backends passed tenant_id validation.
+
+[90mstdout[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2mendpoint 不可达时返回 true(降级放行)
+[22m[39m[tenant-validator] Validating intellectTenantId for 1 enterprise backend(s)...
+
+[90mstderr[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2mendpoint 不可达时返回 true(降级放行)
+[22m[39m[tenant-validator] failed to reach http://localhost:9091/api/tenant/info (connect ECONNREFUSED)
+
+[90mstderr[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2mendpoint 不可达时返回 true(降级放行)
+[22m[39m[tenant-validator] Backend "intellect-enterprise-default": /api/tenant/info unreachable; skipping tenant_id validation. intellect-team may not be running yet.
+
+[90mstdout[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2mendpoint 不可达时返回 true(降级放行)
+[22m[39m[tenant-validator] All enterprise backends passed tenant_id validation.
+
+[90mstdout[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2mendpoint 返回非 200 时返回 true(降级放行)
+[22m[39m[tenant-validator] Validating intellectTenantId for 1 enterprise backend(s)...
+
+[90mstderr[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2mendpoint 返回非 200 时返回 true(降级放行)
+[22m[39m[tenant-validator] GET http://localhost:9091/api/tenant/info returned 503
+
+[90mstderr[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2mendpoint 返回非 200 时返回 true(降级放行)
+[22m[39m[tenant-validator] Backend "intellect-enterprise-default": /api/tenant/info unreachable; skipping tenant_id validation. intellect-team may not be running yet.
+
+[90mstdout[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2mendpoint 返回非 200 时返回 true(降级放行)
+[22m[39m[tenant-validator] All enterprise backends passed tenant_id validation.
+
+[90mstdout[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2mendpoint 返回空 tenant_id 时返回 true(降级放行)
+[22m[39m[tenant-validator] Validating intellectTenantId for 1 enterprise backend(s)...
+
+[90mstderr[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2mendpoint 返回空 tenant_id 时返回 true(降级放行)
+[22m[39m[tenant-validator] Backend "intellect-enterprise-default": /api/tenant/info returned empty tenant_id; skipping validation.
+
+[90mstdout[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2mendpoint 返回空 tenant_id 时返回 true(降级放行)
+[22m[39m[tenant-validator] All enterprise backends passed tenant_id validation.
+
+[90mstdout[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2m无 intellect-enterprise backend 时跳过校验
+[22m[39m[tenant-validator] No intellect-enterprise backends; skipping validation.
+
+[90mstdout[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2m多个 backend,任一不一致则返回 false
+[22m[39m[tenant-validator] Validating intellectTenantId for 2 enterprise backend(s)...
+
+[90mstdout[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2m多个 backend,任一不一致则返回 false
+[22m[39m[tenant-validator] Backend "enterprise-1": tenant_id OK (configured="00000000000000000000000000000000" == actual="00000000000000000000000000000000", source="env")
+
+[90mstderr[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2m多个 backend,任一不一致则返回 false
+[22m[39m[tenant-validator] FATAL: Backend "enterprise-2" tenant_id MISMATCH! configured intellectTenantId="00000000000000000000000000000001" != actual tenant_id from intellect-team="00000000000000000000000000000003". This will cause TEAM/RAG tenant data split. Fix: update bff/data/harness-backends.json or intellect-team INTELLECT_TENANT_ID env var.
+
+[90mstderr[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2m多个 backend,任一不一致则返回 false
+[22m[39m[tenant-validator] FATAL: One or more enterprise backends have tenant_id mismatch. Aborting BFF startup to prevent data split. See logs above for details.
+
+[90mstdout[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2mendpoint 去掉尾部斜杠
+[22m[39m[tenant-validator] Validating intellectTenantId for 1 enterprise backend(s)...
+
+[90mstdout[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2mendpoint 去掉尾部斜杠
+[22m[39m[tenant-validator] Backend "intellect-enterprise-default": tenant_id OK (configured="00000000000000000000000000000000" == actual="00000000000000000000000000000000", source="env")
+
+[90mstdout[2m | src/services/tenant-validator.test.ts[2m > [22m[2mvalidateTenantConfigs[2m > [22m[2mendpoint 去掉尾部斜杠
+[22m[39m[tenant-validator] All enterprise backends passed tenant_id validation.
+
+ [32m✓[39m src/services/tenant-validator.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m src/services/harness-admin-validation.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/services/kg-config.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/utils/web-search-validation.test.ts [2m([22m[2m23 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m src/services/sso-idp-chain.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 2[2mms[22m[39m
+ [32m✓[39m src/middleware/auth-session.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/utils/web-search-secrets-client.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/services/cross-app-id.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/services/idp-config.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/routes/admin-upstream-defaults.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 1[2mms[22m[39m
+ [32m✓[39m src/utils/feature-flags.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 2[2mms[22m[39m
+ [32m✓[39m src/services/kg-telemetry.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/utils/kb-platform-base-url.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/services/rag-plugin-backend.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 2[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m104 passed[39m[22m[90m (104)[39m
+[2m      Tests [22m [1m[32m1776 passed[39m[22m[90m (1776)[39m
+[2m   Start at [22m 08:41:12
+[2m   Duration [22m 3.77s[2m (transform 2.07s, setup 853ms, collect 5.87s, tests 3.79s, environment 20ms, prepare 6.00s)[22m
+

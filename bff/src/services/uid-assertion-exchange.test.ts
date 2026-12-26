@@ -53,7 +53,8 @@ describe('resolveUidAssertion (B1)', () => {
     process.env.BFF_IDP_ISSUER = 'https://idp.test';
     process.env.BFF_IDP_CLIENT_ID = 'agentui';
     process.env.BFF_IDP_TOKEN_URL = 'https://idp.test/token';
-    process.env.UID_SIGNER_EXCHANGE_URL = 'https://signer.test/api/token/exchange';
+    process.env.UID_SIGNER_EXCHANGE_URL =
+      'https://signer.test/api/token/exchange';
     process.env.UID_SIGNER_EXCHANGE_SECRET = 'secret';
     __resetUidAssertionCacheForTest();
   });
@@ -84,7 +85,9 @@ describe('resolveUidAssertion (B1)', () => {
     process.env.BFF_IDP_PASSTHROUGH_ENABLED = 'false';
     storeTokens(NOW + 600_000);
     const fetchImpl = vi.fn();
-    expect(await resolveUidAssertion(SESSION_KEY, 'rag', NOW, fetchImpl)).toBeNull();
+    expect(
+      await resolveUidAssertion(SESSION_KEY, 'rag', NOW, fetchImpl),
+    ).toBeNull();
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
@@ -92,8 +95,12 @@ describe('resolveUidAssertion (B1)', () => {
     storeTokens(NOW + 600_000);
     const fetchImpl = vi.fn(async () => exchangeResponse());
 
-    expect(await resolveUidAssertion(SESSION_KEY, 'rag', NOW, fetchImpl)).toBe('assert-1');
-    expect(await resolveUidAssertion(SESSION_KEY, 'rag', NOW + 1000, fetchImpl)).toBe('assert-1');
+    expect(await resolveUidAssertion(SESSION_KEY, 'rag', NOW, fetchImpl)).toBe(
+      'assert-1',
+    );
+    expect(
+      await resolveUidAssertion(SESSION_KEY, 'rag', NOW + 1000, fetchImpl),
+    ).toBe('assert-1');
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
@@ -102,11 +109,14 @@ describe('resolveUidAssertion (B1)', () => {
     const fetchImpl = vi.fn(async (url: string | URL | Request) => {
       const target = String(url);
       if (target === 'https://idp.test/token') return tokenResponse();
-      if (target === 'https://signer.test/api/token/exchange') return exchangeResponse();
+      if (target === 'https://signer.test/api/token/exchange')
+        return exchangeResponse();
       return new Response('not found', { status: 404 });
     });
 
-    expect(await resolveUidAssertion(SESSION_KEY, 'rag', NOW, fetchImpl)).toBe('assert-1');
+    expect(await resolveUidAssertion(SESSION_KEY, 'rag', NOW, fetchImpl)).toBe(
+      'assert-1',
+    );
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
@@ -120,12 +130,16 @@ describe('resolveUidAssertion (B1)', () => {
         }),
     );
 
-    expect(await resolveUidAssertion(SESSION_KEY, 'rag', NOW, fetchImpl)).toBeNull();
+    expect(
+      await resolveUidAssertion(SESSION_KEY, 'rag', NOW, fetchImpl),
+    ).toBeNull();
   });
 
   it('returns null when the session has no stored tokens', async () => {
     const fetchImpl = vi.fn();
-    expect(await resolveUidAssertion('0:nobody', 'rag', NOW, fetchImpl)).toBeNull();
+    expect(
+      await resolveUidAssertion('0:nobody', 'rag', NOW, fetchImpl),
+    ).toBeNull();
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
@@ -133,9 +147,32 @@ describe('resolveUidAssertion (B1)', () => {
     storeTokens(NOW + 600_000);
     const fetchImpl = vi.fn(async () => exchangeResponse());
 
-    expect(await resolveUidAssertion(SESSION_KEY, 'rag', NOW, fetchImpl)).toBe('assert-1');
+    expect(await resolveUidAssertion(SESSION_KEY, 'rag', NOW, fetchImpl)).toBe(
+      'assert-1',
+    );
     invalidateUidAssertions(SESSION_KEY);
-    expect(await resolveUidAssertion(SESSION_KEY, 'rag', NOW + 1000, fetchImpl)).toBe('assert-1');
+    expect(
+      await resolveUidAssertion(SESSION_KEY, 'rag', NOW + 1000, fetchImpl),
+    ).toBe('assert-1');
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it('conditional invalidation only clears the rejected assertion', async () => {
+    storeTokens(NOW + 600_000);
+    const fetchImpl = vi.fn(async () => exchangeResponse());
+
+    expect(await resolveUidAssertion(SESSION_KEY, 'rag', NOW, fetchImpl)).toBe(
+      'assert-1',
+    );
+    invalidateUidAssertions(SESSION_KEY, 'rag', 'assert-from-another-request');
+    expect(
+      await resolveUidAssertion(SESSION_KEY, 'rag', NOW + 1000, fetchImpl),
+    ).toBe('assert-1');
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    invalidateUidAssertions(SESSION_KEY, 'rag', 'assert-1');
+    expect(
+      await resolveUidAssertion(SESSION_KEY, 'rag', NOW + 2000, fetchImpl),
+    ).toBe('assert-1');
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
@@ -149,8 +186,12 @@ describe('resolveUidAssertion (B1)', () => {
         }),
     );
 
-    expect(await resolveUidAssertion(SESSION_KEY, 'rag', NOW, fetchImpl)).toBeNull();
-    expect(await resolveUidAssertion(SESSION_KEY, 'rag', NOW + 1000, fetchImpl)).toBeNull();
+    expect(
+      await resolveUidAssertion(SESSION_KEY, 'rag', NOW, fetchImpl),
+    ).toBeNull();
+    expect(
+      await resolveUidAssertion(SESSION_KEY, 'rag', NOW + 1000, fetchImpl),
+    ).toBeNull();
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 });

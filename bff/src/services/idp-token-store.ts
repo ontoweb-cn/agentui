@@ -41,7 +41,8 @@ interface EncryptedStoreFile {
   data: string;
 }
 
-const storeFile = () => process.env.BFF_IDP_TOKEN_STORE_FILE || DEFAULT_STORE_FILE;
+const storeFile = () =>
+  process.env.BFF_IDP_TOKEN_STORE_FILE || DEFAULT_STORE_FILE;
 
 /** 读取落盘加密密钥；未配置返回 null，格式非法直接抛错（fail fast）。 */
 function storeKey(): Buffer | null {
@@ -60,7 +61,10 @@ function isEncryptedStoreFile(value: unknown): value is EncryptedStoreFile {
   return v.v === 1 && v.alg === 'aes-256-gcm' && typeof v.data === 'string';
 }
 
-function encryptStore(store: IdpTokenStoreFile, key: Buffer): EncryptedStoreFile {
+function encryptStore(
+  store: IdpTokenStoreFile,
+  key: Buffer,
+): EncryptedStoreFile {
   const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', key, iv);
   const data = Buffer.concat([
@@ -76,7 +80,10 @@ function encryptStore(store: IdpTokenStoreFile, key: Buffer): EncryptedStoreFile
   };
 }
 
-function decryptStore(envelope: EncryptedStoreFile, key: Buffer): IdpTokenStoreFile | null {
+function decryptStore(
+  envelope: EncryptedStoreFile,
+  key: Buffer,
+): IdpTokenStoreFile | null {
   try {
     const decipher = createDecipheriv(
       'aes-256-gcm',
@@ -89,7 +96,11 @@ function decryptStore(envelope: EncryptedStoreFile, key: Buffer): IdpTokenStoreF
       decipher.final(),
     ]).toString('utf8');
     const parsed = JSON.parse(plain) as IdpTokenStoreFile;
-    if (parsed && typeof parsed.sessions === 'object' && parsed.sessions !== null) {
+    if (
+      parsed &&
+      typeof parsed.sessions === 'object' &&
+      parsed.sessions !== null
+    ) {
       return parsed;
     }
   } catch (err) {
@@ -122,7 +133,10 @@ function loadStore(): IdpTokenStoreFile {
       return parsed as IdpTokenStoreFile;
     }
   } catch (err) {
-    console.error('[idp-token-store] store unreadable, starting fresh:', (err as Error).message);
+    console.error(
+      '[idp-token-store] store unreadable, starting fresh:',
+      (err as Error).message,
+    );
   }
   return { sessions: {} };
 }
@@ -137,24 +151,39 @@ function saveStore(store: IdpTokenStoreFile): void {
   writeFileSync(file, payload, { mode: 0o600 });
 }
 
-/** 会话键约定：`<tenantId>:<subject>`（subject 为 IdP 稳定用户名）。 */
-export function idpSessionKey(tenantId: string, subject: string): string {
-  return `${tenantId}:${subject}`;
+/**
+ * 会话键约定：随机不透明键 `<tenantId>:<random 256-bit>`。
+ *
+ * 安全说明：历史上使用确定的 `<tenantId>:<subject>`，因 subject 常为用户名，
+ * 客户端可伪造 `bff_idp_session` cookie 命中他人的服务端令牌；改为随机键后，
+ * 旧确定格式在存取时被拒绝（部署后旧 IdP 会话失效，用户重新登录即可）。
+ */
+const IDP_SESSION_KEY_RE = /^[A-Za-z0-9._-]+:s2\.[A-Za-z0-9_-]{43}$/;
+
+export function idpSessionKey(tenantId: string, _subject?: string): string {
+  const prefix =
+    String(tenantId || '0').replace(/[^A-Za-z0-9._-]/g, '_') || '0';
+  return `${prefix}:s2.${randomBytes(32).toString('base64url')}`;
+}
+
+export function isValidIdpSessionKey(key: string | undefined | null): boolean {
+  return typeof key === 'string' && IDP_SESSION_KEY_RE.test(key);
 }
 
 export function putIdpTokens(key: string, tokens: IdpTokenSet): void {
-  if (!key || !tokens.accessToken) return;
+  if (!isValidIdpSessionKey(key) || !tokens.accessToken) return;
   const store = loadStore();
   store.sessions[key] = { ...tokens, updatedAt: new Date().toISOString() };
   saveStore(store);
 }
 
 export function getIdpTokens(key: string): IdpTokenSet | null {
+  if (!isValidIdpSessionKey(key)) return null;
   return loadStore().sessions[key] ?? null;
 }
 
 export function deleteIdpTokens(key: string): void {
-  if (!key) return;
+  if (!key || !isValidIdpSessionKey(key)) return;
   const store = loadStore();
   if (store.sessions[key]) {
     delete store.sessions[key];

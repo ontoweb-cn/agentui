@@ -1,8 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { randomBytes } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { randomBytes } from 'node:crypto';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   __resetIdpTokenStoreForTest,
   deleteIdpTokens,
@@ -57,6 +57,17 @@ describe('D2 IdP token 服务端存储', () => {
     expect(getIdpTokens(key)).toBeNull();
   });
 
+  it('拒绝可由用户名推导的旧确定会话键（防 cookie 伪造）', () => {
+    putIdpTokens('0:alice', sampleTokens());
+    expect(getIdpTokens('0:alice')).toBeNull();
+    const longLegacy = `0:${'b'.repeat(43)}`;
+    putIdpTokens(longLegacy, sampleTokens());
+    expect(getIdpTokens(longLegacy)).toBeNull();
+    const key = idpSessionKey('0', 'alice');
+    expect(key).not.toBe('0:alice');
+    expect(key).toMatch(/^0:s2\.[A-Za-z0-9_-]{43}$/);
+  });
+
   it('空 accessToken 不写入', () => {
     const key = idpSessionKey('0', 'x');
     putIdpTokens(key, {
@@ -101,7 +112,8 @@ describe('D2 IdP token 服务端存储', () => {
   });
 
   it('密钥长度非法时立即报错', () => {
-    process.env.BFF_IDP_TOKEN_STORE_KEY = Buffer.from('short').toString('base64');
+    process.env.BFF_IDP_TOKEN_STORE_KEY =
+      Buffer.from('short').toString('base64');
     expect(() => putIdpTokens(idpSessionKey('0', 'x'), sampleTokens())).toThrow(
       /32 bytes/,
     );
@@ -110,8 +122,8 @@ describe('D2 IdP token 服务端存储', () => {
   it('未配置密钥时保持明文（向后兼容）', () => {
     const key = idpSessionKey('0', 'e2epwd001');
     putIdpTokens(key, sampleTokens());
-    expect(JSON.parse(readFileSync(storePath, 'utf-8')).sessions[key].accessToken).toBe(
-      'access-1',
-    );
+    expect(
+      JSON.parse(readFileSync(storePath, 'utf-8')).sessions[key].accessToken,
+    ).toBe('access-1');
   });
 });

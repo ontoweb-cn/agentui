@@ -45,6 +45,11 @@ import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 
 import {
+  invalidateAidevopsUserAssertion,
+  resolveAidevopsUserAuth,
+  type AidevopsUserAuthResult,
+} from '../services/aidevops-user-auth';
+import {
   copySwapFallback,
   isRetriableFsError,
   renameWithWindowsRetry,
@@ -921,6 +926,29 @@ pluginsRoutes.all('/plugins/:id/proxy/*', async (c) => {
     }
   }
 
+  // Path-2：ai-devops 插件代理按当前登录用户注入 uid 断言，不把浏览器
+  // BFF cookie/可伪造 authorization 透传给上游；user 模式无断言直接 401。
+  let userAuth: AidevopsUserAuthResult | null = null;
+  const aiDevopsAuthRequired = (): Response =>
+    c.json(
+      {
+        status: 1,
+        message: '用户身份校验失败，请重新登录或联系管理员开通训练门户账号',
+        result: {},
+      },
+      401,
+    );
+  if (id === 'ai-devops') {
+    userAuth = await resolveAidevopsUserAuth(c);
+    if (userAuth.assertion) {
+      headers.delete('authorization');
+      headers.delete('cookie');
+      headers.set('authorization', `Bearer ${userAuth.assertion}`);
+    } else if (userAuth.requiresUserAuth) {
+      return aiDevopsAuthRequired();
+    }
+  }
+
   // 上游首字节超时(评审 L7):挂起的上游(connect/TTFB 不返回)会长期占用
   // 连接;限时到即 504。响应头到达后清除——SSE 长连接与其余慢 body 不受限。
   // env 手误(非正数字)回退默认值——NaN 会使 setTimeout 立即触发,全量 504(评审 M1)
@@ -932,7 +960,7 @@ pluginsRoutes.all('/plugins/:id/proxy/*', async (c) => {
   const abort = new AbortController();
   const ttfbTimer = setTimeout(() => abort.abort(), timeoutMs);
 
-  const upstreamResp = await fetch(upstream, {
+  let upstreamResp = await fetch(upstream, {
     method: c.req.method,
     headers,
     body: ['GET', 'HEAD'].includes(c.req.method) ? undefined : c.req.raw.body,
@@ -942,6 +970,36 @@ pluginsRoutes.all('/plugins/:id/proxy/*', async (c) => {
     duplex: 'half',
   }).catch(() => null);
   clearTimeout(ttfbTimer);
+
+  // 断言被上游拒绝：失效缓存；GET/HEAD 用新断言重试一次，带 body 请求
+  // 无法回放（流已消费），保留 401 让客户端重试时使用刷新后的断言。
+  if (
+    upstreamResp?.status === 401 &&
+    userAuth?.assertion &&
+    userAuth.sessionKey
+  ) {
+    invalidateAidevopsUserAssertion(userAuth);
+    const refreshed = await resolveAidevopsUserAuth(c);
+    if (refreshed.assertion && ['GET', 'HEAD'].includes(c.req.method)) {
+      await upstreamResp.body?.cancel().catch(() => undefined);
+      const retryHeaders = new Headers(headers);
+      retryHeaders.set('authorization', `Bearer ${refreshed.assertion}`);
+      const retryAbort = new AbortController();
+      const retryTimer = setTimeout(() => retryAbort.abort(), timeoutMs);
+      const retried = await fetch(upstream, {
+        method: c.req.method,
+        headers: retryHeaders,
+        redirect: 'manual',
+        signal: retryAbort.signal,
+      }).catch(() => null);
+      clearTimeout(retryTimer);
+      if (retried) upstreamResp = retried;
+    } else if (refreshed.requiresUserAuth) {
+      await upstreamResp.body?.cancel().catch(() => undefined);
+      return aiDevopsAuthRequired();
+    }
+  }
+
   if (!upstreamResp) {
     const timedOut = abort.signal.aborted;
     return c.text(

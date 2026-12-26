@@ -1,0 +1,165 @@
+
+[1m[46m RUN [49m[22m [36mv3.2.6 [39m[90m/Users/simon/project/agentui/bff[39m
+
+[90mstderr[2m | src/routes/aidevops-path2.test.ts[2m > [22m[2mPath-2 插件代理 ai-devops[2m > [22m[2muser 模式无 IdP 会话时 fail-closed 401 且不发上游请求
+[22m[39mTypeError: Cannot read properties of undefined (reading 'catch')
+    at Array.<anonymous> [90m(/Users/simon/project/agentui/bff/[39msrc/routes/plugins.ts:943:4[90m)[39m
+    at [90m/Users/simon/project/agentui/bff/[39msrc/routes/aidevops-path2.test.ts:124:17
+    at file:///Users/simon/project/agentui/node_modules/[4m@vitest/runner[24m/dist/chunk-hooks.js:752:20
+
+[90mstderr[2m | src/routes/aidevops-path2.test.ts[2m > [22m[2mPath-2 aidevops 路由[2m > [22m[2muser 模式注入 Bearer 断言而不使用共享服务凭据
+[22m[39m[aidevops] GET /dataset_modelview/api/: Aidevops 登录失败（HTTP 200）
+
+[90mstderr[2m | src/routes/aidevops-path2.test.ts[2m > [22m[2mPath-2 aidevops 路由[2m > [22m[2muser 模式无会话返回 401 AIDEVOPS_AUTH_REQUIRED
+[22m[39m[aidevops] GET /dataset_modelview/api/: Cannot read properties of undefined (reading 'headers')
+
+[90mstderr[2m | src/routes/aidevops-path2.test.ts[2m > [22m[2mPath-2 aidevops 路由[2m > [22m[2m上游 401 时失效断言缓存并重试一次新断言
+[22m[39m[aidevops] GET /dataset_modelview/api/5: Aidevops 登录失败（HTTP 401）
+
+ [31m❯[39m src/routes/aidevops-path2.test.ts [2m([22m[2m8 tests[22m[2m | [22m[31m7 failed[39m[2m)[22m[32m 97[2mms[22m[39m
+[31m   [31m×[31m Path-2 插件代理 ai-devops[2m > [22muser 模式按会话注入 uid 断言并剥离浏览器 cookie/authorization[39m[32m 7[2mms[22m[39m
+[31m     → expected 'Bearer spoofed' to be 'Bearer assert-plugin' // Object.is equality[39m
+[31m   [31m×[31m Path-2 插件代理 ai-devops[2m > [22muser 模式无 IdP 会话时 fail-closed 401 且不发上游请求[39m[32m 2[2mms[22m[39m
+[31m     → expected 500 to be 401 // Object.is equality[39m
+[31m   [31m×[31m Path-2 插件代理 ai-devops[2m > [22mauto 模式无断言时回落既有凭据透传并告警[39m[32m 1[2mms[22m[39m
+[31m     → expected "warn" to be called at least once[39m
+   [32m✓[39m Path-2 插件代理 ai-devops[2m > [22mservice 缺省及其他插件保持原透传行为[32m 1[2mms[22m[39m
+[31m   [31m×[31m Path-2 插件代理 ai-devops[2m > [22m支持通过 BFF_UID_ASSERTION_AUD_AIDEVOPS 覆盖 audience[39m[32m 1[2mms[22m[39m
+[31m     → expected "spy" to be called with arguments: [ '0:alice', 'ia-ai-devops' ][90m
+
+Number of calls: [1m0[22m
+[31m[39m
+[31m   [31m×[31m Path-2 aidevops 路由[2m > [22muser 模式注入 Bearer 断言而不使用共享服务凭据[39m[32m 1[2mms[22m[39m
+[31m     → expected 502 to be 200 // Object.is equality[39m
+[31m   [31m×[31m Path-2 aidevops 路由[2m > [22muser 模式无会话返回 401 AIDEVOPS_AUTH_REQUIRED[39m[32m 0[2mms[22m[39m
+[31m     → expected 502 to be 401 // Object.is equality[39m
+[31m   [31m×[31m Path-2 aidevops 路由[2m > [22m上游 401 时失效断言缓存并重试一次新断言[39m[32m 1[2mms[22m[39m
+[31m     → expected 502 to be 200 // Object.is equality[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 7 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m src/routes/aidevops-path2.test.ts[2m > [22mPath-2 插件代理 ai-devops[2m > [22muser 模式按会话注入 uid 断言并剥离浏览器 cookie/authorization
+[31m[1mAssertionError[22m: expected 'Bearer spoofed' to be 'Bearer assert-plugin' // Object.is equality[39m
+
+Expected: [32m"Bearer [7massert-plugin[27m"[39m
+Received: [31m"Bearer [7mspoofed[27m"[39m
+
+[36m [2m❯[22m src/routes/aidevops-path2.test.ts:[2m114:42[22m[39m
+    [90m112| [39m    )[33m;[39m
+    [90m113| [39m    [35mconst[39m headers [33m=[39m [35mnew[39m [33mHeaders[39m(init[33m.[39mheaders)[33m;[39m
+    [90m114| [39m    [34mexpect[39m(headers[33m.[39m[35mget[39m([32m'authorization'[39m))[33m.[39m[34mtoBe[39m([32m'Bearer assert-plugin'[39m)[33m;[39m
+    [90m   | [39m                                         [31m^[39m
+    [90m115| [39m    [34mexpect[39m(headers[33m.[39m[35mget[39m([32m'cookie'[39m))[33m.[39m[34mtoBeNull[39m()[33m;[39m
+    [90m116| [39m    [34mexpect[39m(resolveMock)[33m.[39m[34mtoHaveBeenCalledWith[39m([32m'0:alice'[39m[33m,[39m [32m'aidevops'[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/routes/aidevops-path2.test.ts[2m > [22mPath-2 插件代理 ai-devops[2m > [22muser 模式无 IdP 会话时 fail-closed 401 且不发上游请求
+[31m[1mAssertionError[22m: expected 500 to be 401 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 401[39m
+[31m+ 500[39m
+
+[36m [2m❯[22m src/routes/aidevops-path2.test.ts:[2m128:24[22m[39m
+    [90m126| [39m    )[33m;[39m
+    [90m127| [39m
+    [90m128| [39m    [34mexpect[39m(res[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m401[39m)[33m;[39m
+    [90m   | [39m                       [31m^[39m
+    [90m129| [39m    [34mexpect[39m(fetchMock)[33m.[39mnot[33m.[39m[34mtoHaveBeenCalled[39m()[33m;[39m
+    [90m130| [39m    [34mexpect[39m(resolveMock)[33m.[39mnot[33m.[39m[34mtoHaveBeenCalled[39m()[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/routes/aidevops-path2.test.ts[2m > [22mPath-2 插件代理 ai-devops[2m > [22mauto 模式无断言时回落既有凭据透传并告警
+[31m[1mAssertionError[22m: expected "warn" to be called at least once[39m
+[36m [2m❯[22m src/routes/aidevops-path2.test.ts:[2m149:18[22m[39m
+    [90m147| [39m    )[33m;[39m
+    [90m148| [39m    [34mexpect[39m(headers[33m.[39m[35mget[39m([32m'cookie'[39m))[33m.[39m[34mtoBe[39m([32m'imt_token=legacy'[39m)[33m;[39m
+    [90m149| [39m    [34mexpect[39m(warn)[33m.[39m[34mtoHaveBeenCalled[39m()[33m;[39m
+    [90m   | [39m                 [31m^[39m
+    [90m150| [39m  })[33m;[39m
+    [90m151| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/routes/aidevops-path2.test.ts[2m > [22mPath-2 插件代理 ai-devops[2m > [22m支持通过 BFF_UID_ASSERTION_AUD_AIDEVOPS 覆盖 audience
+[31m[1mAssertionError[22m: expected "spy" to be called with arguments: [ '0:alice', 'ia-ai-devops' ][90m
+
+Number of calls: [1m0[22m
+[31m[39m
+[36m [2m❯[22m src/routes/aidevops-path2.test.ts:[2m181:25[22m[39m
+    [90m179| [39m    })[33m;[39m
+    [90m180| [39m
+    [90m181| [39m    expect(resolveMock).toHaveBeenCalledWith('0:alice', 'ia-ai-devops'…
+    [90m   | [39m                        [31m^[39m
+    [90m182| [39m  })[33m;[39m
+    [90m183| [39m})[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/routes/aidevops-path2.test.ts[2m > [22mPath-2 aidevops 路由[2m > [22muser 模式注入 Bearer 断言而不使用共享服务凭据
+[31m[1mAssertionError[22m: expected 502 to be 200 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 200[39m
+[31m+ 502[39m
+
+[36m [2m❯[22m src/routes/aidevops-path2.test.ts:[2m198:24[22m[39m
+    [90m196| [39m    })[33m;[39m
+    [90m197| [39m
+    [90m198| [39m    [34mexpect[39m(res[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m200[39m)[33m;[39m
+    [90m   | [39m                       [31m^[39m
+    [90m199| [39m    const init = (fetchMock.mock.calls[0] as unknown as [URL, RequestI…
+    [90m200| [39m    [35mconst[39m headers [33m=[39m [35mnew[39m [33mHeaders[39m(init[33m.[39mheaders)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/routes/aidevops-path2.test.ts[2m > [22mPath-2 aidevops 路由[2m > [22muser 模式无会话返回 401 AIDEVOPS_AUTH_REQUIRED
+[31m[1mAssertionError[22m: expected 502 to be 401 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 401[39m
+[31m+ 502[39m
+
+[36m [2m❯[22m src/routes/aidevops-path2.test.ts:[2m215:24[22m[39m
+    [90m213| [39m    const res = await app.request('/api/bff/aidevops/dataset_modelview…
+    [90m214| [39m
+    [90m215| [39m    [34mexpect[39m(res[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m401[39m)[33m;[39m
+    [90m   | [39m                       [31m^[39m
+    [90m216| [39m    [35mconst[39m body [33m=[39m ([35mawait[39m res[33m.[39m[34mjson[39m()) [35mas[39m { code[33m?[39m[33m:[39m string }[33m;[39m
+    [90m217| [39m    [34mexpect[39m(body[33m.[39mcode)[33m.[39m[34mtoBe[39m([32m'AIDEVOPS_AUTH_REQUIRED'[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/routes/aidevops-path2.test.ts[2m > [22mPath-2 aidevops 路由[2m > [22m上游 401 时失效断言缓存并重试一次新断言
+[31m[1mAssertionError[22m: expected 502 to be 200 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 200[39m
+[31m+ 502[39m
+
+[36m [2m❯[22m src/routes/aidevops-path2.test.ts:[2m238:24[22m[39m
+    [90m236| [39m    })[33m;[39m
+    [90m237| [39m
+    [90m238| [39m    [34mexpect[39m(res[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m200[39m)[33m;[39m
+    [90m   | [39m                       [31m^[39m
+    [90m239| [39m    [34mexpect[39m(fetchMock)[33m.[39m[34mtoHaveBeenCalledTimes[39m([34m2[39m)[33m;[39m
+    [90m240| [39m    [34mexpect[39m(invalidateMock)[33m.[39m[34mtoHaveBeenCalledWith[39m([32m'0:alice'[39m[33m,[39m [32m'aidevops'[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/7]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m7 failed[39m[22m[2m | [22m[1m[32m1 passed[39m[22m[90m (8)[39m
+[2m   Start at [22m 02:47:08
+[2m   Duration [22m 349ms[2m (transform 73ms, setup 8ms, collect 28ms, tests 97ms, environment 0ms, prepare 47ms)[22m
+

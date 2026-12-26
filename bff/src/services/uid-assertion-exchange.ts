@@ -8,8 +8,8 @@
  *
  * 未启用/未配置/换取失败时一律返回 `null`：调用方保持原有身份头/服务令牌行为。
  */
-import { loadIdpPassthroughConfig, isIdpPassthroughUsable } from './idp-config';
 import { refreshIdpTokens } from './idp-client';
+import { isIdpPassthroughUsable, loadIdpPassthroughConfig } from './idp-config';
 import { getIdpTokens, putIdpTokens } from './idp-token-store';
 import {
   exchangeUidAssertion,
@@ -17,7 +17,7 @@ import {
   UidExchangeError,
 } from './uid-exchange';
 
-/** IdP 会话键 cookie（值为 `idpSessionKey(tenantId, sub)`，不含任何令牌）。 */
+/** IdP 会话键 cookie（值为随机不透明 `idpSessionKey(...)`，不含任何令牌）。 */
 export const IDP_SESSION_COOKIE = 'bff_idp_session';
 
 const ASSERTION_SKEW_MS = 30_000;
@@ -44,11 +44,23 @@ export function __resetUidAssertionCacheForTest(): void {
  * 登出、令牌刷新后必须调用：断言绑定的是旧 access token，继续复用会延长
  * 已撤销凭据的有效期。
  */
-export function invalidateUidAssertions(sessionKey: string, aud?: string): void {
+export function invalidateUidAssertions(
+  sessionKey: string,
+  aud?: string,
+  expectedAssertion?: string,
+): void {
   const prefix = aud ? `${sessionKey}:${aud}` : `${sessionKey}:`;
   for (const key of [...assertionCache.keys()]) {
-    if (key === prefix || key.startsWith(prefix)) assertionCache.delete(key);
+    if (!(key === prefix || key.startsWith(prefix))) continue;
+    if (expectedAssertion !== undefined) {
+      // 条件失效：仅清掉调用方实际使用且被上游拒绝的旧断言，
+      // 不误删并发请求刚刷新的新断言。
+      const cached = assertionCache.get(key);
+      if (!cached || cached.assertion !== expectedAssertion) continue;
+    }
+    assertionCache.delete(key);
   }
+  if (expectedAssertion !== undefined) return;
   for (const key of [...failureBackoff.keys()]) {
     if (key === prefix || key.startsWith(prefix)) failureBackoff.delete(key);
   }
@@ -69,7 +81,9 @@ export async function currentIdpAccessToken(
     return tokens.accessToken;
   }
   if (!tokens.refreshToken) {
-    console.warn('[uid-assertion-exchange] access token expired without refresh token');
+    console.warn(
+      '[uid-assertion-exchange] access token expired without refresh token',
+    );
     return null;
   }
 
@@ -101,7 +115,8 @@ export async function resolveUidAssertion(
   fetchImpl: typeof fetch = fetch,
 ): Promise<string | null> {
   const config = loadIdpPassthroughConfig();
-  if (!isIdpPassthroughUsable(config) || !isUidExchangeConfigured()) return null;
+  if (!isIdpPassthroughUsable(config) || !isUidExchangeConfigured())
+    return null;
   if (!sessionKey || !aud) return null;
 
   const cacheKey = `${sessionKey}:${aud}`;
@@ -114,11 +129,19 @@ export async function resolveUidAssertion(
     return null;
   }
 
-  const subjectToken = await currentIdpAccessToken(sessionKey, nowMs, fetchImpl);
+  const subjectToken = await currentIdpAccessToken(
+    sessionKey,
+    nowMs,
+    fetchImpl,
+  );
   if (!subjectToken) return null;
 
   try {
-    const result = await exchangeUidAssertion({ subjectToken, aud }, undefined, fetchImpl);
+    const result = await exchangeUidAssertion(
+      { subjectToken, aud },
+      undefined,
+      fetchImpl,
+    );
     assertionCache.set(cacheKey, {
       assertion: result.assertion,
       expiresAt: nowMs + result.expiresIn * 1000,
@@ -127,7 +150,9 @@ export async function resolveUidAssertion(
     return result.assertion;
   } catch (err) {
     const code = err instanceof UidExchangeError ? err.code : 'exchange_failed';
-    console.warn(`[uid-assertion-exchange] exchange failed for aud=${aud}: ${code}`);
+    console.warn(
+      `[uid-assertion-exchange] exchange failed for aud=${aud}: ${code}`,
+    );
     failureBackoff.set(cacheKey, nowMs + FAILURE_BACKOFF_MS);
     return null;
   }

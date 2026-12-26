@@ -1,0 +1,13 @@
+
+> intellect-agentui-bff@0.8.5 type-check
+> tsc --noEmit
+
+
+> intellect-agentui-bff@0.8.5 build
+> esbuild src/index.ts --bundle --platform=node --format=esm --banner:js="import { createRequire } from 'module'; const require = createRequire(import.meta.url);" --outfile=dist/index.mjs
+
+
+  dist/index.mjs  1.5mb ⚠️
+
+⚡ Done in 41ms
+bff dist markers OK

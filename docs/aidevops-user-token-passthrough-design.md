@@ -1,6 +1,6 @@
 # aidevops 用户级令牌透传 — 设计与评估
 
-> 状态：设计稿（待评审）
+> 状态：实施中（2026-12-25 已在 AgentUI 分支 `feature/aidevops-plugin-path2-auth` 落地 `/aidevops/*` 与插件代理 `/plugins/ai-devops/proxy/*` 的用户 uid 断言注入；生产灰度/部署待变更窗口）
 > 范围：AgentUI「开发 → 深度学习 → 模型微调 → 评估任务」及其它经 BFF 访问 aidevops 门户的能力
 > 目标：把助手类任务从「共享服务账号」升级为「真实用户身份」，使任务归属、审计与项目权限与登录用户一致。
 
@@ -58,7 +58,7 @@ AgentUI BFF → aidevops /api/v1/portal/*
 1. `bff/src/routes/aidevops.ts` 的 `authHeader()` 增加第三种模式：
    - `AIDEVOPS_AUTH_MODE=service`（缺省，保持现状）→ M2M 令牌；
    - `user` → 仅用 uid 断言，取不到直接 401（严格 fail-closed）；
-   - `auto` → 优先 uid 断言，取不到回落 M2M，并输出 `[aidevops] user-assertion fallback` 告警指标。
+   - `auto` → 优先 uid 断言；仅无用户会话的服务级调用取不到断言时回落 M2M 并输出 `[aidevops] user-assertion fallback` 告警；已登录用户缺断言 fail-closed 401（防止删除 cookie 降级到共享服务账号）。
 2. 会话键来源：`getCookie(c, IDP_SESSION_COOKIE)`；断言作用域键 `sessionKey:aidevops`，与
    `proxy.ts`（`resolveUidAssertion` 现有调用点）保持一致。
 3. 401 重试：`invalidateUidAssertions(sessionKey, 'aidevops')` 后重新换取一次；
@@ -66,6 +66,14 @@ AgentUI BFF → aidevops /api/v1/portal/*
 4. 审计：请求头透传 `X-Request-Id`；用户身份只写 BFF 日志，**不落 token、不新增上游信任头**。
 5. 写权限门保留：`AIDEVOPS_ALLOW_WRITE` + 企业版角色校验继续生效；切到 user 模式后可评估
    放宽为「项目成员即可」，但需 aidevops 侧先有对应的项目成员判定。
+6. 插件代理 `bff/src/routes/plugins.ts` 的 `ai-devops` 代理同样遵守 `AIDEVOPS_AUTH_MODE`
+   （service/auto/user）：有断言时剥离浏览器 `cookie/authorization` 并注入 `Authorization: Bearer <断言>`；
+   已登录用户缺断言直接 401（auto/user 一致，不降级共享账号）；仅服务级 auto 无用户会话回落旧透传并告警；
+   上游 401 时失效缓存，GET/HEAD 重试一次。audience 取 `BFF_UID_ASSERTION_AUD_AIDEVOPS`
+   （缺省 `aidevops`，与后端 `AIDEVOPS_UID_ASSERT_AUD` 对齐）。
+7. 会话 cookie 加固：`bff_idp_session` 改用随机不透明 `idpSessionKey`（`<tenant>:<256-bit 随机>`），
+   token store 拒绝旧的 `<tenant>:<subject>` 确定键；**部署后旧 IdP 会话失效，用户重新登录即可**，
+   避免伪造 cookie 命中他人令牌（含 `proxy.ts` 等既有断言链路同步受益）。
 
 ### 4.3 aidevops 侧改动（断言通道已于 2026-12-08 配置）
 

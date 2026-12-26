@@ -1,0 +1,30 @@
+
+[1m[46m RUN [49m[22m [36mv3.2.6 [39m[90m/Users/simon/project/agentui/bff[39m
+
+[90mstderr[2m | src/services/idp-token-store.test.ts[2m > [22m[2mD2 IdP token 服务端存储[2m > [22m[2m密钥错误时读取为空且不崩溃
+[22m[39m[idp-token-store] decrypt failed (wrong BFF_IDP_TOKEN_STORE_KEY?): error:1C800064:Provider routines::bad decrypt
+
+[90mstderr[2m | src/services/idp-token-store.test.ts[2m > [22m[2mD2 IdP token 服务端存储[2m > [22m[2m加密文件缺少密钥时按空存储处理
+[22m[39m[idp-token-store] store is encrypted but BFF_IDP_TOKEN_STORE_KEY is missing
+
+ [32m✓[39m src/services/idp-token-store.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+[90mstderr[2m | src/services/uid-assertion-exchange.test.ts[2m > [22m[2mresolveUidAssertion (B1)[2m > [22m[2mreturns null when the exchange is rejected (falls back to the old channel)
+[22m[39m[uid-assertion-exchange] exchange failed for aud=rag: invalid_audience
+
+[90mstderr[2m | src/services/uid-assertion-exchange.test.ts[2m > [22m[2mresolveUidAssertion (B1)[2m > [22m[2mbacks off after a failed exchange instead of retrying every request
+[22m[39m[uid-assertion-exchange] exchange failed for aud=rag: invalid_audience
+
+ [32m✓[39m src/services/uid-assertion-exchange.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+[90mstderr[2m | src/routes/aidevops.test.ts[2m > [22m[2maidevops dataset detail fallback[2m > [22m[2mresolves a 500 detail response from the paged dataset list
+[22m[39m[aidevops] dataset detail fallback used for /dataset_modelview/api/5
+
+ [32m✓[39m src/routes/aidevops.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m src/routes/auth-idp.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m src/routes/aidevops-path2.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 112[2mms[22m[39m
+ [32m✓[39m src/routes/plugins.test.ts [2m([22m[2m65 tests[22m[2m)[22m[32m 201[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m6 passed[39m[22m[90m (6)[39m
+[2m      Tests [22m [1m[32m109 passed[39m[22m[90m (109)[39m
+[2m   Start at [22m 08:41:16
+[2m   Duration [22m 447ms[2m (transform 273ms, setup 36ms, collect 518ms, tests 355ms, environment 0ms, prepare 281ms)[22m
+

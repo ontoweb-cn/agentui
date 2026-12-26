@@ -2,8 +2,13 @@ import { Hono, type Context } from 'hono';
 import { randomUUID } from 'node:crypto';
 
 import { getAuthSession } from '../middleware/auth-session';
-import { resolveMemberInfoFromContext } from '../services/member-id-resolver';
+import {
+  invalidateAidevopsUserAssertion,
+  resolveAidevopsUserAuth,
+  type AidevopsUserAuthResult,
+} from '../services/aidevops-user-auth';
 import { isAidevopsEnabled } from '../services/features';
+import { resolveMemberInfoFromContext } from '../services/member-id-resolver';
 
 const routes = new Hono();
 const PREFIXES = ['/api/bff/aidevops', '/aidevops'] as const;
@@ -78,9 +83,9 @@ async function canWrite(c: Context): Promise<boolean> {
   const member = await resolveMemberInfoFromContext(c);
   return Boolean(
     member &&
-      (member.role === 'admin' ||
-        member.role === 'owner' ||
-        member.teamAdmin === true),
+    (member.role === 'admin' ||
+      member.role === 'owner' ||
+      member.teamAdmin === true),
   );
 }
 
@@ -120,7 +125,10 @@ async function session(force = false): Promise<string> {
   return login();
 }
 
-function serviceCredentials(): { clientId: string; clientSecret: string } | null {
+function serviceCredentials(): {
+  clientId: string;
+  clientSecret: string;
+} | null {
   const clientId = process.env.AIDEVOPS_CLIENT_ID?.trim();
   const clientSecret = process.env.AIDEVOPS_CLIENT_SECRET;
   return clientId && clientSecret ? { clientId, clientSecret } : null;
@@ -170,12 +178,15 @@ async function serviceToken(force = false): Promise<string> {
   return cachedToken;
 }
 
-/** 上游认证头：优先 M2M 服务令牌，未配置时回落用户名口令会话 cookie（联调）。 */
-async function authHeader(
-  force = false,
-): Promise<{ name: 'Authorization' | 'Cookie'; value: string }> {
+type AuthHeader = { name: 'Authorization' | 'Cookie'; value: string };
+
+/** 旧通道认证头：优先 M2M 服务令牌，未配置时回落用户名口令会话 cookie（联调）。 */
+async function legacyAuthHeader(force = false): Promise<AuthHeader> {
   if (serviceCredentials()) {
-    return { name: 'Authorization', value: `Bearer ${await serviceToken(force)}` };
+    return {
+      name: 'Authorization',
+      value: `Bearer ${await serviceToken(force)}`,
+    };
   }
   return { name: 'Cookie', value: await session(force) };
 }
@@ -203,9 +214,7 @@ function isAllowedReadPath(path: string): boolean {
     // 训练门户（portal-ui v1.1）：评估任务只读面——上下文/模板/列表/详情/进度/指标/日志
     /^\/api\/v1\/portal\/(?:context|templates)$/.test(path) ||
     /^\/api\/v1\/portal\/tasks(?:\/)?$/.test(path) ||
-    /^\/api\/v1\/portal\/tasks\/\d+(?:\/(?:progress|metrics|logs))?$/.test(
-      path,
-    )
+    /^\/api\/v1\/portal\/tasks\/\d+(?:\/(?:progress|metrics|logs))?$/.test(path)
   );
 }
 
@@ -469,10 +478,32 @@ async function proxy(c: Context): Promise<Response> {
 
   const target = new URL(`${baseUrl()}${path}`);
   target.search = new URL(c.req.url).search;
+  let currentUserAuth: AidevopsUserAuthResult =
+    await resolveAidevopsUserAuth(c);
+  const authRequired = (): Response =>
+    c.json(
+      {
+        code: 'AIDEVOPS_AUTH_REQUIRED',
+        message: '用户身份校验失败，请重新登录或联系管理员开通训练门户账号',
+      },
+      401,
+    );
 
   try {
-    const send = async (forceLogin: boolean) => {
-      const auth = await authHeader(forceLogin);
+    const authFor = async (
+      forceLogin: boolean,
+      assertion?: string | null,
+    ): Promise<AuthHeader | Response> => {
+      const effectiveAssertion = assertion ?? currentUserAuth.assertion;
+      if (effectiveAssertion) {
+        return { name: 'Authorization', value: `Bearer ${effectiveAssertion}` };
+      }
+      if (currentUserAuth.requiresUserAuth) return authRequired();
+      return legacyAuthHeader(forceLogin);
+    };
+    const send = async (forceLogin: boolean, assertion?: string | null) => {
+      const auth = await authFor(forceLogin, assertion);
+      if (auth instanceof Response) return auth;
       return fetch(target, {
         method: c.req.method,
         headers: forwardHeaders(c, auth, requestId),
@@ -484,19 +515,38 @@ async function proxy(c: Context): Promise<Response> {
 
     let response = await send(false);
     if (response.status === 401) {
-      response = await send(true);
+      if (currentUserAuth.assertion && currentUserAuth.sessionKey) {
+        invalidateAidevopsUserAssertion(currentUserAuth);
+        currentUserAuth = await resolveAidevopsUserAuth(c);
+        if (currentUserAuth.assertion) {
+          response = await send(false, currentUserAuth.assertion);
+        } else if (currentUserAuth.requiresUserAuth) {
+          response = authRequired();
+        } else {
+          response = await send(true);
+        }
+      } else if (!currentUserAuth.requiresUserAuth) {
+        response = await send(true);
+      }
     }
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get('location') ?? '';
-      if (location.includes('/login')) {
+      if (
+        location.includes('/login') &&
+        !currentUserAuth.assertion &&
+        !currentUserAuth.requiresUserAuth
+      ) {
         response = await send(true);
       }
     }
     if (c.req.method === 'GET' && response.status === 500) {
-      const fallback = await datasetDetailFallback(path, await authHeader(false));
-      if (fallback) {
-        console.warn(`[aidevops] dataset detail fallback used for ${path}`);
-        response = fallback;
+      const auth = await authFor(false);
+      if (!(auth instanceof Response)) {
+        const fallback = await datasetDetailFallback(path, auth);
+        if (fallback) {
+          console.warn(`[aidevops] dataset detail fallback used for ${path}`);
+          response = fallback;
+        }
       }
     }
     return normalizeResponse(response, path);
