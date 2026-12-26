@@ -145,6 +145,8 @@ data:
   # 需同时满足：AIDEVOPS_UID_JWKS_URL 已配置于 aidevops、uid-signer 白名单含 aidevops、
   # BFF_IDP_PASSTHROUGH_ENABLED=true 且 UID_SIGNER_EXCHANGE_SECRET 已注入。
   # 灰度（2026-12-26）：Path-2 uid 主体绑定（ab_user.uid_principal）回填后由 service → auto。
-  AIDEVOPS_AUTH_MODE: "auto"
+  # 严格档（2026-12-27）：23 个存量 + 5 个 uid-only 账号均完成绑定/预开通后由 auto → user
+  # （无可用断言直接 401，不回落共享服务账号；回滚=改回 auto 并滚动重启）。
+  AIDEVOPS_AUTH_MODE: "user"
   # 用户断言 audience，须与 aidevops AIDEVOPS_UID_ASSERT_AUD 一致（当前生产为 aidevops）。
   BFF_UID_ASSERTION_AUD_AIDEVOPS: "aidevops"

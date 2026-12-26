@@ -21,7 +21,9 @@
 
 import i18next from 'i18next';
 import {
+  lazy,
   version as reactVersion,
+  Suspense,
   useEffect,
   useRef,
   useState,
@@ -206,6 +208,14 @@ function createPluginIcon(
   return PluginIcon;
 }
 
+/** 宿主壳(Tier A 插件):复用 RootLayoutContainer 的 Header/导航/主题上下文。
+ * 懒加载避免 bootstrap 期把 Header 依赖(as 事件流/CSS.supports)拉进插件引导链。 */
+const PluginHostShell = lazy(() =>
+  import('@/layouts/root-layout').then((m) => ({
+    default: m.RootLayoutContainer,
+  })),
+);
+
 /** 宿主侧挂载页:渲染挂载 div,首载时装载插件 JS 并挂载独立 React root。
  * 不兼容插件(incompatibleReason 非空)不装载 JS,显示明确原因页。 */
 function createPluginMountPage(
@@ -256,49 +266,63 @@ function createPluginMountPage(
 
     if (incompatibleReason) {
       return (
-        <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-3 rounded-lg border border-border-button bg-bg-card p-10 text-center">
-          <p className="text-base font-medium">
-            {t('plugins.incompatibleTitle', {
-              name: meta.label ?? meta.id,
-            })}
-          </p>
-          <p className="break-all text-sm text-text-secondary">
-            {incompatibleReason}
-          </p>
-          <p className="text-xs text-text-secondary">
-            {t('plugins.incompatibleHint')}
-          </p>
-        </div>
+        <Suspense fallback={null}>
+          <PluginHostShell>
+            <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-3 rounded-lg border border-border-button bg-bg-card p-10 text-center">
+              <p className="text-base font-medium">
+                {t('plugins.incompatibleTitle', {
+                  name: meta.label ?? meta.id,
+                })}
+              </p>
+              <p className="break-all text-sm text-text-secondary">
+                {incompatibleReason}
+              </p>
+              <p className="text-xs text-text-secondary">
+                {t('plugins.incompatibleHint')}
+              </p>
+            </div>
+          </PluginHostShell>
+        </Suspense>
       );
     }
 
     if (error) {
       return (
-        <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-3 rounded-lg border border-border-button bg-bg-card p-10 text-center">
-          <p className="text-base font-medium">
-            {t('plugins.mountFailedTitle', { name: meta.label ?? meta.id })}
-          </p>
-          <p className="break-all text-sm text-text-secondary">{error}</p>
-          <button
-            type="button"
-            className="rounded-md border border-border-button px-3 py-1.5 text-sm transition-colors hover:bg-bg-secondary"
-            onClick={() => setRetryCount((n) => n + 1)}
-          >
-            {t('plugins.retry')}
-          </button>
-        </div>
+        <Suspense fallback={null}>
+          <PluginHostShell>
+            <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-3 rounded-lg border border-border-button bg-bg-card p-10 text-center">
+              <p className="text-base font-medium">
+                {t('plugins.mountFailedTitle', { name: meta.label ?? meta.id })}
+              </p>
+              <p className="break-all text-sm text-text-secondary">{error}</p>
+              <button
+                type="button"
+                className="rounded-md border border-border-button px-3 py-1.5 text-sm transition-colors hover:bg-bg-secondary"
+                onClick={() => setRetryCount((n) => n + 1)}
+              >
+                {t('plugins.retry')}
+              </button>
+            </div>
+          </PluginHostShell>
+        </Suspense>
       );
     }
 
     // 宿主 html/#root 为 overflow:hidden,文档本身不滚动,插件页面与宿主页面
     // 一样要自备滚动容器(同 PageContainer),否则超高内容会被裁出视口外。
     // 不套 PageContainer:插件自管间距,宿主只提供滚动。
+    // 外层套 RootLayoutContainer(Tier A 宿主壳):复用宿主 Header/一级导航/主题/皮肤,
+    // 插件不再独占整屏;主题切换仍由 ThemeProvider 的 themechange 事件与 :root token 联动。
     return (
-      <div
-        ref={ref}
-        data-plugin-app={meta.id}
-        className="size-full overflow-auto"
-      />
+      <Suspense fallback={null}>
+        <PluginHostShell>
+          <div
+            ref={ref}
+            data-plugin-app={meta.id}
+            className="size-full overflow-auto"
+          />
+        </PluginHostShell>
+      </Suspense>
     );
   }
   PluginMountPage.displayName = `PluginMountPage(${meta.id})`;
