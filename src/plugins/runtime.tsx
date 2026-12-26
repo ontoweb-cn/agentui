@@ -25,7 +25,6 @@ import {
   version as reactVersion,
   Suspense,
   useEffect,
-  useRef,
   useState,
   type ComponentType,
 } from 'react';
@@ -224,12 +223,14 @@ function createPluginMountPage(
 ) {
   function PluginMountPage() {
     const { t } = useTranslation();
-    const ref = useRef<HTMLDivElement>(null);
+    // 使用回调 ref 触发装载：宿主壳为懒加载组件，Suspense 首次 commit 前 ref 为空；
+    // 若在 effect 里直接用 useRef.current，插件 JS 先于壳 chunk 就绪就会措过挂载。
+    const [mountEl, setMountEl] = useState<HTMLDivElement | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [retryCount, setRetryCount] = useState(0);
 
     useEffect(() => {
-      if (incompatibleReason) {
+      if (incompatibleReason || !mountEl) {
         // 版本不兼容:重试无意义,不发起装载(宿主升级/插件升级前稳定提示)
         return;
       }
@@ -238,10 +239,10 @@ function createPluginMountPage(
       setError(null);
       loadPluginApp(meta)
         .then((registration) => {
-          if (disposed || !ref.current) {
+          if (disposed) {
             return;
           }
-          const result = registration.mount(ref.current);
+          const result = registration.mount(mountEl);
           dispose =
             typeof result === 'function'
               ? result
@@ -262,7 +263,7 @@ function createPluginMountPage(
         disposed = true;
         dispose?.();
       };
-    }, [retryCount]);
+    }, [retryCount, mountEl]);
 
     if (incompatibleReason) {
       return (
@@ -317,7 +318,7 @@ function createPluginMountPage(
       <Suspense fallback={null}>
         <PluginHostShell>
           <div
-            ref={ref}
+            ref={setMountEl}
             data-plugin-app={meta.id}
             className="size-full overflow-auto"
           />
