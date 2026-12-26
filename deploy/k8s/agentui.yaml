@@ -168,7 +168,9 @@ spec:
             # 运行时插件(#2b):install 时覆盖 app.json 里的 backend.target,
             # 指向网关化 wargamesrv(宽松级校验允许 https 域名)
             - name: BFF_PLUGIN_BACKEND_OVERRIDES
-              value: cognitive-wargame=https://ai.wust.edu.cn/wargame
+              # ai-devops：运行时插件 app.json 声明 loopback(127.0.0.1:5566) 供本地联调；
+              # 生产经网关化 /devops 暴露，代理路径 /api/bff/plugins/ai-devops/proxy/* → ${target}/*。
+              value: cognitive-wargame=https://ai.wust.edu.cn/wargame,ai-devops=https://ai.wust.edu.cn/devops
             - name: BFF_PORT
               value: '9390'
             # 门户（intellect-uid）能力：总闸默认开启（未设置亦为 true，此处显式写出）。
