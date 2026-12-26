@@ -28,10 +28,13 @@ git push origin v0.4.8
 - `intellect/agentui-release`（Multibranch）：跟踪 **main 分支 + v 语义化 tag**
   （`RegexSCMHeadFilterTrait ^(main|vX.Y.Z)$`），每 5 分钟扫描 Gitee；
   main 构建=纯验证；tag 条目存在但**不会因发现而自动构建**；
-- `intellect/agentui-tag-watch`（Pipeline，cron H/2 每 2 分钟）：`git ls-remote`
-  发现新的 `vX.Y.Z` tag → 先刷 multibranch 索引 → 触发对应 tag 子任务构建；
+- `intellect/agentui-tag-watch`（Pipeline，cron H/2 每 2 分钟；2026-12-26 重建并实测 v0.8.12 自动触发）：
+  用 `gitee-token` 凭据 `git ls-remote` 发现新的 `vX.Y.Z` tag → 触发对应 tag 子任务构建；
   已处理的 tag 记入工作区 `handled-tags.txt`（首次运行只建基线，不回溯构建）；
-- 端到端延迟 ≈ 扫描/轮询间隔之和（通常 2–7 分钟）。
+  tag 子任务尚未被 multibranch 索引时触发失败不标记、下轮自动重试（multibranch 每 5 分钟扫描）；
+  安全阀：未显式传 `TRIGGER_TAGS` 且待触发 tag 数 >5 时按基线重置不回溯（防旧工作区残留引发积压构建）；
+  手动补建：Build with Parameters `TRIGGER_TAGS=vX.Y.Z[,...]`；
+- 端到端延迟 ≈ 轮询 + multibranch 扫描间隔之和（通常 2–7 分钟）。
 
 tag 构建自动 `RELEASE=true`，`IMAGE_TAG` 取 tag 去掉 `v` 前缀（`TAG_NAME`）；
 手动构建仍用参数 `RELEASE` + `IMAGE_TAG`；非 tag 且未勾 `RELEASE` 只跑验证。
