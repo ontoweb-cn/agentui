@@ -144,6 +144,7 @@ data:
   # 见 docs/aidevops-user-token-passthrough-design.md。
   # 需同时满足：AIDEVOPS_UID_JWKS_URL 已配置于 aidevops、uid-signer 白名单含 aidevops、
   # BFF_IDP_PASSTHROUGH_ENABLED=true 且 UID_SIGNER_EXCHANGE_SECRET 已注入。
-  # AIDEVOPS_AUTH_MODE: "service"
+  # 灰度（2026-12-26）：Path-2 uid 主体绑定（ab_user.uid_principal）回填后由 service → auto。
+  AIDEVOPS_AUTH_MODE: "auto"
   # 用户断言 audience，须与 aidevops AIDEVOPS_UID_ASSERT_AUD 一致（当前生产为 aidevops）。
-  # BFF_UID_ASSERTION_AUD_AIDEVOPS: "aidevops"
+  BFF_UID_ASSERTION_AUD_AIDEVOPS: "aidevops"
