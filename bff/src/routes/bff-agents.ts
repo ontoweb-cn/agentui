@@ -24,17 +24,20 @@
  */
 
 import { Hono, type Context } from 'hono';
-import { IntellectRagAdapter } from '../services/adapters/intellect-rag/intellect-rag-adapter';
-import { IntellectEnterpriseAdapter } from '../services/adapters/intellect-enterprise/intellect-enterprise-adapter';
-import type { HarnessStore, BackendStore } from '../types';
-import type { BackendContext } from '../types/tenant';
+import {
+  getBackendContext,
+  resolveBackendContext,
+} from '../middleware/backend-context';
 import type { IAdapterRegistry } from '../services/adapter-registry-types';
-import { getBackendContext, resolveBackendContext } from '../middleware/backend-context';
-import type { IHarnessAdapter } from '../types/adapter';
-import { safeJsonSerialize } from '../utils/serialize';
-import { validateWebSearchPromptConfig } from '../utils/web-search-validation';
-import { buildExternalChatInfoFromSession } from '../utils/web-search-capability';
+import { IntellectEnterpriseAdapter } from '../services/adapters/intellect-enterprise/intellect-enterprise-adapter';
+import { IntellectRagAdapter } from '../services/adapters/intellect-rag/intellect-rag-adapter';
 import { registerRun, verifyRunOwnership } from '../services/run-registry';
+import type { BackendStore, HarnessStore } from '../types';
+import type { IHarnessAdapter } from '../types/adapter';
+import type { BackendContext } from '../types/tenant';
+import { safeJsonSerialize } from '../utils/serialize';
+import { buildExternalChatInfoFromSession } from '../utils/web-search-capability';
+import { validateWebSearchPromptConfig } from '../utils/web-search-validation';
 
 // Hono context variables for BFF agent routes
 interface BffAgentVariables {
@@ -130,6 +133,7 @@ export function handleAdapterError(
   c: Context,
   err: unknown,
   route: string,
+  options: { passthroughClientError?: boolean } = {},
 ): Response {
   const msg = err instanceof Error ? err.message : String(err);
   // 详细错误信息记入服务端日志(含 stack 便于排查)
@@ -137,9 +141,29 @@ export function handleAdapterError(
   // 404 检测:优先使用结构化 status;兼容旧 adapter 的 "(404)" 文案。
   // 注意不能用裸 /404/ —— session id 可能包含 "404"(如 ...b40467),
   // 会把上游 500 误判成 404。
-  const status = (err as { status?: unknown })?.status;
-  if (Number(status) === 404 || /\b404\b/.test(msg)) {
+  const status = Number((err as { status?: unknown })?.status);
+  if (status === 404 || /\b404\b/.test(msg)) {
     return c.json({ code: 404, message: 'Not found' }, 404);
+  }
+  // 审批等显式交互接口:透传上游 4xx 的 status/code/message,让前端能展示
+  // 真实原因(如共享会话禁止 always),避免被统一 502 掩盖。
+  if (options.passthroughClientError && status >= 400 && status < 500) {
+    const upstreamCode = (err as { upstreamCode?: unknown })?.upstreamCode;
+    const upstreamMessage = (err as { upstreamMessage?: unknown })
+      ?.upstreamMessage;
+    return c.json(
+      {
+        code: status,
+        message:
+          typeof upstreamMessage === 'string' && upstreamMessage.trim()
+            ? upstreamMessage
+            : 'Adapter error',
+        ...(typeof upstreamCode === 'string' && upstreamCode
+          ? { errorCode: upstreamCode }
+          : {}),
+      },
+      status as 400,
+    );
   }
   // 其他错误:返回通用文案,不透传 err.message
   return c.json({ code: 502, message: 'Adapter error' }, 502);
@@ -181,7 +205,10 @@ bffAgentRoutes.get('/agents/:agentId/sessions', async (c) => {
   }
   const agentId = c.req.param('agentId');
   try {
-    const sessions = await adapter.listSessions(resolveBackendContext(c), agentId);
+    const sessions = await adapter.listSessions(
+      resolveBackendContext(c),
+      agentId,
+    );
     return c.json(sessions);
   } catch (err) {
     return handleAdapterError(c, err, 'GET /agents/:agentId/sessions');
@@ -223,7 +250,11 @@ bffAgentRoutes.get('/agents/:agentId/sessions/:sessionId', async (c) => {
     );
     return c.json(session);
   } catch (err) {
-    return handleAdapterError(c, err, 'GET /agents/:agentId/sessions/:sessionId');
+    return handleAdapterError(
+      c,
+      err,
+      'GET /agents/:agentId/sessions/:sessionId',
+    );
   }
 });
 
@@ -290,7 +321,11 @@ bffAgentRoutes.delete('/agents/:agentId/sessions/:sessionId', async (c) => {
     await adapter.deleteSession(resolveBackendContext(c), agentId, sessionId);
     return c.json({ code: 0, message: 'ok' });
   } catch (err) {
-    return handleAdapterError(c, err, 'DELETE /agents/:agentId/sessions/:sessionId');
+    return handleAdapterError(
+      c,
+      err,
+      'DELETE /agents/:agentId/sessions/:sessionId',
+    );
   }
 });
 
@@ -312,12 +347,16 @@ bffAgentRoutes.patch('/agents/:agentId/sessions/:sessionId', async (c) => {
   const MAX_TITLE_LENGTH = 200;
   const MAX_KB_IDS = 100;
   const MAX_PROMPT_CONFIG_BYTES = 256 * 1024;
-  const params: { title?: string; kbIds?: string[]; promptConfig?: unknown } = {};
+  const params: { title?: string; kbIds?: string[]; promptConfig?: unknown } =
+    {};
   const rawTitle = typeof body?.title === 'string' ? body.title : body?.name;
   if (typeof rawTitle === 'string') {
     if (rawTitle.length > MAX_TITLE_LENGTH) {
       return c.json(
-        { code: 400, message: `title too long (max ${MAX_TITLE_LENGTH} chars)` },
+        {
+          code: 400,
+          message: `title too long (max ${MAX_TITLE_LENGTH} chars)`,
+        },
         400,
       );
     }
@@ -325,7 +364,9 @@ bffAgentRoutes.patch('/agents/:agentId/sessions/:sessionId', async (c) => {
   }
   const rawKbIds = body?.kb_ids ?? body?.kbIds;
   if (Array.isArray(rawKbIds)) {
-    const kbIds = rawKbIds.filter((v: unknown): v is string => typeof v === 'string');
+    const kbIds = rawKbIds.filter(
+      (v: unknown): v is string => typeof v === 'string',
+    );
     if (kbIds.length > MAX_KB_IDS) {
       return c.json(
         { code: 400, message: `kb_ids too many (max ${MAX_KB_IDS} items)` },
@@ -335,7 +376,11 @@ bffAgentRoutes.patch('/agents/:agentId/sessions/:sessionId', async (c) => {
     params.kbIds = kbIds;
   }
   const rawPromptConfig = body?.prompt_config ?? body?.promptConfig;
-  if (rawPromptConfig !== undefined && rawPromptConfig !== null && typeof rawPromptConfig === 'object') {
+  if (
+    rawPromptConfig !== undefined &&
+    rawPromptConfig !== null &&
+    typeof rawPromptConfig === 'object'
+  ) {
     if (JSON.stringify(rawPromptConfig).length > MAX_PROMPT_CONFIG_BYTES) {
       return c.json(
         {
@@ -379,7 +424,10 @@ bffAgentRoutes.patch('/agents/:agentId/sessions/:sessionId', async (c) => {
     params.promptConfig = rawPromptConfig;
   }
   if (Object.keys(params).length === 0) {
-    return c.json({ code: 400, message: 'title, kb_ids or prompt_config is required' }, 400);
+    return c.json(
+      { code: 400, message: 'title, kb_ids or prompt_config is required' },
+      400,
+    );
   }
   try {
     const session = await adapter.updateSession(
@@ -390,29 +438,40 @@ bffAgentRoutes.patch('/agents/:agentId/sessions/:sessionId', async (c) => {
     );
     return c.json(session);
   } catch (err) {
-    return handleAdapterError(c, err, 'PATCH /agents/:agentId/sessions/:sessionId');
+    return handleAdapterError(
+      c,
+      err,
+      'PATCH /agents/:agentId/sessions/:sessionId',
+    );
   }
 });
 
 // GET /agents/:agentId/sessions/:sessionId/messages — 获取会话消息历史
-bffAgentRoutes.get('/agents/:agentId/sessions/:sessionId/messages', async (c) => {
-  const adapter = getAdapter(c);
-  if (!adapter) {
-    return c.json({ code: 503, message: 'No backend configured' }, 503);
-  }
-  const agentId = c.req.param('agentId');
-  const sessionId = c.req.param('sessionId');
-  try {
-    const messages = await adapter.getSessionMessages(
-      resolveBackendContext(c),
-      agentId,
-      sessionId,
-    );
-    return c.json({ messages });
-  } catch (err) {
-    return handleAdapterError(c, err, 'GET /agents/:agentId/sessions/:sessionId/messages');
-  }
-});
+bffAgentRoutes.get(
+  '/agents/:agentId/sessions/:sessionId/messages',
+  async (c) => {
+    const adapter = getAdapter(c);
+    if (!adapter) {
+      return c.json({ code: 503, message: 'No backend configured' }, 503);
+    }
+    const agentId = c.req.param('agentId');
+    const sessionId = c.req.param('sessionId');
+    try {
+      const messages = await adapter.getSessionMessages(
+        resolveBackendContext(c),
+        agentId,
+        sessionId,
+      );
+      return c.json({ messages });
+    } catch (err) {
+      return handleAdapterError(
+        c,
+        err,
+        'GET /agents/:agentId/sessions/:sessionId/messages',
+      );
+    }
+  },
+);
 
 // --- Agent chat completions (US2: 流式经 Adapter + parseCanvasWorkflowSSE) ---
 bffAgentRoutes.post('/agents/chat/completions', async (c) => {
@@ -444,7 +503,12 @@ bffAgentRoutes.post('/agents/chat/completions', async (c) => {
  * 与 intellect-team POST /v1/runs/{run_id}/approval 契约对齐。
  */
 /** 合法审批选项(导出供插件 chat 路由复用,与宿主审批同契约)。 */
-export const VALID_APPROVAL_CHOICES = ['once', 'session', 'always', 'deny'] as const;
+export const VALID_APPROVAL_CHOICES = [
+  'once',
+  'session',
+  'always',
+  'deny',
+] as const;
 type ApprovalChoice = (typeof VALID_APPROVAL_CHOICES)[number];
 
 function isApprovalChoice(value: unknown): value is ApprovalChoice {
@@ -454,88 +518,92 @@ function isApprovalChoice(value: unknown): value is ApprovalChoice {
   );
 }
 
-bffAgentRoutes.post(
-  '/agents/:agentId/runs/:runId/approval',
-  async (c) => {
-    const adapter = getAdapter(c);
-    if (!adapter) {
-      return c.json({ code: 503, message: 'No backend configured' }, 503);
-    }
+bffAgentRoutes.post('/agents/:agentId/runs/:runId/approval', async (c) => {
+  const adapter = getAdapter(c);
+  if (!adapter) {
+    return c.json({ code: 503, message: 'No backend configured' }, 503);
+  }
 
-    // 仅 IntellectEnterpriseAdapter 实现 submitApproval(IntellectRagAdapter 不产出 approval 事件)
-    if (typeof adapter.submitApproval !== 'function') {
-      return c.json(
-        { code: 501, message: 'Approval not supported by current backend' },
-        501,
-      );
-    }
+  // 仅 IntellectEnterpriseAdapter 实现 submitApproval(IntellectRagAdapter 不产出 approval 事件)
+  if (typeof adapter.submitApproval !== 'function') {
+    return c.json(
+      { code: 501, message: 'Approval not supported by current backend' },
+      501,
+    );
+  }
 
-    const runId = c.req.param('runId');
-    if (!runId) {
-      return c.json({ code: 400, message: 'Missing runId' }, 400);
-    }
+  const runId = c.req.param('runId');
+  if (!runId) {
+    return c.json({ code: 400, message: 'Missing runId' }, 400);
+  }
 
-    // P0-S1 修复:校验 runId 归属当前 backend,避免跨租户越权。
-    // streamChunksAsSSE 在 approval_request 产出时调 registerRun 注册 runId→backendId,
-    // 此处校验请求中的 runId 是否在当前 BackendContext.backendId 下注册过。
-    // 未注册/过期/归属不一致均拒绝,防止用户 A 对 tenant-B 的 runId 提交审批。
-    const ctx = getBackendContext(c);
-    const backendIdForCheck = ctx?.backendId;
-    if (!backendIdForCheck) {
-      return c.json({ code: 403, message: 'Forbidden: missing backend context' }, 403);
-    }
-    const ownership = verifyRunOwnership(runId, backendIdForCheck);
-    if (!ownership.valid) {
-      // 安全:不透传具体 reason(含内部信息),仅服务端日志
+  // P0-S1 修复:校验 runId 归属当前 backend,避免跨租户越权。
+  // streamChunksAsSSE 在 approval_request 产出时调 registerRun 注册 runId→backendId,
+  // 此处校验请求中的 runId 是否在当前 BackendContext.backendId 下注册过。
+  // 未注册/过期/归属不一致均拒绝,防止用户 A 对 tenant-B 的 runId 提交审批。
+  const ctx = getBackendContext(c);
+  const backendIdForCheck = ctx?.backendId;
+  if (!backendIdForCheck) {
+    return c.json(
+      { code: 403, message: 'Forbidden: missing backend context' },
+      403,
+    );
+  }
+  const ownership = verifyRunOwnership(runId, backendIdForCheck);
+  if (!ownership.valid) {
+    // 安全:不透传具体 reason(含内部信息),仅服务端日志
+    console.warn(
+      `[bff-agents] POST /agents/:agentId/runs/${runId}/approval runId ownership check failed: ${ownership.reason}`,
+    );
+    return c.json(
+      { code: 403, message: 'Forbidden: runId not owned by current backend' },
+      403,
+    );
+  }
+
+  const body = await c.req.json().catch(() => null);
+  if (!body || typeof body !== 'object') {
+    return c.json({ code: 400, message: 'Request body must be JSON' }, 400);
+  }
+  const choice = (body as { choice?: unknown }).choice;
+  if (!isApprovalChoice(choice)) {
+    return c.json(
+      {
+        code: 400,
+        message: `Invalid choice, must be one of: ${VALID_APPROVAL_CHOICES.join(', ')}`,
+      },
+      400,
+    );
+  }
+
+  try {
+    const result = await adapter.submitApproval(
+      resolveBackendContext(c),
+      runId,
+      choice,
+    );
+    // P1-S3 修复:校验响应的 resolved>=1,否则视为审批未真正解决,返回 409
+    // 防止 adapter 吞了上游 409 后返回 200+resolved=0 误导前端
+    if (typeof result.resolved !== 'number' || result.resolved < 1) {
       console.warn(
-        `[bff-agents] POST /agents/:agentId/runs/${runId}/approval runId ownership check failed: ${ownership.reason}`,
+        `[bff-agents] POST /agents/:agentId/runs/${runId}/approval adapter returned resolved<1:`,
+        result,
       );
-      return c.json({ code: 403, message: 'Forbidden: runId not owned by current backend' }, 403);
-    }
-
-    const body = await c.req.json().catch(() => null);
-    if (!body || typeof body !== 'object') {
-      return c.json({ code: 400, message: 'Request body must be JSON' }, 400);
-    }
-    const choice = (body as { choice?: unknown }).choice;
-    if (!isApprovalChoice(choice)) {
       return c.json(
-        {
-          code: 400,
-          message: `Invalid choice, must be one of: ${VALID_APPROVAL_CHOICES.join(', ')}`,
-        },
-        400,
+        { code: 409, message: 'Approval not active or already resolved' },
+        409,
       );
     }
-
-    try {
-      const result = await adapter.submitApproval(
-        resolveBackendContext(c),
-        runId,
-        choice,
-      );
-      // P1-S3 修复:校验响应的 resolved>=1,否则视为审批未真正解决,返回 409
-      // 防止 adapter 吞了上游 409 后返回 200+resolved=0 误导前端
-      if (typeof result.resolved !== 'number' || result.resolved < 1) {
-        console.warn(
-          `[bff-agents] POST /agents/:agentId/runs/${runId}/approval adapter returned resolved<1:`,
-          result,
-        );
-        return c.json(
-          { code: 409, message: 'Approval not active or already resolved' },
-          409,
-        );
-      }
-      return c.json(result);
-    } catch (err) {
-      return handleAdapterError(
-        c,
-        err,
-        `POST /agents/:agentId/runs/${runId}/approval`,
-      );
-    }
-  },
-);
+    return c.json(result);
+  } catch (err) {
+    return handleAdapterError(
+      c,
+      err,
+      `POST /agents/:agentId/runs/${runId}/approval`,
+      { passthroughClientError: true },
+    );
+  }
+});
 
 // --- Agent session clarify (v1.4.0: 仅 IntellectEnterpriseAdapter 实现 submitClarify) ---
 
@@ -625,35 +693,32 @@ bffAgentRoutes.post(
  * run_id 映射由 adapter 在 sendMessage 时记录,BFF 重启后丢失映射则退化为仅断流。
  * 响应:204(无活跃 run 时同样 204,幂等)。
  */
-bffAgentRoutes.post(
-  '/agents/:agentId/sessions/:sessionId/stop',
-  async (c) => {
-    const adapter = getAdapter(c);
-    if (!adapter) {
-      return c.json({ code: 503, message: 'No backend configured' }, 503);
-    }
-    if (typeof adapter.cancelMessage !== 'function') {
-      return c.json(
-        { code: 501, message: 'Stop not supported by current backend' },
-        501,
-      );
-    }
-    const sessionId = c.req.param('sessionId');
-    if (!sessionId) {
-      return c.json({ code: 400, message: 'Missing sessionId' }, 400);
-    }
-    try {
-      await adapter.cancelMessage(resolveBackendContext(c), sessionId);
-      return c.body(null, 204);
-    } catch (err) {
-      return handleAdapterError(
-        c,
-        err,
-        `POST /agents/:agentId/sessions/${sessionId}/stop`,
-      );
-    }
-  },
-);
+bffAgentRoutes.post('/agents/:agentId/sessions/:sessionId/stop', async (c) => {
+  const adapter = getAdapter(c);
+  if (!adapter) {
+    return c.json({ code: 503, message: 'No backend configured' }, 503);
+  }
+  if (typeof adapter.cancelMessage !== 'function') {
+    return c.json(
+      { code: 501, message: 'Stop not supported by current backend' },
+      501,
+    );
+  }
+  const sessionId = c.req.param('sessionId');
+  if (!sessionId) {
+    return c.json({ code: 400, message: 'Missing sessionId' }, 400);
+  }
+  try {
+    await adapter.cancelMessage(resolveBackendContext(c), sessionId);
+    return c.body(null, 204);
+  } catch (err) {
+    return handleAdapterError(
+      c,
+      err,
+      `POST /agents/:agentId/sessions/${sessionId}/stop`,
+    );
+  }
+});
 
 /**
  * 将 StreamChunk 迭代器序列化为 SSE 事件流透传给前端。
@@ -719,7 +784,7 @@ export async function streamChunksAsSSE(
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       try {
-        while (true) {
+        for (;;) {
           // 客户端断连时立即退出,不再消费上游
           if (abortSignal?.aborted) break;
           const { done, value: chunk } = await iterator.next();
@@ -742,7 +807,11 @@ export async function streamChunksAsSSE(
             hasApproval = true;
             // P0-S1 修复:注册 runId → backendId 映射,审批路由据校验归属
             if (chunk.runId && backendIdForRegister) {
-              registerRun(chunk.runId, backendIdForRegister, agentIdForRegister);
+              registerRun(
+                chunk.runId,
+                backendIdForRegister,
+                agentIdForRegister,
+              );
             }
             lastApprovalRunId = chunk.runId;
           }
@@ -771,7 +840,8 @@ export async function streamChunksAsSSE(
             data: { message: 'Stream error' },
           };
           if (lastApprovalRunId) {
-            (errPayload.data as Record<string, unknown>).run_id = lastApprovalRunId;
+            (errPayload.data as Record<string, unknown>).run_id =
+              lastApprovalRunId;
           }
           const errFrame = `data: ${JSON.stringify(errPayload)}\n\n`;
           try {
@@ -829,11 +899,15 @@ export async function streamChunksAsSSE(
  * - approval_responded:携带 choice/resolved/runId,前端更新 ApprovalCard 状态
  * - tool_* 事件在 approval_request 后由 streamChunksAsSSE 过滤(不调用 serializeChunk)
  */
-export function serializeChunk(chunk: import('../types/stream').StreamChunk): string | null {
+export function serializeChunk(
+  chunk: import('../types/stream').StreamChunk,
+): string | null {
   let payload: unknown;
   switch (chunk.type) {
     case 'delta': {
-      const d = chunk as import('../types/stream').StreamDelta & { metadata?: unknown };
+      const d = chunk as import('../types/stream').StreamDelta & {
+        metadata?: unknown;
+      };
       // 同时输出 content（canvas-plugin useSendMessageBySSE 读取）和 answer
       // （next-chats useSendMessageWithSse 读取），保持双前端 SSE 消费路径兼容。
       payload = {

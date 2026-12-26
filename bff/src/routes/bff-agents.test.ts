@@ -5,27 +5,25 @@
 // - streamChunksAsSSE: approval_request 后过滤 tool_* 事件
 // - POST /agents/:agentId/runs/:runId/approval 路由:成功/无 adapter/不支持/缺参/无效 choice/上游错误
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Hono } from 'hono';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { backendContextMiddleware } from '../middleware/backend-context';
+import { TenantNotFoundError } from '../services/adapter-registry-errors';
+import type { IAdapterRegistry } from '../services/adapter-registry-types';
+import {
+  _clearRunRegistryForTests,
+  registerRun,
+} from '../services/run-registry';
+import type { IHarnessAdapter } from '../types/adapter';
+import type { HarnessBackend, HarnessCapabilities } from '../types/harness';
+import type { BackendStore, HarnessStore } from '../types/stores';
+import type { StreamChunk } from '../types/stream';
+import type { BffTenant } from '../types/tenant';
 import {
   bffAgentRoutes,
   serializeChunk,
   streamChunksAsSSE,
 } from './bff-agents';
-import { backendContextMiddleware } from '../middleware/backend-context';
-import {
-  registerRun,
-  _clearRunRegistryForTests,
-} from '../services/run-registry';
-import type { HarnessStore, BackendStore } from '../types/stores';
-import type { IAdapterRegistry } from '../services/adapter-registry-types';
-import type { IHarnessAdapter } from '../types/adapter';
-import type { HarnessBackend, HarnessCapabilities } from '../types/harness';
-import type { BffTenant } from '../types/tenant';
-import type { StreamChunk } from '../types/stream';
-import {
-  TenantNotFoundError,
-} from '../services/adapter-registry-errors';
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -146,7 +144,9 @@ function createMocks(
     registerFactory: vi.fn(),
     isReady: vi.fn(() => ready),
     invalidate: vi.fn(),
-    getCanvasBackendForBackend: vi.fn(() => adapter) as unknown as IAdapterRegistry['getCanvasBackendForBackend'],
+    getCanvasBackendForBackend: vi.fn(
+      () => adapter,
+    ) as unknown as IAdapterRegistry['getCanvasBackendForBackend'],
   };
 
   return { harnessStore, backendStore, registry, adapter };
@@ -167,7 +167,10 @@ function createApp(mocks: MockSetup): Hono<{ Variables: TestVariables }> {
     await next();
   });
   app.use('/agents/*', backendContextMiddleware);
-  app.route('/', bffAgentRoutes as unknown as Hono<{ Variables: TestVariables }>);
+  app.route(
+    '/',
+    bffAgentRoutes as unknown as Hono<{ Variables: TestVariables }>,
+  );
   return app;
 }
 
@@ -294,9 +297,19 @@ describe('serializeChunk', () => {
     expect(frame).not.toBeNull();
     const parsed = parseFrame(frame!);
     expect(parsed.event).toBe('error');
-    expect((parsed.data as { message: string; answer: string; tool_call_id?: string }).message).toBe('fail');
+    expect(
+      (
+        parsed.data as {
+          message: string;
+          answer: string;
+          tool_call_id?: string;
+        }
+      ).message,
+    ).toBe('fail');
     expect((parsed.data as { answer: string }).answer).toBe('**ERROR**: fail');
-    expect((parsed.data as { tool_call_id?: string }).tool_call_id).toBe('call-3');
+    expect((parsed.data as { tool_call_id?: string }).tool_call_id).toBe(
+      'call-3',
+    );
   });
 
   it('StreamApprovalRequest → {event:"approval_request", data:{tool_name, arguments, choices, run_id}}', () => {
@@ -388,7 +401,7 @@ describe('streamChunksAsSSE: tool_* filtering after approval_request', () => {
     const decoder = new TextDecoder();
     const frames: string[] = [];
     let buffer = '';
-    while (true) {
+    for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
@@ -434,7 +447,9 @@ describe('streamChunksAsSSE: tool_* filtering after approval_request', () => {
       { type: 'done' },
     ];
 
-    const mockContext = createMockContext() as unknown as Parameters<typeof streamChunksAsSSE>[0];
+    const mockContext = createMockContext() as unknown as Parameters<
+      typeof streamChunksAsSSE
+    >[0];
     async function* gen(): AsyncIterable<StreamChunk> {
       for (const c of chunks) yield c;
     }
@@ -481,7 +496,9 @@ describe('streamChunksAsSSE: tool_* filtering after approval_request', () => {
       { type: 'done' },
     ];
 
-    const mockContext = createMockContext() as unknown as Parameters<typeof streamChunksAsSSE>[0];
+    const mockContext = createMockContext() as unknown as Parameters<
+      typeof streamChunksAsSSE
+    >[0];
     async function* gen(): AsyncIterable<StreamChunk> {
       for (const c of chunks) yield c;
     }
@@ -523,7 +540,9 @@ describe('streamChunksAsSSE: tool_* filtering after approval_request', () => {
       { type: 'done' },
     ];
 
-    const mockContext = createMockContext() as unknown as Parameters<typeof streamChunksAsSSE>[0];
+    const mockContext = createMockContext() as unknown as Parameters<
+      typeof streamChunksAsSSE
+    >[0];
     async function* gen(): AsyncIterable<StreamChunk> {
       for (const c of chunks) yield c;
     }
@@ -559,7 +578,9 @@ describe('GET /agents/:agentId/sessions/:sessionId (chat-session-load)', () => {
 
   it('session id 含 404 但上游为 500 时不得误判为 404', async () => {
     const sessionId = 'api_1788432157_7ba582f9d051bc3d6bed2fa599b40467';
-    (mocks.adapter.getSession as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+    (
+      mocks.adapter.getSession as ReturnType<typeof vi.fn>
+    ).mockRejectedValueOnce(
       Object.assign(
         new Error(
           `GET /api/sessions/${sessionId} → 500: {"error":{"message":"internal server error"}}`,
@@ -584,7 +605,9 @@ describe('GET /agents/:agentId/sessions/:sessionId (chat-session-load)', () => {
   });
 
   it('结构化 status=404 仍映射为 404', async () => {
-    (mocks.adapter.getSession as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+    (
+      mocks.adapter.getSession as ReturnType<typeof vi.fn>
+    ).mockRejectedValueOnce(
       Object.assign(new Error('session missing'), { status: 404 }),
     );
 
@@ -603,9 +626,9 @@ describe('GET /agents/:agentId/sessions/:sessionId (chat-session-load)', () => {
   });
 
   it('仅文案含词边界 404 时兼容映射为 404', async () => {
-    (mocks.adapter.getSession as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
-      new Error('upstream responded (404) Not Found'),
-    );
+    (
+      mocks.adapter.getSession as ReturnType<typeof vi.fn>
+    ).mockRejectedValueOnce(new Error('upstream responded (404) Not Found'));
 
     const warnSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const res = await app.request('/agents/agent-1/sessions/gone', {
@@ -634,7 +657,9 @@ describe('PATCH /agents/:agentId/sessions/:sessionId (T2.10)', () => {
   });
 
   it('整包保存:name/kb_ids/prompt_config → 透传为 title/kbIds/promptConfig', async () => {
-    (mocks.adapter.updateSession as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+    (
+      mocks.adapter.updateSession as ReturnType<typeof vi.fn>
+    ).mockResolvedValueOnce({
       id: 'sess-1',
       agentId: 'agent-1',
       title: '新标题',
@@ -644,11 +669,17 @@ describe('PATCH /agents/:agentId/sessions/:sessionId (T2.10)', () => {
 
     const res = await app.request('/agents/agent-1/sessions/sess-1', {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'X-Backend-Id': 'tenant-1' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-1',
+      },
       body: JSON.stringify({
         name: '新标题',
         kb_ids: ['kb-1', 'kb-2'],
-        prompt_config: { system: 'you are a tester', web_search: { provider: 'tavily' } },
+        prompt_config: {
+          system: 'you are a tester',
+          web_search: { provider: 'tavily' },
+        },
       }),
     });
 
@@ -660,7 +691,10 @@ describe('PATCH /agents/:agentId/sessions/:sessionId (T2.10)', () => {
       {
         title: '新标题',
         kbIds: ['kb-1', 'kb-2'],
-        promptConfig: { system: 'you are a tester', web_search: { provider: 'tavily' } },
+        promptConfig: {
+          system: 'you are a tester',
+          web_search: { provider: 'tavily' },
+        },
       },
     );
   });
@@ -668,7 +702,10 @@ describe('PATCH /agents/:agentId/sessions/:sessionId (T2.10)', () => {
   it('仅 kb_ids 空数组(清空绑定)也放行,不再要求 title', async () => {
     const res = await app.request('/agents/agent-1/sessions/sess-1', {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'X-Backend-Id': 'tenant-1' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-1',
+      },
       body: JSON.stringify({ kb_ids: [] }),
     });
     expect(res.status).toBe(200);
@@ -683,8 +720,15 @@ describe('PATCH /agents/:agentId/sessions/:sessionId (T2.10)', () => {
   it('camelCase 键名(kbIds/promptConfig)同样接受', async () => {
     const res = await app.request('/agents/agent-1/sessions/sess-1', {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'X-Backend-Id': 'tenant-1' },
-      body: JSON.stringify({ title: 't', kbIds: ['k'], promptConfig: { a: 1 } }),
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-1',
+      },
+      body: JSON.stringify({
+        title: 't',
+        kbIds: ['k'],
+        promptConfig: { a: 1 },
+      }),
     });
     expect(res.status).toBe(200);
     expect(mocks.adapter.updateSession).toHaveBeenCalledWith(
@@ -698,7 +742,10 @@ describe('PATCH /agents/:agentId/sessions/:sessionId (T2.10)', () => {
   it('非法 kb_ids(含非字符串项)被过滤;全空 body → 400', async () => {
     const res1 = await app.request('/agents/agent-1/sessions/sess-1', {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'X-Backend-Id': 'tenant-1' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-1',
+      },
       body: JSON.stringify({ kb_ids: ['ok', 42, null] }),
     });
     expect(res1.status).toBe(200);
@@ -711,17 +758,25 @@ describe('PATCH /agents/:agentId/sessions/:sessionId (T2.10)', () => {
 
     const res2 = await app.request('/agents/agent-1/sessions/sess-1', {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'X-Backend-Id': 'tenant-1' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-1',
+      },
       body: JSON.stringify({}),
     });
     expect(res2.status).toBe(400);
-    expect((await res2.json()).message).toContain('title, kb_ids or prompt_config');
+    expect((await res2.json()).message).toContain(
+      'title, kb_ids or prompt_config',
+    );
   });
 
   it('prompt_config 非 JSON 对象(字符串)不透传', async () => {
     const res = await app.request('/agents/agent-1/sessions/sess-1', {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'X-Backend-Id': 'tenant-1' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-1',
+      },
       body: JSON.stringify({ title: 't', prompt_config: 'not-an-object' }),
     });
     expect(res.status).toBe(200);
@@ -930,6 +985,40 @@ describe('POST /agents/:agentId/runs/:runId/approval', () => {
     warnSpy.mockRestore();
   });
 
+  it('adapter.submitApproval 抛结构化 400 → 透传 status/errorCode/message', async () => {
+    const submitMock = mocks.adapter.submitApproval as ReturnType<typeof vi.fn>;
+    const err = Object.assign(
+      new Error('POST /v1/runs/run-z/approval → 400: ...'),
+      {
+        status: 400,
+        upstreamCode: 'always_not_allowed_in_shared_session',
+        upstreamMessage: 'always approval is not allowed in shared sessions',
+      },
+    );
+    submitMock.mockRejectedValueOnce(err);
+
+    const warnSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const res = await app.request('/agents/agent-1/runs/run-x/approval', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-1',
+        'X-User-Id': 'user-1',
+      },
+      body: JSON.stringify({ choice: 'always' }),
+    });
+
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.code).toBe(400);
+    expect(body.errorCode).toBe('always_not_allowed_in_shared_session');
+    expect(body.message).toBe(
+      'always approval is not allowed in shared sessions',
+    );
+    warnSpy.mockRestore();
+  });
+
   it('所有合法 choice 值均被接受(once/session/always/deny)', async () => {
     const submitMock = mocks.adapter.submitApproval as ReturnType<typeof vi.fn>;
     submitMock.mockResolvedValue({
@@ -991,15 +1080,18 @@ describe('POST /agents/:agentId/runs/:runId/approval', () => {
   // P0-S1 修复测试:跨租户越权校验
   it('runId 未注册到当前 backend → 403 Forbidden(跨租户越权拦截)', async () => {
     // run-unregistered 未在 beforeEach 中注册到 tenant-1
-    const res = await app.request('/agents/agent-1/runs/run-unregistered/approval', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Backend-Id': 'tenant-1',
-        'X-User-Id': 'user-1',
+    const res = await app.request(
+      '/agents/agent-1/runs/run-unregistered/approval',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Backend-Id': 'tenant-1',
+          'X-User-Id': 'user-1',
+        },
+        body: JSON.stringify({ choice: 'once' }),
       },
-      body: JSON.stringify({ choice: 'once' }),
-    });
+    );
 
     expect(res.status).toBe(403);
     const body = await res.json();
@@ -1013,15 +1105,18 @@ describe('POST /agents/:agentId/runs/:runId/approval', () => {
     // run-other-tenant 注册到 tenant-other,但请求用 tenant-1
     registerRun('run-other-tenant', 'tenant-other', 'agent-1');
 
-    const res = await app.request('/agents/agent-1/runs/run-other-tenant/approval', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Backend-Id': 'tenant-1',
-        'X-User-Id': 'user-1',
+    const res = await app.request(
+      '/agents/agent-1/runs/run-other-tenant/approval',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Backend-Id': 'tenant-1',
+          'X-User-Id': 'user-1',
+        },
+        body: JSON.stringify({ choice: 'once' }),
       },
-      body: JSON.stringify({ choice: 'once' }),
-    });
+    );
 
     expect(res.status).toBe(403);
     const body = await res.json();
@@ -1072,24 +1167,23 @@ describe('POST /agents/:agentId/sessions/:sessionId/clarify', () => {
   });
 
   it('合法请求 → 调用 adapter.submitClarify 并返回 {code:0, data:{status:"ok"}}', async () => {
-    const submitClarifyMock = mocks.adapter.submitClarify as ReturnType<typeof vi.fn>;
+    const submitClarifyMock = mocks.adapter.submitClarify as ReturnType<
+      typeof vi.fn
+    >;
     submitClarifyMock.mockResolvedValueOnce({ status: 'ok' });
 
-    const res = await app.request(
-      '/agents/agent-1/sessions/sess-1/clarify',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Backend-Id': 'tenant-1',
-          'X-User-Id': 'user-1',
-        },
-        body: JSON.stringify({
-          clarify_id: 'sess-1:1700000000000',
-          answer: '使用 React',
-        }),
+    const res = await app.request('/agents/agent-1/sessions/sess-1/clarify', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-1',
+        'X-User-Id': 'user-1',
       },
-    );
+      body: JSON.stringify({
+        clarify_id: 'sess-1:1700000000000',
+        answer: '使用 React',
+      }),
+    });
 
     expect(res.status).toBe(200);
     const body = await res.json();
@@ -1109,21 +1203,18 @@ describe('POST /agents/:agentId/sessions/:sessionId/clarify', () => {
     mocks.backendStore.getBackend = vi.fn(() => undefined);
     app = createApp(mocks);
 
-    const res = await app.request(
-      '/agents/agent-1/sessions/sess-1/clarify',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Backend-Id': 'tenant-1',
-          'X-User-Id': 'user-1',
-        },
-        body: JSON.stringify({
-          clarify_id: 'sess-1:1',
-          answer: 'a',
-        }),
+    const res = await app.request('/agents/agent-1/sessions/sess-1/clarify', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-1',
+        'X-User-Id': 'user-1',
       },
-    );
+      body: JSON.stringify({
+        clarify_id: 'sess-1:1',
+        answer: 'a',
+      }),
+    });
 
     expect(res.status).toBe(503);
     const body = await res.json();
@@ -1134,21 +1225,18 @@ describe('POST /agents/:agentId/sessions/:sessionId/clarify', () => {
     mocks = createMocks({ withSubmitClarify: false });
     app = createApp(mocks);
 
-    const res = await app.request(
-      '/agents/agent-1/sessions/sess-1/clarify',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Backend-Id': 'tenant-1',
-          'X-User-Id': 'user-1',
-        },
-        body: JSON.stringify({
-          clarify_id: 'sess-1:1',
-          answer: 'a',
-        }),
+    const res = await app.request('/agents/agent-1/sessions/sess-1/clarify', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-1',
+        'X-User-Id': 'user-1',
       },
-    );
+      body: JSON.stringify({
+        clarify_id: 'sess-1:1',
+        answer: 'a',
+      }),
+    });
 
     expect(res.status).toBe(501);
     const body = await res.json();
@@ -1157,18 +1245,15 @@ describe('POST /agents/:agentId/sessions/:sessionId/clarify', () => {
   });
 
   it('clarify_id 缺失 → 400', async () => {
-    const res = await app.request(
-      '/agents/agent-1/sessions/sess-1/clarify',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Backend-Id': 'tenant-1',
-          'X-User-Id': 'user-1',
-        },
-        body: JSON.stringify({ answer: 'a' }),
+    const res = await app.request('/agents/agent-1/sessions/sess-1/clarify', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-1',
+        'X-User-Id': 'user-1',
       },
-    );
+      body: JSON.stringify({ answer: 'a' }),
+    });
 
     expect(res.status).toBe(400);
     const body = await res.json();
@@ -1177,18 +1262,15 @@ describe('POST /agents/:agentId/sessions/:sessionId/clarify', () => {
   });
 
   it('answer 缺失 → 400', async () => {
-    const res = await app.request(
-      '/agents/agent-1/sessions/sess-1/clarify',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Backend-Id': 'tenant-1',
-          'X-User-Id': 'user-1',
-        },
-        body: JSON.stringify({ clarify_id: 'sess-1:1' }),
+    const res = await app.request('/agents/agent-1/sessions/sess-1/clarify', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-1',
+        'X-User-Id': 'user-1',
       },
-    );
+      body: JSON.stringify({ clarify_id: 'sess-1:1' }),
+    });
 
     expect(res.status).toBe(400);
     const body = await res.json();
@@ -1197,18 +1279,15 @@ describe('POST /agents/:agentId/sessions/:sessionId/clarify', () => {
   });
 
   it('body 非 JSON → 400', async () => {
-    const res = await app.request(
-      '/agents/agent-1/sessions/sess-1/clarify',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Backend-Id': 'tenant-1',
-          'X-User-Id': 'user-1',
-        },
-        body: 'not json',
+    const res = await app.request('/agents/agent-1/sessions/sess-1/clarify', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-1',
+        'X-User-Id': 'user-1',
       },
-    );
+      body: 'not json',
+    });
 
     expect(res.status).toBe(400);
     const body = await res.json();
@@ -1217,18 +1296,15 @@ describe('POST /agents/:agentId/sessions/:sessionId/clarify', () => {
   });
 
   it('clarify_id 和 answer 均缺失 → 400(同时提示两者)', async () => {
-    const res = await app.request(
-      '/agents/agent-1/sessions/sess-1/clarify',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Backend-Id': 'tenant-1',
-          'X-User-Id': 'user-1',
-        },
-        body: JSON.stringify({}),
+    const res = await app.request('/agents/agent-1/sessions/sess-1/clarify', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-1',
+        'X-User-Id': 'user-1',
       },
-    );
+      body: JSON.stringify({}),
+    });
 
     expect(res.status).toBe(400);
     const body = await res.json();
@@ -1238,18 +1314,15 @@ describe('POST /agents/:agentId/sessions/:sessionId/clarify', () => {
   });
 
   it('clarify_id 类型错误(非字符串)→ 400', async () => {
-    const res = await app.request(
-      '/agents/agent-1/sessions/sess-1/clarify',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Backend-Id': 'tenant-1',
-          'X-User-Id': 'user-1',
-        },
-        body: JSON.stringify({ clarify_id: 123, answer: 'a' }),
+    const res = await app.request('/agents/agent-1/sessions/sess-1/clarify', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-1',
+        'X-User-Id': 'user-1',
       },
-    );
+      body: JSON.stringify({ clarify_id: 123, answer: 'a' }),
+    });
 
     expect(res.status).toBe(400);
     const body = await res.json();
@@ -1257,27 +1330,26 @@ describe('POST /agents/:agentId/sessions/:sessionId/clarify', () => {
   });
 
   it('adapter.submitClarify 抛 404 → 404 Not found(handleAdapterError)', async () => {
-    const submitClarifyMock = mocks.adapter.submitClarify as ReturnType<typeof vi.fn>;
+    const submitClarifyMock = mocks.adapter.submitClarify as ReturnType<
+      typeof vi.fn
+    >;
     const err = new Error('no active clarify (404)');
     submitClarifyMock.mockRejectedValueOnce(err);
 
     const warnSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    const res = await app.request(
-      '/agents/agent-1/sessions/sess-1/clarify',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Backend-Id': 'tenant-1',
-          'X-User-Id': 'user-1',
-        },
-        body: JSON.stringify({
-          clarify_id: 'sess-1:1',
-          answer: 'a',
-        }),
+    const res = await app.request('/agents/agent-1/sessions/sess-1/clarify', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-1',
+        'X-User-Id': 'user-1',
       },
-    );
+      body: JSON.stringify({
+        clarify_id: 'sess-1:1',
+        answer: 'a',
+      }),
+    });
 
     expect(res.status).toBe(404);
     const body = await res.json();
@@ -1287,27 +1359,26 @@ describe('POST /agents/:agentId/sessions/:sessionId/clarify', () => {
   });
 
   it('adapter.submitClarify 抛通用错误 → 502 Adapter error(不透传 err.message)', async () => {
-    const submitClarifyMock = mocks.adapter.submitClarify as ReturnType<typeof vi.fn>;
+    const submitClarifyMock = mocks.adapter.submitClarify as ReturnType<
+      typeof vi.fn
+    >;
     const err = new Error('upstream internal: tenant-001 session expired');
     submitClarifyMock.mockRejectedValueOnce(err);
 
     const warnSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    const res = await app.request(
-      '/agents/agent-1/sessions/sess-1/clarify',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Backend-Id': 'tenant-1',
-          'X-User-Id': 'user-1',
-        },
-        body: JSON.stringify({
-          clarify_id: 'sess-1:1',
-          answer: 'a',
-        }),
+    const res = await app.request('/agents/agent-1/sessions/sess-1/clarify', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-1',
+        'X-User-Id': 'user-1',
       },
-    );
+      body: JSON.stringify({
+        clarify_id: 'sess-1:1',
+        answer: 'a',
+      }),
+    });
 
     expect(res.status).toBe(502);
     const body = await res.json();
@@ -1411,7 +1482,9 @@ describe('POST /agents/:agentId/sessions/:sessionId/stop', () => {
 
   it('adapter 抛错 → 502 通用文案(不泄露内部信息)', async () => {
     const cancelMock = mocks.adapter.cancelMessage as ReturnType<typeof vi.fn>;
-    cancelMock.mockRejectedValueOnce(new Error('internal url http://10.0.0.1 leaked'));
+    cancelMock.mockRejectedValueOnce(
+      new Error('internal url http://10.0.0.1 leaked'),
+    );
 
     const res = await app.request('/agents/agent-1/sessions/sess-1/stop', {
       method: 'POST',
@@ -1445,7 +1518,10 @@ describe('PATCH 字段体积上限', () => {
   it('title 超长(>200 字符)→ 400', async () => {
     const res = await app.request('/agents/agent-1/sessions/sess-1', {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'X-Backend-Id': 'tenant-1' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-1',
+      },
       body: JSON.stringify({ title: 'x'.repeat(201) }),
     });
     expect(res.status).toBe(400);
@@ -1455,7 +1531,10 @@ describe('PATCH 字段体积上限', () => {
   it('kb_ids 超量(>100 项)→ 400', async () => {
     const res = await app.request('/agents/agent-1/sessions/sess-1', {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'X-Backend-Id': 'tenant-1' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-1',
+      },
       body: JSON.stringify({
         kb_ids: Array.from({ length: 101 }, (_, i) => `kb-${i}`),
       }),
@@ -1467,7 +1546,10 @@ describe('PATCH 字段体积上限', () => {
   it('prompt_config 序列化超 256KB → 400', async () => {
     const res = await app.request('/agents/agent-1/sessions/sess-1', {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'X-Backend-Id': 'tenant-1' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-1',
+      },
       body: JSON.stringify({
         prompt_config: { system: 'y'.repeat(256 * 1024) },
       }),
@@ -1477,12 +1559,17 @@ describe('PATCH 字段体积上限', () => {
   });
 
   it('上限边界内(200 字符/100 项)正常放行', async () => {
-    (mocks.adapter.updateSession as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+    (
+      mocks.adapter.updateSession as ReturnType<typeof vi.fn>
+    ).mockResolvedValueOnce({
       id: 'sess-1',
     });
     const res = await app.request('/agents/agent-1/sessions/sess-1', {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'X-Backend-Id': 'tenant-1' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-1',
+      },
       body: JSON.stringify({
         title: 'x'.repeat(200),
         kb_ids: Array.from({ length: 100 }, (_, i) => `kb-${i}`),
@@ -1510,13 +1597,18 @@ describe('PATCH prompt_config 联网搜索校验 (T2.7)', () => {
   function patchSession(body: Record<string, unknown>) {
     return app.request('/agents/agent-1/sessions/sess-1', {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'X-Backend-Id': 'tenant-1' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-1',
+      },
       body: JSON.stringify(body),
     });
   }
 
   it('合法配置(需 key provider 带非空 key)→ 200 且透传不变', async () => {
-    (mocks.adapter.updateSession as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+    (
+      mocks.adapter.updateSession as ReturnType<typeof vi.fn>
+    ).mockResolvedValueOnce({
       id: 'sess-1',
     });
     const promptConfig = {
@@ -1535,9 +1627,12 @@ describe('PATCH prompt_config 联网搜索校验 (T2.7)', () => {
   });
 
   it('已存 Gateway secret 的 provider → 空 key 保存放行(M3)', async () => {
-    (mocks.adapter as unknown as Record<string, unknown>).getWebSearchSecretStatus =
-      vi.fn().mockResolvedValue(['tavily']);
-    (mocks.adapter.updateSession as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+    (
+      mocks.adapter as unknown as Record<string, unknown>
+    ).getWebSearchSecretStatus = vi.fn().mockResolvedValue(['tavily']);
+    (
+      mocks.adapter.updateSession as ReturnType<typeof vi.fn>
+    ).mockResolvedValueOnce({
       id: 'sess-1',
     });
     const res = await patchSession({
@@ -1576,7 +1671,9 @@ describe('PATCH prompt_config 联网搜索校验 (T2.7)', () => {
   });
 
   it('keyless provider 无 key → 200', async () => {
-    (mocks.adapter.updateSession as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+    (
+      mocks.adapter.updateSession as ReturnType<typeof vi.fn>
+    ).mockResolvedValueOnce({
       id: 'sess-1',
     });
     const res = await patchSession({
@@ -1600,7 +1697,9 @@ describe('PATCH prompt_config 联网搜索校验 (T2.7)', () => {
   });
 
   it('无 prompt_config(仅 title/kb_ids)→ 200,校验不误伤', async () => {
-    (mocks.adapter.updateSession as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+    (
+      mocks.adapter.updateSession as ReturnType<typeof vi.fn>
+    ).mockResolvedValueOnce({
       id: 'sess-1',
     });
     const res = await patchSession({ title: 't', kb_ids: [] });
@@ -1616,7 +1715,9 @@ describe('PATCH prompt_config 联网搜索校验 (T2.7)', () => {
   });
 
   it('T4.1a ①:多 provider key 共存整包透传(写侧不 prune)', async () => {
-    (mocks.adapter.updateSession as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+    (
+      mocks.adapter.updateSession as ReturnType<typeof vi.fn>
+    ).mockResolvedValueOnce({
       id: 'sess-1',
     });
     const prompt_config = {
@@ -1650,7 +1751,9 @@ describe('GET /agents/:agentId/sessions/:sessionId/external-info (T4.1a)', () =>
   });
 
   it('TC-T41A-03:Gateway session 含 exa+key → has_web_search_provider true', async () => {
-    (mocks.adapter.getSession as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+    (
+      mocks.adapter.getSession as ReturnType<typeof vi.fn>
+    ).mockResolvedValueOnce({
       id: 'sess-1',
       agentId: 'chat',
       title: '分享助手',
@@ -1686,7 +1789,9 @@ describe('GET /agents/:agentId/sessions/:sessionId/external-info (T4.1a)', () =>
   });
 
   it('TC-T41A-04:无 prompt_config → flags false(不伪造可用)', async () => {
-    (mocks.adapter.getSession as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+    (
+      mocks.adapter.getSession as ReturnType<typeof vi.fn>
+    ).mockResolvedValueOnce({
       id: 'sess-1',
       agentId: 'chat',
       title: '空配置',
@@ -1704,9 +1809,9 @@ describe('GET /agents/:agentId/sessions/:sessionId/external-info (T4.1a)', () =>
   });
 
   it('session 404 → 404', async () => {
-    (mocks.adapter.getSession as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
-      new Error('upstream 404 Not Found'),
-    );
+    (
+      mocks.adapter.getSession as ReturnType<typeof vi.fn>
+    ).mockRejectedValueOnce(new Error('upstream 404 Not Found'));
     const res = await app.request(
       '/agents/chat/sessions/missing/external-info',
       { headers: { 'X-Backend-Id': 'tenant-1' } },
@@ -1715,9 +1820,9 @@ describe('GET /agents/:agentId/sessions/:sessionId/external-info (T4.1a)', () =>
   });
 
   it('评审加固:跨用户/无权 session → 404 且响应体无 prompt_config/密钥', async () => {
-    (mocks.adapter.getSession as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
-      new Error('upstream 404 Not Found'),
-    );
+    (
+      mocks.adapter.getSession as ReturnType<typeof vi.fn>
+    ).mockRejectedValueOnce(new Error('upstream 404 Not Found'));
     const res = await app.request(
       '/agents/chat/sessions/other-user-sess/external-info',
       { headers: { 'X-Backend-Id': 'tenant-1' } },

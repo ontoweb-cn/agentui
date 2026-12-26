@@ -291,6 +291,8 @@ export default {
       notSupported: 'Tool approval not supported in this session',
       forbidden: 'No permission to approve this tool call',
       alreadyResolved: 'Approval request already resolved or invalid',
+      sharedAlwaysNotAllowed:
+        'Always allow is not available in shared sessions',
     },
     clarify: {
       pending: 'Awaiting answer',

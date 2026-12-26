@@ -281,6 +281,8 @@ export default {
       notSupported: '当前会话不支持工具审批',
       forbidden: '无权审批该工具调用',
       alreadyResolved: '审批请求已处理或失效',
+      sharedAlwaysNotAllowed:
+        '共享会话不支持“总是允许”，请选择“本次允许”或“本会话允许”',
     },
     clarify: {
       pending: '等待回答',

@@ -108,6 +108,34 @@ describe('IntellectEnterpriseHttpClient', () => {
       expect((err as IntellectBackendError).status).toBe(500);
     });
 
+    it('4xx OpenAI 错误信封解析 upstreamCode/upstreamMessage', async () => {
+      mockFetch.mockResolvedValueOnce(
+        makeJsonResponse(
+          {
+            error: {
+              code: 'always_not_allowed_in_shared_session',
+              message: 'always approval is not allowed in shared sessions',
+              type: 'invalid_request_error',
+            },
+          },
+          400,
+        ),
+      );
+      const err = await client
+        .request('POST', '/v1/runs/run-1/approval', ctx, {
+          choice: 'always',
+        })
+        .catch((e) => e);
+      expect(err).toBeInstanceOf(IntellectBackendError);
+      expect((err as IntellectBackendError).status).toBe(400);
+      expect((err as IntellectBackendError).upstreamCode).toBe(
+        'always_not_allowed_in_shared_session',
+      );
+      expect((err as IntellectBackendError).upstreamMessage).toBe(
+        'always approval is not allowed in shared sessions',
+      );
+    });
+
     it('网络错误(fetch rejected)转 IntellectBackendError (status=502)', async () => {
       mockFetch.mockRejectedValueOnce(new Error('ECONNREFUSED'));
       const err = await client.request('GET', '/health', ctx).catch((e) => e);

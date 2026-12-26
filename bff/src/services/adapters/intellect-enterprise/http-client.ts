@@ -35,10 +35,20 @@ export class IntellectNotFoundError extends Error {
  */
 export class IntellectBackendError extends Error {
   readonly status: number;
-  constructor(message: string, status: number) {
+  /** 上游 OpenAI 风格错误信封中的 error.code(如 always_not_allowed_in_shared_session) */
+  readonly upstreamCode?: string;
+  /** 上游 OpenAI 风格错误信封中的 error.message(可安全透传给客户端) */
+  readonly upstreamMessage?: string;
+  constructor(
+    message: string,
+    status: number,
+    upstream?: { code?: string; message?: string },
+  ) {
     super(message);
     this.name = 'IntellectBackendError';
     this.status = status;
+    this.upstreamCode = upstream?.code;
+    this.upstreamMessage = upstream?.message;
   }
 }
 
@@ -227,9 +237,25 @@ export class IntellectEnterpriseHttpClient {
       }
       if (!response.ok) {
         const text = await response.text().catch(() => '');
+        let upstreamCode: string | undefined;
+        let upstreamMessage: string | undefined;
+        try {
+          const parsed = JSON.parse(text) as {
+            error?: { code?: unknown; message?: unknown };
+          };
+          if (typeof parsed?.error?.code === 'string') {
+            upstreamCode = parsed.error.code;
+          }
+          if (typeof parsed?.error?.message === 'string') {
+            upstreamMessage = parsed.error.message;
+          }
+        } catch {
+          // 非 JSON 错误体:保留原始 text 在 message 中
+        }
         throw new IntellectBackendError(
           `${method} ${path} → ${response.status}: ${text}`,
           response.status,
+          { code: upstreamCode, message: upstreamMessage },
         );
       }
 
