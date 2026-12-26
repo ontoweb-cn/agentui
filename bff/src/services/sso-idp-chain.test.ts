@@ -2,8 +2,10 @@
  * uid-identity-gap Phase 2 §4.1 单测：SSO→IdP 串接决策与 return_to 安全（TC-UAP-2-x）。
  */
 import { expect, it } from 'vitest';
+import { idpSessionKey } from './idp-token-store';
 import {
   buildIdpChainLoginUrl,
+  hasUsableIdpSession,
   isSsoIdpChainEnabled,
   sanitizeReturnTo,
   shouldChainIdpAfterSso,
@@ -53,4 +55,12 @@ it('kill-switch 缺省开启', () => {
   expect(
     isSsoIdpChainEnabled({ BFF_SSO_IDP_CHAIN: 'false' } as NodeJS.ProcessEnv),
   ).toBe(false);
+});
+
+it('TC-UAP-2-4: 仅新版随机键且服务端有令牌才视为有效 IdP 会话', () => {
+  const valid = idpSessionKey('0', 'alice');
+  expect(hasUsableIdpSession(undefined, () => ({}))).toBe(false);
+  expect(hasUsableIdpSession('0:alice', () => ({}))).toBe(false);
+  expect(hasUsableIdpSession(valid, () => null)).toBe(false);
+  expect(hasUsableIdpSession(valid, () => ({ accessToken: 'x' }))).toBe(true);
 });

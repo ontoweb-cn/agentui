@@ -139,8 +139,8 @@ data:
   # 写操作（创建/启停评估任务、数据集写）仍需企业版 admin/owner/teamAdmin 角色校验
   AIDEVOPS_ALLOW_WRITE: "true"
   # 身份模式（/aidevops/* 与插件代理 /plugins/ai-devops/proxy/* 共用）：
-  # service=缺省旧通道（共享服务账号）；auto=优先用户 uid 断言，仅服务级无用户会话调用可回落并告警，
-  # 已登录用户缺断言 401；user=严格模式（无断言 401，不回落服务账号）。灰度顺序 service → auto → user，
+  # service=缺省旧通道（共享服务账号）；auto=优先用户 uid 断言，仅同时无用户 cookie、无 Authorization
+  # 的服务级调用可回落并告警，已登录用户缺断言 401；user=严格模式（无断言 401，不回落服务账号）。灰度顺序 service → auto → user，
   # 见 docs/aidevops-user-token-passthrough-design.md。
   # 需同时满足：AIDEVOPS_UID_JWKS_URL 已配置于 aidevops、uid-signer 白名单含 aidevops、
   # BFF_IDP_PASSTHROUGH_ENABLED=true 且 UID_SIGNER_EXCHANGE_SECRET 已注入。

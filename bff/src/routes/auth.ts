@@ -50,6 +50,7 @@ import {
 import { loadSsoConfig } from '../services/sso-config';
 import {
   buildIdpChainLoginUrl,
+  hasUsableIdpSession,
   IDP_RETURN_TO_COOKIE,
   shouldChainIdpAfterSso,
 } from '../services/sso-idp-chain';
@@ -1640,10 +1641,14 @@ authRoutes.get('/auth/oauth/callback', async (c) => {
     // kill-switch BFF_SSO_IDP_CHAIN=false；串接/降级失败都落回原深链，登录主链不被阻塞。
     const chainTarget = returnTo || frontendHome;
     const idpChainCookie = getCookie(c, IDP_SESSION_COOKIE);
+    const hasIdpSession = hasUsableIdpSession(idpChainCookie);
+    if (idpChainCookie && !hasIdpSession) {
+      // 升级前旧格式会话键或已失效会话：清 cookie 后重新串接，避免卡到过期。
+      deleteCookie(c, IDP_SESSION_COOKIE, { path: '/' });
+    }
     if (
-      !idpChainCookie &&
       shouldChainIdpAfterSso(
-        Boolean(idpChainCookie),
+        hasIdpSession,
         isIdpPassthroughUsable(loadIdpPassthroughConfig()),
       )
     ) {

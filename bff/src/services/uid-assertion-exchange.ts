@@ -31,6 +31,39 @@ interface CachedAssertion {
 
 const assertionCache = new Map<string, CachedAssertion>();
 const failureBackoff = new Map<string, number>();
+const CACHE_MAX_ENTRIES = 10_000;
+
+/** 惰性清理过期断言/失败退避，并限制随机会话键带来的常驻条目上限。 */
+function pruneCaches(nowMs: number): void {
+  for (const [key, cached] of assertionCache) {
+    if (cached.expiresAt - nowMs <= ASSERTION_SKEW_MS) {
+      assertionCache.delete(key);
+    }
+  }
+  for (const [key, retryAt] of failureBackoff) {
+    if (retryAt <= nowMs) {
+      failureBackoff.delete(key);
+    }
+  }
+  while (assertionCache.size > CACHE_MAX_ENTRIES) {
+    const oldestKey = assertionCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    assertionCache.delete(oldestKey);
+  }
+  while (failureBackoff.size > CACHE_MAX_ENTRIES) {
+    const oldestKey = failureBackoff.keys().next().value;
+    if (oldestKey === undefined) break;
+    failureBackoff.delete(oldestKey);
+  }
+}
+
+/** 单测用：查看缓存条目数。 */
+export function __getUidAssertionCacheSizesForTest(): {
+  assertions: number;
+  backoffs: number;
+} {
+  return { assertions: assertionCache.size, backoffs: failureBackoff.size };
+}
 
 /** 单测用：清空断言缓存。 */
 export function __resetUidAssertionCacheForTest(): void {
@@ -49,9 +82,12 @@ export function invalidateUidAssertions(
   aud?: string,
   expectedAssertion?: string,
 ): void {
-  const prefix = aud ? `${sessionKey}:${aud}` : `${sessionKey}:`;
+  const exactKey = aud ? `${sessionKey}:${aud}` : null;
+  const sessionPrefix = `${sessionKey}:`;
+  const matches = (key: string): boolean =>
+    exactKey ? key === exactKey : key.startsWith(sessionPrefix);
   for (const key of [...assertionCache.keys()]) {
-    if (!(key === prefix || key.startsWith(prefix))) continue;
+    if (!matches(key)) continue;
     if (expectedAssertion !== undefined) {
       // 条件失效：仅清掉调用方实际使用且被上游拒绝的旧断言，
       // 不误删并发请求刚刷新的新断言。
@@ -62,7 +98,7 @@ export function invalidateUidAssertions(
   }
   if (expectedAssertion !== undefined) return;
   for (const key of [...failureBackoff.keys()]) {
-    if (key === prefix || key.startsWith(prefix)) failureBackoff.delete(key);
+    if (matches(key)) failureBackoff.delete(key);
   }
 }
 
@@ -118,6 +154,7 @@ export async function resolveUidAssertion(
   if (!isIdpPassthroughUsable(config) || !isUidExchangeConfigured())
     return null;
   if (!sessionKey || !aud) return null;
+  pruneCaches(nowMs);
 
   const cacheKey = `${sessionKey}:${aud}`;
   const hit = assertionCache.get(cacheKey);

@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -40,7 +40,7 @@ function sampleTokens() {
 }
 
 describe('D2 IdP token 服务端存储', () => {
-  it('put/get/delete 按 tenant:subject 存取', () => {
+  it('put/get/delete 按随机会话键存取', () => {
     const key = idpSessionKey('0', 'e2epwd001');
     putIdpTokens(key, {
       accessToken: 'access-1',
@@ -66,6 +66,52 @@ describe('D2 IdP token 服务端存储', () => {
     const key = idpSessionKey('0', 'alice');
     expect(key).not.toBe('0:alice');
     expect(key).toMatch(/^0:s2\.[A-Za-z0-9_-]{43}$/);
+  });
+
+  it('读取时清理旧格式会话并回写', () => {
+    const had = idpSessionKey('0', 'alice');
+    const legacyKey = '0:alice';
+    writeFileSync(
+      storePath,
+      JSON.stringify({
+        sessions: {
+          [legacyKey]: sampleTokens(),
+          [had]: sampleTokens(),
+        },
+      }),
+    );
+
+    expect(getIdpTokens(had)?.accessToken).toBe('access-1');
+    const persisted = JSON.parse(readFileSync(storePath, 'utf-8')) as {
+      sessions: Record<string, unknown>;
+    };
+    expect(persisted.sessions[legacyKey]).toBeUndefined();
+    expect(persisted.sessions[had]).toBeDefined();
+  });
+
+  it('清理超过闲置保留期的会话', () => {
+    const staleKey = idpSessionKey('0', 'stale');
+    const freshKey = idpSessionKey('0', 'fresh');
+    const staleUpdatedAt = new Date(
+      Date.now() - 9 * 60 * 60 * 1000,
+    ).toISOString();
+    writeFileSync(
+      storePath,
+      JSON.stringify({
+        sessions: {
+          [staleKey]: { ...sampleTokens(), updatedAt: staleUpdatedAt },
+          [freshKey]: sampleTokens(),
+        },
+      }),
+    );
+
+    expect(getIdpTokens(staleKey)).toBeNull();
+    expect(getIdpTokens(freshKey)?.accessToken).toBe('access-1');
+    const persisted = JSON.parse(readFileSync(storePath, 'utf-8')) as {
+      sessions: Record<string, unknown>;
+    };
+    expect(persisted.sessions[staleKey]).toBeUndefined();
+    expect(persisted.sessions[freshKey]).toBeDefined();
   });
 
   it('空 accessToken 不写入', () => {

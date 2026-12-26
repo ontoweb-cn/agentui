@@ -9,5 +9,5 @@
 
   dist/index.mjs  1.5mb ⚠️
 
-⚡ Done in 41ms
+⚡ Done in 35ms
 bff dist markers OK

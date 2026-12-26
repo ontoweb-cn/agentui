@@ -144,7 +144,7 @@ describe('Path-2 插件代理 ai-devops', () => {
     expect(resolveMock).not.toHaveBeenCalled();
   });
 
-  it('auto 模式服务级调用无断言时回落既有通道并告警', async () => {
+  it('auto 模式无用户会话且无 Authorization 时回落既有透传并告警', async () => {
     process.env.AIDEVOPS_AUTH_MODE = 'auto';
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const fetchMock = vi.fn(async () => jsonResponse({ ok: true }));
@@ -152,15 +152,30 @@ describe('Path-2 插件代理 ai-devops', () => {
 
     const res = await pluginsRoutes.request(
       '/plugins/ai-devops/proxy/dataset_modelview/api/',
-      { headers: { authorization: 'Bearer legacy-service' } },
+      { headers: { accept: 'application/json' } },
     );
 
     expect(res.status).toBe(200);
     const headers = new Headers(
       (fetchMock.mock.calls[0] as unknown as [URL, RequestInit])[1].headers,
     );
-    expect(headers.get('authorization')).toBe('Bearer legacy-service');
+    expect(headers.get('accept')).toBe('application/json');
+    expect(headers.get('authorization')).toBeNull();
     expect(warn).toHaveBeenCalled();
+  });
+
+  it('auto 模式 Authorization-only 无 cookie 时 fail-closed 401', async () => {
+    process.env.AIDEVOPS_AUTH_MODE = 'auto';
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await pluginsRoutes.request(
+      '/plugins/ai-devops/proxy/dataset_modelview/api/',
+      { headers: { authorization: 'Bearer user-jwt' } },
+    );
+
+    expect(res.status).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('auto 模式已登录用户缺断言时 fail-closed 401（不可降级到共享服务账号）', async () => {
@@ -204,6 +219,27 @@ describe('Path-2 插件代理 ai-devops', () => {
       (fetchMock.mock.calls[1] as unknown as [URL, RequestInit])[1].headers,
     );
     expect(secondHeaders.get('authorization')).toBe('Bearer assert-new');
+  });
+
+  it('401 刷新断言后重试请求失败返回 502 而非损坏的 401', async () => {
+    process.env.AIDEVOPS_AUTH_MODE = 'user';
+    resolveMock
+      .mockResolvedValueOnce('assert-old')
+      .mockResolvedValueOnce('assert-new');
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ message: 'expired' }, 401))
+      .mockRejectedValueOnce(new Error('network down'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await pluginsRoutes.request(
+      '/plugins/ai-devops/proxy/dataset_modelview/api/',
+      { headers: { cookie: `bff_idp_session=${IDP_SESSION}` } },
+    );
+
+    expect(res.status).toBe(502);
+    expect(await res.text()).toContain('插件后端不可达');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('service 缺省及其他插件保持原透传行为', async () => {
@@ -291,6 +327,21 @@ describe('Path-2 aidevops 路由', () => {
 
     const res = await app.request('/api/bff/aidevops/dataset_modelview/api/', {
       headers: { cookie: 'imt_token=user-session' },
+    });
+
+    expect(res.status).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('auto 模式 Authorization-only 无 cookie 返回 401，不用共享服务账号', async () => {
+    process.env.AIDEVOPS_AUTH_MODE = 'auto';
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const app = new Hono();
+    app.route('/', aidevopsRoutes);
+
+    const res = await app.request('/api/bff/aidevops/dataset_modelview/api/', {
+      headers: { authorization: 'Bearer user-jwt' },
     });
 
     expect(res.status).toBe(401);

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { idpSessionKey, putIdpTokens } from './idp-token-store';
 import {
+  __getUidAssertionCacheSizesForTest,
   __resetUidAssertionCacheForTest,
   invalidateUidAssertions,
   resolveUidAssertion,
@@ -174,6 +175,68 @@ describe('resolveUidAssertion (B1)', () => {
       await resolveUidAssertion(SESSION_KEY, 'rag', NOW + 2000, fetchImpl),
     ).toBe('assert-1');
     expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it('invalidation for one audience keeps longer audiences with the same prefix', async () => {
+    storeTokens(NOW + 10_000_000);
+    const fetchImpl = vi.fn(
+      async (_url: string | URL | Request, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? '{}')) as { aud?: string };
+        return new Response(
+          JSON.stringify({
+            assertion: `assert-${body.aud}`,
+            token_type: 'uid_assertion',
+            expires_in: 600,
+            auth_version: 1,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      },
+    );
+
+    expect(await resolveUidAssertion(SESSION_KEY, 'rag', NOW, fetchImpl)).toBe(
+      'assert-rag',
+    );
+    expect(
+      await resolveUidAssertion(SESSION_KEY, 'rag-admin', NOW, fetchImpl),
+    ).toBe('assert-rag-admin');
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+
+    invalidateUidAssertions(SESSION_KEY, 'rag');
+    expect(
+      await resolveUidAssertion(
+        SESSION_KEY,
+        'rag-admin',
+        NOW + 1000,
+        fetchImpl,
+      ),
+    ).toBe('assert-rag-admin');
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(
+      await resolveUidAssertion(SESSION_KEY, 'rag', NOW + 2000, fetchImpl),
+    ).toBe('assert-rag');
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+
+  it('prunes expired assertion cache entries for inactive sessions', async () => {
+    storeTokens(NOW + 10_000_000);
+    const other = idpSessionKey('0', 'bob');
+    putIdpTokens(other, {
+      accessToken: 'bob-token',
+      refreshToken: 'bob-refresh',
+      expiresAt: NOW + 10_000_000,
+      issuer: 'https://idp.test',
+      subject: 'bob',
+      updatedAt: new Date(NOW).toISOString(),
+    });
+    const fetchImpl = vi.fn(async () => exchangeResponse());
+
+    await resolveUidAssertion(SESSION_KEY, 'rag', NOW, fetchImpl);
+    await resolveUidAssertion(other, 'rag', NOW, fetchImpl);
+    expect(__getUidAssertionCacheSizesForTest().assertions).toBe(2);
+
+    await resolveUidAssertion(other, 'rag', NOW + 700_000, fetchImpl);
+    expect(__getUidAssertionCacheSizesForTest().assertions).toBe(1);
   });
 
   it('backs off after a failed exchange instead of retrying every request', async () => {

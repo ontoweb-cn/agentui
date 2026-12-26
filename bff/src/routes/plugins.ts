@@ -973,6 +973,7 @@ pluginsRoutes.all('/plugins/:id/proxy/*', async (c) => {
 
   // 断言被上游拒绝：失效缓存；GET/HEAD 用新断言重试一次，带 body 请求
   // 无法回放（流已消费），保留 401 让客户端重试时使用刷新后的断言。
+  let retryTimedOut = false;
   if (
     upstreamResp?.status === 401 &&
     userAuth?.assertion &&
@@ -981,7 +982,6 @@ pluginsRoutes.all('/plugins/:id/proxy/*', async (c) => {
     invalidateAidevopsUserAssertion(userAuth);
     const refreshed = await resolveAidevopsUserAuth(c);
     if (refreshed.assertion && ['GET', 'HEAD'].includes(c.req.method)) {
-      await upstreamResp.body?.cancel().catch(() => undefined);
       const retryHeaders = new Headers(headers);
       retryHeaders.set('authorization', `Bearer ${refreshed.assertion}`);
       const retryAbort = new AbortController();
@@ -993,7 +993,13 @@ pluginsRoutes.all('/plugins/:id/proxy/*', async (c) => {
         signal: retryAbort.signal,
       }).catch(() => null);
       clearTimeout(retryTimer);
-      if (retried) upstreamResp = retried;
+      await upstreamResp.body?.cancel().catch(() => undefined);
+      if (retried) {
+        upstreamResp = retried;
+      } else {
+        retryTimedOut = retryAbort.signal.aborted;
+        upstreamResp = null;
+      }
     } else if (refreshed.requiresUserAuth) {
       await upstreamResp.body?.cancel().catch(() => undefined);
       return aiDevopsAuthRequired();
@@ -1001,7 +1007,7 @@ pluginsRoutes.all('/plugins/:id/proxy/*', async (c) => {
   }
 
   if (!upstreamResp) {
-    const timedOut = abort.signal.aborted;
+    const timedOut = abort.signal.aborted || retryTimedOut;
     return c.text(
       timedOut
         ? `插件后端响应超时(${timeoutMs}ms): ${effectiveTarget}`

@@ -13,7 +13,8 @@
 | F-P2-02 `/aidevops/*` 仅有服务账号/联调通道 | user 模式无断言返回 502/走了登录 | `aidevops.ts` 增加用户断言分支、user 401 `AIDEVOPS_AUTH_REQUIRED`、上游 401 失效并重试一次 |
 | F-P2-03 生产部署与 SSO 账号绑定 | 无 SSO 测试账号、无生产变更窗口 | 本轮不实施生产发布；文档写清灰度/回滚/前置，保留 R6-P2-01 |
 | F-P2-04 会话 cookie 可凭用户名伪造（安全复核 P0） | `bff_idp_session` 由 `tenant:subject` 推导 | `idpSessionKey` 改随机不透明键；token store 拒绝旧确定键；部署后旧 IdP 会话需重新登录 |
-| F-P2-05 auto 模式可删 cookie 降级共享账号（安全复核 P1） | auto 回落由客户端 cookie 决定；刷新失败复用旧断言 | auto 仅无用户会话的服务级调用回落；已登录用户缺断言 401；刷新后更新 currentUserAuth；非法模式 fail-closed |
+| F-P2-05 auto 模式可删 cookie 降级共享账号（安全复核 P1） | auto 回落由客户端 cookie 决定；刷新失败复用旧断言 | auto 仅同时无用户 cookie 与 Authorization 的服务级调用回落；已登录用户含 Authorization-only 缺断言 401；刷新后更新 currentUserAuth；非法模式 fail-closed |
+| F-P2-06 评审修复轮（2026-12-26） | 随机会话键无清理；旧 cookie 阻塞串接；401 重试失败返回损坏响应；Authorization-only 缺口；aud 前缀误清 | token store 清理旧格式/闲置超时会话并回写、断言缓存惰性清理+上限；SSO 回调校验并清除旧 cookie 重新串接；重试失败返回 502/504；Authorization 视为用户凭据 fail-closed；带 aud 精确失效 |
 
 ## 明确不做
 
@@ -23,7 +24,7 @@
 
 ## 门禁
 
-修复后目标 13/13 PASS、相关 109/109 PASS、全量 1776/1776 PASS、类型检查/构建通过、dist 含 Path-2 标识；安全复核 P0/P1 清零，并发 401 断言条件失效已修复；生产验收保留 R6-P2-01。
+修复后目标 16/16 PASS、相关 7 文件 121/121 PASS、全量 104 文件 1784/1784 PASS、类型检查/构建通过、dist 含 Path-2 标识；安全复核 P0/P1 清零，并发 401 断言条件失效与 2026-12-26 评审 5 项均已修复；生产验收保留 R6-P2-01。
 
 ## 受限注记
 

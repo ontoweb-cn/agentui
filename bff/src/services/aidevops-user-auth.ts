@@ -3,7 +3,8 @@
  *
  * 模式（env `AIDEVOPS_AUTH_MODE`）：
  * - service（缺省）：保持旧通道，不换取用户断言；
- * - auto：优先按当前登录用户换取 uid 断言，取不到回落旧通道并输出 fallback 告警；
+ * - auto：优先按当前登录用户换取 uid 断言，仅完全无用户 cookie/Authorization 凭据时
+ *   回落旧通道并输出 fallback 告警；
  * - user：严格模式，无可用断言直接 401（fail-closed，不回落共享服务账号）。
  *
  * 断言的 sessionKey 来自 BFF 的 `bff_idp_session` cookie，经
@@ -94,13 +95,18 @@ export async function resolveAidevopsUserAuth(
         ? (getCookie(c, IDP_SESSION_COOKIE) ?? null)
         : null;
   const key = sessionKey || null;
+  // Authorization 头也可能代表社区模式的用户凭据；auto 模式下不能仅凭
+  // “没有 cookie”就当作服务级调用回落共享服务账号（fail-closed）。
+  const authorizationPresent = Boolean(c?.req.header('authorization')?.trim());
   const userSessionPresent =
     options.userSessionPresent !== undefined
       ? options.userSessionPresent
       : Boolean(
           c &&
           (getCookie(c, IDP_SESSION_COOKIE) || getCookie(c, AUTH_COOKIE_NAME)),
-        ) || Boolean(key);
+        ) ||
+        Boolean(key) ||
+        authorizationPresent;
   const aud = options.aud ?? getAidevopsAssertionAud(env);
   const resolve = options.resolveAssertion ?? resolveUidAssertion;
   let assertion: string | null = null;

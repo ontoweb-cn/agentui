@@ -9,6 +9,7 @@
  * authorize 会真实弹出登录页，用户可中断——回调错误路径带 return_to 降级回原深链，
  * 登录主链路永不被阻塞。
  */
+import { getIdpTokens, isValidIdpSessionKey } from './idp-token-store';
 
 /** 串接开关：缺省开启；`BFF_SSO_IDP_CHAIN=false` 显式关闭（kill-switch）。 */
 export function isSsoIdpChainEnabled(
@@ -33,6 +34,18 @@ export function shouldChainIdpAfterSso(
   if (hasIdpSession) return false;
   if (!idpPassthroughUsable) return false;
   return isSsoIdpChainEnabled(env);
+}
+
+/**
+ * 是否持有可用的 IdP 会话：cookie 必须是新版随机键且服务端仍能命中令牌。
+ * 旧版 `<tenant>:<subject>` cookie 或已被清理的会话视为不存在，调用方应
+ * 清除该 cookie 并重新串接（升级迁移窗口避免卡死在旧键）。
+ */
+export function hasUsableIdpSession(
+  raw: string | undefined | null,
+  lookupTokens: (key: string) => unknown = getIdpTokens,
+): boolean {
+  return Boolean(raw && isValidIdpSessionKey(raw) && lookupTokens(raw));
 }
 
 /**

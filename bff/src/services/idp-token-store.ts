@@ -44,6 +44,12 @@ interface EncryptedStoreFile {
 const storeFile = () =>
   process.env.BFF_IDP_TOKEN_STORE_FILE || DEFAULT_STORE_FILE;
 
+/**
+ * 会话闲置保留期：与 IdP 会话 cookie 的 maxAge(8h) 对齐，避免随机键
+ * 会话与旧格式条目无限累积；刷新令牌时 putIdpTokens 会刷新 updatedAt。
+ */
+const SESSION_MAX_IDLE_MS = 8 * 60 * 60 * 1000;
+
 /** 读取落盘加密密钥；未配置返回 null，格式非法直接抛错（fail fast）。 */
 function storeKey(): Buffer | null {
   const raw = (process.env.BFF_IDP_TOKEN_STORE_KEY ?? '').trim();
@@ -170,23 +176,49 @@ export function isValidIdpSessionKey(key: string | undefined | null): boolean {
   return typeof key === 'string' && IDP_SESSION_KEY_RE.test(key);
 }
 
+function pruneStore(
+  store: IdpTokenStoreFile,
+  nowMs: number = Date.now(),
+): boolean {
+  let changed = false;
+  for (const [key, tokens] of Object.entries(store.sessions)) {
+    const updatedAt = Date.parse(tokens?.updatedAt ?? '');
+    const stale =
+      !isValidIdpSessionKey(key) ||
+      !Number.isFinite(updatedAt) ||
+      nowMs - updatedAt > SESSION_MAX_IDLE_MS;
+    if (!stale) continue;
+    delete store.sessions[key];
+    changed = true;
+  }
+  return changed;
+}
+
 export function putIdpTokens(key: string, tokens: IdpTokenSet): void {
   if (!isValidIdpSessionKey(key) || !tokens.accessToken) return;
   const store = loadStore();
+  pruneStore(store);
   store.sessions[key] = { ...tokens, updatedAt: new Date().toISOString() };
   saveStore(store);
 }
 
 export function getIdpTokens(key: string): IdpTokenSet | null {
+  const store = loadStore();
+  if (pruneStore(store)) {
+    saveStore(store);
+  }
   if (!isValidIdpSessionKey(key)) return null;
-  return loadStore().sessions[key] ?? null;
+  return store.sessions[key] ?? null;
 }
 
 export function deleteIdpTokens(key: string): void {
-  if (!key || !isValidIdpSessionKey(key)) return;
   const store = loadStore();
-  if (store.sessions[key]) {
+  let changed = pruneStore(store);
+  if (key && isValidIdpSessionKey(key) && store.sessions[key]) {
     delete store.sessions[key];
+    changed = true;
+  }
+  if (changed) {
     saveStore(store);
   }
 }
