@@ -7,6 +7,7 @@ resources:
   - agentui.yaml
   - agentui-config.yaml
   - agentui-pvc.yaml
+  - agentui-token-store-pvc.yaml
 images:
   - name: hub.wust.edu.cn/intellect/agentui
     newTag: 0.8.11

@@ -1,5 +1,12 @@
 import { randomBytes } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -18,11 +25,13 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'idp-token-store-'));
   storePath = join(dir, 'map.json');
   process.env.BFF_IDP_TOKEN_STORE_FILE = storePath;
+  delete process.env.BFF_IDP_TOKEN_STORE_DIR;
   __resetIdpTokenStoreForTest();
 });
 
 afterEach(() => {
   delete process.env.BFF_IDP_TOKEN_STORE_FILE;
+  delete process.env.BFF_IDP_TOKEN_STORE_DIR;
   delete process.env.BFF_IDP_TOKEN_STORE_KEY;
   rmSync(dir, { recursive: true, force: true });
 });
@@ -171,5 +180,77 @@ describe('D2 IdP token 服务端存储', () => {
     expect(
       JSON.parse(readFileSync(storePath, 'utf-8')).sessions[key].accessToken,
     ).toBe('access-1');
+  });
+});
+
+describe('多副本共享存储（BFF_IDP_TOKEN_STORE_DIR 目录模式）', () => {
+  let sharedDir = '';
+
+  beforeEach(() => {
+    sharedDir = join(dir, 'shared-store');
+    mkdirSync(sharedDir, { recursive: true });
+    process.env.BFF_IDP_TOKEN_STORE_DIR = sharedDir;
+    delete process.env.BFF_IDP_TOKEN_STORE_FILE;
+    __resetIdpTokenStoreForTest();
+  });
+
+  it('按会话一文件存取/删除，不触碰旧单文件', () => {
+    writeFileSync(storePath, JSON.stringify({ sessions: {} }));
+    const a = idpSessionKey('0', 'alice');
+    const b = idpSessionKey('0', 'bob');
+    putIdpTokens(a, sampleTokens());
+    putIdpTokens(b, { ...sampleTokens(), accessToken: 'access-b' });
+
+    expect(getIdpTokens(a)?.accessToken).toBe('access-1');
+    expect(getIdpTokens(b)?.accessToken).toBe('access-b');
+    expect(
+      readdirSync(sharedDir).filter((n) => n.endsWith('.json')),
+    ).toHaveLength(2);
+    expect(JSON.parse(readFileSync(storePath, 'utf-8')).sessions).toEqual({});
+
+    deleteIdpTokens(a);
+    expect(getIdpTokens(a)).toBeNull();
+    expect(getIdpTokens(b)?.accessToken).toBe('access-b');
+  });
+
+  it('目录模式支持 AES-256-GCM 加密且缺少密钥返回空', () => {
+    process.env.BFF_IDP_TOKEN_STORE_KEY = randomBytes(32).toString('base64');
+    const key = idpSessionKey('0', 'alice');
+    putIdpTokens(key, sampleTokens());
+    const files = readdirSync(sharedDir).filter((n) => n.endsWith('.json'));
+    expect(files).toHaveLength(1);
+    const raw = readFileSync(join(sharedDir, files[0]), 'utf-8');
+    expect(raw).not.toContain('access-1');
+    expect(JSON.parse(raw)).toMatchObject({ v: 1, alg: 'aes-256-gcm' });
+    expect(getIdpTokens(key)?.accessToken).toBe('access-1');
+
+    delete process.env.BFF_IDP_TOKEN_STORE_KEY;
+    expect(getIdpTokens(key)).toBeNull();
+  });
+
+  it('拒绝旧确定键且不落盘；过期文件读取时清理', () => {
+    putIdpTokens('0:alice', sampleTokens());
+    expect(getIdpTokens('0:alice')).toBeNull();
+    expect(
+      readdirSync(sharedDir).filter((n) => n.endsWith('.json')),
+    ).toHaveLength(0);
+
+    const key = idpSessionKey('0', 'stale');
+    putIdpTokens(key, sampleTokens());
+    const file = join(
+      sharedDir,
+      readdirSync(sharedDir).find((n) => n.endsWith('.json'))!,
+    );
+    const stale = new Date(Date.now() - 9 * 60 * 60 * 1000).toISOString();
+    writeFileSync(
+      file,
+      JSON.stringify({
+        sessions: { [key]: { ...sampleTokens(), updatedAt: stale } },
+      }),
+    );
+    expect(getIdpTokens(key)).toBeNull();
+    expect(
+      readdirSync(sharedDir).filter((n) => n.endsWith('.json')),
+    ).toHaveLength(0);
   });
 });

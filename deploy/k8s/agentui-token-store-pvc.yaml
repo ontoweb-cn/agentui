@@ -1,0 +1,13 @@
+# BFF IdP 令牌共享存储（多副本就绪，2026-12-26 release-cleanup 二-8）
+# 目录模式 BFF_IDP_TOKEN_STORE_DIR 按会话一文件 + 原子 rename，挂载 RWX PVC 供多副本共享。
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: agentui-token-store
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: nfs-csi
