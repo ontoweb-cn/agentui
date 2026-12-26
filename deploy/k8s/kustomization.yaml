@@ -10,4 +10,4 @@ resources:
   - agentui-token-store-pvc.yaml
 images:
   - name: hub.wust.edu.cn/intellect/agentui
-    newTag: 0.8.12
+    newTag: 0.8.13
