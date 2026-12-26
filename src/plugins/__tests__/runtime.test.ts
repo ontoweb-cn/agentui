@@ -5,6 +5,9 @@
  * 注意:第二个 describe 会真实调用 registerRuntimeModules 改写全局 registry,
  * 依赖 jest 按声明顺序执行;新增用例请放在其后,避免注册状态互相影响。
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import {
   collectApps,
   collectRoutes,
@@ -364,5 +367,18 @@ describe('startPluginListWatch(后台刷新提示,#10)', () => {
       restoreFetch();
       jest.useRealTimers();
     }
+  });
+});
+
+describe('内置 canvas 插件清单(共享面版本对齐)', () => {
+  it('packages/canvas-plugin/app.json 的 sharedVersion 满足当前宿主共享面', () => {
+    const canvasMeta = JSON.parse(
+      readFileSync(
+        resolve(__dirname, '../../../packages/canvas-plugin/app.json'),
+        'utf-8',
+      ),
+    ) as PluginAppMetadata;
+    expect(rejectReason(canvasMeta)).toBeNull();
+    expect(compatibilityReason(canvasMeta)).toBeNull();
   });
 });
