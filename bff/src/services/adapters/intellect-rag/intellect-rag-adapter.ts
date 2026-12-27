@@ -609,8 +609,8 @@ export class IntellectRagAdapter
 
   /**
    * D10 路径级灰度分流(spec w1b §5.3):按上游路径前缀解析 origin。
-   * RAG_GO_PREFIXES 为空 → 原样返回 backend.endpoint(行为零变化);
-   * 命中前缀 → RAG_GO_UPSTREAM;非法/禁用配置 → 整体回退 backend.endpoint。
+   * RAG_GO_RULES 为空 → 原样返回 backend.endpoint(行为零变化);
+   * 命中前缀 → 该规则的上游;非法/禁用配置 → 整体回退 backend.endpoint。
    */
   private originFor(path: string): string {
     return resolveRagBaseUrl(path, this.baseUrl);

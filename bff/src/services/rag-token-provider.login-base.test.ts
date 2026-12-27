@@ -34,10 +34,9 @@ describe('rag-token-provider doLogin RULES 感知基址', () => {
   });
 
   it('RULES 为空时回退 INTELLECT_RAG_URL', async () => {
-    // vitest 会加载 bff/.env(本地 23 条),显式清空全部规则源才落到 INTELLECT_RAG_URL。
+    // vitest 会加载 bff/.env(本地若干条),显式清空规则源才落到 INTELLECT_RAG_URL。
+    // (env-trim-2026-12-27 起规则单源 RAG_GO_RULES,旧双变量回退已删。)
     process.env.RAG_GO_RULES = '';
-    process.env.RAG_GO_PREFIXES = '';
-    process.env.RAG_GO_UPSTREAM = '';
     const { ragTokenProvider } = await import('./rag-token-provider');
     await ragTokenProvider.login();
     const called = fetchMock.mock.calls[0]?.[0] as string;

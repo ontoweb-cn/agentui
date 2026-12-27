@@ -17,37 +17,29 @@ describe('getRagBaseUrl', () => {
   });
 });
 
-// D10 路径级灰度分流(spec 2026-11-27-go-migration-w1b §5.3/§6)
+// D10 路径级灰度分流(spec 2026-11-27-go-migration-w1b §5.3/§6)。
+// env-trim-2026-12-27 起单源 RAG_GO_RULES:旧 RAG_GO_PREFIXES/RAG_GO_UPSTREAM
+// 双变量回退已删(生产自 12-14 T6 收官起只配 RULES)。
 describe('resolveRagBaseUrl', () => {
   afterEach(() => {
     delete process.env.INTELLECT_RAG_URL;
-    delete process.env.RAG_GO_PREFIXES;
-    delete process.env.RAG_GO_UPSTREAM;
+    delete process.env.RAG_GO_RULES;
     vi.restoreAllMocks();
   });
 
-  it('默认(未设置 RAG_GO_*)全量走 Python', () => {
-    delete process.env.RAG_GO_PREFIXES;
-    delete process.env.RAG_GO_UPSTREAM;
+  it('默认(未设置 RAG_GO_RULES)全量走 Python', () => {
+    delete process.env.RAG_GO_RULES;
     expect(resolveRagBaseUrl('/api/v1/datasets')).toBe('http://localhost:9380');
   });
 
-  it('前缀列表为空串时全量走 Python(行为零变化)', () => {
-    process.env.RAG_GO_PREFIXES = '   ';
-    process.env.RAG_GO_UPSTREAM = 'http://127.0.0.1:9382';
-    expect(resolveRagBaseUrl('/api/v1/datasets')).toBe('http://localhost:9380');
-  });
-
-  it('上游缺失时全量走 Python(不半切换)', () => {
-    process.env.RAG_GO_PREFIXES = '/api/v1/datasets';
-    delete process.env.RAG_GO_UPSTREAM;
+  it('RULES 为空白时全量走 Python(行为零变化)', () => {
+    process.env.RAG_GO_RULES = '   ';
     expect(resolveRagBaseUrl('/api/v1/datasets')).toBe('http://localhost:9380');
   });
 
   it('命中前缀 → Go 上游(尾斜杠被去掉)', () => {
     process.env.INTELLECT_RAG_URL = 'http://python:9380';
-    process.env.RAG_GO_PREFIXES = '/api/v1/datasets';
-    process.env.RAG_GO_UPSTREAM = 'http://127.0.0.1:9382/';
+    process.env.RAG_GO_RULES = '/api/v1/datasets=http://127.0.0.1:9382/';
     expect(resolveRagBaseUrl('/api/v1/datasets')).toBe('http://127.0.0.1:9382');
     expect(resolveRagBaseUrl('/api/v1/datasets/kb-1/documents')).toBe(
       'http://127.0.0.1:9382',
@@ -56,52 +48,48 @@ describe('resolveRagBaseUrl', () => {
 
   it('未命中前缀 → Python', () => {
     process.env.INTELLECT_RAG_URL = 'http://python:9380';
-    process.env.RAG_GO_PREFIXES = '/api/v1/datasets';
-    process.env.RAG_GO_UPSTREAM = 'http://127.0.0.1:9382';
+    process.env.RAG_GO_RULES = '/api/v1/datasets=http://127.0.0.1:9382';
     expect(resolveRagBaseUrl('/api/v1/agents')).toBe('http://python:9380');
   });
 
   it('逗号/空格混合分隔,取最长前缀', () => {
     process.env.INTELLECT_RAG_URL = 'http://python:9380';
-    process.env.RAG_GO_PREFIXES = '/api/v1/datasets, /api/v1/datasets/kb-1';
-    process.env.RAG_GO_UPSTREAM = 'http://127.0.0.1:9382';
-    // 两者都命中,结果同为 Go 上游;用仅命中短前缀的路径验证长前缀不误伤
+    process.env.RAG_GO_RULES =
+      '/api/v1/datasets=http://127.0.0.1:9382, /api/v1/datasets/kb-1=http://127.0.0.1:9381';
+    // 仅命中短前缀的路径验证长前缀不误伤,反之验证长前缀胜出
     expect(resolveRagBaseUrl('/api/v1/datasets/kb-2')).toBe(
       'http://127.0.0.1:9382',
     );
     expect(resolveRagBaseUrl('/api/v1/datasets/kb-1/documents')).toBe(
-      'http://127.0.0.1:9382',
+      'http://127.0.0.1:9381',
     );
   });
 
-  it('最长匹配:短前缀命中时仍走 Go,长前缀不命中不影响', () => {
-    process.env.RAG_GO_PREFIXES = ['/api/v1/data', '/api/v1/datasets'].join(
-      ' ',
-    );
-    process.env.RAG_GO_UPSTREAM = 'http://127.0.0.1:9382';
-    expect(resolveRagBaseUrl('/api/v1/datasets')).toBe('http://127.0.0.1:9382');
+  it('最长匹配:长前缀胜出', () => {
+    process.env.RAG_GO_RULES = [
+      '/api/v1/data=http://127.0.0.1:9382',
+      '/api/v1/datasets=http://127.0.0.1:9381',
+    ].join(' ');
+    expect(resolveRagBaseUrl('/api/v1/datasets')).toBe('http://127.0.0.1:9381');
   });
 
   it('路径段边界:/api/v1/data 不匹配 /api/v1/datasets', () => {
     process.env.INTELLECT_RAG_URL = 'http://python:9380';
-    process.env.RAG_GO_PREFIXES = '/api/v1/data';
-    process.env.RAG_GO_UPSTREAM = 'http://127.0.0.1:9382';
+    process.env.RAG_GO_RULES = '/api/v1/data=http://127.0.0.1:9382';
     expect(resolveRagBaseUrl('/api/v1/datasets')).toBe('http://python:9380');
     expect(resolveRagBaseUrl('/api/v1/data')).toBe('http://127.0.0.1:9382');
     expect(resolveRagBaseUrl('/api/v1/data/x')).toBe('http://127.0.0.1:9382');
   });
 
   it('忽略 query 与 hash', () => {
-    process.env.RAG_GO_PREFIXES = '/api/v1/datasets';
-    process.env.RAG_GO_UPSTREAM = 'http://127.0.0.1:9382';
+    process.env.RAG_GO_RULES = '/api/v1/datasets=http://127.0.0.1:9382';
     expect(resolveRagBaseUrl('/api/v1/datasets?page=1')).toBe(
       'http://127.0.0.1:9382',
     );
   });
 
   it('调用方传入租户级 origin 时,未分流沿用该 origin 而非全局默认', () => {
-    process.env.RAG_GO_PREFIXES = '/api/v1/datasets';
-    process.env.RAG_GO_UPSTREAM = 'http://127.0.0.1:9382';
+    process.env.RAG_GO_RULES = '/api/v1/datasets=http://127.0.0.1:9382';
     expect(resolveRagBaseUrl('/api/v1/agents', 'http://tenant-a:9380')).toBe(
       'http://tenant-a:9380',
     );
@@ -118,8 +106,7 @@ describe('resolveRagBaseUrl', () => {
   ])('禁用前缀 %s → 回退 Python 并报错一次', (forbidden) => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     process.env.INTELLECT_RAG_URL = 'http://python:9380';
-    process.env.RAG_GO_PREFIXES = forbidden;
-    process.env.RAG_GO_UPSTREAM = 'http://127.0.0.1:9382';
+    process.env.RAG_GO_RULES = `${forbidden}=http://127.0.0.1:9382`;
     expect(resolveRagBaseUrl('/api/v1/datasets')).toBe('http://python:9380');
     expect(resolveRagBaseUrl('/api/v1/datasets')).toBe('http://python:9380');
     expect(spy).toHaveBeenCalledTimes(1);
@@ -128,29 +115,27 @@ describe('resolveRagBaseUrl', () => {
   it('禁用前缀与合法前缀混排 → 整体回退 Python(不部分切换)', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     process.env.INTELLECT_RAG_URL = 'http://python:9380';
-    process.env.RAG_GO_PREFIXES = '/api/v1/datasets /api/bff';
-    process.env.RAG_GO_UPSTREAM = 'http://127.0.0.1:9382';
+    process.env.RAG_GO_RULES =
+      '/api/v1/datasets=http://127.0.0.1:9382,/api/bff=http://127.0.0.1:9382';
     expect(resolveRagBaseUrl('/api/v1/datasets')).toBe('http://python:9380');
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
   it.each([
-    ['api/v1/x'],
-    ['/api/v1/../etc'],
-    ['/api/v1/datasets?x=1'],
-    [`/api/v1/${'a'.repeat(200)}`],
+    ['api/v1/x=http://127.0.0.1:9382'],
+    ['/api/v1/../etc=http://127.0.0.1:9382'],
+    ['/api/v1/datasets?x=1=http://127.0.0.1:9382'],
+    [`/api/v1/${'a'.repeat(200)}=http://127.0.0.1:9382`],
   ])('非法前缀 %s → 回退 Python', (invalid) => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     process.env.INTELLECT_RAG_URL = 'http://python:9380';
-    process.env.RAG_GO_PREFIXES = invalid;
-    process.env.RAG_GO_UPSTREAM = 'http://127.0.0.1:9382';
+    process.env.RAG_GO_RULES = invalid;
     expect(resolveRagBaseUrl('/api/v1/datasets')).toBe('http://python:9380');
     expect(spy).toHaveBeenCalled();
   });
 
   it('形近非禁用前缀(/api/v1/adminx)正常走 Go', () => {
-    process.env.RAG_GO_PREFIXES = '/api/v1/adminx';
-    process.env.RAG_GO_UPSTREAM = 'http://127.0.0.1:9382';
+    process.env.RAG_GO_RULES = '/api/v1/adminx=http://127.0.0.1:9382';
     expect(resolveRagBaseUrl('/api/v1/adminx')).toBe('http://127.0.0.1:9382');
   });
 });
@@ -159,8 +144,6 @@ describe('resolveRagBaseUrl', () => {
 describe('resolveRagBaseUrl with RAG_GO_RULES', () => {
   afterEach(() => {
     delete process.env.INTELLECT_RAG_URL;
-    delete process.env.RAG_GO_PREFIXES;
-    delete process.env.RAG_GO_UPSTREAM;
     delete process.env.RAG_GO_RULES;
     vi.restoreAllMocks();
   });
@@ -193,13 +176,6 @@ describe('resolveRagBaseUrl with RAG_GO_RULES', () => {
     );
   });
 
-  it('RAG_GO_RULES 优先于旧的 RAG_GO_PREFIXES', () => {
-    process.env.RAG_GO_PREFIXES = '/api/v1/system';
-    process.env.RAG_GO_UPSTREAM = 'http://old:9382';
-    process.env.RAG_GO_RULES = '/api/v1/system=http://new:9382';
-    expect(resolveRagBaseUrl('/api/v1/system/version')).toBe('http://new:9382');
-  });
-
   it('任一条规则非法 → 整体回退 Python(不部分切换)', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     process.env.INTELLECT_RAG_URL = 'http://python:9380';
@@ -221,15 +197,6 @@ describe('resolveRagBaseUrl with RAG_GO_RULES', () => {
     process.env.RAG_GO_RULES = rule;
     expect(resolveRagBaseUrl('/api/v1/system/version')).toBe(
       'http://python:9380',
-    );
-  });
-
-  it('旧配置未动时行为不变(向后兼容)', () => {
-    process.env.RAG_GO_PREFIXES = '/api/v1/datasets';
-    process.env.RAG_GO_UPSTREAM = 'http://127.0.0.1:9382';
-    delete process.env.RAG_GO_RULES;
-    expect(resolveRagBaseUrl('/api/v1/datasets/x')).toBe(
-      'http://127.0.0.1:9382',
     );
   });
 });

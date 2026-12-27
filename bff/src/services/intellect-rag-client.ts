@@ -1,5 +1,5 @@
-import { fetchWithRagToken } from './rag-fetch';
 import { resolveRagBaseUrl } from '../utils/rag-base-url';
+import { fetchWithRagToken } from './rag-fetch';
 
 // ---------------------------------------------------------------------------
 // Transparent reverse proxy (Multi-Harness P0-前置, Constitution Principle I)
@@ -80,9 +80,12 @@ export interface ProxyRequest {
  * @param req 请求组成部分(method/headers/body/query/intellectUserId)
  * @returns 上游 fetch Response(不调用 .json()/.text(),保留 body ReadableStream)
  */
-export async function proxy(path: string, req: ProxyRequest): Promise<Response> {
+export async function proxy(
+  path: string,
+  req: ProxyRequest,
+): Promise<Response> {
   // D10 路径级灰度分流(spec w1b §5.3):按上游路径前缀解析 origin,
-  // RAG_GO_PREFIXES 为空时等价于原行为(租户级 ragBaseUrl → INTELLECT_RAG_URL)。
+  // RAG_GO_RULES 为空时等价于原行为(租户级 ragBaseUrl → INTELLECT_RAG_URL)。
   const upstreamPath = `/api/v1/${path}`;
   const origin = resolveRagBaseUrl(upstreamPath, req.ragBaseUrl);
   const url = `${origin}${upstreamPath}${req.query}`;
@@ -144,9 +147,13 @@ export async function proxy(path: string, req: ProxyRequest): Promise<Response> 
   }
 
   // fetchWithRagToken 处理:token 注入(会话优先,降级动态/env var)+ 401 重试 + body 缓冲
-  return fetchWithRagToken(url, {
-    method: req.method,
-    headers,
-    body: req.body ?? undefined,
-  }, { sessionToken: req.sessionToken, fallbackStaticToken: req.ragAdminToken });
+  return fetchWithRagToken(
+    url,
+    {
+      method: req.method,
+      headers,
+      body: req.body ?? undefined,
+    },
+    { sessionToken: req.sessionToken, fallbackStaticToken: req.ragAdminToken },
+  );
 }
