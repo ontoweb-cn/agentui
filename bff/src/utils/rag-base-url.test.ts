@@ -24,6 +24,9 @@ describe('resolveRagBaseUrl', () => {
   afterEach(() => {
     delete process.env.INTELLECT_RAG_URL;
     delete process.env.RAG_GO_RULES;
+    // 旧双变量已被代码忽略；清除只为隔绝 vitest 加载的 bff/.env，保持用例封闭。
+    delete process.env.RAG_GO_PREFIXES;
+    delete process.env.RAG_GO_UPSTREAM;
     vi.restoreAllMocks();
   });
 
@@ -137,6 +140,17 @@ describe('resolveRagBaseUrl', () => {
   it('形近非禁用前缀(/api/v1/adminx)正常走 Go', () => {
     process.env.RAG_GO_RULES = '/api/v1/adminx=http://127.0.0.1:9382';
     expect(resolveRagBaseUrl('/api/v1/adminx')).toBe('http://127.0.0.1:9382');
+  });
+
+  it('旧双变量(RAG_GO_PREFIXES/UPSTREAM)被忽略——单源契约钉住(env-trim-2026-12-27)', () => {
+    process.env.INTELLECT_RAG_URL = 'http://python:9380';
+    process.env.RAG_GO_PREFIXES = '/api/v1/datasets';
+    process.env.RAG_GO_UPSTREAM = 'http://127.0.0.1:9382';
+    delete process.env.RAG_GO_RULES;
+    expect(resolveRagBaseUrl('/api/v1/datasets')).toBe('http://python:9380');
+    expect(resolveRagBaseUrl('/api/v1/datasets/kb-1')).toBe(
+      'http://python:9380',
+    );
   });
 });
 
