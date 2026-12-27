@@ -21,6 +21,7 @@ import * as reactQuery from '@tanstack/react-query';
 import * as react from 'react';
 import * as reactDom from 'react-dom';
 import * as reactDomClient from 'react-dom/client';
+import * as reactHookForm from 'react-hook-form';
 import * as reactI18next from 'react-i18next';
 import * as router from 'react-router';
 import * as jsxRuntime from 'react/jsx-runtime';
@@ -70,6 +71,7 @@ export function buildAgentUISharedHost(): AgentUISharedHost {
     reactDom,
     reactDomClient,
     reactQuery,
+    reactHookForm,
     jsxRuntime,
     router,
     reactI18next,

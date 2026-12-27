@@ -20,7 +20,7 @@ describe('Tier B 共享面(__AGENTUI_SHARED__,canvas 档)', () => {
   it('SHARED_API_VERSION 三处同源(SDK 声明 = 安装值 = 快照锁定值)', () => {
     const shared = buildAgentUISharedHost();
     expect(shared.SHARED_API_VERSION).toBe(SHARED_API_VERSION);
-    expect(shared.SHARED_API_VERSION).toBe('2.0.0'); // U2 删 modal=破坏性 major
+    expect(shared.SHARED_API_VERSION).toBe('2.1.0'); // 2.1.0 加 reactHookForm=加法 minor(2.0.0 删 modal=破坏性 major)
   });
 
   it('ui 白名单模块清单锁定(canvas 实际消费集;新增走 minor,删除=major)', () => {
@@ -95,6 +95,14 @@ describe('Tier B 共享面(__AGENTUI_SHARED__,canvas 档)', () => {
     // 宿主根级主题 Provider context 单一来源
     expect(keysOf(shared.themeProvider)).toContain('ThemeProvider');
     expect(keysOf(shared.themeProvider)).toContain('useTheme');
+  });
+
+  it('2.1.0 增补面:reactHookForm(与 ui.form 同一 RHF 实例——useFormContext 不再读到 null)', () => {
+    const shared = buildAgentUISharedHost();
+    const keysOf = (ns: unknown) => Object.keys(ns as Record<string, unknown>);
+    expect(keysOf(shared.reactHookForm)).toContain('useFormContext');
+    expect(keysOf(shared.reactHookForm)).toContain('FormProvider');
+    expect(keysOf(shared.reactHookForm)).toContain('useWatch');
   });
 
   it('契约快照:各模块导出名(删改导出必须 bump SHARED_API_VERSION)', () => {

@@ -1,8 +1,8 @@
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import react from '@vitejs/plugin-react';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
-import react from '@vitejs/plugin-react';
 
 // vite config 由 esbuild 打包加载,相对 TS 源码导入会被内联;
 // 不走 '@agentui/plugin-sdk/host' 包名(node_modules 无 workspace 链接)
@@ -13,8 +13,8 @@ import {
 
 // Tier B 独立构建(canvas-stage4-independent-build-spec.md §9.1/§9.2):
 // 单例外部化 + 非单例打包复制。外部化面 = SHARED_API_VERSION 契约
-// (react/react-dom/query/jsx-runtime/router/react-i18next/i18next/
-// locales-config/theme-provider + 33 个 ui 白名单模块),产物把这些模块的
+// (react/react-dom/query/react-hook-form/jsx-runtime/router/react-i18next/
+// i18next/locales-config/theme-provider + 32 个 ui 白名单模块),产物把这些模块的
 // import 重写为 window.__AGENTUI_SHARED__.<slot> 解构——与宿主同 module
 // 实例(context/QueryClient/i18n/Router 逐位一致);其余宿主源码(@/ 别名
 // 非单例部分)构建期读入打包,纯类型(erased)零产物影响。
@@ -28,6 +28,9 @@ const SHARED_SLOTS: Record<string, string> = {
   react: 'react',
   'react-dom': 'reactDom',
   'react-dom/client': 'reactDomClient',
+  // 2.1.0 表单单例面:ui.form(FormProvider)与插件侧 useForm/useFormContext
+  // 必须同属一个 RHF 模块实例,否则 useFormContext() 读到 null(生产崩溃实锤)。
+  'react-hook-form': 'reactHookForm',
   'react/jsx-runtime': 'jsxRuntime',
   '@tanstack/react-query': 'reactQuery',
   'react-router': 'router',
@@ -65,7 +68,10 @@ function registerResolvedSlot(absNoExt: string, slot: string) {
 for (const key of SHARED_UI_MODULE_KEYS) {
   registerResolvedSlot(join(HOST_SRC, 'components/ui', key), `ui.${key}`);
 }
-registerResolvedSlot(join(HOST_SRC, 'components/theme-provider'), 'themeProvider');
+registerResolvedSlot(
+  join(HOST_SRC, 'components/theme-provider'),
+  'themeProvider',
+);
 registerResolvedSlot(join(HOST_SRC, 'locales/config'), 'i18nModule');
 
 let sharedTmpCounter = 0;
@@ -91,7 +97,9 @@ function rewriteImportClause(clause: string, slotPath: string): string {
     // i18nModule 等模块 namespace 的 default 才是宿主默认导出实例
     // (config.default = i18next 实例);react 等 namespace 无 default,
     // 回退绑定整个 namespace(与 ESM interop 语义一致)。
-    stmts.push(`const ${defaultImport[1]} = ${tmp}.default !== undefined ? ${tmp}.default : ${tmp};`);
+    stmts.push(
+      `const ${defaultImport[1]} = ${tmp}.default !== undefined ? ${tmp}.default : ${tmp};`,
+    );
   }
   if (named) {
     const parts = named[1]
@@ -99,7 +107,9 @@ function rewriteImportClause(clause: string, slotPath: string): string {
       .map((spec) => spec.trim().replace(/^type\s+/, ''))
       .filter(Boolean)
       .map((spec) => {
-        const m = spec.match(/^([A-Za-z_$][\w$]*)(?:\s+as\s+([A-Za-z_$][\w$]*))?$/);
+        const m = spec.match(
+          /^([A-Za-z_$][\w$]*)(?:\s+as\s+([A-Za-z_$][\w$]*))?$/,
+        );
         if (!m) return null;
         return m[2] ? `${m[1]}: ${m[2]}` : m[1];
       })
@@ -178,7 +188,9 @@ function tierBSharedExternals(): Plugin {
       if (rewritten.includes(SHARED_PREFIX)) {
         throw new Error(
           '[tier-b-shared-externals] 存在未重写的外部化引用(export-from 或动态 import 不支持):' +
-            rewritten.slice(Math.max(0, rewritten.indexOf(SHARED_PREFIX) - 120)),
+            rewritten.slice(
+              Math.max(0, rewritten.indexOf(SHARED_PREFIX) - 120),
+            ),
         );
       }
       return { code: rewritten, map: null };
@@ -226,7 +238,10 @@ export default defineConfig({
       '@intellect-docs': resolve(__dirname, '../../docs'),
       '@agentui/canvas-plugin': resolve(__dirname, './src'),
       '@agentui/plugin-sdk': resolve(__dirname, '../plugin-sdk/src'),
-      '@agentui/plugin-sdk/host': resolve(__dirname, '../plugin-sdk/src/host.ts'),
+      '@agentui/plugin-sdk/host': resolve(
+        __dirname,
+        '../plugin-sdk/src/host.ts',
+      ),
     },
   },
   css: {
