@@ -11,7 +11,7 @@ import { TagRenameId } from '@/constants/knowledge';
 import { IModalProps } from '@/interfaces/common';
 import { cn } from '@/lib/utils';
 import { BrainCircuit, Check, Route } from 'lucide-react';
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlowType } from './constant';
 import { NameFormField, NameFormSchema } from './name-form-field';
@@ -96,10 +96,24 @@ export function CreateAgentForm({
     defaultValues: { name: '', type: FlowType.Agent },
   });
 
+  // 提交守卫(F-5,2026-12-27 生产双 POST 个案):zodResolver 校验窗口与
+  // onOk 在途期按钮尚未进入 loading(loading=isPending),同帧/连点会触发
+  // 两次 handleSubmit —— ref 在 onValid 入口吞掉第二击,finally 复位保证
+  // 失败路径仍可重试。
+  const submittingRef = useRef(false);
+
   async function onSubmit(data: FormSchemaType) {
-    const ret = await onOk?.(data);
-    if (ret) {
-      hideModal?.();
+    if (submittingRef.current) {
+      return;
+    }
+    submittingRef.current = true;
+    try {
+      const ret = await onOk?.(data);
+      if (ret) {
+        hideModal?.();
+      }
+    } finally {
+      submittingRef.current = false;
     }
   }
 
