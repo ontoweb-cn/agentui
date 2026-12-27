@@ -77,3 +77,21 @@ git checkout <删码前提交> -- rag/app rag/flow rag/svr
 ```
 
 B5 resume（deepdoc/parser/resume）与 B1 evaluation_service **未删**，随库保留。
+
+> **pyzero 更新（2026-12-27）**：上文的「随库保留」已失效——pyzero 批把 rag 仓最后
+> 27 个 .py（含 resume/evaluation_service 口袋、golden 生成器、gatecheck oracle）全部删除，
+> `git ls-files '*.py'` = 0。恢复口径相应扩大（rag 仓 `docs/pyexit-ragtree-manual.md` §7 为准）：
+>
+> ```bash
+> git checkout <pyzero 前提交> -- api common deepdoc rag/nlp rag/svr \
+>   pyproject.toml uv.lock scripts/check-*.py \
+>   tests/e2e-tests/scripts/c1-nlp-parity/gen_golden.py \
+>   tests/e2e-tests/scripts/go-w1/parity_python.py \
+>   tests/e2e-tests/scripts/go-w1b2-tokenizer/gen_golden.py \
+>   tests/e2e-tests/scripts/go-w1b2-tokenizer/gen_chunk_golden.py \
+>   tests/e2e-tests/scripts/n5-b42/gen_pdf_docx_golden.py \
+>   tests/e2e-tests/scripts/r616-credential-probe.py
+> ```
+>
+> 门禁侧：ADR 闸与决策用例已切 `go run ./cmd/gatecheck adr-consistency`
+> （对拍终证 `rag/tests/e2e-tests/results/pyzero-gatecheck-parity.txt`）。
