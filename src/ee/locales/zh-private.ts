@@ -349,6 +349,16 @@ export default {
       downloads: '可下载产物',
       emptyFiles: '当前会话暂无文件',
       emptyReferences: '当前会话暂无引用文档',
+      chipLabel: '工作区',
+      chipUnset: '设置工作区',
+      inputPlaceholder: '/服务器上的绝对路径',
+      inputLabel: '工作区目录（服务器上的绝对路径）',
+      save: '保存',
+      saving: '保存中…',
+      setAsDefault: '设为新会话默认工作区',
+      saved: '工作区已更新',
+      saveFailed: '工作区更新失败',
+      invalidPath: '请输入以 / 开头的绝对路径',
     },
     admin: {
       fileShares: {

@@ -14,6 +14,7 @@ import {
   type FileUploadProps,
 } from '@/components/file-upload';
 import { SlashCommandPalette } from '@/components/message-input/slash-command-palette';
+import { WorkspaceChip } from '@/components/message-input/workspace-chip';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -91,6 +92,10 @@ interface NextMessageInputProps {
   modelOptions?: string[];
   /** P0-3：模型变更回调(空串=恢复网关默认) */
   onModelChange?: (model: string) => void;
+  /** workspace-wire: 当前会话工作区(空=未设置);提供 onWorkspaceSave 时渲染工作区芯片 */
+  workspaceValue?: string;
+  /** workspace-wire: 保存工作区(PATCH 网关会话+可选设为默认);返回 true=网关接受 */
+  onWorkspaceSave?: (path: string, setAsDefault: boolean) => Promise<boolean>;
 }
 
 export function NextMessageInput({
@@ -118,6 +123,8 @@ export function NextMessageInput({
   modelValue,
   modelOptions,
   onModelChange,
+  workspaceValue,
+  onWorkspaceSave,
 }: NextMessageInputProps) {
   const [files, setFiles] = React.useState<File[]>([]);
   const [audioInputValue, setAudioInputValue] = React.useState<string | null>(
@@ -339,6 +346,14 @@ export function NextMessageInput({
                 promptTokens={contextPromptTokens}
                 contextLength={contextLength}
                 completionTokens={contextCompletionTokens}
+              />
+            )}
+
+            {onWorkspaceSave && (
+              <WorkspaceChip
+                workspaceValue={workspaceValue}
+                onWorkspaceSave={onWorkspaceSave}
+                disabled={sendLoading}
               />
             )}
 

@@ -361,6 +361,16 @@ export default {
       downloads: 'Downloads',
       emptyFiles: 'No files in this conversation',
       emptyReferences: 'No referenced documents in this conversation',
+      chipLabel: 'Workspace',
+      chipUnset: 'Set workspace',
+      inputPlaceholder: '/absolute/path/on/server',
+      inputLabel: 'Workspace directory (server-side absolute path)',
+      save: 'Save',
+      saving: 'Saving…',
+      setAsDefault: 'Use as default for new chats',
+      saved: 'Workspace updated',
+      saveFailed: 'Failed to update workspace',
+      invalidPath: 'Enter an absolute path starting with /',
     },
     admin: {
       fileShares: {

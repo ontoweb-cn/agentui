@@ -19,17 +19,21 @@
  *   BFF does NOT own this data, only forwards.
  */
 
-import type { AgentSummary, Session, SendMessageRequest, Dataset, KbDocument } from './domain';
-import type { StreamChunk, StreamIterable } from './stream';
-import type { HarnessCapabilities, HarnessBackend } from './harness';
-import type { BackendContext } from './tenant';
-import type {
-  Team,
-  Project,
-  TeamMember,
-  ProjectMember,
-} from './domain';
 import type { CanvasAgent, CreateCanvasBody, SaveCanvasBody } from './canvas';
+import type {
+  AgentSummary,
+  Dataset,
+  KbDocument,
+  Project,
+  ProjectMember,
+  SendMessageRequest,
+  Session,
+  Team,
+  TeamMember,
+} from './domain';
+import type { HarnessBackend, HarnessCapabilities } from './harness';
+import type { StreamIterable } from './stream';
+import type { BackendContext } from './tenant';
 
 // ---------------------------------------------------------------------------
 // AdapterKind — 类型标识(spec-010 v8 A1-1)
@@ -48,7 +52,12 @@ import type { CanvasAgent, CreateCanvasBody, SaveCanvasBody } from './canvas';
  * - IntellectEnterpriseAdapter: 'multi-tenant'
  * - KagAdapter(待 spec-012 实施): 'mcp'
  */
-export type AdapterKind = 'harness-core' | 'canvas' | 'knowledge-base' | 'multi-tenant' | 'mcp';
+export type AdapterKind =
+  | 'harness-core'
+  | 'canvas'
+  | 'knowledge-base'
+  | 'multi-tenant'
+  | 'mcp';
 
 // ---------------------------------------------------------------------------
 // IHarnessAdapter — Core Layer (Layer 1, all backends)
@@ -100,8 +109,19 @@ export interface IHarnessAdapter {
    * @param ctx 租户上下文
    * @param agentId 关联 Agent ID
    * @param title 会话标题(可选)
+   * @param kbIds 知识库 ID 列表(可选,enterprise 适配器)
+   * @param promptConfig 结构化提示配置(可选,enterprise 适配器)
+   * @param workspace workspace-wire: 会话工作目录绝对路径(可选,enterprise 适配器;
+   *   网关按 gateway.workspace_roots 校验,拒绝时抛 IntellectBackendError 400)
    */
-  createSession(ctx: BackendContext, agentId: string, title?: string): Promise<Session>;
+  createSession(
+    ctx: BackendContext,
+    agentId: string,
+    title?: string,
+    kbIds?: string[],
+    promptConfig?: Record<string, unknown>,
+    workspace?: string,
+  ): Promise<Session>;
 
   /**
    * 列出指定 Agent 下的所有会话。
@@ -116,7 +136,11 @@ export interface IHarnessAdapter {
    * @param agentId 关联 Agent ID(P1 v1.2.0 调整)
    * @param sessionId Session ID
    */
-  getSession(ctx: BackendContext, agentId: string, sessionId: string): Promise<Session>;
+  getSession(
+    ctx: BackendContext,
+    agentId: string,
+    sessionId: string,
+  ): Promise<Session>;
 
   /**
    * 删除会话。
@@ -124,7 +148,11 @@ export interface IHarnessAdapter {
    * @param agentId 关联 Agent ID(P1 v1.2.0 调整)
    * @param sessionId Session ID
    */
-  deleteSession(ctx: BackendContext, agentId: string, sessionId: string): Promise<void>;
+  deleteSession(
+    ctx: BackendContext,
+    agentId: string,
+    sessionId: string,
+  ): Promise<void>;
 
   /**
    * 更新会话(对应 Gateway PATCH /api/sessions/{id})。
@@ -142,7 +170,12 @@ export interface IHarnessAdapter {
     ctx: BackendContext,
     agentId: string,
     sessionId: string,
-    params: { title?: string; kbIds?: string[]; promptConfig?: unknown },
+    params: {
+      title?: string;
+      kbIds?: string[];
+      promptConfig?: unknown;
+      workspace?: string;
+    },
   ): Promise<Session>;
 
   /**
@@ -184,7 +217,10 @@ export interface IHarnessAdapter {
    * @param req 发送消息请求
    * @returns 流式 chunk 迭代器,以 done 或 error chunk 终止
    */
-  sendMessage(ctx: BackendContext, req: SendMessageRequest): Promise<StreamIterable>;
+  sendMessage(
+    ctx: BackendContext,
+    req: SendMessageRequest,
+  ): Promise<StreamIterable>;
 
   /**
    * 取消进行中的消息流。
@@ -279,8 +315,15 @@ export interface ICanvasAdapter extends IHarnessAdapter {
   // ── 高层语义方法(路径拼接在 Adapter 内) ──
   listCanvas(ctx: BackendContext): Promise<CanvasAgent[]>;
   getCanvas(ctx: BackendContext, id: string): Promise<CanvasAgent>;
-  createCanvas(ctx: BackendContext, body: CreateCanvasBody): Promise<CanvasAgent>;
-  saveCanvas(ctx: BackendContext, id: string, body: SaveCanvasBody): Promise<CanvasAgent>;
+  createCanvas(
+    ctx: BackendContext,
+    body: CreateCanvasBody,
+  ): Promise<CanvasAgent>;
+  saveCanvas(
+    ctx: BackendContext,
+    id: string,
+    body: SaveCanvasBody,
+  ): Promise<CanvasAgent>;
   deleteCanvas(ctx: BackendContext, id: string): Promise<void>;
   resetCanvas(ctx: BackendContext, id: string): Promise<void>;
 
@@ -295,7 +338,11 @@ export interface ICanvasAdapter extends IHarnessAdapter {
   proxy(
     method: string,
     path: string,
-    req: { headers: Headers; body?: ReadableStream<Uint8Array> | null; query: string },
+    req: {
+      headers: Headers;
+      body?: ReadableStream<Uint8Array> | null;
+      query: string;
+    },
     ctx?: BackendContext,
   ): Promise<Response>;
 }
@@ -321,11 +368,19 @@ export interface IKnowledgeBaseAdapter extends IHarnessAdapter {
   /** 列出数据集。 */
   listDatasets(ctx: BackendContext): Promise<Dataset[]>;
   /** 创建数据集。 */
-  createDataset(ctx: BackendContext, name: string, description?: string): Promise<Dataset>;
+  createDataset(
+    ctx: BackendContext,
+    name: string,
+    description?: string,
+  ): Promise<Dataset>;
   /** 获取单个数据集详情。 */
   getDataset(ctx: BackendContext, datasetId: string): Promise<Dataset>;
   /** 更新数据集。 */
-  updateDataset(ctx: BackendContext, datasetId: string, patch: Partial<Dataset>): Promise<Dataset>;
+  updateDataset(
+    ctx: BackendContext,
+    datasetId: string,
+    patch: Partial<Dataset>,
+  ): Promise<Dataset>;
   /** 删除数据集。 */
   deleteDataset(ctx: BackendContext, datasetId: string): Promise<void>;
   /** 列出数据集下的文档。 */
@@ -334,11 +389,19 @@ export interface IKnowledgeBaseAdapter extends IHarnessAdapter {
   uploadDocument(
     ctx: BackendContext,
     datasetId: string,
-    file: { name: string; type: string; body: ReadableStream<Uint8Array> | Blob | unknown },
+    file: {
+      name: string;
+      type: string;
+      body: ReadableStream<Uint8Array> | Blob | unknown;
+    },
     metadata?: Record<string, unknown>,
   ): Promise<KbDocument>;
   /** 删除文档。 */
-  deleteDocument(ctx: BackendContext, datasetId: string, documentId: string): Promise<void>;
+  deleteDocument(
+    ctx: BackendContext,
+    datasetId: string,
+    documentId: string,
+  ): Promise<void>;
 }
 
 // ---------------------------------------------------------------------------
@@ -470,7 +533,11 @@ export interface IMultiTenantAdapter extends IHarnessAdapter {
   ): Promise<TeamMember>;
 
   /** 移除 Team 成员。 */
-  removeTeamMember(ctx: BackendContext, teamId: string, userId: string): Promise<void>;
+  removeTeamMember(
+    ctx: BackendContext,
+    teamId: string,
+    userId: string,
+  ): Promise<void>;
 
   // -----------------------------------------------------------------------
   // Project CRUD
@@ -489,7 +556,11 @@ export interface IMultiTenantAdapter extends IHarnessAdapter {
   ): Promise<Project>;
 
   /** 获取单个 Project 详情。 */
-  getProject(ctx: BackendContext, teamId: string, projectId: string): Promise<Project>;
+  getProject(
+    ctx: BackendContext,
+    teamId: string,
+    projectId: string,
+  ): Promise<Project>;
 
   /** 更新 Project。 */
   updateProject(
@@ -500,7 +571,11 @@ export interface IMultiTenantAdapter extends IHarnessAdapter {
   ): Promise<Project>;
 
   /** 删除 Project。 */
-  deleteProject(ctx: BackendContext, teamId: string, projectId: string): Promise<void>;
+  deleteProject(
+    ctx: BackendContext,
+    teamId: string,
+    projectId: string,
+  ): Promise<void>;
 
   // -----------------------------------------------------------------------
   // Project Member management
@@ -593,7 +668,9 @@ export function isCanvasAdapter(
 export function isKnowledgeBaseAdapter(
   adapter: IHarnessAdapter,
 ): adapter is IKnowledgeBaseAdapter {
-  return adapter.adapterKind === 'canvas' || adapter.adapterKind === 'knowledge-base';
+  return (
+    adapter.adapterKind === 'canvas' || adapter.adapterKind === 'knowledge-base'
+  );
 }
 
 /**
@@ -622,4 +699,6 @@ export function isMCPAdapter(adapter: IHarnessAdapter): adapter is IMCPAdapter {
  *
  * Note: P0 declares this type only; P1 implements IntellectRagAdapterFactory.
  */
-export type HarnessAdapterFactory = (backend: HarnessBackend) => IHarnessAdapter;
+export type HarnessAdapterFactory = (
+  backend: HarnessBackend,
+) => IHarnessAdapter;

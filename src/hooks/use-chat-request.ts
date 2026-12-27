@@ -191,12 +191,29 @@ export const useCreateChat = () => {
   } = useMutation({
     mutationKey: [ChatApiAction.CreateChat],
     mutationFn: async (params: Record<string, any>) => {
+      // workspace-wire: 新会话缺省工作区继承链——显式 params.workspace 优先,
+      // 否则取 localStorage 用户默认(chat_workspace_default)。
+      let defaultWorkspace =
+        typeof params.workspace === 'string' && params.workspace.trim()
+          ? params.workspace.trim()
+          : undefined;
+      if (!defaultWorkspace) {
+        defaultWorkspace = (() => {
+          try {
+            const stored = localStorage.getItem('chat_workspace_default');
+            return stored && stored.trim() ? stored.trim() : undefined;
+          } catch {
+            return undefined;
+          }
+        })();
+      }
       // 统一调 Gateway session 创建。
       // BFF 返回 Session 域对象 { id, agentId, title, ... },无 { code, data } 信封。
       const { data: session } = await gatewayChatService.createGatewayChat({
         name: params.name,
         kb_ids: params.dataset_ids?.length ? params.dataset_ids : undefined,
         prompt_config: params.prompt_config,
+        ...(defaultWorkspace ? { workspace: defaultWorkspace } : {}),
       });
       if (session?.id) {
         // 前端侧临时方案:将用户设置的 name 存入 localStorage。

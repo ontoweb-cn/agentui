@@ -177,6 +177,8 @@ export interface SendMessageRequest {
   attachments?: SendMessageAttachment[];
   /** 模型覆盖(可选) */
   modelId?: string;
+  /** workspace-wire: 会话工作目录(可选,网关按 gateway.workspace_roots 校验) */
+  workspace?: string;
 }
 
 /**

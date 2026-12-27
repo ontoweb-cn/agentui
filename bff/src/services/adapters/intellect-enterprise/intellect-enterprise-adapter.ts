@@ -22,20 +22,23 @@
 import type { IHarnessAdapter } from '../../../types/adapter';
 import type {
   AgentSummary,
-  Session,
   SendMessageRequest,
+  Session,
 } from '../../../types/domain';
+import type {
+  HarnessBackend,
+  HarnessCapabilities,
+} from '../../../types/harness';
 import type { StreamIterable } from '../../../types/stream';
-import type { HarnessCapabilities, HarnessBackend } from '../../../types/harness';
 import type { BackendContext } from '../../../types/tenant';
-import {
-  IntellectEnterpriseHttpClient,
-  IntellectNotFoundError,
-  IntellectBackendError,
-} from './http-client';
-import { parseIntellectEnterpriseRunEventsSSE } from './parse-intellect-enterprise-run-events-sse';
 import { redactWebSearchSecretsFromPromptConfig } from '../../../utils/web-search-capability';
 import { omitBlankWebSearchApiKeys } from '../../../utils/web-search-validation';
+import {
+  IntellectBackendError,
+  IntellectEnterpriseHttpClient,
+  IntellectNotFoundError,
+} from './http-client';
+import { parseIntellectEnterpriseRunEventsSSE } from './parse-intellect-enterprise-run-events-sse';
 
 /**
  * 企业版默认能力(当 /v1/capabilities 端点不存在时降级返回)。
@@ -74,7 +77,9 @@ function toIsoString(v: unknown): string {
     }
     // 已是 ISO 字符串或其它可解析格式
     const d = new Date(v);
-    return Number.isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+    return Number.isNaN(d.getTime())
+      ? new Date().toISOString()
+      : d.toISOString();
   }
   return new Date().toISOString();
 }
@@ -122,7 +127,10 @@ export class IntellectEnterpriseAdapter implements IHarnessAdapter {
     this.backendId = backend.id;
     const baseUrl = backend.endpoint.replace(/\/$/, '');
     // Constitution Principle VIII: adminToken 字段承载 API_SERVER_KEY(env 注入)
-    this.httpClient = new IntellectEnterpriseHttpClient(baseUrl, backend.adminToken);
+    this.httpClient = new IntellectEnterpriseHttpClient(
+      baseUrl,
+      backend.adminToken,
+    );
     // AdapterRegistry 按 backend.type 路由,enterprise 后端 capabilities 必为 HarnessCapabilities
     this.capabilities = backend.capabilities as HarnessCapabilities;
   }
@@ -141,13 +149,11 @@ export class IntellectEnterpriseAdapter implements IHarnessAdapter {
 
   async listAgents(ctx: BackendContext): Promise<AgentSummary[]> {
     try {
-      const data = await this.httpClient.request<{ data: unknown[] } | unknown[]>(
-        'GET',
-        '/v1/models',
-        ctx,
-      );
+      const data = await this.httpClient.request<
+        { data: unknown[] } | unknown[]
+      >('GET', '/v1/models', ctx);
       // intellect-team /v1/models 可能返回 {data:[...]} 或 [...] 兼容两种
-      const arr = Array.isArray(data) ? data : data?.data ?? [];
+      const arr = Array.isArray(data) ? data : (data?.data ?? []);
       return arr.map((m) => this.normalizeAgent(m));
     } catch (err) {
       // Principle VII:后端不可达返回空数组 + console.warn,不抛异常
@@ -183,20 +189,19 @@ export class IntellectEnterpriseAdapter implements IHarnessAdapter {
     title?: string,
     kbIds?: string[],
     promptConfig?: Record<string, unknown>,
+    workspace?: string,
   ): Promise<Session> {
-    // intellect-team POST /api/sessions, body 可带 title, kb_ids, prompt_config
+    // intellect-team POST /api/sessions, body 可带 title, kb_ids, prompt_config,
+    // workspace (workspace-wire: 会话工作目录,网关侧按 gateway.workspace_roots 校验)
     const body: Record<string, unknown> = {};
     if (title) body.title = title;
     if (kbIds?.length) body.kb_ids = kbIds;
     if (promptConfig) body.prompt_config = promptConfig;
+    if (workspace) body.workspace = workspace;
     const data = await this.httpClient.request<
-      { id?: string; session_id?: string; title?: string } | { session: { id?: string; session_id?: string; title?: string } }
-    >(
-      'POST',
-      '/api/sessions',
-      ctx,
-      Object.keys(body).length > 0 ? body : {},
-    );
+      | { id?: string; session_id?: string; title?: string }
+      | { session: { id?: string; session_id?: string; title?: string } }
+    >('POST', '/api/sessions', ctx, Object.keys(body).length > 0 ? body : {});
     return this.normalizeSession(data, _agentId);
   }
 
@@ -207,7 +212,7 @@ export class IntellectEnterpriseAdapter implements IHarnessAdapter {
     // gateway 返回 { sessions: [...] },兼容 { data: [...] } 和 [...] 两种格式
     const arr = Array.isArray(data)
       ? data
-      : data?.sessions ?? data?.data ?? [];
+      : (data?.sessions ?? data?.data ?? []);
     // 评审加固:列表宽面脱敏联网搜索 Key;详情 getSession 仍保留供设置页回填
     return arr.map((s) =>
       this.normalizeSession(s, agentId, { redactWebSearchSecrets: true }),
@@ -246,9 +251,15 @@ export class IntellectEnterpriseAdapter implements IHarnessAdapter {
     ctx: BackendContext,
     agentId: string,
     sessionId: string,
-    params: { title?: string; kbIds?: string[]; promptConfig?: unknown },
+    params: {
+      title?: string;
+      kbIds?: string[];
+      promptConfig?: unknown;
+      workspace?: string;
+    },
   ): Promise<Session> {
-    // T2.10:Gateway PATCH 完整支持 title/end_reason/kb_ids/prompt_config(snake_case)
+    // T2.10:Gateway PATCH 完整支持 title/end_reason/kb_ids/prompt_config(snake_case);
+    // workspace-wire: workspace 可中途修改(网关同款 fail-closed 校验)
     const body: Record<string, unknown> = {};
     if (params.title !== undefined) {
       body.title = params.title;
@@ -260,6 +271,9 @@ export class IntellectEnterpriseAdapter implements IHarnessAdapter {
       // Blank keys are "leave empty to keep". Non-empty keys stay for
       // Gateway PATCH to store and strip in one transaction.
       body.prompt_config = omitBlankWebSearchApiKeys(params.promptConfig);
+    }
+    if (params.workspace !== undefined && params.workspace !== '') {
+      body.workspace = params.workspace;
     }
     const data = await this.httpClient.request<unknown>(
       'PATCH',
@@ -299,7 +313,7 @@ export class IntellectEnterpriseAdapter implements IHarnessAdapter {
       { messages?: unknown[] } | unknown[]
     >('GET', `/api/sessions/${encodeURIComponent(sessionId)}/messages`, ctx);
     // Gateway 返回 { messages: [...] },兼容裸数组
-    return Array.isArray(data) ? data : data?.messages ?? [];
+    return Array.isArray(data) ? data : (data?.messages ?? []);
   }
 
   // -----------------------------------------------------------------------
@@ -340,6 +354,8 @@ export class IntellectEnterpriseAdapter implements IHarnessAdapter {
       // 不传 model 时 Gateway 使用 config.yaml 中配置的默认模型（如 deepseek-chat）。
       ...(req.modelId ? { model: req.modelId } : {}),
       ...(req.attachments ? { attachments: req.attachments } : {}),
+      // workspace-wire: 每轮透传工作区（网关按 gateway.workspace_roots 校验）
+      ...(req.workspace ? { workspace: req.workspace } : {}),
     });
 
     const runId = runResponse.run_id;
@@ -387,16 +403,16 @@ export class IntellectEnterpriseAdapter implements IHarnessAdapter {
     // Step 3: 用 /v1/runs events 解析器解析。
     // 外层包装拦截 clarify_request:记录 clarifyId → runId(含归属租户),
     // submitClarify 据此选择社区版(/v1/runs/{run_id}/clarify)或企业版提交路径。
-    const self = this;
+    const clarifyRuns = this.clarifyRuns;
     const ownerBackendId = ctx.backendId;
     const inner = parseIntellectEnterpriseRunEventsSSE(stream);
     return (async function* () {
       for await (const chunk of inner) {
         if (chunk.type === 'clarify_request' && chunk.clarifyId) {
-          self.clarifyRuns.set(chunk.clarifyId, { runId, ownerBackendId });
-          if (self.clarifyRuns.size > MAX_TRACKED_RUNS) {
-            const oldest = self.clarifyRuns.keys().next().value;
-            if (oldest !== undefined) self.clarifyRuns.delete(oldest);
+          clarifyRuns.set(chunk.clarifyId, { runId, ownerBackendId });
+          if (clarifyRuns.size > MAX_TRACKED_RUNS) {
+            const oldest = clarifyRuns.keys().next().value;
+            if (oldest !== undefined) clarifyRuns.delete(oldest);
           }
         }
         yield chunk;
@@ -643,17 +659,22 @@ export class IntellectEnterpriseAdapter implements IHarnessAdapter {
   ): Session {
     const s = raw as Record<string, unknown>;
     // X-T1: 兼容 {session: {...}} 嵌套格式(GET /{id} 响应)
-    const sessionObj = (s.session && typeof s.session === 'object'
-      ? s.session
-      : s) as Record<string, unknown>;
+    const sessionObj = (
+      s.session && typeof s.session === 'object' ? s.session : s
+    ) as Record<string, unknown>;
     const id = String(
-      sessionObj.id ??        // GET 列表项 / GET /{id} 嵌套对象
-      s.session_id ??         // POST 响应(顶层 session_id)
-      sessionObj.session_id ?? // POST 响应(若包裹在 session 内)
-      '',
+      sessionObj.id ?? // GET 列表项 / GET /{id} 嵌套对象
+        s.session_id ?? // POST 响应(顶层 session_id)
+        sessionObj.session_id ?? // POST 响应(若包裹在 session 内)
+        '',
     );
-    const startedAt = sessionObj.started_at ?? sessionObj.created_at ?? sessionObj.createdAt;
-    const endedAt = sessionObj.ended_at ?? sessionObj.updated_at ?? sessionObj.updatedAt ?? startedAt;
+    const startedAt =
+      sessionObj.started_at ?? sessionObj.created_at ?? sessionObj.createdAt;
+    const endedAt =
+      sessionObj.ended_at ??
+      sessionObj.updated_at ??
+      sessionObj.updatedAt ??
+      startedAt;
     // T4.1a:prompt_config/kb_ids 经 metadata 透传(Constitution Layer 3),供
     // external-info 聚合与设置页回填;不纳入统一 Session schema 顶栏。
     const metadata: Record<string, unknown> = {};
@@ -676,10 +697,17 @@ export class IntellectEnterpriseAdapter implements IHarnessAdapter {
     if (kbIds !== undefined) {
       metadata.kb_ids = kbIds;
     }
+    // workspace-wire: 会话工作区回显（网关 GET/PATCH 响应携带）
+    const workspace = sessionObj.workspace;
+    if (typeof workspace === 'string' && workspace) {
+      metadata.workspace = workspace;
+    }
     return {
       id,
       agentId,
-      title: sessionObj.title ? String(sessionObj.title) : (sessionObj.name as string | undefined),
+      title: sessionObj.title
+        ? String(sessionObj.title)
+        : (sessionObj.name as string | undefined),
       createdAt: toIsoString(startedAt),
       updatedAt: toIsoString(endedAt),
       ...(Object.keys(metadata).length > 0 ? { metadata } : {}),

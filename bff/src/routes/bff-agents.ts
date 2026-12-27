@@ -223,11 +223,19 @@ bffAgentRoutes.post('/agents/:agentId/sessions', async (c) => {
   const agentId = c.req.param('agentId');
   const body = await c.req.json().catch(() => ({}));
   const title = typeof body?.name === 'string' ? body.name : body?.title;
+  // workspace-wire: 会话工作目录(绝对路径,网关侧校验;拒绝时 400 透传)
+  const workspace =
+    typeof body?.workspace === 'string' && body.workspace.trim() !== ''
+      ? body.workspace.trim()
+      : undefined;
   try {
     const session = await adapter.createSession(
       resolveBackendContext(c),
       agentId,
       title,
+      undefined,
+      undefined,
+      workspace,
     );
     return c.json(session);
   } catch (err) {
@@ -347,8 +355,13 @@ bffAgentRoutes.patch('/agents/:agentId/sessions/:sessionId', async (c) => {
   const MAX_TITLE_LENGTH = 200;
   const MAX_KB_IDS = 100;
   const MAX_PROMPT_CONFIG_BYTES = 256 * 1024;
-  const params: { title?: string; kbIds?: string[]; promptConfig?: unknown } =
-    {};
+  const MAX_WORKSPACE_LENGTH = 1024;
+  const params: {
+    title?: string;
+    kbIds?: string[];
+    promptConfig?: unknown;
+    workspace?: string;
+  } = {};
   const rawTitle = typeof body?.title === 'string' ? body.title : body?.name;
   if (typeof rawTitle === 'string') {
     if (rawTitle.length > MAX_TITLE_LENGTH) {
@@ -361,6 +374,20 @@ bffAgentRoutes.patch('/agents/:agentId/sessions/:sessionId', async (c) => {
       );
     }
     params.title = rawTitle;
+  }
+  // workspace-wire: 会话工作目录(绝对路径;网关侧做存在性/白名单校验并 400)
+  const rawWorkspace = body?.workspace;
+  if (typeof rawWorkspace === 'string' && rawWorkspace.trim() !== '') {
+    if (rawWorkspace.length > MAX_WORKSPACE_LENGTH) {
+      return c.json(
+        {
+          code: 400,
+          message: `workspace too long (max ${MAX_WORKSPACE_LENGTH} chars)`,
+        },
+        400,
+      );
+    }
+    params.workspace = rawWorkspace.trim();
   }
   const rawKbIds = body?.kb_ids ?? body?.kbIds;
   if (Array.isArray(rawKbIds)) {
@@ -486,6 +513,11 @@ bffAgentRoutes.post('/agents/chat/completions', async (c) => {
     agentId: body?.agent_id ?? body?.agentId,
     attachments: body?.attachments,
     modelId: body?.model_id ?? body?.modelId,
+    // workspace-wire: 每轮透传工作区(网关 fail-closed 校验,拒绝时 400 透传)
+    workspace:
+      typeof body?.workspace === 'string' && body.workspace.trim() !== ''
+        ? body.workspace.trim()
+        : undefined,
   };
   try {
     const iterable = await adapter.sendMessage(resolveBackendContext(c), req);

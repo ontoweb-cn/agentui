@@ -100,6 +100,8 @@ export interface IDialog {
   source?: 'gateway' | 'rag';
   /** T4.2/M3: providers with a Gateway-stored secret (metadata only). */
   web_search_configured_providers?: string[];
+  /** workspace-wire: 会话工作目录(网关侧持久化,空=未设置)。 */
+  workspace?: string;
 }
 
 interface MetaDataFilter {

@@ -1834,3 +1834,99 @@ describe('GET /agents/:agentId/sessions/:sessionId/external-info (T4.1a)', () =>
     expect(bodyText).not.toContain('secret');
   });
 });
+
+// ---------------------------------------------------------------------------
+// workspace-wire: 会话工作目录转发(create + completions)
+// ---------------------------------------------------------------------------
+
+describe('workspace-wire forwarding', () => {
+  let mocks: MockSetup;
+  let app: Hono<{ Variables: TestVariables }>;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks = createMocks();
+    app = createApp(mocks);
+  });
+
+  it('POST /agents/:id/sessions 转发 body.workspace 到 adapter.createSession', async () => {
+    (
+      mocks.adapter.createSession as ReturnType<typeof vi.fn>
+    ).mockResolvedValueOnce({ id: 's-ws', agentId: 'chat' });
+    const res = await app.request('/agents/chat/sessions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-1',
+        'X-User-Id': 'user-1',
+      },
+      body: JSON.stringify({ name: 'e2e 会话', workspace: '/tmp/e2e-ws-demo' }),
+    });
+    expect(res.status).toBe(200);
+    expect(mocks.adapter.createSession).toHaveBeenCalledWith(
+      expect.anything(),
+      'chat',
+      'e2e 会话',
+      undefined,
+      undefined,
+      '/tmp/e2e-ws-demo',
+    );
+  });
+
+  it('POST /agents/:id/sessions 空/非字符串 workspace 不透传', async () => {
+    (
+      mocks.adapter.createSession as ReturnType<typeof vi.fn>
+    ).mockResolvedValueOnce({ id: 's-plain', agentId: 'chat' });
+    const res = await app.request('/agents/chat/sessions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-1',
+        'X-User-Id': 'user-1',
+      },
+      body: JSON.stringify({ name: 's', workspace: '   ' }),
+    });
+    expect(res.status).toBe(200);
+    expect(mocks.adapter.createSession).toHaveBeenCalledWith(
+      expect.anything(),
+      'chat',
+      's',
+      undefined,
+      undefined,
+      undefined,
+    );
+  });
+
+  it('POST /agents/chat/completions 转发 body.workspace 到 adapter.sendMessage', async () => {
+    async function* emptyStream() {
+      yield {
+        type: 'done' as const,
+        content: '',
+        answer: '',
+        sessionId: 's-ws-run',
+      };
+    }
+    (
+      mocks.adapter.sendMessage as ReturnType<typeof vi.fn>
+    ).mockResolvedValueOnce(emptyStream());
+    const res = await app.request('/agents/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-1',
+        'X-User-Id': 'user-1',
+      },
+      body: JSON.stringify({
+        session_id: 's-ws-run',
+        content: 'hello',
+        agent_id: 'chat',
+        workspace: '/tmp/e2e-ws-demo',
+      }),
+    });
+    expect(res.status).toBe(200);
+    expect(mocks.adapter.sendMessage).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ workspace: '/tmp/e2e-ws-demo' }),
+    );
+  });
+});

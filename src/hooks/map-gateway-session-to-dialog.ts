@@ -29,6 +29,7 @@ export function mapGatewaySessionToDialog(s: any): IDialog {
     name: s.title || s.name || 'New Chat',
     description: '',
     icon: '',
+    workspace: typeof meta?.workspace === 'string' ? meta.workspace : undefined,
     dataset_ids: datasetIds,
     kb_names: [],
     language: 'English',

@@ -9,6 +9,7 @@ import {
 import {
   ChatApiAction,
   useDeleteMessage,
+  useFetchChat,
   useGetChatSearchParams,
   usePatchChat,
 } from '@/hooks/use-chat-request';
@@ -22,7 +23,9 @@ import { useFetchAllAddedModels } from '@/hooks/use-llm-request';
 import { useSendAgentMessageWithSse } from '@/hooks/use-send-agent-message-with-sse';
 import { ICommandContext, isSlashCommandVisible } from '@/interfaces/command';
 import { IMessage } from '@/interfaces/database/chat';
-import { GATEWAY_CHAT_AGENT_ID } from '@/services/gateway-chat-service';
+import gatewayChatService, {
+  GATEWAY_CHAT_AGENT_ID,
+} from '@/services/gateway-chat-service';
 import api from '@/utils/api';
 import { useQueryClient } from '@tanstack/react-query';
 import { trim } from 'lodash';
@@ -139,6 +142,15 @@ export const useSendMessage = (controller: AbortController) => {
       setSelectedModel('');
     }
   }, [chatId]);
+
+  // workspace-wire: 会话工作区状态。
+  // 初始值来自 Gateway session(FetchChat → IDialog.workspace);芯片保存后本地
+  // 同步 + 失效缓存。发送时每轮透传给 /v1/runs(网关 fail-closed 校验)。
+  const { data: chatData } = useFetchChat();
+  const [workspace, setWorkspace] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    setWorkspace(chatData?.workspace || undefined);
+  }, [chatData?.workspace]);
   const handleSelectedModelChange = useCallback(
     (model: string) => {
       setSelectedModel(model);
@@ -183,6 +195,9 @@ export const useSendMessage = (controller: AbortController) => {
               ...(isGatewayChat && selectedModel
                 ? { model_id: selectedModel }
                 : {}),
+              // workspace-wire: 每轮透传会话工作区(未设置时不带,网关回落
+              // session 行/项目工作区/config 基线)。
+              ...(isGatewayChat && workspace ? { workspace } : {}),
             },
             controller,
           )
@@ -233,13 +248,13 @@ export const useSendMessage = (controller: AbortController) => {
       derivedMessages,
       conversationId,
       chatId,
-      queryClient,
       removeLatestMessage,
       setValue,
       ragSse.send,
       gatewaySse.send,
       isGatewayChat,
       selectedModel,
+      workspace,
       controller,
     ],
   );
@@ -683,6 +698,42 @@ export const useSendMessage = (controller: AbortController) => {
     ],
   );
 
+  // workspace-wire: 保存工作区(PATCH 网关会话)+ 可选设为新会话默认。
+  // 返回 true=网关接受(芯片关闭 Popover);false/抛错=网关拒绝(芯片展示失败)。
+  const handleWorkspaceSave = useCallback(
+    async (path: string, setAsDefault: boolean): Promise<boolean> => {
+      if (!chatId || !isGatewayChat) return false;
+      try {
+        const { data } = await gatewayChatService.patchGatewayChat(
+          {
+            url: api.patchAgentSession(GATEWAY_CHAT_AGENT_ID, chatId),
+            data: { workspace: path },
+          },
+          true,
+        );
+        // BFF PATCH 返回 Session 域对象(非 {code} 信封);失败由 axios 抛错走 catch
+        if (!data?.id) {
+          return false;
+        }
+        if (setAsDefault) {
+          try {
+            localStorage.setItem('chat_workspace_default', path);
+          } catch {
+            // localStorage 不可用(隐私模式):仅当前会话生效
+          }
+        }
+        setWorkspace(path);
+        queryClient.invalidateQueries({
+          queryKey: [ChatApiAction.FetchChat, chatId],
+        });
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [chatId, isGatewayChat, queryClient],
+  );
+
   return {
     handlePressEnter,
     handleInputChange,
@@ -698,6 +749,9 @@ export const useSendMessage = (controller: AbortController) => {
     isUploading,
     removeFile,
     setDerivedMessages,
+    // workspace-wire: 当前会话工作区 + 保存回调(仅 gateway 路径)
+    workspace,
+    onWorkspaceSave: isGatewayChat ? handleWorkspaceSave : undefined,
     // P1：暴露 gateway 路径的实时流式状态（供 message-item 渲染 ToolCallCard / ReasoningPanel）
     isStreaming,
     liveReasoning: isGatewayChat ? gatewaySse.liveReasoning : '',

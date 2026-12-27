@@ -82,6 +82,9 @@ export function SingleChatBox({
     // P0-3: gateway 会话级模型选择
     selectedModel,
     onSelectedModelChange,
+    // workspace-wire: 会话工作区(芯片展示/保存;仅 gateway 路径)
+    workspace,
+    onWorkspaceSave,
     isGatewayChat,
     // Route B: 流式终态(当前仅 gateway 路径暴露 error)
     streamError,
@@ -217,7 +220,8 @@ export function SingleChatBox({
         ref={messageContainerRef}
         className="p-5 flex-1 overflow-auto min-h-0 scrollbar-auto"
       >
-        <div className="w-full pr-5">
+        {/* 左右留白统一由容器 p-5 提供(此前额外的 pr-5 让右侧头像距边框比左侧宽一倍) */}
+        <div className="w-full">
           {derivedMessages?.length === 0 && !isStreaming && (
             <div
               className="flex items-center justify-center py-16 text-sm text-muted-foreground"
@@ -315,6 +319,12 @@ export function SingleChatBox({
                 modelValue: selectedModel,
                 modelOptions: gatewayModels,
                 onModelChange: onSelectedModelChange,
+              }
+            : {})}
+          {...(isGatewayChat && onWorkspaceSave
+            ? {
+                workspaceValue: workspace,
+                onWorkspaceSave,
               }
             : {})}
         />
