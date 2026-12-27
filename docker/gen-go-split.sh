@@ -1,10 +1,11 @@
 #!/bin/sh
 # D10 路径级灰度分流生成器(spec 2026-11-27-go-migration-w1b §5.2)。
 #
-# 读 RAG_GO_RULES(`前缀=上游` 多上游清单,2026-12-21 起为主源)或
-# RAG_GO_PREFIXES(+可选 RAG_GO_UPSTREAM / RAG_GO_API_KEY / BFF_PORT /
+# 读 RAG_GO_RULES(`前缀=上游` 多上游清单;另需可选 RAG_GO_API_KEY / BFF_PORT /
 # RAG_API_UPSTREAM),向 stdout 打印 nginx `location ^~ <prefix> { ... }` 块。
-# 两者皆空/空白时打印空内容并退出 0 —— 重定向即得到空文件,nginx 行为零变化。
+# RULES 空/空白时打印空内容并退出 0 —— 重定向即得到空文件,nginx 行为零变化。
+# env-trim-m-2026-12-27:RAG_GO_PREFIXES(+RAG_GO_UPSTREAM) 旧形态回退已删——
+# BFF 侧 57614c28 起单源 RULES,生产自 12-14 T6 收官也只配 RULES。
 #
 # D10 收口(2026-12-02):生成块改写为「回环到 BFF」——业务前缀流量
 # rewrite 到 /proxy/v1/* 交给 BFF(authSession + requireValidImtSession 校验
@@ -175,7 +176,6 @@ if [ -n "${RAG_GO_API_KEY:-}" ]; then
 fi
 
 rules="${RAG_GO_RULES:-}"
-prefixes="${RAG_GO_PREFIXES:-}"
 
 if [ -n "$(printf '%s' "$rules" | tr -d ' \t\n,')" ]; then
   # ---------------- RAG_GO_RULES 形态(主源,`前缀=上游` 清单) ----------------
@@ -204,20 +204,6 @@ if [ -n "$(printf '%s' "$rules" | tr -d ' \t\n,')" ]; then
     validate_prefix_chars "$prefix"
     if is_public_direct "$prefix"; then
       emit_direct_block "$prefix" "$upstream"
-    else
-      emit_loopback_block "$prefix"
-    fi
-  done
-elif [ -n "$(printf '%s' "$prefixes" | tr -d ' \t\n,')" ]; then
-  # ---------------- RAG_GO_PREFIXES 旧形态(向后兼容) ----------------
-  if [ -n "${RAG_GO_UPSTREAM:-}" ]; then
-    echo "gen-go-split: WARN RAG_GO_UPSTREAM 已忽略——上游选择由 BFF resolveRagBaseUrl 完成(D10)" >&2
-  fi
-  for prefix in $prefixes; do
-    prefix=$(normalize_prefix "$prefix")
-    validate_prefix_chars "$prefix"
-    if is_public_direct "$prefix"; then
-      emit_direct_block "$prefix" ""
     else
       emit_loopback_block "$prefix"
     fi
