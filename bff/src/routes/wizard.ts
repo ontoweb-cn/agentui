@@ -1018,10 +1018,30 @@ wizardRoutes.post('/admin/wizard/setup', wizardSetupAuth, async (c) => {
         `Backend "${backendId}" 未就绪(token 未设置),本次未更新默认租户绑定;` +
           'token 设置并重启 BFF 加载后,请在 Admin 中重新绑定。',
       );
+    } else if (
+      existingDefaultTenant.intellectBackendId !== backendId &&
+      req.defaultForTenant !== true
+    ) {
+      // 2026-12-27 生产事故回归:已有安装上,向导此前会静默把默认租户重绑到
+      // 新建后端——E2E/自动化直接调 setup(未显式声明 defaultForTenant)就会
+      // 偷走生产租户的绑定,后续会话请求全部打到新后端的错误凭据上
+      // (gateway 401 → BFF 502 "Adapter error")。重绑是破坏性动作,改为必须
+      // 显式 defaultForTenant=true;同后端重跑(重配当前绑定的后端)不算重绑,
+      // 走下方原分支保持 authMode/intellect 绑定的更新行为。
+      warnings.push(
+        `默认租户当前绑定后端 "${existingDefaultTenant.intellectBackendId}",` +
+          '本次请求未声明 defaultForTenant=true,已保持现有绑定与登录模式不变;' +
+          `如需切换到 "${backendId}",请携带 defaultForTenant=true 重新执行向导,` +
+          '或在 Admin → Harness Backends 中手动切换。',
+      );
     } else {
       // 更新现有默认 tenant 的绑定
       if (existingDefaultTenant.intellectBackendId !== backendId) {
         await bStore.setHarnessBinding(defaultTenantId, backendId);
+        // 重绑是破坏性动作:在 warnings 里留下显式痕迹,响应方可审计
+        warnings.push(
+          `默认租户绑定已从 "${existingDefaultTenant.intellectBackendId}" 切换到 "${backendId}"(defaultForTenant=true 显式确认)。`,
+        );
       }
       await bStore.setAuthMode(defaultTenantId, wizardAuthMode);
       if (req.type === 'intellect-enterprise' && req.intellectTenantId) {

@@ -52,7 +52,11 @@ export interface WizardSetupRequest {
    * 企业后端由系统自动登记,向导只采集统一认证信息。
    */
   setupProfile?: WizardSetupProfile;
-  // 是否作为默认主后端
+  // 是否作为默认主后端。
+  // 2026-12-27 起同时是重绑闸门:已有默认租户且指向不同后端时,仅当此字段
+  // 显式为 true 才会把租户 '0' 重绑到新后端(含 authMode/intellect 绑定更新);
+  // 缺省/false 保持现有绑定不变并在 warnings 说明(防自动化调用静默抢绑,
+  // 见 bff/src/routes/wizard.ts step 7.5)。UI 恒传 true(向导仅首装可达)。
   defaultForTenant?: boolean;
   // P3(wizard-sso):RAG 插件字段移除——RAG 由管理端补配,不随向导收集。
   /** wizard-sso(P2): 统一认证配置(仅 enterprise-sso;明文 secret 仅存在于请求期,不落盘) */

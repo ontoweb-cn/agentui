@@ -1859,6 +1859,25 @@ describe('POST /admin/wizard/setup bootstrap 消费时机 + 租户门控(方案A
     token: 't',
   };
 
+  // 就绪的社区后端(id 与 setupBody 清洗后的 backendId 一致)→ newBackendReady=true,
+  // 用于触发"已有默认租户 + 指向新后端"的重绑闸门分支
+  const readySecBackend: HarnessBackend = {
+    id: 'sec-backend',
+    name: 'Sec Backend',
+    type: 'intellect-community',
+    endpoint: 'http://localhost:9380',
+    adminTokenEnvVar: 'HARNESS_SEC_BACKEND_TOKEN',
+    capabilities: {
+      canvas: true,
+      knowledgeBase: true,
+      memory: true,
+      mcp: false,
+      multiTenant: false,
+      modelManagement: false,
+    },
+    adminToken: 'x',
+  };
+
   const BOOT_TOKEN = 'b'.repeat(64);
 
   /** 注入式 fake manager(非消耗式 matches),避免触碰真实 bootstrap token 文件。 */
@@ -1943,5 +1962,64 @@ describe('POST /admin/wizard/setup bootstrap 消费时机 + 租户门控(方案A
     expect(body.warnings[0]).toContain('未就绪');
     expect(stores.backendStore.setHarnessBinding).not.toHaveBeenCalled();
     expect(stores.saveConfigMock).toHaveBeenCalled(); // 配置本身仍正常落盘
+  });
+
+  it('已绑定租户 + 新后端就绪 + 未显式 defaultForTenant → 不重绑,警告说明(2026-12-27 生产事故回归)', async () => {
+    vi.stubGlobal('fetch', gw(200));
+    // list 含 'sec-backend' → newBackendReady=true;tenant '0' 绑定 'old-ent' ≠ 'sec-backend'
+    const stores = createMockStores([enterpriseConfig], [ragBackend, readySecBackend], [tenant0]);
+    const app = createApp(stores);
+    const res = await app.request('/admin/wizard/setup', {
+      method: 'POST',
+      headers: { Cookie: `${AUTH_COOKIE_NAME}=valid-token`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(setupBody), // 无 defaultForTenant
+    });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.warnings.some((w: string) => w.includes('已保持现有绑定'))).toBe(true);
+    expect(stores.backendStore.setHarnessBinding).not.toHaveBeenCalled();
+    expect(stores.backendStore.setAuthMode).not.toHaveBeenCalled();
+    expect(stores.backendStore.setIntellectBinding).not.toHaveBeenCalled();
+    expect(stores.saveConfigMock).toHaveBeenCalled(); // 后端配置本身仍落盘
+  });
+
+  it('defaultForTenant=true 显式确认 → 重绑默认租户并留痕警告', async () => {
+    vi.stubGlobal('fetch', gw(200));
+    const stores = createMockStores([enterpriseConfig], [ragBackend, readySecBackend], [tenant0]);
+    const app = createApp(stores);
+    const res = await app.request('/admin/wizard/setup', {
+      method: 'POST',
+      headers: { Cookie: `${AUTH_COOKIE_NAME}=valid-token`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...setupBody, defaultForTenant: true }),
+    });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.warnings.some((w: string) => w.includes('切换到 "sec-backend"'))).toBe(true);
+    expect(stores.backendStore.setHarnessBinding).toHaveBeenCalledWith('0', 'sec-backend');
+    expect(stores.backendStore.setAuthMode).toHaveBeenCalledWith('0', 'intellect-community');
+  });
+
+  it('同后端重跑(绑定未变)→ 仍更新 authMode,不产生重绑警告', async () => {
+    vi.stubGlobal('fetch', gw(200));
+    const boundTenant: BffTenant = { ...tenant0, intellectBackendId: 'sec-backend' };
+    const stores = createMockStores(
+      [enterpriseConfig],
+      [ragBackend, readySecBackend],
+      [boundTenant],
+    );
+    const app = createApp(stores);
+    const res = await app.request('/admin/wizard/setup', {
+      method: 'POST',
+      headers: { Cookie: `${AUTH_COOKIE_NAME}=valid-token`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(setupBody), // 无 defaultForTenant
+    });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    // 无重绑路径不产生相关警告(warnings 为空时响应可缺省该字段)
+    const warnings: string[] = body.warnings ?? [];
+    expect(warnings.some((w) => w.includes('已保持现有绑定'))).toBe(false);
+    expect(warnings.some((w) => w.includes('切换到'))).toBe(false);
+    expect(stores.backendStore.setHarnessBinding).not.toHaveBeenCalled();
+    expect(stores.backendStore.setAuthMode).toHaveBeenCalledWith('0', 'intellect-community');
   });
 });
