@@ -253,6 +253,14 @@ spec:
                 secretKeyRef:
                   name: agentui-rag-service-token
                   key: token
+            # 4.4.1 Phase 2 / D-18：模型管理路径服务令牌模式（kb-app 4.4.1 整改的
+            # rag-go 钥匙接线窗口前置腿）。rag-go RAG_GO_API_KEY 接线后，BFF 模型
+            # 管理腿（/providers* 直打 9382）不带令牌会 401。true=read-write
+            # （D2 2026-11-21 拍板）：读+写强制服务令牌、写操作 admin 门控
+            # （bff/src/utils/feature-flags.ts；回滚=删本 env 块再 sync，无需回代码）。
+            # 旗代码已在 prod v0.8.15（77e0233f），本块 env 注入即生效，无需发版链。
+            - name: BFF_MODEL_MGMT_SERVICE_TOKEN
+              value: 'true'
             # 插件安装 token 从 Secret 注入(见 README 创建命令)
             - name: BFF_PLUGIN_INSTALL_TOKEN
               valueFrom:
