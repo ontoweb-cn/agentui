@@ -32,7 +32,10 @@ import {
   resolveRouterHomePath,
   shouldUseSecureCookie,
 } from '../services/frontend-base';
-import { exchangeCodeForIdpTokens } from '../services/idp-client';
+import {
+  buildIdpTokenSetFromGatewayCallback,
+  exchangeCodeForIdpTokens,
+} from '../services/idp-client';
 import {
   isIdpPassthroughUsable,
   loadIdpPassthroughConfig,
@@ -1551,11 +1554,12 @@ authRoutes.get('/auth/oauth/callback', async (c) => {
     const frontendHome = resolveFrontendHomePath();
 
     // Step 1: 调 intellect-team GET /api/oauth/callback?code=&state=
+    // include_idp_tokens=1：取回 IdP 令牌，供解析 idp_sub(UUID)/idp_login 写入 uid 断言。
     let cbResp: Response;
     try {
       cbResp = await enterpriseFetch(
         backend,
-        `/api/oauth/callback?code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`,
+        `/api/oauth/callback?code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}&include_idp_tokens=1`,
         { method: 'GET' },
       );
     } catch (err) {
@@ -1598,6 +1602,13 @@ authRoutes.get('/auth/oauth/callback', async (c) => {
       /** 网关在 callback 内已签发 member token，BFF 直接使用。 */
       token?: string;
       claims?: Record<string, unknown>;
+      /** 仅当向网关传 include_idp_tokens=1 时返回（IdP 令牌）。 */
+      idp_tokens?: {
+        access_token?: unknown;
+        refresh_token?: unknown;
+        expires_in?: unknown;
+        id_token?: unknown;
+      } | null;
     };
     if (!cbData.ok || !cbData.member_id) {
       return ssoFallbackRedirect(c, 'idp_invalid_response');
@@ -1620,10 +1631,30 @@ authRoutes.get('/auth/oauth/callback', async (c) => {
       secure: shouldUseSecureCookie(),
     });
 
-    // agentui-sso-logout-loop(A1+A4)：记录 idpSub → imt_token 映射，
-    // 供 back-channel 登出通知按 sub 撤销（issuer 未配置时不记录）。
     // §14:与 back-channel 验签同源(运行时优先,env 兜底),避免只配管理页时漏记映射。
     const idpIssuer = loadSsoConfig().idpIssuer || getIdpIssuer();
+
+    // 企业 SSO 登录同步保存 IdP 会话：/uid 代理据此携带 idp_sub(UUID)/idp_login，
+    // uid 首次登录才能自动绑定本地人员。旧版网关不返回 idp_tokens 时保持既有行为。
+    const gatewayIdpTokens = buildIdpTokenSetFromGatewayCallback(
+      cbData.idp_tokens,
+      idpIssuer || loadIdpPassthroughConfig().issuer,
+    );
+    if (gatewayIdpTokens) {
+      const idpSession = idpSessionKey(tenantId, gatewayIdpTokens.subject);
+      putIdpTokens(idpSession, gatewayIdpTokens);
+      invalidateUidAssertions(idpSession);
+      setCookie(c, IDP_SESSION_COOKIE, idpSession, {
+        httpOnly: true,
+        sameSite: 'Lax',
+        path: '/',
+        maxAge: AUTH_COOKIE_MAX_AGE,
+        secure: shouldUseSecureCookie(),
+      });
+    }
+
+    // agentui-sso-logout-loop(A1+A4)：记录 idpSub → imt_token 映射，
+    // 供 back-channel 登出通知按 sub 撤销（issuer 未配置时不记录）。
     const idpSub =
       typeof cbData.claims?.sub === 'string' ? cbData.claims.sub : '';
     if (idpIssuer && idpSub) {

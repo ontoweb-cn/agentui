@@ -3,18 +3,21 @@
 // 覆盖:企业版登录成功/失败/502、社区版登录透传、/auth/me 企业版/社区版。
 // Mock fetch + BackendStore,隔离路由层逻辑。
 
-import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { Hono } from 'hono';
-import { authRoutes, resetOAuthConfigWarning } from './auth';
-import type { BackendStore, HarnessStore } from '../types/stores';
-import type { HarnessBackend } from '../types/harness';
-import type { BffTenant } from '../types/tenant';
-import type { AuthSession } from '../types/auth';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AUTH_SESSION_KEY } from '../middleware/auth-session';
-import { AUTH_COOKIE_NAME } from '../types/auth';
+import { getIdpTokens } from '../services/idp-token-store';
+import { loadSsoConfig, validateSsoConfig } from '../services/sso-config';
 import { clearProviderCache } from '../services/sso-providers';
 import { sanitizeReturnTo } from '../services/sso-state';
-import { loadSsoConfig, validateSsoConfig } from '../services/sso-config';
+import type { AuthSession } from '../types/auth';
+import type { HarnessBackend } from '../types/harness';
+import type { BackendStore, HarnessStore } from '../types/stores';
+import type { BffTenant } from '../types/tenant';
+import { authRoutes, resetOAuthConfigWarning } from './auth';
 
 // ---------------------------------------------------------------------------
 // Test fixtures
@@ -100,7 +103,10 @@ function createApp(
   const app = new Hono<{ Variables: TestVariables }>();
   app.use('*', async (c, next) => {
     c.set('backendStore', backendStore);
-    c.set('harnessStore', harnessStore ?? createMockHarnessStore([enterpriseBackend]));
+    c.set(
+      'harnessStore',
+      harnessStore ?? createMockHarnessStore([enterpriseBackend]),
+    );
     if (session) {
       c.set(AUTH_SESSION_KEY, session);
     }
@@ -303,7 +309,9 @@ describe('auth 路由 (P4b US1)', () => {
     const app = createApp(backendStore);
 
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(JSON.stringify({ error: 'Invalid credentials' }), { status: 401 }),
+      new Response(JSON.stringify({ error: 'Invalid credentials' }), {
+        status: 401,
+      }),
     );
 
     const resp = await app.request('/auth/login', {
@@ -328,7 +336,10 @@ describe('auth 路由 (P4b US1)', () => {
 
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
       new Response(
-        JSON.stringify({ error: 'too_many_attempts', message: 'Too many failed attempts. Try again later.' }),
+        JSON.stringify({
+          error: 'too_many_attempts',
+          message: 'Too many failed attempts. Try again later.',
+        }),
         { status: 429 },
       ),
     );
@@ -353,7 +364,9 @@ describe('auth 路由 (P4b US1)', () => {
     const backendStore = createMockBackendStore([enterpriseTenant]);
     const app = createApp(backendStore);
 
-    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('ECONNREFUSED'));
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(
+      new Error('ECONNREFUSED'),
+    );
 
     const resp = await app.request('/auth/login', {
       method: 'POST',
@@ -530,9 +543,11 @@ describe('auth 路由 (P4b US1)', () => {
     const backendStore = createMockBackendStore([legacyTenant]);
     const app = createApp(backendStore);
 
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(JSON.stringify({ access_token: 'tok' }), { status: 200 }),
-    );
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ access_token: 'tok' }), { status: 200 }),
+      );
 
     await app.request('/auth/login', {
       method: 'POST',
@@ -688,12 +703,14 @@ describe('auth 路由 (P4b US1)', () => {
     const backendStore = createMockBackendStore([enterpriseTenant]);
     const app = createApp(backendStore);
 
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({ member_id: 'm-new', registration_pending: 0 }),
-        { status: 201 },
-      ),
-    );
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ member_id: 'm-new', registration_pending: 0 }),
+          { status: 201 },
+        ),
+      );
 
     const resp = await app.request('/auth/register', {
       method: 'POST',
@@ -736,7 +753,9 @@ describe('auth 路由 (P4b US1)', () => {
     const fetchMock = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(
-        new Response(JSON.stringify({ message: 'Missing invite code' }), { status: 400 }),
+        new Response(JSON.stringify({ message: 'Missing invite code' }), {
+          status: 400,
+        }),
       );
 
     const resp = await app.request('/auth/register', {
@@ -776,7 +795,12 @@ describe('auth 路由 (P4b US1)', () => {
 
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
       new Response(
-        JSON.stringify({ error: { message: 'Registration requires a valid invite code', code: 'invite_required' } }),
+        JSON.stringify({
+          error: {
+            message: 'Registration requires a valid invite code',
+            code: 'invite_required',
+          },
+        }),
         { status: 400 },
       ),
     );
@@ -810,11 +834,16 @@ describe('auth 路由 (P4b US1)', () => {
     ];
     for (const [code, expected] of cases) {
       vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-        new Response(JSON.stringify({ error: { message: code, code } }), { status: 400 }),
+        new Response(JSON.stringify({ error: { message: code, code } }), {
+          status: 400,
+        }),
       );
       const resp = await app.request('/auth/register', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Backend-Id': 'tenant-enterprise' },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Backend-Id': 'tenant-enterprise',
+        },
         body: JSON.stringify({
           login_name: 'invited',
           password: 'pw123',
@@ -831,12 +860,14 @@ describe('auth 路由 (P4b US1)', () => {
     const backendStore = createMockBackendStore([enterpriseTenant]);
     const app = createApp(backendStore);
 
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({ member_id: 'm-nick', registration_pending: 1 }),
-        { status: 201 },
-      ),
-    );
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ member_id: 'm-nick', registration_pending: 1 }),
+          { status: 201 },
+        ),
+      );
 
     await app.request('/auth/register', {
       method: 'POST',
@@ -870,7 +901,9 @@ describe('auth 路由 (P4b US1)', () => {
     const app = createApp(backendStore);
 
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(JSON.stringify({ error: 'login_name already in use' }), { status: 409 }),
+      new Response(JSON.stringify({ error: 'login_name already in use' }), {
+        status: 409,
+      }),
     );
 
     const resp = await app.request('/auth/register', {
@@ -897,7 +930,9 @@ describe('auth 路由 (P4b US1)', () => {
     const app = createApp(backendStore);
 
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(JSON.stringify({ error: 'registration disabled' }), { status: 403 }),
+      new Response(JSON.stringify({ error: 'registration disabled' }), {
+        status: 403,
+      }),
     );
 
     const resp = await app.request('/auth/register', {
@@ -922,7 +957,9 @@ describe('auth 路由 (P4b US1)', () => {
     const backendStore = createMockBackendStore([enterpriseTenant]);
     const app = createApp(backendStore);
 
-    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('ECONNREFUSED'));
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(
+      new Error('ECONNREFUSED'),
+    );
 
     const resp = await app.request('/auth/register', {
       method: 'POST',
@@ -966,9 +1003,11 @@ describe('auth 路由 (P4b US1)', () => {
     const backendStore = createMockBackendStore([ragTenant]);
     const app = createApp(backendStore);
 
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(JSON.stringify({ id: 'u-new' }), { status: 201 }),
-    );
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ id: 'u-new' }), { status: 201 }),
+      );
 
     const resp = await app.request('/auth/register', {
       method: 'POST',
@@ -983,7 +1022,11 @@ describe('auth 路由 (P4b US1)', () => {
       'http://mock-rag:9380/api/v1/users',
       expect.objectContaining({
         method: 'POST',
-        body: JSON.stringify({ email: 'a@b.com', password: 'p', nickname: 'A' }),
+        body: JSON.stringify({
+          email: 'a@b.com',
+          password: 'p',
+          nickname: 'A',
+        }),
       }),
     );
 
@@ -1003,9 +1046,11 @@ describe('auth 路由 (P4b US1)', () => {
     };
     const app = createApp(backendStore, session);
 
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(JSON.stringify({ ok: true }), { status: 200 }),
-    );
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ ok: true }), { status: 200 }),
+      );
 
     const resp = await app.request('/auth/logout', {
       method: 'POST',
@@ -1052,7 +1097,9 @@ describe('auth 路由 (P4b US1)', () => {
     };
     const app = createApp(backendStore, session);
 
-    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('ECONNREFUSED'));
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(
+      new Error('ECONNREFUSED'),
+    );
 
     const resp = await app.request('/auth/logout', {
       method: 'POST',
@@ -1116,9 +1163,11 @@ describe('auth 路由 (P4b US1)', () => {
     const backendStore = createMockBackendStore([ragTenant]);
     const app = createApp(backendStore);
 
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(JSON.stringify({ ok: true }), { status: 200 }),
-    );
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ ok: true }), { status: 200 }),
+      );
 
     const resp = await app.request('/auth/logout', {
       method: 'POST',
@@ -1182,9 +1231,14 @@ describe('auth 路由 (P4b US1)', () => {
     const backendStore = createMockBackendStore([ragTenant]);
     const app = createApp(backendStore);
 
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(JSON.stringify([{ channel: 'github', display_name: 'GitHub' }]), { status: 200 }),
-    );
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify([{ channel: 'github', display_name: 'GitHub' }]),
+          { status: 200 },
+        ),
+      );
 
     const resp = await app.request('/auth/login/channels', {
       method: 'GET',
@@ -1210,7 +1264,10 @@ describe('auth 路由 (P4b US1)', () => {
       // intellect-team P4a-4 返回 302 + Location(BFF 透传)
       new Response(null, {
         status: 302,
-        headers: { Location: 'https://github.com/login/oauth/authorize?client_id=x&state=abc' },
+        headers: {
+          Location:
+            'https://github.com/login/oauth/authorize?client_id=x&state=abc',
+        },
       }),
     );
 
@@ -1243,7 +1300,10 @@ describe('auth 路由 (P4b US1)', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
       new Response(null, {
         status: 302,
-        headers: { Location: 'https://github.com/login/oauth/authorize?client_id=x&state=abc' },
+        headers: {
+          Location:
+            'https://github.com/login/oauth/authorize?client_id=x&state=abc',
+        },
       }),
     );
 
@@ -1262,7 +1322,8 @@ describe('auth 路由 (P4b US1)', () => {
   });
 
   it('US3:企业版 login/{channel} 优先使用 BFF_OAUTH_REDIRECT_URI(env 显式回调)', async () => {
-    process.env.BFF_OAUTH_REDIRECT_URI = 'https://agentui.example.edu.cn/api/bff/auth/oauth/callback';
+    process.env.BFF_OAUTH_REDIRECT_URI =
+      'https://agentui.example.edu.cn/api/bff/auth/oauth/callback';
     try {
       const backendStore = createMockBackendStore([enterpriseTenant]);
       const app = createApp(backendStore);
@@ -1270,7 +1331,10 @@ describe('auth 路由 (P4b US1)', () => {
       const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
         new Response(null, {
           status: 302,
-          headers: { Location: 'https://github.com/login/oauth/authorize?client_id=x&state=abc' },
+          headers: {
+            Location:
+              'https://github.com/login/oauth/authorize?client_id=x&state=abc',
+          },
         }),
       );
 
@@ -1290,15 +1354,21 @@ describe('auth 路由 (P4b US1)', () => {
   });
 
   it('US3:企业版 login/{channel} env 回调形态异常时告警一次仍按配置使用(评审 F-Q4)', async () => {
-    process.env.BFF_OAUTH_REDIRECT_URI = 'https://agentui.example.edu.cn/some/other/path';
+    process.env.BFF_OAUTH_REDIRECT_URI =
+      'https://agentui.example.edu.cn/some/other/path';
     resetOAuthConfigWarning();
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {
       const backendStore = createMockBackendStore([enterpriseTenant]);
       const app = createApp(backendStore);
-      const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-        new Response(null, { status: 302, headers: { Location: 'https://x/auth?state=s' } }),
-      );
+      const fetchMock = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValue(
+          new Response(null, {
+            status: 302,
+            headers: { Location: 'https://x/auth?state=s' },
+          }),
+        );
 
       // 第一次请求:触发告警,仍按配置值使用(最终由 IdP 白名单 fail-closed)
       await app.request('/auth/login/github', {
@@ -1306,7 +1376,9 @@ describe('auth 路由 (P4b US1)', () => {
         headers: { 'X-Backend-Id': 'tenant-enterprise' },
       });
       expect(warnSpy).toHaveBeenCalledTimes(1);
-      expect(String(warnSpy.mock.calls[0]?.[0])).toContain('/api/bff/auth/oauth/callback');
+      expect(String(warnSpy.mock.calls[0]?.[0])).toContain(
+        '/api/bff/auth/oauth/callback',
+      );
       expect(fetchMock).toHaveBeenCalledWith(
         `http://mock-enterprise:9381/api/oauth/login/github?usage=login&redirect_uri=${encodeURIComponent('https://agentui.example.edu.cn/some/other/path')}`,
         expect.objectContaining({ method: 'GET', redirect: 'manual' }),
@@ -1332,7 +1404,10 @@ describe('auth 路由 (P4b US1)', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
       new Response(null, {
         status: 302,
-        headers: { Location: 'https://github.com/login/oauth/authorize?client_id=x&state=abc' },
+        headers: {
+          Location:
+            'https://github.com/login/oauth/authorize?client_id=x&state=abc',
+        },
       }),
     );
 
@@ -1358,7 +1433,9 @@ describe('auth 路由 (P4b US1)', () => {
 
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
       // intellect-team 返回 400(provider 不存在)
-      new Response(JSON.stringify({ error: 'provider not found' }), { status: 400 }),
+      new Response(JSON.stringify({ error: 'provider not found' }), {
+        status: 400,
+      }),
     );
 
     const resp = await app.request('/auth/login/github', {
@@ -1368,13 +1445,16 @@ describe('auth 路由 (P4b US1)', () => {
 
     // B1:浏览器导航 302 到登录页并携带 ssoError（替换原 400 透传/裸 JSON）
     expect(resp.status).toBe(302);
-    expect(resp.headers.get('location')).toContain('/login-next?ssoError=idp_error');
+    expect(resp.headers.get('location')).toContain(
+      '/login-next?ssoError=idp_error',
+    );
   });
 
   it('US3:企业版 logout 配置 IDP_LOGOUT_URL → 响应携带 idp_logout_url(A2)', async () => {
     process.env.BFF_OAUTH_IDP_LOGOUT_URL = 'http://127.0.0.1:8000/api/logout';
     process.env.BFF_OAUTH_EXPECTED_AUD = 'ia-intellect-team';
-    process.env.BFF_OAUTH_REDIRECT_URI = 'http://localhost:9391/api/bff/auth/oauth/callback';
+    process.env.BFF_OAUTH_REDIRECT_URI =
+      'http://localhost:9391/api/bff/auth/oauth/callback';
     try {
       const backendStore = createMockBackendStore([enterpriseTenant]);
       const app = createApp(
@@ -1395,13 +1475,19 @@ describe('auth 路由 (P4b US1)', () => {
         },
       });
 
-      const body = (await resp.json()) as { data?: { logged_out?: boolean; idp_logout_url?: string } };
+      const body = (await resp.json()) as {
+        data?: { logged_out?: boolean; idp_logout_url?: string };
+      };
       expect(body.data?.logged_out).toBe(true);
       expect(body.data?.idp_logout_url).toContain('/api/logout');
       expect(body.data?.idp_logout_url).toContain('post_logout_redirect_uri=');
-      expect(body.data?.idp_logout_url).toContain('client_id=ia-intellect-team');
+      expect(body.data?.idp_logout_url).toContain(
+        'client_id=ia-intellect-team',
+      );
       // 回跳 origin 取 env 回调的 origin（9391），而非代理链下失真的请求 Host（9390）
-      expect(body.data?.idp_logout_url).toContain('post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A9391%2F');
+      expect(body.data?.idp_logout_url).toContain(
+        'post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A9391%2F',
+      );
     } finally {
       delete process.env.BFF_OAUTH_IDP_LOGOUT_URL;
       delete process.env.BFF_OAUTH_EXPECTED_AUD;
@@ -1411,7 +1497,8 @@ describe('auth 路由 (P4b US1)', () => {
 
   it('US3:企业版 logout 可用 BFF_OAUTH_POST_LOGOUT_REDIRECT_URI 覆盖回跳（白名单兜底）', async () => {
     process.env.BFF_OAUTH_IDP_LOGOUT_URL = 'http://127.0.0.1:8000/api/logout';
-    process.env.BFF_OAUTH_REDIRECT_URI = 'http://localhost:9391/api/bff/auth/oauth/callback';
+    process.env.BFF_OAUTH_REDIRECT_URI =
+      'http://localhost:9391/api/bff/auth/oauth/callback';
     process.env.BFF_OAUTH_POST_LOGOUT_REDIRECT_URI =
       'http://localhost:9391/api/bff/auth/oauth/callback?logged_out=1';
     try {
@@ -1432,7 +1519,9 @@ describe('auth 路由 (P4b US1)', () => {
         },
       });
 
-      const body = (await resp.json()) as { data?: { idp_logout_url?: string } };
+      const body = (await resp.json()) as {
+        data?: { idp_logout_url?: string };
+      };
       expect(body.data?.idp_logout_url).toContain(
         'post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A9391%2Fapi%2Fbff%2Fauth%2Foauth%2Fcallback%3Flogged_out%3D1',
       );
@@ -1445,7 +1534,8 @@ describe('auth 路由 (P4b US1)', () => {
 
   it('US3:登出回跳的跨源覆盖值被忽略，回落登录页', async () => {
     process.env.BFF_OAUTH_IDP_LOGOUT_URL = 'http://127.0.0.1:8000/api/logout';
-    process.env.BFF_OAUTH_REDIRECT_URI = 'http://localhost:9391/api/bff/auth/oauth/callback';
+    process.env.BFF_OAUTH_REDIRECT_URI =
+      'http://localhost:9391/api/bff/auth/oauth/callback';
     process.env.BFF_OAUTH_POST_LOGOUT_REDIRECT_URI =
       'https://evil.example.com/logout-done';
     try {
@@ -1466,7 +1556,9 @@ describe('auth 路由 (P4b US1)', () => {
         },
       });
 
-      const body = (await resp.json()) as { data?: { idp_logout_url?: string } };
+      const body = (await resp.json()) as {
+        data?: { idp_logout_url?: string };
+      };
       expect(body.data?.idp_logout_url).not.toContain('evil.example.com');
       expect(body.data?.idp_logout_url).toContain(
         'post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A9391%2Flogin-next',
@@ -1479,7 +1571,8 @@ describe('auth 路由 (P4b US1)', () => {
   });
 
   it('US3:登出兜底回跳落在 oauth/callback 且带 logged_out=1 → 302 回登录页', async () => {
-    process.env.BFF_OAUTH_REDIRECT_URI = 'http://localhost:9391/api/bff/auth/oauth/callback';
+    process.env.BFF_OAUTH_REDIRECT_URI =
+      'http://localhost:9391/api/bff/auth/oauth/callback';
     try {
       const app = createApp(createMockBackendStore([enterpriseTenant]));
       const resp = await app.request('/auth/oauth/callback?logged_out=1', {
@@ -1510,14 +1603,18 @@ describe('auth 路由 (P4b US1)', () => {
     });
 
     expect(resp.status).toBe(302);
-    expect(resp.headers.get('location')).toContain('/login-next?ssoError=idp_invalid_response');
+    expect(resp.headers.get('location')).toContain(
+      '/login-next?ssoError=idp_invalid_response',
+    );
   });
 
   it('US3:企业版 login/{channel} intellect-team 不可达 → 302 回登录页+错误参数(B1)', async () => {
     const backendStore = createMockBackendStore([enterpriseTenant]);
     const app = createApp(backendStore);
 
-    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('ECONNREFUSED'));
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(
+      new Error('ECONNREFUSED'),
+    );
 
     const resp = await app.request('/auth/login/github', {
       method: 'GET',
@@ -1525,7 +1622,9 @@ describe('auth 路由 (P4b US1)', () => {
     });
 
     expect(resp.status).toBe(302);
-    expect(resp.headers.get('location')).toContain('/login-next?ssoError=idp_unavailable');
+    expect(resp.headers.get('location')).toContain(
+      '/login-next?ssoError=idp_unavailable',
+    );
   });
 
   it('US3:社区版 login/{channel} 302 重定向到 intellect-rag', async () => {
@@ -1538,7 +1637,9 @@ describe('auth 路由 (P4b US1)', () => {
     });
 
     expect(resp.status).toBe(302);
-    expect(resp.headers.get('location')).toBe('http://mock-rag:9380/api/v1/auth/login/github');
+    expect(resp.headers.get('location')).toBe(
+      'http://mock-rag:9380/api/v1/auth/login/github',
+    );
   });
 
   // -------------------------------------------------------------------------
@@ -1572,7 +1673,7 @@ describe('auth 路由 (P4b US1)', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
-      'http://mock-enterprise:9381/api/oauth/callback?code=gh-code&state=gh-state',
+      'http://mock-enterprise:9381/api/oauth/callback?code=gh-code&state=gh-state&include_idp_tokens=1',
       expect.objectContaining({ method: 'GET' }),
     );
 
@@ -1583,6 +1684,71 @@ describe('auth 路由 (P4b US1)', () => {
     expect(setCookie).toContain('HttpOnly');
     // 验证重定向到前端首页
     expect(resp.headers.get('location')).toBe('/');
+  });
+
+  it('US3:企业版 callback 返回 idp_tokens → 保存 IdP 会话并下发 bff_idp_session（uid 自动绑定线索）', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'auth-idp-'));
+    process.env.BFF_IDP_TOKEN_STORE_FILE = join(dir, 'map.json');
+    try {
+      const backendStore = createMockBackendStore([enterpriseTenant]);
+      const app = createApp(backendStore);
+      const b64 = (obj: Record<string, unknown>) =>
+        Buffer.from(JSON.stringify(obj)).toString('base64url');
+      const jwt = (payload: Record<string, unknown>) =>
+        `${b64({ alg: 'RS256' })}.${b64(payload)}.sig`;
+
+      vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            provider_id: 'wust-sso',
+            member_id: 'm-1',
+            token: 'imt_token_xxx',
+            claims: { sub: '202513704167' },
+            idp_tokens: {
+              access_token: jwt({
+                sub: '202513704167',
+                id: 'uuid-1',
+                name: '202513704167',
+              }),
+              id_token: jwt({
+                sub: '202513704167',
+                id: 'uuid-1',
+                name: '202513704167',
+              }),
+              refresh_token: 'r-1',
+              expires_in: 900,
+            },
+          }),
+          { status: 200 },
+        ),
+      );
+
+      const resp = await app.request('/auth/oauth/callback?code=c&state=s', {
+        method: 'GET',
+        headers: { 'X-Backend-Id': 'tenant-enterprise' },
+      });
+
+      expect(resp.status).toBe(302);
+      const setCookie = resp.headers.get('set-cookie') ?? '';
+      expect(setCookie).toContain('imt_token=imt_token_xxx');
+      expect(setCookie).toContain('bff_idp_session=');
+
+      // 会话键是随机能力凭证（idpSessionKey 忽略 subject 参数），从下发 cookie 取真实键；
+      // cookie 值经 URL 编码（: → %3A），需先解码再查 store（等价于下次请求 getCookie 的行为）。
+      const idpSessionCookie = decodeURIComponent(
+        setCookie.match(/bff_idp_session=([^;]+)/)?.[1] ?? '',
+      );
+      expect(idpSessionCookie).toBeTruthy();
+      expect(getIdpTokens(idpSessionCookie)).toMatchObject({
+        subject: '202513704167',
+        idpUserId: 'uuid-1',
+        loginName: '202513704167',
+      });
+    } finally {
+      delete process.env.BFF_IDP_TOKEN_STORE_FILE;
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('US3:企业版 callback 缺 code 参数 → 400', async () => {
@@ -1602,13 +1768,15 @@ describe('auth 路由 (P4b US1)', () => {
     const app = createApp(backendStore);
 
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(JSON.stringify({ ok: false, error: 'invalid code' }), { status: 200 }),
+      new Response(JSON.stringify({ ok: false, error: 'invalid code' }), {
+        status: 200,
+      }),
     );
 
-    const resp = await app.request(
-      '/auth/oauth/callback?code=x&state=y',
-      { method: 'GET', headers: { 'X-Backend-Id': 'tenant-enterprise' } },
-    );
+    const resp = await app.request('/auth/oauth/callback?code=x&state=y', {
+      method: 'GET',
+      headers: { 'X-Backend-Id': 'tenant-enterprise' },
+    });
 
     expect(resp.status).toBe(302);
     expect(resp.headers.get('location') || '').toContain('ssoFallback=1');
@@ -1619,16 +1787,20 @@ describe('auth 路由 (P4b US1)', () => {
     const app = createApp(backendStore);
 
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(JSON.stringify({ error: 'member_disabled' }), { status: 403 }),
+      new Response(JSON.stringify({ error: 'member_disabled' }), {
+        status: 403,
+      }),
     );
 
-    const resp = await app.request(
-      '/auth/oauth/callback?code=x&state=y',
-      { method: 'GET', headers: { 'X-Backend-Id': 'tenant-enterprise' } },
-    );
+    const resp = await app.request('/auth/oauth/callback?code=x&state=y', {
+      method: 'GET',
+      headers: { 'X-Backend-Id': 'tenant-enterprise' },
+    });
 
     expect(resp.status).toBe(302);
-    expect(resp.headers.get('location') || '').toContain('ssoError=account_disabled');
+    expect(resp.headers.get('location') || '').toContain(
+      'ssoError=account_disabled',
+    );
     expect(resp.headers.get('location') || '').toContain('ssoFallback=1');
   });
 
@@ -1640,10 +1812,10 @@ describe('auth 路由 (P4b US1)', () => {
       new Response(JSON.stringify({ error: 'forbidden' }), { status: 403 }),
     );
 
-    const resp = await app.request(
-      '/auth/oauth/callback?code=x&state=y',
-      { method: 'GET', headers: { 'X-Backend-Id': 'tenant-enterprise' } },
-    );
+    const resp = await app.request('/auth/oauth/callback?code=x&state=y', {
+      method: 'GET',
+      headers: { 'X-Backend-Id': 'tenant-enterprise' },
+    });
 
     expect(resp.status).toBe(302);
     expect(resp.headers.get('location') || '').toContain('ssoError=idp_error');
@@ -1660,10 +1832,10 @@ describe('auth 路由 (P4b US1)', () => {
       ),
     );
 
-    const resp = await app.request(
-      '/auth/oauth/callback?code=x&state=y',
-      { method: 'GET', headers: { 'X-Backend-Id': 'tenant-enterprise' } },
-    );
+    const resp = await app.request('/auth/oauth/callback?code=x&state=y', {
+      method: 'GET',
+      headers: { 'X-Backend-Id': 'tenant-enterprise' },
+    });
 
     expect(resp.status).toBe(302);
     const location = resp.headers.get('location') || '';
@@ -1675,12 +1847,14 @@ describe('auth 路由 (P4b US1)', () => {
     const backendStore = createMockBackendStore([enterpriseTenant]);
     const app = createApp(backendStore);
 
-    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('ECONNREFUSED'));
-
-    const resp = await app.request(
-      '/auth/oauth/callback?code=x&state=y',
-      { method: 'GET', headers: { 'X-Backend-Id': 'tenant-enterprise' } },
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(
+      new Error('ECONNREFUSED'),
     );
+
+    const resp = await app.request('/auth/oauth/callback?code=x&state=y', {
+      method: 'GET',
+      headers: { 'X-Backend-Id': 'tenant-enterprise' },
+    });
 
     expect(resp.status).toBe(302);
     const location = resp.headers.get('location') || '';
@@ -1696,10 +1870,10 @@ describe('auth 路由 (P4b US1)', () => {
     // 社区版 OAuth 流程: /auth/login/:channel → 302 浏览器到 intellect-rag → provider 回调 intellect-rag → intellect-rag 302 到前端
     const fetchMock = vi.spyOn(globalThis, 'fetch');
 
-    const resp = await app.request(
-      '/auth/oauth/callback?code=x&state=y',
-      { method: 'GET', headers: { 'X-Backend-Id': 'tenant-rag' } },
-    );
+    const resp = await app.request('/auth/oauth/callback?code=x&state=y', {
+      method: 'GET',
+      headers: { 'X-Backend-Id': 'tenant-rag' },
+    });
 
     // 不调上游 — 直接返回 400(redirect_uri 配置错误)
     expect(fetchMock).not.toHaveBeenCalled();
@@ -1784,7 +1958,9 @@ describe('auth 路由 — SSO 配置面 (spec-014)', () => {
     vi.restoreAllMocks();
   });
 
-  function mockProviders(fetchMock: { mockResolvedValueOnce: (value: Response) => unknown }): void {
+  function mockProviders(fetchMock: {
+    mockResolvedValueOnce: (value: Response) => unknown;
+  }): void {
     fetchMock.mockResolvedValueOnce(
       new Response(JSON.stringify(PUBLIC_PROVIDERS), { status: 200 }),
     );
@@ -1806,7 +1982,9 @@ describe('auth 路由 — SSO 配置面 (spec-014)', () => {
 
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe('http://mock-enterprise:9381/api/members/oauth/providers');
-    expect((init.headers as Record<string, string>).Authorization).toBeUndefined();
+    expect(
+      (init.headers as Record<string, string>).Authorization,
+    ).toBeUndefined();
   });
 
   it('channels：has_token=false → ready=false', async () => {
@@ -1835,13 +2013,17 @@ describe('auth 路由 — SSO 配置面 (spec-014)', () => {
     });
 
     expect(resp.status).toBe(200);
-    const body = (await resp.json()) as { data: { channel: string; ready?: boolean }[] };
+    const body = (await resp.json()) as {
+      data: { channel: string; ready?: boolean }[];
+    };
     expect(body.data[0].channel).toBe('wust-sso');
     expect(body.data[0].ready).toBe(false);
   });
 
   it('channels：公开列表不可达 → 502，不影响密码登录', async () => {
-    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('ECONNREFUSED'));
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(
+      new Error('ECONNREFUSED'),
+    );
     const app = createApp(createMockBackendStore([enterpriseTenant]));
 
     const resp = await app.request('/auth/login/channels', {
@@ -1891,14 +2073,21 @@ describe('auth 路由 — SSO 配置面 (spec-014)', () => {
 
     expect(() => validateSsoConfig(config)).not.toThrow();
     // BFF-as-RP 已移除，缺省/过短的 stateSecret 不再阻断启动
-    expect(() => validateSsoConfig({ ...config, stateSecret: 'short' })).not.toThrow();
-    expect(() => validateSsoConfig({ ...config, stateSecret: '' })).not.toThrow();
+    expect(() =>
+      validateSsoConfig({ ...config, stateSecret: 'short' }),
+    ).not.toThrow();
+    expect(() =>
+      validateSsoConfig({ ...config, stateSecret: '' }),
+    ).not.toThrow();
     expect(() => validateSsoConfig({ ...config, publicOrigin: '' })).toThrow(
       /BFF_PUBLIC_ORIGIN/,
     );
-    expect(() => validateSsoConfig({ ...config, publicOrigin: 'http://a.test' }, 'production')).toThrow(
-      /https/,
-    );
+    expect(() =>
+      validateSsoConfig(
+        { ...config, publicOrigin: 'http://a.test' },
+        'production',
+      ),
+    ).toThrow(/https/);
     expect(() =>
       validateSsoConfig(
         { ...config, publicOrigin: 'http://a.test', allowInsecure: true },
@@ -1930,7 +2119,9 @@ describe('前端基址与落点（子路径部署）', () => {
       'https://ai.wust.edu.cn/tgc/api/bff/auth/oauth/callback';
     const app = createApp(createMockBackendStore([enterpriseTenant]));
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(JSON.stringify({ error: 'provider not found' }), { status: 400 }),
+      new Response(JSON.stringify({ error: 'provider not found' }), {
+        status: 400,
+      }),
     );
 
     const resp = await app.request('/auth/login/github', {
@@ -1941,14 +2132,18 @@ describe('前端基址与落点（子路径部署）', () => {
     expect(resp.status).toBe(302);
     // 关键断言是「origin + 子路径前缀」；错误码取决于 SSO 是否启用（sso_disabled / idp_error）
     const location = resp.headers.get('location') ?? '';
-    expect(location.startsWith('https://ai.wust.edu.cn/tgc/login-next?ssoError=')).toBe(true);
+    expect(
+      location.startsWith('https://ai.wust.edu.cn/tgc/login-next?ssoError='),
+    ).toBe(true);
   });
 
   it('未配 BFF_OAUTH_REDIRECT_URI 时由 BFF_FRONTEND_BASE_PATH 补前缀', async () => {
     process.env.BFF_FRONTEND_BASE_PATH = '/tgc';
     const app = createApp(createMockBackendStore([enterpriseTenant]));
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(JSON.stringify({ error: 'provider not found' }), { status: 400 }),
+      new Response(JSON.stringify({ error: 'provider not found' }), {
+        status: 400,
+      }),
     );
 
     const resp = await app.request('/auth/login/github', {
@@ -1957,7 +2152,9 @@ describe('前端基址与落点（子路径部署）', () => {
     });
 
     const location = resp.headers.get('location') ?? '';
-    expect(location.startsWith('http://ai.wust.edu.cn/tgc/login-next?ssoError=')).toBe(true);
+    expect(
+      location.startsWith('http://ai.wust.edu.cn/tgc/login-next?ssoError='),
+    ).toBe(true);
   });
 
   it('/auth/config 下发去除前缀的 postLoginPath', async () => {

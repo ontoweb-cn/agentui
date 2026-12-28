@@ -13,15 +13,19 @@
  * - 认证失败返回 401（会话缺失/失效）或 403（身份缺失/租户不允许），并写一条 `auth.reject` 审计。
  */
 
-import { randomUUID } from 'node:crypto';
 import { Hono, type Context } from 'hono';
 import { getCookie } from 'hono/cookie';
+import { randomUUID } from 'node:crypto';
 
 import { getAuthSession } from '../middleware/auth-session';
-import { resolveMemberInfoFromContext } from '../services/member-id-resolver';
 import { getIdpTokens } from '../services/idp-token-store';
-import { loadUidConfig, signUidAssertion, DEFAULT_UID_TIMEOUT_MS } from '../services/uid-assertion';
+import { resolveMemberInfoFromContext } from '../services/member-id-resolver';
 import type { UidConfigResult } from '../services/uid-assertion';
+import {
+  DEFAULT_UID_TIMEOUT_MS,
+  loadUidConfig,
+  signUidAssertion,
+} from '../services/uid-assertion';
 import { IDP_SESSION_COOKIE } from '../services/uid-assertion-exchange';
 import {
   consoleUidAuditSink,
@@ -29,9 +33,8 @@ import {
   type UidAuthRejectEvent,
   type UidAuthRejectReason,
 } from '../services/uid-audit';
+import type { BackendStore, HarnessStore } from '../types/stores';
 import { streamResponse } from '../utils/response';
-import type { BackendStore } from '../types/stores';
-import type { HarnessStore } from '../types/stores';
 
 interface UidVariables {
   backendStore: BackendStore;
@@ -53,6 +56,7 @@ const ALLOWED_METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'DELETE']);
  * - 拒绝弱标签（W/）与控制字符——If-Match 要求强比较，weak 标签无法生效。
  */
 const IF_MATCH_PATTERN =
+  // eslint-disable-next-line no-control-regex -- 本正则的目的就是拒绝控制字符(If-Match 白名单)
   /^(?:\*|"[^\x00-\x1F\x7F"\\]*"(?:\s*,\s*"[^\x00-\x1F\x7F"\\]*")*)$/;
 
 /** 上游路径白名单:仅允许 uid 的 /api 路径,避免把 /healthz 等非 API 暴露给浏览器 */
@@ -109,7 +113,9 @@ export function limitBodyStream(
  * 从请求路径剥离 uid 前缀,得到上游相对路径。
  * 例:`/api/bff/uid/api/me` → `/api/me`;`/uid/api/me` → `/api/me`。
  */
-export function resolveUidUpstreamPath(requestPath: string): string | undefined {
+export function resolveUidUpstreamPath(
+  requestPath: string,
+): string | undefined {
   for (const prefix of UID_PATH_PREFIXES) {
     if (requestPath === prefix) {
       return '/';
@@ -122,9 +128,9 @@ export function resolveUidUpstreamPath(requestPath: string): string | undefined 
 }
 
 export interface UidIdpClaims {
-  /** IdP 用户唯一标识（OIDC id_token.sub）。 */
+  /** IdP 用户唯一标识：优先 token 的 `id` 声明（用户 UUID），缺失时回退 sub。 */
   subject?: string;
-  /** IdP 登录名（OIDC preferred_username）。 */
+  /** IdP 登录名（OIDC preferred_username / name）。 */
   loginName?: string;
 }
 
@@ -132,12 +138,16 @@ export interface UidRouteDeps {
   /** 配置加载器(默认每次请求从 env 解析;测试可注入固定配置) */
   configLoader?: () => UidConfigResult;
   /** token → memberId 解析器(默认复用 member-id-resolver) */
-  resolveMemberId?: (c: Context<{ Variables: UidVariables }>) => Promise<string | undefined>;
+  resolveMemberId?: (
+    c: Context<{ Variables: UidVariables }>,
+  ) => Promise<string | undefined>;
   /**
    * IdP 身份线索解析器(默认读 bff_idp_session cookie → idp-token-store)。
    * 仅在首次登录自动绑定成员键时使用；缺失时断言不带 idp_sub/idp_login。
    */
-  resolveIdpClaims?: (c: Context<{ Variables: UidVariables }>) => UidIdpClaims | undefined;
+  resolveIdpClaims?: (
+    c: Context<{ Variables: UidVariables }>,
+  ) => UidIdpClaims | undefined;
   /** 审计 sink(默认写单行 JSON 到 console.warn) */
   auditSink?: UidAuditSink;
   /** fetch 实现(测试可注入) */
@@ -212,7 +222,10 @@ function createDefaultIdpClaimsResolver(
       cache.delete(sessionKey);
       return undefined;
     }
-    const claims: UidIdpClaims = { subject: tokens.subject, loginName: tokens.loginName };
+    const claims: UidIdpClaims = {
+      subject: tokens.idpUserId ?? tokens.subject,
+      loginName: tokens.loginName,
+    };
     if (cache.size >= IDP_CLAIMS_CACHE_MAX) cache.clear();
     cache.set(sessionKey, { claims, cachedAt: nowMs });
     return claims;
@@ -232,7 +245,8 @@ export function createUidRoutes(
   const auditSink = deps.auditSink ?? consoleUidAuditSink;
   const fetchImpl = deps.fetchImpl ?? fetch;
   const now = deps.now ?? Date.now;
-  const resolveIdpClaims = deps.resolveIdpClaims ?? createDefaultIdpClaimsResolver(now);
+  const resolveIdpClaims =
+    deps.resolveIdpClaims ?? createDefaultIdpClaimsResolver(now);
   const requestIdFactory = deps.requestIdFactory ?? randomUUID;
 
   const routes = new Hono<{ Variables: UidVariables }>();
@@ -240,13 +254,20 @@ export function createUidRoutes(
   const handler = async (c: Context<{ Variables: UidVariables }>) => {
     const upstreamPath = resolveUidUpstreamPath(c.req.path);
     if (upstreamPath === undefined) {
-      return c.json({ code: 404, error: 'NOT_FOUND', message: 'Unknown uid path' }, 404);
+      return c.json(
+        { code: 404, error: 'NOT_FOUND', message: 'Unknown uid path' },
+        404,
+      );
     }
     // 方法白名单:代理只承载 uid 实际使用的方法。
     const method = c.req.method;
     if (!ALLOWED_METHODS.has(method)) {
       return c.json(
-        { code: 405, error: 'METHOD_NOT_ALLOWED', message: `Method ${method} not allowed` },
+        {
+          code: 405,
+          error: 'METHOD_NOT_ALLOWED',
+          message: `Method ${method} not allowed`,
+        },
         405,
       );
     }
@@ -255,17 +276,27 @@ export function createUidRoutes(
     try {
       decodedPath = decodeURIComponent(c.req.path);
     } catch {
-      return c.json({ code: 400, error: 'INVALID_PATH', message: 'Malformed request path' }, 400);
+      return c.json(
+        { code: 400, error: 'INVALID_PATH', message: 'Malformed request path' },
+        400,
+      );
     }
     if (decodedPath.includes('..') || decodedPath.includes('\\')) {
       return c.json(
-        { code: 400, error: 'INVALID_PATH', message: 'Invalid path: path traversal not allowed' },
+        {
+          code: 400,
+          error: 'INVALID_PATH',
+          message: 'Invalid path: path traversal not allowed',
+        },
         400,
       );
     }
     // 仅允许 /api/*,缩小暴露面。
     if (!UPSTREAM_PATH_PATTERN.test(upstreamPath)) {
-      return c.json({ code: 404, error: 'NOT_FOUND', message: 'Unknown uid path' }, 404);
+      return c.json(
+        { code: 404, error: 'NOT_FOUND', message: 'Unknown uid path' },
+        404,
+      );
     }
 
     // X-Request-Id 在鉴权前确定,失败审计与转发头共用同一个 ID。
@@ -304,9 +335,7 @@ export function createUidRoutes(
     try {
       rawMemberId = await resolveMemberId(c);
     } catch (err) {
-      console.error(
-        `[uid] member id resolve error: ${(err as Error).message}`,
-      );
+      console.error(`[uid] member id resolve error: ${(err as Error).message}`);
       rawMemberId = undefined;
     }
 
@@ -357,7 +386,9 @@ export function createUidRoutes(
     try {
       idpClaims = resolveIdpClaims(c);
     } catch (err) {
-      console.warn(`[uid] idp claims resolve failed: ${(err as Error).message}`);
+      console.warn(
+        `[uid] idp claims resolve failed: ${(err as Error).message}`,
+      );
     }
 
     const signed = signUidAssertion({
@@ -397,15 +428,20 @@ export function createUidRoutes(
     headers.set('X-UID-Assertion', signed.assertion);
     headers.set('X-Request-Id', requestId);
 
-    const query = c.req.url.includes('?')
-      ? `?${c.req.url.split('?')[1]}`
-      : '';
+    const query = c.req.url.includes('?') ? `?${c.req.url.split('?')[1]}` : '';
     const targetUrl = `${config.baseUrl}${upstreamPath}${query}`;
 
     const declaredLength = Number(c.req.header('Content-Length') ?? '0');
-    if (Number.isFinite(declaredLength) && declaredLength > MAX_PROXY_BODY_BYTES) {
+    if (
+      Number.isFinite(declaredLength) &&
+      declaredLength > MAX_PROXY_BODY_BYTES
+    ) {
       return c.json(
-        { code: 413, error: 'PAYLOAD_TOO_LARGE', message: 'Request body exceeds 8MB limit' },
+        {
+          code: 413,
+          error: 'PAYLOAD_TOO_LARGE',
+          message: 'Request body exceeds 8MB limit',
+        },
         413,
       );
     }
@@ -440,7 +476,11 @@ export function createUidRoutes(
       ) {
         console.error(`[uid] upstream timeout ${method} ${upstreamPath}`);
         return c.json(
-          { code: 504, error: 'UID_UPSTREAM_TIMEOUT', message: 'uid upstream request timed out' },
+          {
+            code: 504,
+            error: 'UID_UPSTREAM_TIMEOUT',
+            message: 'uid upstream request timed out',
+          },
           504,
         );
       }
@@ -449,7 +489,11 @@ export function createUidRoutes(
         causeName === 'UidBodyTooLargeError'
       ) {
         return c.json(
-          { code: 413, error: 'PAYLOAD_TOO_LARGE', message: 'Request body exceeds 8MB limit' },
+          {
+            code: 413,
+            error: 'PAYLOAD_TOO_LARGE',
+            message: 'Request body exceeds 8MB limit',
+          },
           413,
         );
       }
@@ -457,7 +501,11 @@ export function createUidRoutes(
         `[uid] upstream error ${method} ${upstreamPath}: ${(err as Error).message}`,
       );
       return c.json(
-        { code: 502, error: 'UID_UPSTREAM_ERROR', message: 'uid upstream request failed' },
+        {
+          code: 502,
+          error: 'UID_UPSTREAM_ERROR',
+          message: 'uid upstream request failed',
+        },
         502,
       );
     }

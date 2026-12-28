@@ -6,8 +6,11 @@
  * （返回空 Authorization），避免回退长期 imt_token 弱化撤销与 TTL；
  * 仅在开关关闭、无会话键或该用户从未建立 IdP 会话时回退 imt_token。
  */
-import { isIdpPassthroughUsable, type IdpPassthroughConfig } from './idp-config';
 import { refreshIdpTokens } from './idp-client';
+import {
+  isIdpPassthroughUsable,
+  type IdpPassthroughConfig,
+} from './idp-config';
 import { getIdpTokens, putIdpTokens } from './idp-token-store';
 
 export interface ResolveUserAuthorizationOptions {
@@ -44,7 +47,9 @@ export async function resolveUserAuthorization(
   if (!tokens.refreshToken) {
     // Fail-closed: an expired IdP token must not silently fall back to the
     // long-lived imt_token, otherwise logout/TTL guarantees are weakened.
-    console.warn('[idp-outbound-auth] access token expired without refresh token; denying request');
+    console.warn(
+      '[idp-outbound-auth] access token expired without refresh token; denying request',
+    );
     return '';
   }
 
@@ -54,6 +59,7 @@ export async function resolveUserAuthorization(
     opts.fetchImpl ?? fetch,
     now,
     tokens.loginName,
+    tokens.idpUserId,
   );
   if (!refreshed.ok) {
     console.warn(

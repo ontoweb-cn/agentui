@@ -129,6 +129,7 @@ export async function currentIdpAccessToken(
     fetchImpl,
     nowMs,
     tokens.loginName,
+    tokens.idpUserId,
   );
   if (!refreshed.ok) {
     console.warn(`[uid-assertion-exchange] refresh failed (${refreshed.code})`);

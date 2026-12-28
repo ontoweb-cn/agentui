@@ -3,21 +3,26 @@
 // 客户端伪造 X-UID-* 被剥离、缺失/无效会话 → 401 + auth.reject 审计、
 // 未启用 → 503、租户/超时/重定向/请求体上限。
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Hono } from 'hono';
 import { createPrivateKey, generateKeyPairSync, verify } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createUidRoutes, limitBodyStream } from './uid';
-import { authSessionMiddleware } from '../middleware/auth-session';
 import { authMiddleware } from '../middleware/auth';
-import { AUTH_COOKIE_NAME } from '../types/auth';
+import { authSessionMiddleware } from '../middleware/auth-session';
+import { idpSessionKey, putIdpTokens } from '../services/idp-token-store';
 import type {
-  UidAssertionConfig,
   UidAssertionClaims,
+  UidAssertionConfig,
   UidConfigResult,
 } from '../services/uid-assertion';
-import type { UidAuthRejectEvent, UidAuditSink } from '../services/uid-audit';
+import { IDP_SESSION_COOKIE } from '../services/uid-assertion-exchange';
+import type { UidAuditSink, UidAuthRejectEvent } from '../services/uid-audit';
+import { AUTH_COOKIE_NAME } from '../types/auth';
 import type { BackendStore, HarnessStore } from '../types/stores';
+import { createUidRoutes, limitBodyStream } from './uid';
 
 interface TestVariables {
   backendStore: BackendStore;
@@ -82,7 +87,9 @@ interface CreateAppOptions {
   legacyAuthAfterRoutes?: boolean;
 }
 
-function createApp(options: CreateAppOptions = {}): Hono<{ Variables: TestVariables }> {
+function createApp(
+  options: CreateAppOptions = {},
+): Hono<{ Variables: TestVariables }> {
   const app = new Hono<{ Variables: TestVariables }>();
   app.use('*', authSessionMiddleware);
   app.route(
@@ -90,7 +97,9 @@ function createApp(options: CreateAppOptions = {}): Hono<{ Variables: TestVariab
     createUidRoutes({
       configLoader: () => options.configResult ?? { ok: true, config },
       resolveMemberId: options.resolveMemberId ?? (async () => 'member-42'),
-      resolveIdpClaims: options.resolveIdpClaims ?? (() => undefined),
+      ...(options.resolveIdpClaims
+        ? { resolveIdpClaims: options.resolveIdpClaims }
+        : {}),
       auditSink: options.auditSink,
       fetchImpl: options.fetchImpl,
       requestIdFactory: options.requestIdFactory,
@@ -185,7 +194,9 @@ describe('uid 断言代理路由', () => {
     expect(res.status).toBe(200);
     expect(calls).toHaveLength(1);
     const headers = new Headers(calls[0].init?.headers);
-    const claims = decodePart<UidAssertionClaims>(headers.get('X-UID-Assertion')!.split('.')[1]);
+    const claims = decodePart<UidAssertionClaims>(
+      headers.get('X-UID-Assertion')!.split('.')[1],
+    );
     expect(claims.sub).toBe('intellect:member-42');
     expect(claims.idp_sub).toBe('idp-uuid-1');
     expect(claims.idp_login).toBe('simon');
@@ -201,9 +212,48 @@ describe('uid 断言代理路由', () => {
 
     expect(res.status).toBe(200);
     const headers = new Headers(calls[0].init?.headers);
-    const claims = decodePart<UidAssertionClaims>(headers.get('X-UID-Assertion')!.split('.')[1]);
+    const claims = decodePart<UidAssertionClaims>(
+      headers.get('X-UID-Assertion')!.split('.')[1],
+    );
     expect(claims).not.toHaveProperty('idp_sub');
     expect(claims).not.toHaveProperty('idp_login');
+  });
+
+  it('默认线索解析：从 IdP 会话存储读取 idpUserId(UUID) 写入 idp_sub', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'uid-idp-'));
+    process.env.BFF_IDP_TOKEN_STORE_FILE = join(dir, 'map.json');
+    try {
+      const sessionKey = idpSessionKey('0', '202513704167');
+      putIdpTokens(sessionKey, {
+        accessToken: 'access-1',
+        expiresAt: Date.now() + 900_000,
+        issuer: 'https://ai.example/auth',
+        subject: '202513704167',
+        idpUserId: '68bcbe61-cdff-4699-92d3-6e5783a6737d',
+        loginName: '202513704167',
+        updatedAt: new Date().toISOString(),
+      });
+
+      const { calls, fetchImpl } = createFetchMock();
+      const app = createApp({ fetchImpl });
+
+      const res = await app.request('/api/bff/uid/api/me', {
+        headers: {
+          Cookie: `${AUTH_COOKIE_NAME}=imt_valid_token; ${IDP_SESSION_COOKIE}=${sessionKey}`,
+        },
+      });
+
+      expect(res.status).toBe(200);
+      const headers = new Headers(calls[0].init?.headers);
+      const claims = decodePart<UidAssertionClaims>(
+        headers.get('X-UID-Assertion')!.split('.')[1],
+      );
+      expect(claims.idp_sub).toBe('68bcbe61-cdff-4699-92d3-6e5783a6737d');
+      expect(claims.idp_login).toBe('202513704167');
+    } finally {
+      delete process.env.BFF_IDP_TOKEN_STORE_FILE;
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('非法 If-Match（弱标签/控制字符）→ 400 且不转发', async () => {
@@ -228,7 +278,10 @@ describe('uid 断言代理路由', () => {
 
   it('无客户端 X-Request-Id → 生成并注入', async () => {
     const { calls, fetchImpl } = createFetchMock();
-    const app = createApp({ fetchImpl, requestIdFactory: () => 'bff-generated-id' });
+    const app = createApp({
+      fetchImpl,
+      requestIdFactory: () => 'bff-generated-id',
+    });
 
     const res = await app.request('/uid/api/me', {
       headers: { Cookie: `${AUTH_COOKIE_NAME}=imt_valid_token` },
@@ -241,7 +294,10 @@ describe('uid 断言代理路由', () => {
 
   it('客户端 X-Request-Id 非法(含空格)→ 重新生成', async () => {
     const { calls, fetchImpl } = createFetchMock();
-    const app = createApp({ fetchImpl, requestIdFactory: () => 'bff-generated-id' });
+    const app = createApp({
+      fetchImpl,
+      requestIdFactory: () => 'bff-generated-id',
+    });
 
     const res = await app.request('/uid/api/me', {
       headers: {
@@ -265,7 +321,11 @@ describe('uid 断言代理路由', () => {
     const res = await app.request('/uid/api/me');
 
     expect(res.status).toBe(401);
-    const body = (await res.json()) as { code: number; error: string; reason: string };
+    const body = (await res.json()) as {
+      code: number;
+      error: string;
+      reason: string;
+    };
     expect(body.code).toBe(401);
     expect(body.error).toBe('UID_AUTH_REJECTED');
     expect(body.reason).toBe('missing_session');
@@ -413,10 +473,7 @@ describe('uid 断言代理路由', () => {
   });
 
   it('上游超时 → 504 UID_UPSTREAM_TIMEOUT', async () => {
-    const fetchImpl = ((
-      _input: string | URL | Request,
-      init?: RequestInit,
-    ) =>
+    const fetchImpl = ((_input: string | URL | Request, init?: RequestInit) =>
       new Promise<Response>((_resolve, reject) => {
         init?.signal?.addEventListener('abort', () => {
           reject(new DOMException('The operation timed out', 'TimeoutError'));

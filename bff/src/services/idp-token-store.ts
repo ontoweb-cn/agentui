@@ -36,8 +36,14 @@ export interface IdpTokenSet {
   issuer: string;
   /** OP session id（back-channel 撤销关联，可选）。 */
   sid?: string;
+  /** IdP sub（intellect-auth JWT 中为登录名）：用作会话键与 back-channel 映射。 */
   subject: string;
-  /** IdP 登录名（OIDC preferred_username，可选）：供 uid 首次登录自动绑定成员键。 */
+  /**
+   * IdP 用户唯一标识（intellect-auth JWT 的 `id` 声明，即用户 UUID）。
+   * uid 自动绑定按 person.idp_user_uuid 精确匹配，只认这个值而非登录名。
+   */
+  idpUserId?: string;
+  /** IdP 登录名（OIDC preferred_username / name，可选）：供 uid 首次登录审计/兜底。 */
   loginName?: string;
   updatedAt: string;
 }

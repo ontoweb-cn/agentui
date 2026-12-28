@@ -21,15 +21,20 @@ export type IdpTokenResult =
   | { ok: false; status: number; code: string; message: string };
 
 /** 无信任解码 JWT payload（仅用于读取 sub/sid/exp，不做签名校验）。 */
-export function decodeJwtPayloadUnsafe(token: string): Record<string, unknown> | null {
+export function decodeJwtPayloadUnsafe(
+  token: string,
+): Record<string, unknown> | null {
   const parts = token.split('.');
   if (parts.length !== 3) return null;
   try {
-    const json = Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString(
-      'utf8',
-    );
+    const json = Buffer.from(
+      parts[1].replace(/-/g, '+').replace(/_/g, '/'),
+      'base64',
+    ).toString('utf8');
     const parsed = JSON.parse(json) as unknown;
-    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null;
+    return parsed && typeof parsed === 'object'
+      ? (parsed as Record<string, unknown>)
+      : null;
   } catch {
     return null;
   }
@@ -46,48 +51,78 @@ function asString(value: unknown): string | undefined {
   return typeof value === 'string' && value ? value : undefined;
 }
 
+interface TokenCarryOver {
+  refreshToken?: string;
+  loginName?: string;
+  idpUserId?: string;
+}
+
 function buildTokenSet(
-  config: IdpPassthroughConfig,
+  issuer: string,
   body: RawTokenResponse,
   nowMs: number,
-  previousRefreshToken?: string,
-  previousLoginName?: string,
+  previous: TokenCarryOver = {},
 ): IdpTokenSet | null {
   const accessToken = asString(body.access_token);
   if (!accessToken) return null;
   const idToken = asString(body.id_token);
   const idClaims = idToken ? decodeJwtPayloadUnsafe(idToken) : null;
   const accessClaims = decodeJwtPayloadUnsafe(accessToken);
-  const subject =
-    asString(idClaims?.sub) ?? asString(accessClaims?.sub) ?? '';
+  const subject = asString(idClaims?.sub) ?? asString(accessClaims?.sub) ?? '';
   if (!subject) return null;
   const sid = asString(idClaims?.sid) ?? asString(accessClaims?.sid);
-  // 登录名（preferred_username）作为 uid 自动绑定的兜底线索；刷新响应常无 id_token，
-  // 因此沿用上一次的值，避免刷新后线索丢失。
+  // intellect-auth JWT 中 sub/name 是登录名，用户 UUID 在 `id` 声明里；
+  // uid 自动绑定只认 UUID（person.idp_user_uuid），因此单独保存。
+  // 刷新响应常无 id_token，沿用上一次的值，避免刷新后线索丢失。
+  const idpUserId =
+    asString(idClaims?.id) ?? asString(accessClaims?.id) ?? previous.idpUserId;
+  // 登录名：preferred_username 优先；JWT 形态只有 name，作为兜底。
   const loginName =
     asString(idClaims?.preferred_username) ??
     asString(accessClaims?.preferred_username) ??
-    previousLoginName;
+    asString(idClaims?.name) ??
+    asString(accessClaims?.name) ??
+    previous.loginName;
   const expiresIn = Number(body.expires_in);
-  const ttlSeconds = Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn : 900;
+  const ttlSeconds =
+    Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn : 900;
 
   return {
     accessToken,
-    refreshToken: asString(body.refresh_token) ?? previousRefreshToken,
+    refreshToken: asString(body.refresh_token) ?? previous.refreshToken,
     expiresAt: nowMs + ttlSeconds * 1000,
-    issuer: config.issuer,
+    issuer,
     sid,
     subject,
+    idpUserId,
     loginName,
     updatedAt: new Date(nowMs).toISOString(),
   };
+}
+
+/**
+ * 从 intellect-team `/api/oauth/callback` 返回的 `idp_tokens` 构造会话令牌集。
+ *
+ * 企业 SSO 登录走网关回调时，BFF 追加 `include_idp_tokens=1` 取回 IdP 令牌，
+ * 复用与 BFF 自有 OIDC 登录相同的解析逻辑提取 idpUserId/loginName。
+ */
+export function buildIdpTokenSetFromGatewayCallback(
+  raw: unknown,
+  issuer: string,
+  nowMs: number = Date.now(),
+): IdpTokenSet | null {
+  if (!raw || typeof raw !== 'object') return null;
+  return buildTokenSet(issuer, raw as RawTokenResponse, nowMs);
 }
 
 async function postTokenEndpoint(
   config: IdpPassthroughConfig,
   form: Record<string, string>,
   fetchImpl: typeof fetch,
-): Promise<{ ok: true; body: RawTokenResponse } | { ok: false; status: number; code: string; message: string }> {
+): Promise<
+  | { ok: true; body: RawTokenResponse }
+  | { ok: false; status: number; code: string; message: string }
+> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), config.exchangeTimeoutMs);
   try {
@@ -99,13 +134,14 @@ async function postTokenEndpoint(
       body: params.toString(),
       signal: controller.signal,
     });
-    const body = (await resp.json().catch(() => null)) as (RawTokenResponse & {
-      error?: unknown;
-      error_description?: unknown;
-    }) | null;
+    const body = (await resp.json().catch(() => null)) as
+      | (RawTokenResponse & {
+          error?: unknown;
+          error_description?: unknown;
+        })
+      | null;
     if (!resp.ok) {
-      const code =
-        asString(body?.error) ?? `http_${resp.status}`;
+      const code = asString(body?.error) ?? `http_${resp.status}`;
       return {
         ok: false,
         status: resp.status,
@@ -146,9 +182,14 @@ export async function exchangeCodeForIdpTokens(
     fetchImpl,
   );
   if (!result.ok) return result;
-  const tokens = buildTokenSet(config, result.body, nowMs);
+  const tokens = buildTokenSet(config.issuer, result.body, nowMs);
   if (!tokens) {
-    return { ok: false, status: 502, code: 'invalid_response', message: 'token response missing sub/access_token' };
+    return {
+      ok: false,
+      status: 502,
+      code: 'invalid_response',
+      message: 'token response missing sub/access_token',
+    };
   }
   return { ok: true, tokens, idToken: asString(result.body.id_token) };
 }
@@ -166,9 +207,15 @@ export async function refreshIdpTokens(
   fetchImpl: typeof fetch = fetch,
   nowMs: number = Date.now(),
   previousLoginName?: string,
+  previousIdpUserId?: string,
 ): Promise<IdpTokenResult> {
   if (!refreshToken) {
-    return { ok: false, status: 400, code: 'missing_refresh_token', message: 'refresh token is empty' };
+    return {
+      ok: false,
+      status: 400,
+      code: 'missing_refresh_token',
+      message: 'refresh token is empty',
+    };
   }
   const key = `${config.tokenUrl}|${refreshToken}`;
 
@@ -183,9 +230,18 @@ export async function refreshIdpTokens(
       fetchImpl,
     );
     if (!result.ok) return result;
-    const tokens = buildTokenSet(config, result.body, nowMs, refreshToken, previousLoginName);
+    const tokens = buildTokenSet(config.issuer, result.body, nowMs, {
+      refreshToken,
+      loginName: previousLoginName,
+      idpUserId: previousIdpUserId,
+    });
     if (!tokens) {
-      return { ok: false, status: 502, code: 'invalid_response', message: 'refresh response missing sub/access_token' };
+      return {
+        ok: false,
+        status: 502,
+        code: 'invalid_response',
+        message: 'refresh response missing sub/access_token',
+      };
     }
     return { ok: true, tokens, idToken: asString(result.body.id_token) };
   };
