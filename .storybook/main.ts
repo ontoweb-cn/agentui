@@ -45,6 +45,13 @@ const config: StorybookConfig = {
               {
                 loader: 'less-loader',
                 options: {
+                  // 与 vite.config.ts 的 css.preprocessorOptions.less.additionalData
+                  // 保持一致:每个 less 编译注入 variable/mixins,否则组件级
+                  // *.module.less 里的 .chunkText()/.messageItemShared() 无法解析。
+                  additionalData: `
+                    @import "${path.resolve(__dirname, '../src/less/variable.less')}";
+                    @import "${path.resolve(__dirname, '../src/less/mixins.less')}";
+                  `,
                   lessOptions: {
                     javascriptEnabled: true,
                   },

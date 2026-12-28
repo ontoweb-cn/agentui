@@ -203,12 +203,14 @@ function MessageItem({
             !isContinuation &&
             (item.role === MessageType.User ? (
               <IntellectAvatar
+                className="size-8"
                 avatar={avatar ?? brandLogo()}
                 name={nickname}
                 isPerson
               />
             ) : avatarDialog || agentName ? (
               <IntellectAvatar
+                className="size-8"
                 avatar={avatarDialog as string}
                 name={agentName}
                 isPerson
@@ -217,11 +219,11 @@ function MessageItem({
               <SvgIcon
                 name={'assistant'}
                 width={'100%'}
-                className={cn('size-10 fill-current')}
+                className={cn('size-8 fill-current')}
               ></SvgIcon>
             ))}
           {visibleAvatar && isContinuation && (
-            <div className="size-10 shrink-0" aria-hidden />
+            <div className="size-8 shrink-0" aria-hidden />
           )}
           <section className="flex-col gap-2 flex-1">
             {isShare && isAssistant && (

@@ -143,14 +143,14 @@ const MessageItem = ({
             !isContinuation &&
             (item.role === MessageType.User ? (
               <IntellectAvatar
-                className="size-10"
+                className="size-8"
                 avatar={avatar ?? brandLogo()}
                 isPerson
                 name={nickname}
               />
             ) : avatarDialog ? (
               <IntellectAvatar
-                className="size-10"
+                className="size-8"
                 avatar={avatarDialog}
                 isPerson
               />
@@ -158,11 +158,11 @@ const MessageItem = ({
               <SvgIcon
                 name={'assistant'}
                 width={'100%'}
-                className={cn('size-10 fill-current')}
+                className={cn('size-8 fill-current')}
               ></SvgIcon>
             ))}
           {visibleAvatar && isContinuation && (
-            <div className="size-10 shrink-0" aria-hidden />
+            <div className="size-8 shrink-0" aria-hidden />
           )}
 
           <section className="flex min-w-0 gap-2 flex-1 flex-col">

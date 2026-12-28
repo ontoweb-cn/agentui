@@ -88,6 +88,101 @@
   border: 1px;
 }
 
+// 消息行共享样式:message-item 与 next-message-item 两组件的 .messageItem 主体。
+// 两组件的差异留在各自 index.module.less 本地覆盖——
+// message-item:暗色正文去内边距、用户气泡浅色底;next-message-item:RTL 适配。
+.messageItemShared() {
+  .messageItem {
+    padding: 24px 0;
+    .messageItemSection {
+      display: inline-block;
+    }
+    .messageItemSectionLeft {
+      // 助手消息占满除头像外的整行(此前 80% 导致右侧留白,工具卡片/正文不随窗口伸展)
+      width: 100%;
+    }
+    .messageItemContent {
+      display: inline-flex;
+      gap: 20px;
+      width: 100%;
+      min-width: 0;
+    }
+    .messageItemContentReverse {
+      flex-direction: row-reverse;
+    }
+
+    .messageTextBase() {
+      padding: 6px 10px;
+      border-radius: 8px;
+      // 正文比默认小一号(16→14px);工具输出卡片(text-xs)不受影响
+      font-size: 0.875rem;
+      & > p {
+        margin: 0;
+      }
+    }
+    .messageText {
+      .chunkText();
+      .messageTextBase();
+      word-break: break-word;
+    }
+    .messageTextDark {
+      .chunkText();
+      .messageTextBase();
+      word-break: break-word;
+      :global(details.think) {
+        color: rgb(166, 166, 166);
+        border-inline-start-color: rgb(78, 78, 86);
+
+        summary {
+          color: rgb(140, 140, 140);
+          &:hover {
+            color: rgb(180, 180, 180);
+          }
+        }
+      }
+      :global(details.retrieving) {
+        color: rgb(166, 166, 166);
+        border-inline-start-color: rgb(60, 100, 90);
+
+        summary {
+          color: rgb(120, 170, 155);
+          &:hover {
+            color: rgb(150, 200, 185);
+          }
+        }
+      }
+    }
+
+    .messageUserText {
+      .chunkText();
+      .messageTextBase();
+      word-break: break-word;
+      text-align: justify;
+    }
+    .messageEmpty {
+      width: 300px;
+    }
+
+    .thumbnailImg {
+      max-width: 20px;
+    }
+  }
+
+  .messageItemLeft {
+    text-align: start;
+  }
+
+  .messageItemRight {
+    text-align: end;
+  }
+
+  // 连续同类消息的非首条:缩小上下间距,让多步骤回复视觉上更紧凑
+  .messageItemContinuation {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+}
+
 .commonNodeShadow() {
   box-shadow:
     -6px 0 12px 0 rgba(179, 177, 177, 0.08),
