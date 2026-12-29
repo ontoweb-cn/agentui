@@ -13,7 +13,6 @@ const enterpriseTenant: BffTenant = {
   name: 'Enterprise',
   intellectTenantId: '0',
   intellectBackendId: 'intellect-enterprise-default',
-  authMode: 'intellect-enterprise',
   createdAt: '2026-06-26T00:00:00Z',
   updatedAt: '2026-06-26T00:00:00Z',
 };

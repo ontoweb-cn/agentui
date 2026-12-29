@@ -54,7 +54,8 @@ export interface WizardSetupRequest {
   setupProfile?: WizardSetupProfile;
   // 是否作为默认主后端。
   // 2026-12-27 起同时是重绑闸门:已有默认租户且指向不同后端时,仅当此字段
-  // 显式为 true 才会把租户 '0' 重绑到新后端(含 authMode/intellect 绑定更新);
+  // 显式为 true 才会把租户 '0' 重绑到新后端(含 intellect 绑定更新;认证模式随
+  // 主后端类型自动推导,不再单独写入);
   // 缺省/false 保持现有绑定不变并在 warnings 说明(防自动化调用静默抢绑,
   // 见 bff/src/routes/wizard.ts step 7.5)。UI 恒传 true(向导仅首装可达)。
   defaultForTenant?: boolean;

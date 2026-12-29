@@ -19,6 +19,7 @@ function createMockContext(
   headers: Record<string, string>,
   cookieValue: string | undefined,
   backendStore?: unknown,
+  harnessStore?: unknown,
 ): MockContext {
   const normalized: Record<string, string> = {};
   for (const [k, v] of Object.entries(headers)) {
@@ -33,7 +34,8 @@ function createMockContext(
         ctx.storedSession = value as AuthSession;
       }
     },
-    get: (key: string) => (key === 'backendStore' ? backendStore : undefined),
+    get: (key: string) =>
+      key === 'backendStore' ? backendStore : key === 'harnessStore' ? harnessStore : undefined,
     json: (body, status) => ({ body, status: status ?? 200 }),
     _cookie: cookieValue,
   };
@@ -76,15 +78,18 @@ describe('authSessionMiddleware', () => {
     expect(ctx.storedSession?.authMode).toBe('intellect-community'); // 默认
   });
 
-  it('有 cookie + BffTenant.authMode=intellect-enterprise 时注入正确 authMode', async () => {
+  it('有 cookie + 租户主后端为企业版时注入 authMode=intellect-enterprise(由后端类型推导)', async () => {
+    const enterpriseBackend = { id: 'intellect-enterprise-default', type: 'intellect-enterprise' };
     const ctx = createMockContext(
       { 'X-Backend-Id': 'tenant-enterprise' },
       'imt_xyz789',
       {
         getBackend: (id: string) =>
-          id === 'tenant-enterprise'
-            ? { id, authMode: 'intellect-enterprise' }
-            : undefined,
+          id === 'tenant-enterprise' ? { id, intellectBackendId: enterpriseBackend.id } : undefined,
+      },
+      {
+        get: (id: string) => (id === enterpriseBackend.id ? enterpriseBackend : undefined),
+        list: () => [enterpriseBackend],
       },
     );
     const next = vi.fn().mockResolvedValue(undefined);
@@ -93,6 +98,30 @@ describe('authSessionMiddleware', () => {
 
     expect(ctx.storedSession?.authMode).toBe('intellect-enterprise');
     expect(ctx.storedSession?.token).toBe('imt_xyz789');
+  });
+
+  it('认证模式只跟主后端类型走:主后端非企业版时,租户记录残留 authMode=intellect-enterprise 也判为社区版(2026-12-26 回归)', async () => {
+    const ragBackend = { id: 'intellect-rag-default', type: 'intellect-rag' };
+    // 旧 bff-tenants.json 里可能残留单独存储的 authMode 副本;推导后它不再有话语权
+    const ctx = createMockContext(
+      { 'X-Backend-Id': 'tenant-rag' },
+      'imt_xyz789',
+      {
+        getBackend: (id: string) =>
+          id === 'tenant-rag'
+            ? { id, intellectBackendId: ragBackend.id, authMode: 'intellect-enterprise' }
+            : undefined,
+      },
+      {
+        get: (id: string) => (id === ragBackend.id ? ragBackend : undefined),
+        list: () => [ragBackend],
+      },
+    );
+    const next = vi.fn().mockResolvedValue(undefined);
+
+    await authSessionMiddleware(ctx as never, next);
+
+    expect(ctx.storedSession?.authMode).toBe('intellect-community');
   });
 
   it('无 cookie 时不阻塞,不注入 AuthSession', async () => {

@@ -12,6 +12,7 @@
 import { Hono, type Context } from 'hono';
 import { getAuthSession } from '../middleware/auth-session';
 import type { IAdapterRegistry } from '../services/adapter-registry-types';
+import { resolveAuthMode } from '../services/auth-mode';
 import { resolveMemberInfo } from '../services/member-id-resolver';
 import {
   buildCompanionRagConfig,
@@ -155,7 +156,7 @@ async function authorize(
     return { ok: false, status: 404, message: `Tenant not found: ${tenantId}` };
   }
 
-  const authMode = tenant.authMode ?? 'intellect-community';
+  const authMode = resolveAuthMode(tenant, store);
   if (authMode === 'intellect-enterprise') {
     if (!session) {
       return {

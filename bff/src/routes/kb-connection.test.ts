@@ -88,7 +88,6 @@ function enterpriseTenant(overrides: Partial<BffTenant> = {}): BffTenant {
     id: TENANT_ID,
     name: 'Enterprise Tenant',
     intellectBackendId: MAIN_ID,
-    authMode: 'intellect-enterprise',
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     ...overrides,
@@ -167,7 +166,6 @@ function createRig(options: RigOptions) {
     createBackend: vi.fn(),
     setHarnessBinding: vi.fn(),
     getHarnessBinding: vi.fn(),
-    setAuthMode: vi.fn(),
     setCanvasBinding,
     getCanvasBinding: vi.fn(),
     setIntellectBinding: vi.fn(),
@@ -424,7 +422,6 @@ describe('kb-connection GET 社区版鉴权', () => {
         enterpriseTenant({
           id: 'tenant-community',
           intellectBackendId: communityRag.id,
-          authMode: 'intellect-community',
         }),
       ],
       credentials: {

@@ -28,7 +28,6 @@ const enterpriseTenant: BffTenant = {
   name: 'Enterprise',
   intellectTenantId: '0',
   intellectBackendId: 'intellect-enterprise-default',
-  authMode: 'intellect-enterprise',
   createdAt: '2026-06-26T00:00:00Z',
   updatedAt: '2026-06-26T00:00:00Z',
 };
@@ -37,7 +36,6 @@ const ragTenant: BffTenant = {
   id: 'tenant-rag',
   name: 'RAG',
   intellectBackendId: 'intellect-rag-default',
-  authMode: 'intellect-rag',
   createdAt: '2026-06-26T00:00:00Z',
   updatedAt: '2026-06-26T00:00:00Z',
 };
@@ -71,7 +69,6 @@ function createMockBackendStore(tenants: BffTenant[]): BackendStore {
     createBackend: vi.fn(),
     setHarnessBinding: vi.fn(),
     getHarnessBinding: vi.fn(),
-    setAuthMode: vi.fn(),
     setCanvasBinding: vi.fn(),
     getCanvasBinding: vi.fn(),
     setIntellectBinding: vi.fn(),
@@ -151,7 +148,7 @@ describe('auth 路由 (P4b US1)', () => {
     expect(body.data.authMode).toBe('intellect-enterprise');
   });
 
-  it('auth config:社区版 tenant → 返回 authMode=intellect-rag', async () => {
+  it('auth config:社区版 tenant → 返回 authMode=intellect-community(非企业主后端一律社区版)', async () => {
     const backendStore = createMockBackendStore([ragTenant]);
     const app = createApp(backendStore);
 
@@ -161,7 +158,9 @@ describe('auth 路由 (P4b US1)', () => {
 
     expect(resp.status).toBe(200);
     const body = await resp.json();
-    expect(body.data.authMode).toBe('intellect-rag');
+    // 历史上这里回显租户记录里的 'intellect-rag';认证模式改由主后端类型推导后,
+    // 非企业后端统一归一为 'intellect-community'(两者行为相同,见 types/tenant.ts)
+    expect(body.data.authMode).toBe('intellect-community');
   });
 
   it('auth config:无 X-Backend-Id → 默认 intellect-community', async () => {
@@ -199,6 +198,37 @@ describe('auth 路由 (P4b US1)', () => {
       delete process.env.BFF_SSO_AUTO_REDIRECT;
       delete process.env.BFF_SSO_PROVIDERS;
       delete process.env.BFF_SSO_AUTO_PROVIDER;
+      delete process.env.BFF_OAUTH_IDP_LOGOUT_URL;
+      delete process.env.BFF_OAUTH_CLIENT_ID;
+    }
+  });
+
+  it('auth config:SSO 自动跳转门控只取决于主后端类型——租户记录残留 authMode=intellect-community 不再能关闭它(2026-12-26 生产事故回归)', async () => {
+    process.env.BFF_SSO_ENABLED = 'true';
+    process.env.BFF_SSO_AUTO_REDIRECT = 'true';
+    process.env.BFF_OAUTH_IDP_LOGOUT_URL = 'https://idp.example.com/logout';
+    process.env.BFF_OAUTH_CLIENT_ID = 'ia-agentui';
+    try {
+      // 事故现场:默认租户绑定的仍是企业后端,但 bff-tenants.json 里被单独写入了
+      // authMode=intellect-community。旧实现据此返回 community + autoRedirect=false,
+      // 登录页退回本地账号密码表单;现在认证模式由主后端类型推导,副本没有话语权。
+      const staleTenant = {
+        ...enterpriseTenant,
+        authMode: 'intellect-community',
+      } as BffTenant & { authMode: string };
+      const app = createApp(createMockBackendStore([staleTenant]));
+
+      const resp = await app.request('/auth/config', {
+        headers: { 'X-Backend-Id': 'tenant-enterprise' },
+      });
+
+      expect(resp.status).toBe(200);
+      const body = await resp.json();
+      expect(body.data.authMode).toBe('intellect-enterprise');
+      expect(body.data.sso.autoRedirect).toBe(true);
+    } finally {
+      delete process.env.BFF_SSO_ENABLED;
+      delete process.env.BFF_SSO_AUTO_REDIRECT;
       delete process.env.BFF_OAUTH_IDP_LOGOUT_URL;
       delete process.env.BFF_OAUTH_CLIENT_ID;
     }

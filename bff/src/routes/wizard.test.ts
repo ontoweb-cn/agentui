@@ -7,6 +7,7 @@ import type { Mock } from 'vitest';
 import { Hono } from 'hono';
 import { sanitizeSsoProviderIds, wizardRoutes } from './wizard';
 import { clearImtSessionCache } from '../middleware/imt-session-guard';
+import { authModeForBackendType, resolveAuthMode } from '../services/auth-mode';
 import { AUTH_COOKIE_NAME } from '../types/auth';
 import type { BootstrapTokenManager } from '../services/bootstrap-token';
 import type { HarnessStore } from '../types/stores';
@@ -101,7 +102,6 @@ function createMockStores(
     createBackend: vi.fn(),
     setHarnessBinding: vi.fn(),
     getHarnessBinding: vi.fn(),
-    setAuthMode: vi.fn(),
     setCanvasBinding: vi.fn(),
     getCanvasBinding: vi.fn(),
     setIntellectBinding: vi.fn(),
@@ -1978,7 +1978,6 @@ describe('POST /admin/wizard/setup bootstrap 消费时机 + 租户门控(方案A
     const body = await res.json();
     expect(body.warnings.some((w: string) => w.includes('已保持现有绑定'))).toBe(true);
     expect(stores.backendStore.setHarnessBinding).not.toHaveBeenCalled();
-    expect(stores.backendStore.setAuthMode).not.toHaveBeenCalled();
     expect(stores.backendStore.setIntellectBinding).not.toHaveBeenCalled();
     expect(stores.saveConfigMock).toHaveBeenCalled(); // 后端配置本身仍落盘
   });
@@ -1996,10 +1995,16 @@ describe('POST /admin/wizard/setup bootstrap 消费时机 + 租户门控(方案A
     const body = await res.json();
     expect(body.warnings.some((w: string) => w.includes('切换到 "sec-backend"'))).toBe(true);
     expect(stores.backendStore.setHarnessBinding).toHaveBeenCalledWith('0', 'sec-backend');
-    expect(stores.backendStore.setAuthMode).toHaveBeenCalledWith('0', 'intellect-community');
+    // 认证模式不单独写入:重绑后由新主后端类型推导(sec-backend 是社区后端 → 社区版)
+    expect(
+      resolveAuthMode(
+        { ...tenant0, intellectBackendId: 'sec-backend' },
+        stores.harnessStore,
+      ),
+    ).toBe('intellect-community');
   });
 
-  it('同后端重跑(绑定未变)→ 仍更新 authMode,不产生重绑警告', async () => {
+  it('同后端重跑(绑定未变)→ 不重绑;认证模式由所绑定主后端的类型推导,不随向导请求类型单独写入', async () => {
     vi.stubGlobal('fetch', gw(200));
     const boundTenant: BffTenant = { ...tenant0, intellectBackendId: 'sec-backend' };
     const stores = createMockStores(
@@ -2020,6 +2025,37 @@ describe('POST /admin/wizard/setup bootstrap 消费时机 + 租户门控(方案A
     expect(warnings.some((w) => w.includes('已保持现有绑定'))).toBe(false);
     expect(warnings.some((w) => w.includes('切换到'))).toBe(false);
     expect(stores.backendStore.setHarnessBinding).not.toHaveBeenCalled();
-    expect(stores.backendStore.setAuthMode).toHaveBeenCalledWith('0', 'intellect-community');
+    // 旧实现在此单独 setAuthMode('0', f(req.type));现在租户记录不再持有 authMode,
+    // 有效认证模式只等于所绑定主后端的类型
+    expect(resolveAuthMode(stores.backendStore.getBackend('0'), stores.harnessStore)).toBe(
+      authModeForBackendType(readySecBackend.type),
+    );
+  });
+
+  it('2026-12-26 生产事故回归:默认租户绑定企业后端时,非企业向导不会让认证模式偏离主后端类型', async () => {
+    vi.stubGlobal('fetch', gw(200));
+    // 租户 '0' 绑定企业后端 ent-1;向导以社区类型创建另一个后端,且未声明 defaultForTenant
+    const enterpriseTenant0: BffTenant = { ...tenant0, intellectBackendId: enterpriseConfig.id };
+    const entBackend: HarnessBackend = { ...enterpriseConfig, adminToken: 'x' };
+    const stores = createMockStores(
+      [enterpriseConfig],
+      [entBackend, readySecBackend],
+      [enterpriseTenant0],
+    );
+    expect(resolveAuthMode(stores.backendStore.getBackend('0'), stores.harnessStore)).toBe(
+      'intellect-enterprise',
+    );
+    const app = createApp(stores);
+    const res = await app.request('/admin/wizard/setup', {
+      method: 'POST',
+      headers: { Cookie: `${AUTH_COOKIE_NAME}=valid-token`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(setupBody),
+    });
+    expect(res.status).toBe(200);
+    expect(stores.backendStore.setHarnessBinding).not.toHaveBeenCalled();
+    // 认证模式只跟绑定走:绑定没变 → 仍是企业版(/auth/config 的 SSO 自动跳转门控不会被关闭)
+    expect(resolveAuthMode(stores.backendStore.getBackend('0'), stores.harnessStore)).toBe(
+      'intellect-enterprise',
+    );
   });
 });

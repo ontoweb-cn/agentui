@@ -161,7 +161,6 @@ mkdir -p bff/data
       "name": "Intellect Enterprise Default",
       "intellectTenantId": "00000000000000000000000000000000",
       "intellectBackendId": "intellect-enterprise-default",
-      "authMode": "intellect-enterprise",
       "createdAt": "2026-10-12T07:26:53.044Z",
       "updatedAt": "2026-10-12T07:26:53.045Z",
       "canvasBackendId": "intellect-enterprise-default-rag"
@@ -169,6 +168,8 @@ mkdir -p bff/data
   ]
 }
 ```
+
+认证模式不需要配置：由 `intellectBackendId` 指向的主后端类型自动推导（`intellect-enterprise` → 企业登录，其余 → 社区版）。旧文件里残留的 `authMode` 字段会在加载时被忽略并剥离。
 
 `bff/data/harness-backends.json`：
 

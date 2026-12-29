@@ -21,13 +21,15 @@ function buildApp(
   deps: Parameters<typeof createKgRoutes>[0] = {},
   memberId: string | null = 'member-1',
   backendStore?: { getBackend: (id: string) => unknown },
+  harnessStore?: unknown,
 ) {
   const app = new Hono();
   if (backendStore) {
     app.use('*', async (c, next) => {
-      (
-        c as unknown as { set: (key: string, value: unknown) => void }
-      ).set('backendStore', backendStore);
+      const setter = c as unknown as { set: (key: string, value: unknown) => void };
+      setter.set('backendStore', backendStore);
+      // 认证模式由租户主后端类型推导,auth-session 中间件需要 harnessStore 解析后端类型
+      if (harnessStore) setter.set('harnessStore', harnessStore);
       await next();
     });
   }
@@ -207,10 +209,19 @@ describe('kg proxy', () => {
 
   it('requires a resolvable member for enterprise tenants', async () => {
     const fetchImpl = vi.fn(async () => jsonResponse({ ok: true }));
+    // 租户 ent-1 的主后端是企业版 → 认证模式推导为 intellect-enterprise
+    const enterpriseBackend = { id: 'ent-primary', type: 'intellect-enterprise' };
     const app = buildApp(
       { fetchImpl, resolveMemberId: async () => undefined },
       null,
-      { getBackend: (id) => ({ id, authMode: 'intellect-enterprise' }) },
+      {
+        getBackend: (id) =>
+          id === 'ent-1' ? { id, intellectBackendId: enterpriseBackend.id } : undefined,
+      },
+      {
+        get: (id: string) => (id === enterpriseBackend.id ? enterpriseBackend : undefined),
+        list: () => [enterpriseBackend],
+      },
     );
     const res = await app.request('/kg/api/taskcenter/tasks', {
       headers: { ...SESSION_HEADERS, 'X-Backend-Id': 'ent-1' },

@@ -23,6 +23,7 @@ const { mockFs } = vi.hoisted(() => ({
 vi.mock('node:fs', () => mockFs);
 
 import { JSONFileBackendStore } from './backend-store';
+import { resolveAuthMode } from './auth-mode';
 
 // ---------------------------------------------------------------------------
 // Test fixtures
@@ -353,6 +354,93 @@ describe('JSONFileBackendStore', () => {
       expect(tenants).toHaveLength(2);
       expect(tenants[0].name).toBe('Tenant 1');
       expect(tenants[1].intellectTenantId).toBe('intellect-tenant-xyz');
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // authMode 不再存储(由主后端类型推导,见 services/auth-mode.ts)
+  // -------------------------------------------------------------------------
+
+  describe('authMode 不再单独存储', () => {
+    const legacyTenant = (authMode: string, intellectBackendId = 'intellect-enterprise-1') => ({
+      id: '0',
+      name: 'Default',
+      intellectBackendId,
+      authMode,
+      createdAt: '2026-12-03T09:49:42.064Z',
+      updatedAt: '2026-12-26T17:31:56.121Z',
+    });
+
+    it('旧文件里的 authMode 与主后端类型一致 → 静默剥离', async () => {
+      setTenantsFile({ tenants: [legacyTenant('intellect-enterprise')] });
+      const store = new JSONFileBackendStore(createMockHarnessStore([enterpriseBackend]));
+
+      await store.load();
+
+      const tenant = store.getBackend('0');
+      expect(tenant?.intellectBackendId).toBe('intellect-enterprise-1');
+      expect(tenant).not.toHaveProperty('authMode');
+      expect(console.warn).not.toHaveBeenCalledWith(
+        expect.stringContaining('忽略遗留 authMode'),
+      );
+    });
+
+    it('旧文件里的 authMode 与主后端类型不一致 → 告警一次但不阻断加载,以主后端类型为准(2026-12-26 生产事故现场)', async () => {
+      // 事故现场:主后端仍是企业版,租户记录却被单独写成 community → 登录页退回本地表单
+      setTenantsFile({ tenants: [legacyTenant('intellect-community')] });
+      const harnessStore = createMockHarnessStore([enterpriseBackend]);
+      const store = new JSONFileBackendStore(harnessStore);
+
+      await store.load();
+
+      const tenant = store.getBackend('0');
+      expect(tenant).toBeDefined();
+      expect(tenant).not.toHaveProperty('authMode');
+      expect(resolveAuthMode(tenant, harnessStore)).toBe('intellect-enterprise');
+      expect(console.warn).toHaveBeenCalledWith(
+        expect.stringContaining('忽略遗留 authMode="intellect-community"'),
+      );
+      expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('intellect-enterprise'));
+    });
+
+    it('旧校验的硬失败(authMode=intellect-enterprise 配非企业后端)改为按后端类型推导,不再拒绝启动', async () => {
+      setTenantsFile({ tenants: [legacyTenant('intellect-enterprise', 'intellect-rag-default')] });
+      const harnessStore = createMockHarnessStore([ragBackend]);
+      const store = new JSONFileBackendStore(harnessStore);
+
+      await expect(store.load()).resolves.toBeUndefined();
+
+      const tenant = store.getBackend('0');
+      expect(tenant).not.toHaveProperty('authMode');
+      expect(resolveAuthMode(tenant, harnessStore)).toBe('intellect-community');
+    });
+
+    it('之后的写入不再带出 authMode 字段', async () => {
+      setTenantsFile({ tenants: [legacyTenant('intellect-enterprise')] });
+      const store = new JSONFileBackendStore(createMockHarnessStore([enterpriseBackend]));
+      await store.load();
+
+      await store.setIntellectBinding('0', 'team-1');
+
+      const payload = JSON.parse(
+        (mockFs.writeFileSync.mock.calls[0] as unknown as [string, string])[1],
+      ) as { tenants: Array<Record<string, unknown>> };
+      expect(payload.tenants[0].intellectTenantId).toBe('team-1');
+      expect(payload.tenants[0]).not.toHaveProperty('authMode');
+    });
+
+    it('createBackend 指定 tenantId 的位置参数仍有效,且不再持久化 authMode', async () => {
+      mockFs.existsSync.mockReturnValue(true);
+      const store = new JSONFileBackendStore(createMockHarnessStore([enterpriseBackend]));
+
+      const tenant = await store.createBackend('Default', 'intellect-enterprise-1', undefined, '0');
+
+      expect(tenant.id).toBe('0');
+      expect(tenant).not.toHaveProperty('authMode');
+      const payload = JSON.parse(
+        (mockFs.writeFileSync.mock.calls[0] as unknown as [string, string])[1],
+      ) as { tenants: Array<Record<string, unknown>> };
+      expect(payload.tenants[0]).not.toHaveProperty('authMode');
     });
   });
 

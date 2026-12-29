@@ -31,7 +31,10 @@ export interface AuthSession {
   token: string;
   /** 当前租户 ID(从 X-Backend-Id header) */
   backendId: string;
-  /** 认证模式(来自 BffTenant.authMode,默认 intellect-community) */
+  /**
+   * 认证模式(由租户主后端类型推导,见 services/auth-mode.ts;
+   * 解析不到时默认 intellect-community)
+   */
   authMode: AuthMode;
 }
 

@@ -19,7 +19,6 @@ const tenantBoundToTeam: BffTenant = {
   name: 'Bound Tenant',
   intellectTenantId: 'team-001',
   intellectBackendId: 'intellect-enterprise-default',
-  authMode: 'intellect-enterprise',
   createdAt: '2026-06-26T00:00:00Z',
   updatedAt: '2026-06-26T00:00:00Z',
 };
@@ -29,7 +28,6 @@ const tenantUnbound: BffTenant = {
   name: 'Unbound Tenant',
   intellectTenantId: '0',
   intellectBackendId: 'intellect-enterprise-default',
-  authMode: 'intellect-enterprise',
   createdAt: '2026-06-26T00:00:00Z',
   updatedAt: '2026-06-26T00:00:00Z',
 };
@@ -49,7 +47,6 @@ function createMockBackendStore(tenants: BffTenant[]): BackendStore {
     createBackend: vi.fn(),
     setHarnessBinding: vi.fn(),
     getHarnessBinding: vi.fn(),
-    setAuthMode: vi.fn(),
     setCanvasBinding: vi.fn(),
     getCanvasBinding: vi.fn(),
     setIntellectBinding: vi.fn(),

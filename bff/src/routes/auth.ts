@@ -8,9 +8,9 @@
  * - Principle VIII: 企业版认证用 member token(imt_*),BFF 管理操作用 API_SERVER_KEY
  * - Principle VII (YAGNI + Test-First): 路由必有单元测试,不实现 token 刷新
  *
- * 路径映射(按 BffTenant.authMode 分发):
- * - authMode=intellect-community(默认)/intellect-rag:透传到 intellect-rag /api/v1/auth/* + /api/v1/users/*
- * - authMode=intellect-enterprise:调 intellect-team /api/members/* + /api/oauth/*
+ * 路径映射(按租户有效认证模式分发;认证模式由主后端类型推导,见 services/auth-mode.ts):
+ * - intellect-community(默认)/intellect-rag:透传到 intellect-rag /api/v1/auth/* + /api/v1/users/*
+ * - intellect-enterprise:调 intellect-team /api/members/* + /api/oauth/*
  *
  * Cookie 规则(企业版):
  * - 登录成功:setCookie(imt_token, token, {httpOnly, sameSite:'lax', path:'/', maxAge:86400})
@@ -22,6 +22,7 @@ import { Hono } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { createHash, randomBytes } from 'node:crypto';
 import { AUTH_SESSION_KEY, getAuthSession } from '../middleware/auth-session';
+import { resolveAuthMode } from '../services/auth-mode';
 import { verifyLogoutToken } from '../services/backchannel-logout';
 import {
   BFF_OAUTH_CALLBACK_PATH,
@@ -165,15 +166,15 @@ function fail(code: number, message: string) {
 }
 
 /**
- * 获取 tenant 的 authMode,默认 intellect-community(向后兼容)。
+ * 获取 tenant 的有效认证模式:由主后端类型推导(services/auth-mode),不再读取存储字段。
+ * 租户或主后端解析不到时默认 intellect-community(向后兼容)。
  */
 export function getAuthMode(
   backendStore: BackendStore | undefined,
+  harnessStore: HarnessStore | undefined,
   tenantId: string,
 ): AuthMode {
-  if (!backendStore) return 'intellect-community';
-  const tenant = backendStore.getBackend(tenantId);
-  return tenant?.authMode ?? 'intellect-community';
+  return resolveAuthMode(backendStore?.getBackend(tenantId), harnessStore);
 }
 
 /**
@@ -381,7 +382,7 @@ authRoutes.get('/auth/config', (c) => {
   // 公开端点:缺省 TenantID="0"(向后兼容,未传 header 时返回 intellect-rag 默认模式)
   const tenantId = c.req.header('X-Backend-Id') || '0';
   const backendStore = c.get('backendStore');
-  const authMode = getAuthMode(backendStore, tenantId);
+  const authMode = getAuthMode(backendStore, c.get('harnessStore'), tenantId);
   // gap-audit P0-6：前端拿到 postLoginPath 后密码登录/已登录跳转不再写死 '/'，
   // 子路径实例可直接落门户（BFF_OAUTH_FRONTEND_HOME=/tgc/aihub/dev）。
   const ssoConfig = loadSsoConfig();
@@ -425,7 +426,7 @@ authRoutes.post('/auth/login', async (c) => {
     return c.json(fail(400, 'Request body must be JSON'), 400);
   }
 
-  const authMode = getAuthMode(backendStore, tenantId);
+  const authMode = getAuthMode(backendStore, c.get('harnessStore'), tenantId);
 
   if (authMode === 'intellect-enterprise') {
     // 企业版:调 intellect-team POST /api/members/login
@@ -580,7 +581,7 @@ authRoutes.get('/auth/me', async (c) => {
   const tenantId = c.req.header('X-Backend-Id') || '0';
 
   const backendStore = c.get('backendStore');
-  const authMode = getAuthMode(backendStore, tenantId);
+  const authMode = getAuthMode(backendStore, c.get('harnessStore'), tenantId);
 
   if (authMode !== 'intellect-enterprise') {
     // D-PYF-07 (pyexit-final 2026-12-12): 社区 /auth/me 改 RULES 感知——
@@ -697,7 +698,7 @@ authRoutes.post('/auth/register', async (c) => {
   }
 
   const backendStore = c.get('backendStore');
-  const authMode = getAuthMode(backendStore, tenantId);
+  const authMode = getAuthMode(backendStore, c.get('harnessStore'), tenantId);
 
   if (authMode === 'intellect-enterprise') {
     // 企业版:调 intellect-team POST /api/members/register
@@ -1010,7 +1011,7 @@ authRoutes.post('/auth/logout', async (c) => {
   clearSsoProviderCookie(c);
 
   const backendStore = c.get('backendStore');
-  const authMode = getAuthMode(backendStore, tenantId);
+  const authMode = getAuthMode(backendStore, c.get('harnessStore'), tenantId);
 
   // 企业版 token 在 HttpOnly cookie(由 authSessionMiddleware 注入 session);
   // 社区版 token 在前端 localStorage(由 Authorization header 传入)。
@@ -1286,7 +1287,7 @@ authRoutes.get('/auth/login/channels', async (c) => {
   // 公开端点:缺省 TenantID="0"(向后兼容)
   const tenantId = c.req.header('X-Backend-Id') || '0';
   const backendStore = c.get('backendStore');
-  const authMode = getAuthMode(backendStore, tenantId);
+  const authMode = getAuthMode(backendStore, c.get('harnessStore'), tenantId);
 
   if (authMode === 'intellect-enterprise') {
     // V1:管理页「统一认证」开关关闭时渠道完全隐藏，不再回落到鉴权端点。
@@ -1378,7 +1379,7 @@ authRoutes.get('/auth/login/:channel', async (c) => {
   }
 
   const backendStore = c.get('backendStore');
-  const authMode = getAuthMode(backendStore, tenantId);
+  const authMode = getAuthMode(backendStore, c.get('harnessStore'), tenantId);
 
   if (authMode === 'intellect-enterprise') {
     // V1:统一认证关闭时拒绝发起登录（与 /auth/login/channels 隐藏口径一致）
@@ -1535,7 +1536,7 @@ authRoutes.get('/auth/oauth/callback', async (c) => {
   }
 
   const backendStore = c.get('backendStore');
-  const authMode = getAuthMode(backendStore, tenantId);
+  const authMode = getAuthMode(backendStore, c.get('harnessStore'), tenantId);
 
   if (authMode === 'intellect-enterprise') {
     // 企业版:调 intellect-team callback + token 签发

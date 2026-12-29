@@ -9,15 +9,15 @@
  *
  * 行为:
  * - 从 cookie 提取 imt_token(AUTH_COOKIE_NAME)
- * - 结合 X-Backend-Id header + BffTenant.authMode 构造 AuthSession
+ * - 结合 X-Backend-Id header + 主后端类型推导的认证模式构造 AuthSession
  * - 无 cookie 时不阻塞(仅 /auth/me 等需认证端点自行检查)
  * - cookie 格式错误(空值)忽略,等同于无 cookie
  */
 import type { MiddlewareHandler } from 'hono';
 import { getCookie } from 'hono/cookie';
+import { resolveAuthMode } from '../services/auth-mode';
 import type { AuthSession } from '../types/auth';
 import { AUTH_COOKIE_NAME } from '../types/auth';
-import type { AuthMode } from '../types/tenant';
 
 /** Hono context key for injected AuthSession */
 export const AUTH_SESSION_KEY = 'authSession';
@@ -40,15 +40,12 @@ export const authSessionMiddleware: MiddlewareHandler = async (c, next) => {
   // 缺省 TenantID="0"(与 auth.ts 公开端点策略一致,未传 header 时用缺省租户)
   const backendId = c.req.header('X-Backend-Id') || '0';
 
-  // 从 BackendStore 读取 BffTenant.authMode(默认 intellect-community,向后兼容)
-  const backendStore = c.get('backendStore');
-  let authMode: AuthMode = 'intellect-community';
-  if (backendStore) {
-    const bffTenant = backendStore.getBackend(backendId);
-    if (bffTenant?.authMode) {
-      authMode = bffTenant.authMode;
-    }
-  }
+  // 认证模式由租户主后端类型推导(services/auth-mode),不再读取存储字段;
+  // 租户或主后端解析不到时向后兼容缺省 intellect-community。
+  const authMode = resolveAuthMode(
+    c.get('backendStore')?.getBackend(backendId),
+    c.get('harnessStore'),
+  );
 
   const session: AuthSession = {
     token,

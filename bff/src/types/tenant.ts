@@ -19,6 +19,9 @@
  * - 'intellect-community':社区版(默认),BFF 透传到后端 /api/v1/auth/*
  * - 'intellect-rag':旧版社区版(向后兼容,行为同 intellect-community)
  * - 'intellect-enterprise':企业版,BFF 调 intellect-team /api/members/* + /api/oauth/*
+ *
+ * 不落盘:认证模式由租户主后端的类型实时推导(services/auth-mode.ts resolveAuthMode),
+ * BffTenant 不再保存 authMode 副本。
  */
 export type AuthMode =
   | 'intellect-community'
@@ -59,6 +62,9 @@ export interface BffTenant {
   /**
    * 主后端 ID(指向 HarnessBackend.id)。
    * 任意类型(intellect-rag 或 intellect-enterprise)。
+   * 认证模式由它的类型推导(intellect-enterprise → 企业版,其余 → 社区版,
+   * 见 services/auth-mode.ts),BffTenant 不再保存 authMode 副本;
+   * 旧文件里的 authMode 字段加载时被忽略并剥离。
    */
   intellectBackendId: string;
   /**
@@ -69,14 +75,6 @@ export interface BffTenant {
    *   canvasBackendId 可空(画布走主后端)。
    */
   canvasBackendId?: string;
-  /**
-   * 认证模式(P4b 新增,默认 'intellect-community',向后兼容)。
-   * - 'intellect-community':社区版(默认),BFF 透传到后端 /api/v1/auth/*
-   * - 'intellect-rag':旧版社区版(向后兼容,行为同 intellect-community)
-   * - 'intellect-enterprise':企业版,BFF 调 intellect-team /api/members/* + /api/oauth/*
-   *   此时 intellectBackendId 必须指向 type='intellect-enterprise' 的后端。
-   */
-  authMode?: AuthMode;
   /** ISO 8601 创建时间戳 */
   createdAt: string;
   /** ISO 8601 更新时间戳 */

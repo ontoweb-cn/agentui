@@ -2,6 +2,7 @@
 // Constitution Principle V (Tenant Isolation) + Principle III (Canvas Hard-Bound)。
 // 维护 BffTenant 实体与后端绑定关系,只存绑定 refs,不存 Team/Project/Member。
 // setCanvasBinding 强制校验 canvasBackendId 对应的 HarnessBackend.type 必须是 'intellect-rag'。
+// 认证模式不在此存储:由主后端类型推导(services/auth-mode.ts),旧文件里的 authMode 字段被剥离。
 
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -9,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { BffTenant, BackendStore, HarnessBackendConfig, HarnessStore } from '../types';
-import type { AuthMode } from '../types/tenant';
+import { authModeForBackendType } from './auth-mode';
 import {
   TenantNotFoundError,
   BackendNotConfiguredError,
@@ -28,6 +29,7 @@ const TENANTS_FILE = resolve(DATA_DIR, 'bff-tenants.json');
 // Zod schemas
 // ---------------------------------------------------------------------------
 
+// authMode 已从 schema 移除:旧文件里的该字段在 zod 解析时被剥离,认证模式一律由主后端类型推导。
 const tenantSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -35,7 +37,6 @@ const tenantSchema = z.object({
   intellectProjectId: z.string().optional(),
   intellectBackendId: z.string().min(1),
   canvasBackendId: z.string().optional(),
-  authMode: z.enum(['intellect-community', 'intellect-rag', 'intellect-enterprise']).optional(),
   createdAt: z.string().min(1),
   updatedAt: z.string().min(1),
 });
@@ -89,8 +90,13 @@ export class JSONFileBackendStore implements BackendStore {
     }
 
     // 校验每个 tenant 的绑定关系
+    // 遗留 authMode 字段已随 schema 移除被剥离;这里从原始 JSON 取回它的值,
+    // 仅用于在它与主后端类型推导结果不一致时告警一次(认证模式由后者决定)。
+    const rawTenants = Array.isArray((parsed as { tenants?: unknown }).tenants)
+      ? (parsed as { tenants: Array<Record<string, unknown>> }).tenants
+      : [];
     const loaded: BffTenant[] = [];
-    for (const tenant of validationResult.data.tenants) {
+    for (const [index, tenant] of validationResult.data.tenants.entries()) {
       // 校验 intellectBackendId 存在
       const mainBackend = this.harnessStore.get(tenant.intellectBackendId);
       if (!mainBackend) {
@@ -109,14 +115,16 @@ export class JSONFileBackendStore implements BackendStore {
         throw new BackendNotConfiguredError(tenant.intellectBackendId);
       }
 
-      // P4b: authMode=intellect-enterprise 时,intellectBackendId 必须指向 type='intellect-enterprise' 后端
-      if (
-        tenant.authMode === 'intellect-enterprise' &&
-        mainBackend.type !== 'intellect-enterprise'
-      ) {
-        throw new Error(
-          `[backend-store] Tenant "${tenant.id}" authMode=intellect-enterprise requires intellectBackendId to point to type='intellect-enterprise' backend, got: ${mainBackend.type}`,
-        );
+      // 旧文件可能还带着单独存储的 authMode(2026-12-26 生产事故中漂移就靠它残留)。
+      // 一律以主后端类型推导为准,不一致时告警提示运维;字段本身已剥离,不会再写回。
+      const legacyAuthMode = rawTenants[index]?.authMode;
+      if (legacyAuthMode !== undefined) {
+        const derived = authModeForBackendType(mainBackend.type);
+        if (legacyAuthMode !== derived) {
+          console.warn(
+            `[backend-store] Tenant "${tenant.id}" 忽略遗留 authMode="${String(legacyAuthMode)}":认证模式由主后端 "${tenant.intellectBackendId}" 的类型推导为 "${derived}",该字段下次写入时自动移除`,
+          );
+        }
       }
 
       // 校验 canvasBackendId(若设置)对应 backend.type === 'intellect-rag' (Constitution Principle III)
@@ -179,7 +187,6 @@ export class JSONFileBackendStore implements BackendStore {
     name: string,
     intellectBackendId: string,
     intellectTenantId?: string,
-    authMode?: AuthMode,
     tenantId?: string,
   ): Promise<BffTenant> {
     // 校验 backendId 配置存在(不要求 token 就绪,wizard 刚创建的 backend 可能 token 未设置)
@@ -193,7 +200,6 @@ export class JSONFileBackendStore implements BackendStore {
       name,
       intellectTenantId,
       intellectBackendId,
-      ...(authMode ? { authMode } : {}),
       createdAt: now,
       updatedAt: now,
     };
@@ -227,16 +233,6 @@ export class JSONFileBackendStore implements BackendStore {
 
   getHarnessBinding(tenantId: string): string | undefined {
     return this.getBackend(tenantId)?.intellectBackendId;
-  }
-
-  async setAuthMode(tenantId: string, authMode: AuthMode): Promise<void> {
-    const tenant = this.getBackend(tenantId);
-    if (!tenant) {
-      throw new TenantNotFoundError(tenantId);
-    }
-    tenant.authMode = authMode;
-    tenant.updatedAt = new Date().toISOString();
-    await this.persist();
   }
 
   async setIntellectBinding(
