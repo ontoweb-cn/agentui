@@ -738,7 +738,7 @@ authRoutes.post('/auth/register', async (c) => {
       );
     }
     // 企业模式强制邀请码（4.18.1）：无码一律 403，防匿名自注册。
-    if (!invite_code || invite_code.trim() === '') {
+    if (typeof invite_code !== 'string' || invite_code.trim() === '') {
       return c.json(
         fail(403, 'Registration requires an invite code: 请向管理员获取邀请码后重试'),
         403,
