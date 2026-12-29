@@ -1,4 +1,7 @@
 export default {
+  // Top-level key: extractor-form uses bare useTranslation() (no keyPrefix),
+  // resolving against the shared translation namespace root (0.8.20 cleanup).
+  dataFlowPlaceholder: 'Please select the data flow',
   flow: {
     preprocess: {
       preprocess: 'Preprocess',
@@ -225,6 +228,7 @@ Best for: Documents with flowing, contextually connected content — such as boo
       'A component that searches via your provided SearXNG instance URL. Specify TopN and the instance URL.',
     docGenerator: 'Doc Generator',
     docGeneratorDescription: `Generate a file from Markdown content.`,
+    includeDownloadInfoInContent: 'Append download info to content',
     browser: 'Browser',
     browserDescription:
       'Automate browser tasks. Supports model configuration and prompt-driven actions. Upload sources support file IDs and URLs, and downloaded files can be saved to a target folder.',
@@ -630,7 +634,7 @@ This delimiter is used to split the input text into several text pieces echo of 
         "UserCode":"",
         "NumberPhone":""
       }`,
-    datatype: 'MINE type of the HTTP request',
+    datatype: 'MIME type of the HTTP request',
     insertVariableTip: `Enter / Insert variables`,
     mergePath: 'Merge path',
     mergePathTip:
@@ -707,6 +711,21 @@ This process aggregates variables from multiple branches into a single variable 
     addAgent: 'Add agent',
     agentDescription:
       'Builds agent components equipped with reasoning, tool usage, and multi-agent collaboration. ',
+    tool: 'Tool',
+    toolDescription:
+      'Invokes the specified tool and returns its result as a workflow step.',
+    placeholder: 'Placeholder',
+    placeholderDescription:
+      'Reserves a node position on the canvas for later wiring into the flow.',
+    waitingDialogue: 'Waiting dialogue',
+    waitingDialogueDescription: `Pauses the workflow and waits for the user's message before continuing.`,
+    loopItem: 'Loop item',
+    loopItemDescription:
+      'It represents the current element in the loop, which can be referenced and manipulated in subsequent steps.',
+    excelProcessor: 'Excel processor',
+    excelProcessorDescription:
+      'Parses and processes uploaded spreadsheet files.',
+    iterationItem: 'Iteration item',
     maxRecords: 'Max records',
     createAgent: 'Agent flow',
     stringTransform: 'Text processing',
@@ -729,6 +748,8 @@ This process aggregates variables from multiple branches into a single variable 
     line: 'Single-line text',
     paragraph: 'Paragraph text',
     options: 'Dropdown options',
+    string: 'String',
+    enum: 'Enum',
     file: 'File upload',
     integer: 'Number',
     boolean: 'Boolean',
@@ -755,6 +776,7 @@ This process aggregates variables from multiple branches into a single variable 
       email: 'Sending email',
       httpRequest: 'Calling an API',
       wenCai: 'Querying financial data',
+      yahooFinance: 'Fetching stock data',
     },
     goto: 'Fail branch',
     comment: 'Default value',
@@ -775,7 +797,6 @@ This process aggregates variables from multiple branches into a single variable 
     createFromBlank: 'Create from blank',
     createFromTemplate: 'Create from template',
     importJsonFile: 'Import JSON file',
-    ceateAgent: 'Workflow',
     createPipeline: 'Ingestion pipeline',
     chooseAgentType: 'Choose agent type',
     parser: 'Parser',
@@ -888,8 +909,6 @@ Important structured information may include: names, dates, locations, events, k
       },
     },
     cancel: 'Cancel',
-    swicthPromptMessage:
-      'The prompt word will change. Please confirm whether to abandon the existing prompt word?',
     tokenizerSearchMethodOptions: {
       full_text: 'Full-text',
       embedding: 'Embedding',

@@ -104,6 +104,7 @@ export default {
         'Only the first 5000 records are shown; narrow the results with search.',
     },
     common: {
+      automatic: 'Automatic',
       confirm: 'Confirm',
       back: 'Back',
       noResults: 'No results found',
@@ -1207,6 +1208,8 @@ export default {
       namePlaceholder: 'e.g. Resume Jarvis',
       assistantAvatar: 'Assistant avatar',
       language: 'Language',
+      languageTip:
+        'The language used in conversations. The rewrite-question component rewrites user queries into this language.',
       emptyResponse: 'Empty response',
       emptyResponsePlaceholder:
         'The answer you are looking for is not found in the dataset!',

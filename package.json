@@ -27,7 +27,7 @@
     "preview": "vite preview",
     "storybook": "storybook dev -p 6006",
     "test": "jest --coverage",
-    "type-check": "node scripts/check-color-tokens.mjs && node scripts/check-skins.mjs && node scripts/check-theme-tokens.mjs && node scripts/check-locale-en.mjs && node scripts/check-web-search-providers.mjs && tsc --noEmit"
+    "type-check": "node scripts/check-color-tokens.mjs && node scripts/check-skins.mjs && node scripts/check-theme-tokens.mjs && node scripts/check-locale-en.mjs && node scripts/check-locale-coverage.mjs && node scripts/check-web-search-providers.mjs && tsc --noEmit"
   },
   "lint-staged": {
     "*.{css,less,json}": "prettier --write --ignore-unknown",

@@ -1,4 +1,7 @@
 export default {
+  // 顶层键：extractor-form 以 useTranslation() 裸用（无 keyPrefix），落在共享
+  // translation namespace 的根上（0.8.20 裸键清偿）。
+  dataFlowPlaceholder: '请选择数据流',
   flow: {
     preprocess: {
       preprocess: '预处理',
@@ -9,7 +12,8 @@ export default {
     },
     canvasCategory: '画布分类',
     tags: '标签',
-    created: '创建于',
+    tag: '标签',
+    tagPlaceholder: '请输入标签',
     editTags: '编辑标签',
     editTagsDescription: '添加标签以整理和筛选你的智能体。按回车或逗号添加。',
     tagsPlaceholder: '输入标签后按回车',
@@ -25,6 +29,7 @@ export default {
 适用场景：具有独立的、结构性重要章节的文档——如法律条款、法规、合同和技术规范——其中每个块即使没有上下文也能通过其结构位置来识别。`,
     groupTip: `在选定的标题级别将文档扁平分割，并自动合并相邻的小节以保持内容连续性。不注入父标题路径。\n
 适用场景：具有流动性的、内容相关联的文档——如书籍、手册、报告和文章——其中相邻段落应保持在一起以维持叙述连贯性。`,
+    enableChildrenDelimiters: '子块用于检索',
     enableMultiColumn: '启用多栏',
     enableMultiColumnTip:
       '检测并解析多栏页面布局以保持正确的阅读顺序。对于具有双栏或报纸式布局的PDF或文档，请开启此功能。',
@@ -82,7 +87,6 @@ export default {
     chinesesemicolon: '中文分号',
     period: '句点',
     chineseperiod: '中文句号',
-    linebreak: '换行符',
     tab: '制表符',
     space: '空格',
     delimiters: '分隔符',
@@ -129,7 +133,7 @@ export default {
       '支持文件 ID、文件 URL 或变量。可用逗号分隔多个值，也支持 JSON 数组格式（如 ["id1","https://example.com/a.pdf"]）。',
     advancedSettings: '高级设置',
     addTools: '添加工具',
-    sysPromptDefultValue: `
+    sysPromptDefaultValue: `
 <role>
   你是一名乐于助人的助手，一名专注于为用户解决问题的 AI 助手。
   如果用户指定了特定领域，你需要在该领域展现专业性；如果没有，则以通用助手的方式工作。
@@ -144,6 +148,8 @@ export default {
     line: '单行文本',
     paragraph: '段落文字',
     options: '选项',
+    string: '字符串',
+    enum: '枚举',
     file: '文件',
     integer: '数字',
     boolean: '布尔值',
@@ -163,9 +169,12 @@ export default {
     noMoreData: '没有更多数据了',
     historyVersion: '历史版本',
     version: {
+      created: '创建时间',
       details: '版本详情',
       download: '下载',
+      dsl: 'DSL',
       version: '版本',
+      select: '未选择版本',
     },
     cite: '引用',
     citeTip: '引用',
@@ -218,7 +227,6 @@ export default {
     generate: '生成回答',
     answer: '对话',
     categorize: '问题分类',
-    relevant: '是否相关',
     rewriteQuestion: '问题优化',
     begin: '开始',
     message: '回复消息',
@@ -240,6 +248,7 @@ export default {
       '该组件通过您提供的 SearXNG 实例地址进行搜索。请设置 Top N 和实例 URL。',
     docGenerator: '文档生成器',
     docGeneratorDescription: `从 Markdown 内容生成文件。`,
+    includeDownloadInfoInContent: '在内容中附加下载信息',
     browser: 'Browser',
     browserDescription:
       '使用 Browser 自动执行浏览器任务。支持模型与提示词配置，上传来源支持文件 ID 与 URL，并可将下载文件保存到指定目录。',
@@ -444,6 +453,8 @@ export default {
       endWith: '结束是',
       empty: '为空',
       notEmpty: '不为空',
+      in: '属于',
+      notIn: '不属于',
       is: '是',
       isNot: '不是',
     },
@@ -610,6 +621,7 @@ export default {
     jsonUploadContentErrorMessage: 'json 文件错误',
     iteration: '迭代',
     iterationDescription: `该组件负责迭代生成新的内容，对列表对象执行多次步骤直至输出所有结果。`,
+    iterationItem: '迭代项',
     delimiterTip: `该分隔符用于将输入文本分割成几个文本片段，每个文本片段的回显将作为每次迭代的输入项。`,
     delimiterOptions: {
       comma: '逗号',
@@ -675,6 +687,17 @@ export default {
     agent: '智能体',
     addAgent: '添加智能体',
     agentDescription: '构建具备推理、工具调用和多智能体协同的智能体组件。',
+    tool: '工具',
+    toolDescription: '调用指定工具并返回其结果，作为流程中的一个执行步骤。',
+    placeholder: '占位节点',
+    placeholderDescription: '在画布上预留一个节点位置，供后续接入流程使用。',
+    waitingDialogue: '等待对话',
+    waitingDialogueDescription:
+      '此组件会暂停当前的流程并等待用户发送消息，接收到消息之后再进行之后的流程。',
+    loopItem: '循环项',
+    loopItemDescription: '它是循环过程中的当前元素，可以被后续流程引用和操作。',
+    excelProcessor: '表格处理',
+    excelProcessorDescription: '对上传的表格文件执行解析与处理。',
     maxRecords: '最大记录数',
     createAgent: '智能体流程',
     stringTransform: '文本处理',
@@ -713,6 +736,7 @@ export default {
       email: '发送邮件',
       httpRequest: '请求接口',
       wenCai: '查询财务数据',
+      yahooFinance: '查询行情',
     },
     sqlStatement: 'SQL 语句',
     sqlStatementTip:
@@ -745,6 +769,7 @@ export default {
     extractor: '提取器',
     extractorDescription:
       '使用 LLM 从文档块（例如摘要、分类等）中提取结构化见解。',
+    tocDataSource: '数据源',
     outputFormat: '输出格式',
     fileFormats: '文件类型',
     fileFormatOptions: {
@@ -766,14 +791,17 @@ export default {
     rule: '规则',
     addRule: '增加规则',
     addRegularExpressions: '增加正则表达式',
-    // group: '聚合',
-    // hierarchy: '层次结构',
+    group: '分组',
+    hierarchy: '层级',
     regularExpressions: '正则表达式',
     overlappedPercent: '重叠百分比（%）',
+    tokenizerSearchMethodOptions: {
+      full_text: '全文',
+      embedding: '向量',
+    },
     searchMethod: '搜索方法',
     searchMethodTip: `决定该知识库启用的搜索方式，可选择全文、向量，或两者兼有。
 Tokenizer 会根据所选方式将内容存储为对应的数据结构。`,
-    filenameEmbdWeight: '文件名嵌入权重',
     parserMethod: '解析方法',
     tableResultType: '表格返回形式',
     markdownImageResponseType: '图片返回形式',
@@ -824,6 +852,7 @@ Tokenizer 会根据所选方式将内容存储为对应的数据结构。`,
         metadata: `从给定内容中提取重要的结构化信息。仅输出有效的 JSON 字符串，不包含任何附加文本。如果未找到重要的结构化信息，则输出一个空的 JSON 对象：{}。
 
 重要的结构化信息可能包括：姓名、日期、地点、事件、关键事实、数字数据或其他可提取实体。`,
+        toc: '',
       },
       user: {
         keywords: `文本内容
@@ -833,6 +862,7 @@ Tokenizer 会根据所选方式将内容存储为对应的数据结构。`,
         summary: `要总结的文本：
 [在此处插入文本]`,
         metadata: `内容：[在此处插入内容]`,
+        toc: `[在此处插入文本]`,
       },
     },
     cancel: '取消',
@@ -888,6 +918,8 @@ Tokenizer 会根据所选方式将内容存储为对应的数据结构。`,
       security: '安全配置',
       schema: '模式',
       response: '响应',
+      immediately: '受理响应',
+      streaming: '最终响应',
       executionMode: '执行模式',
       executionModeTip:
         'Accepted Response：请求校验通过后立即返回接收成功响应，工作流在后台异步执行；Final Response：系统在工作流执行完成后返回最终处理结果',
@@ -922,5 +954,40 @@ Tokenizer 会根据所选方式将内容存储为对应的数据结构。`,
     },
     saveToMemory: '保存到Memory',
     retrievalFrom: '检索来源',
+    // ---- 0.8.20 裸键清偿：en 侧存量键的 zh 回填（键集对齐，无代码引用差异）----
+    Days: '天数',
+    createPipeline: '摄取管线',
+    datatype: 'HTTP 请求的 MIME 类型',
+    descriptionPlaceholder: '请输入描述',
+    failed: '失败',
+    footer: {
+      profile: '版权所有 @ React',
+    },
+    imageParseMethodOptions: {
+      ocr: 'OCR',
+    },
+    infor: '信息',
+    ingestionPipeline: '摄取管线',
+    layout: {
+      chat: '对话',
+      file: '文件',
+      knowledge: '知识库',
+    },
+    lineBreak: '换行',
+    noDataToExport: '没有可导出的数据',
+    rewrite: '改写',
+    searchAgentPlaceholder: '搜索智能体',
+    success: '成功',
+    variableExtract: '变量',
+    variableExtractDescription: '在整个会话中提取用户信息并存入全局变量。',
+    variables: '变量',
+    variablesTip:
+      '将需要清除的 json 键变量的值设为空即可清除，例如：{"UserCode":""}',
+    tokenizerFieldsOptions: {
+      keywords: '关键词',
+      questions: '问题',
+      summary: '增强上下文',
+      text: '处理后的文本',
+    },
   },
 };

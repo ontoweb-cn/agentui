@@ -101,6 +101,7 @@ export default {
       usersTruncated: '仅显示前 5000 条，请用搜索缩小范围',
     },
     common: {
+      automatic: '自动',
       confirm: '确定',
       back: '返回',
       noResults: '未查到结果',
@@ -1164,6 +1165,8 @@ NER：使用 spaCy NER 和基于规则的关键词提取来抽取实体和关系
       namePlaceholder: '例如 贾维斯简历',
       assistantAvatar: '助理头像',
       language: '语言',
+      languageTip:
+        '对话时使用的语言。改写问题组件会用它把用户提问改写为该语言。',
       emptyResponse: '空回复',
       emptyResponsePlaceholder: '在知识库中未找到您要寻找的答案！',
       emptyResponseTip: `如果在知识库中没有检索到用户的问题，它将使用它作为答案。 如果您希望 LLM 在未检索到任何内容时提出自己的意见，请将此留空。`,
