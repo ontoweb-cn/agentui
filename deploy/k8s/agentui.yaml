@@ -71,11 +71,13 @@ spec:
           env:
             # 网关化拓扑(2026-10-14 决策):三后端经 ai.wust.edu.cn 公网网关访问,
             # 集群需放行 egress 443(前提核验见 deploy/cluster-rollout.md)
-            # intellect-rag(Python API/admin):https + 路径,经 RAG_*_UPSTREAM 注入
+            # intellect-rag(Python API/admin):4.4.1 公网收口(2026-12-30)——
+            # 集群内调用改走内网 svc(实测通);公网摘除(rag 撤 NodePort + 网络中心
+            # 摘 LB)以此就绪为前置。team 后端(INTELLECT_ENTERPRISE_BASE_URL)不变。
             - name: RAG_API_UPSTREAM
-              value: https://ai.wust.edu.cn/intellect-kb
+              value: http://intellect-rag.intellect.svc.cluster.local/intellect-kb
             - name: RAG_ADMIN_UPSTREAM
-              value: https://ai.wust.edu.cn/intellect-kb
+              value: http://intellect-rag.intellect.svc.cluster.local/intellect-kb
             # BFF 直连 RAG 的基址：跨命名空间必须用 FQDN，且 RAG 挂载在
             # /intellect-kb 基础路径下；缺省会回落 http://localhost:9380 导致 502。
             - name: INTELLECT_RAG_URL

@@ -700,6 +700,19 @@ authRoutes.post('/auth/register', async (c) => {
   const backendStore = c.get('backendStore');
   const authMode = getAuthMode(backendStore, c.get('harnessStore'), tenantId);
 
+  // 渗透整改 4.18.1（2026-12-30）：注册门，缺省 fail-closed——
+  // BFF_AUTH_REGISTER_ENABLED=true 才开放；企业模式还须携带非空邀请码
+  // （有效性由 intellect-team 网关裁决）。社区模式开启后维持透传 RAG。
+  if (process.env.BFF_AUTH_REGISTER_ENABLED !== 'true') {
+    return c.json(
+      fail(
+        403,
+        'Registration is disabled. Please use SSO login or contact the administrator.',
+      ),
+      403,
+    );
+  }
+
   if (authMode === 'intellect-enterprise') {
     // 企业版:调 intellect-team POST /api/members/register
     const { login_name, email, password, display_name, nickname, invite_code } =
@@ -724,6 +737,13 @@ authRoutes.post('/auth/register', async (c) => {
         400,
       );
     }
+    // 企业模式强制邀请码（4.18.1）：无码一律 403，防匿名自注册。
+    if (!invite_code || invite_code.trim() === '') {
+      return c.json(
+        fail(403, 'Registration requires an invite code: 请向管理员获取邀请码后重试'),
+        403,
+      );
+    }
 
     const backend = getEnterpriseBackend(
       backendStore,
@@ -745,8 +765,7 @@ authRoutes.post('/auth/register', async (c) => {
           password,
           display_name: resolvedDisplayName,
           email,
-          // 邀请码透传:是否必填由网关部署裁决(生产环境要求时前端表单提供),
-          // BFF 不做硬校验,缺省不下发该字段
+          // 邀请码透传:4.18.1 起企业模式强制携带(BFF 门校验非空),有效性由网关裁决
           ...(typeof invite_code === 'string' && invite_code.trim() !== ''
             ? { invite_code: invite_code.trim() }
             : {}),

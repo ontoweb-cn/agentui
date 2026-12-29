@@ -1,6 +1,6 @@
 {
   "name": "intellect-agentui",
-  "version": "0.8.21",
+  "version": "0.8.22",
   "private": true,
   "description": "Intellect AgentUI - Agent Harness frontend for Intellect",
   "type": "module",

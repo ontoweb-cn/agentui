@@ -125,6 +125,8 @@ describe('auth 路由 (P4b US1)', () => {
     process.env.INTELLECT_RAG_URL = 'http://mock-rag:9380';
     // 渠道登录用例默认开启 SSO；关闭场景在各自用例内 delete。
     process.env.BFF_SSO_ENABLED = 'true';
+    // 注册门（4.18.1）：默认开启，透传类用例维持原语义；关闭/无邀请码场景在各自用例内覆盖。
+    process.env.BFF_AUTH_REGISTER_ENABLED = 'true';
   });
 
   afterEach(() => {
@@ -753,6 +755,7 @@ describe('auth 路由 (P4b US1)', () => {
         password: 'pw123',
         display_name: 'New User',
         email: 'new@enterprise.com',
+        invite_code: 'inv-e2e-1',
       }),
     });
 
@@ -765,6 +768,7 @@ describe('auth 路由 (P4b US1)', () => {
           password: 'pw123',
           display_name: 'New User',
           email: 'new@enterprise.com',
+          invite_code: 'inv-e2e-1',
         }),
       }),
     );
@@ -845,6 +849,7 @@ describe('auth 路由 (P4b US1)', () => {
         login_name: 'invited',
         password: 'pw123',
         display_name: 'Invited User',
+        invite_code: 'inv-bad',
       }),
     });
 
@@ -909,6 +914,7 @@ describe('auth 路由 (P4b US1)', () => {
         email: 'nick@enterprise.com',
         password: 'pw',
         nickname: 'NickName',
+        invite_code: 'inv-3',
       }),
     });
 
@@ -921,6 +927,7 @@ describe('auth 路由 (P4b US1)', () => {
           password: 'pw',
           display_name: 'NickName',
           email: 'nick@enterprise.com',
+          invite_code: 'inv-3',
         }),
       }),
     );
@@ -946,6 +953,7 @@ describe('auth 路由 (P4b US1)', () => {
         login_name: 'existing',
         password: 'pw',
         display_name: 'Dup',
+        invite_code: 'inv-4',
       }),
     });
 
@@ -953,6 +961,56 @@ describe('auth 路由 (P4b US1)', () => {
     const body = await resp.json();
     expect(body.code).toBe(409);
     expect(body.message).toContain('Registration conflict');
+  });
+
+  it('US2/4.18.1:注册门关闭（env 未设）→ 403 不透传', async () => {
+    delete process.env.BFF_AUTH_REGISTER_ENABLED;
+    const backendStore = createMockBackendStore([enterpriseTenant]);
+    const app = createApp(backendStore);
+
+    const fetchMock = vi.spyOn(globalThis, 'fetch');
+
+    const resp = await app.request('/auth/register', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-enterprise',
+      },
+      body: JSON.stringify({
+        login_name: 'x',
+        password: 'p',
+        display_name: 'X',
+        invite_code: 'inv-1',
+      }),
+    });
+
+    expect(resp.status).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('US2/4.18.1:企业版注册缺邀请码 → 403（门开也拒）', async () => {
+    const backendStore = createMockBackendStore([enterpriseTenant]);
+    const app = createApp(backendStore);
+
+    const fetchMock = vi.spyOn(globalThis, 'fetch');
+
+    const resp = await app.request('/auth/register', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Backend-Id': 'tenant-enterprise',
+      },
+      body: JSON.stringify({
+        login_name: 'x',
+        password: 'p',
+        display_name: 'X',
+      }),
+    });
+
+    expect(resp.status).toBe(403);
+    const body = await resp.json();
+    expect(body.message).toContain('invite code');
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('US2:企业版注册开关关闭 → 403', async () => {
@@ -975,6 +1033,7 @@ describe('auth 路由 (P4b US1)', () => {
         login_name: 'x',
         password: 'p',
         display_name: 'X',
+        invite_code: 'inv-2',
       }),
     });
 
@@ -1001,6 +1060,7 @@ describe('auth 路由 (P4b US1)', () => {
         login_name: 'x',
         password: 'p',
         display_name: 'X',
+        invite_code: 'inv-5',
       }),
     });
 
