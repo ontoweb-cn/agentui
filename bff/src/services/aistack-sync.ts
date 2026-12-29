@@ -693,15 +693,24 @@ async function runGuardedCycle(
               signal: AbortSignal.timeout(GATEWAY_FETCH_TIMEOUT_MS),
             });
             const text = await res.text().catch(() => '');
-            let data: unknown = null;
+            let parsed: unknown = null;
             try {
-              data = text ? JSON.parse(text) : null;
+              parsed = text ? JSON.parse(text) : null;
             } catch {
-              data = null;
+              parsed = null;
             }
-            const envelopeCode = (data as { code?: unknown } | null)?.code;
+            // rag-go 信封={code,message,data}：调用方(reconcileKbCatalog)要的是
+            // 裸数组——在此单点解包 data（2026-12-29：不解包则 providers/instances
+            // 列表恒读空，hasProvider 恒 false→每轮 PUT 撞 already-exists）。
+            const envelope = parsed as {
+              code?: unknown;
+              data?: unknown;
+            } | null;
+            const envelopeCode = envelope?.code;
             const ok =
               res.ok && (envelopeCode === undefined || envelopeCode === 0);
+            const data: unknown =
+              envelopeCode === undefined ? parsed : (envelope?.data ?? null);
             return {
               ok,
               status: res.status,
