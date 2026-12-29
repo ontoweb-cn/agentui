@@ -17,14 +17,21 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import esbuild from 'esbuild';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
-// ---- 1. 语言包键集（Node24 原生 TS 类型剥离直取源文件，不依赖构建产物）----
+// ---- 1. 语言包键集（esbuild 转译直取 .ts 源，不依赖构建产物）----
+// 不用 Node 原生类型剥离：CI 与本地 node 版本不一致（Jenkins v20 无
+// --experimental-strip-types），静默 import 失败会把键集置空、守卫全量假阳
+// （v0.8.20 首次 tag 出图被此阻断）。
 async function loadLocale(rel) {
-  const mod = await import(pathToFileURL(path.join(ROOT, rel)).href);
+  const src = readFileSync(path.join(ROOT, rel), 'utf8');
+  const out = await esbuild.transform(src, { loader: 'ts', format: 'esm' });
+  const url = 'data:text/javascript;base64,' + Buffer.from(out.code).toString('base64');
+  const mod = await import(url);
   return mod.default ?? mod;
 }
 const deepMerge = (target, src) => {
@@ -44,20 +51,32 @@ const flatten = (o, p = '') =>
 
 const packs = { zh: {}, en: {} };
 for (const [lng, merged] of Object.entries(packs)) {
-  // 同 namespace 合并序与运行时一致：canvas 插件词条 + 主应用 + ee overlay（存在才并）。
-  // 注意主应用/ee 的 default export 多包一层 `translation` 键（addResourceBundle 时才归位），
-  // canvas 插件不包——此处统一解包归一。
-  const sources = [
+  // 同 namespace 合并序与运行时一致：canvas 插件词条 + 主应用（必需源，失败即退）
+  // + ee overlay（可选源，不存在才跳）。必需源加载失败绝不可静默——键集置空会让
+  // 守卫全量假阳/假阴。
+  // 注意主应用/ee 的 default export 多包一层 `translation` 键（addResourceBundle
+  // 时才归位），canvas 插件不包——此处统一解包归一。
+  const required = [
     `packages/canvas-plugin/src/i18n/${lng}.ts`,
     `src/locales/${lng}.ts`,
-    `src/ee/locales/${lng}-private.ts`,
   ];
-  for (const rel of sources) {
-    try {
-      const raw = await loadLocale(rel);
+  const optional = [`src/ee/locales/${lng}-private.ts`];
+  for (const [rels, isOptional] of [
+    [required, false],
+    [optional, true],
+  ]) {
+    for (const rel of rels) {
+      let raw;
+      try {
+        raw = await loadLocale(rel);
+      } catch (e) {
+        if (isOptional && /ERR_MODULE_NOT_FOUND|ENOENT|Cannot find module/.test(String(e?.message ?? e))) {
+          continue;
+        }
+        console.error(`[locale-coverage] ❌ 语言包加载失败 ${rel}: ${e?.message ?? e}`);
+        process.exit(1);
+      }
       deepMerge(merged, raw.translation && typeof raw.translation === 'object' ? raw.translation : raw);
-    } catch {
-      /* ee overlay 等可选源不存在时跳过 */
     }
   }
 }
