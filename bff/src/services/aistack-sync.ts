@@ -358,11 +358,14 @@ async function reconcileKbCatalog(
   // 写(provider 缺→建;实例缺→单调用多模型;实例在→逐模型补)
   let wrote = false;
   if (!hasProvider) {
-    const r = await rag('POST', `${base}/api/v1/providers`, {
+    // rag-go 契约：建租户 provider 行是 PUT /api/v1/providers（providers.go:162
+    // handleAddProvider，body={provider_name}）；POST 在该路径不存在（404，
+    // 2026-12-29 生产实测——wave2 自 Go 迁移切换后此腿一直断裂）。
+    const r = await rag('PUT', `${base}/api/v1/providers`, {
       provider_name: KB_PROVIDER_NAME,
     });
     if (!r.ok) {
-      kb.errors.push(`kb provider POST 失败: HTTP ${r.status} ${r.message}`);
+      kb.errors.push(`kb provider PUT 失败: HTTP ${r.status} ${r.message}`);
       return wrote;
     }
     wrote = true;
