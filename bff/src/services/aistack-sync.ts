@@ -234,7 +234,8 @@ export interface SyncCycleDeps {
   >;
   /**
    * wave2 可选:kb 三表(直连 rag-go)读改写。生产接线在 runGuardedCycle
-   * (resolveRagToken→显式 Authorization;tests 注入桩)。
+   * (X-Intellect-Service-Token 优先←BFF_RAG_SERVICE_TOKEN,缺省回落
+   * resolveRagToken→显式 Authorization;tests 注入桩)。
    */
   ragFetch?: (
     method: string,
@@ -663,14 +664,24 @@ async function runGuardedCycle(
                 );
               }
             }
-            const token =
-              (await resolveRagToken()) ||
-              process.env.HARNESS_INTELLECT_RAG_ADMIN_TOKEN ||
-              '';
-            if (token && !identityRaw) {
-              headers['Authorization'] = token.startsWith('Bearer')
-                ? token
-                : `Bearer ${token}`;
+            // 4.4.1 Phase 2 钥匙接线（2026-12-29）：rag-go RAG_GO_API_KEY 激活后，
+            // 本后台任务与 proxy.ts 同构持共享服务令牌（gatewayKeyOK 通道 2，
+            // X-Intellect-Service-Token），身份头可并存。生产曾裸奔 401
+            // （aistack-sync 定时tick，RAG_IDENTITY_HEADERS/HARNESS token 皆未配）。
+            const serviceToken =
+              process.env.BFF_RAG_SERVICE_TOKEN?.trim() || '';
+            if (serviceToken) {
+              headers['X-Intellect-Service-Token'] = serviceToken;
+            } else {
+              const token =
+                (await resolveRagToken()) ||
+                process.env.HARNESS_INTELLECT_RAG_ADMIN_TOKEN ||
+                '';
+              if (token && !identityRaw) {
+                headers['Authorization'] = token.startsWith('Bearer')
+                  ? token
+                  : `Bearer ${token}`;
+              }
             }
             const res = await fetch(url, {
               method,
