@@ -248,7 +248,8 @@ describe('wave2 kb 目录 reconcile', () => {
       if (url.endsWith('/api/v1/providers') && method === 'GET') {
         return json(state.providers);
       }
-      if (url.endsWith('/api/v1/providers') && method === 'POST') {
+      // rag-go 契约：建租户 provider 行 = PUT /api/v1/providers（providers.go:162）
+      if (url.endsWith('/api/v1/providers') && method === 'PUT') {
         state.providers.push(body as { name: string });
         return json(body);
       }
@@ -341,10 +342,10 @@ describe('wave2 kb 目录 reconcile', () => {
       'GLM-9B',
       'qwen3-embedding-4b',
     ]);
-    const provPost = stub.calls.find(
-      (c) => c.method === 'POST' && c.url.endsWith('/api/v1/providers'),
+    const provPut = stub.calls.find(
+      (c) => c.method === 'PUT' && c.url.endsWith('/api/v1/providers'),
     );
-    expect(provPost?.body).toEqual({ provider_name: 'GPUStack' });
+    expect(provPut?.body).toEqual({ provider_name: 'GPUStack' });
     const instPost = stub.calls.find(
       (c) => c.method === 'POST' && /\/instances$/.test(c.url),
     );
