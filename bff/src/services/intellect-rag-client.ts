@@ -1,4 +1,5 @@
 import { resolveRagBaseUrl } from '../utils/rag-base-url';
+import { assertEndpointAllowed } from './endpoint-guard';
 import { fetchWithRagToken } from './rag-fetch';
 
 // ---------------------------------------------------------------------------
@@ -89,6 +90,10 @@ export async function proxy(
   const upstreamPath = `/api/v1/${path}`;
   const origin = resolveRagBaseUrl(upstreamPath, req.ragBaseUrl);
   const url = `${origin}${upstreamPath}${req.query}`;
+
+  // 4.4.20：proxy 出站前对最终目标（含 RAG_GO_RULES 覆盖后的 origin）做主机
+  // 策略二次复核——不在白名单/私网目标一律不建立连接（抛出后由路由层 502）。
+  await assertEndpointAllowed(url);
 
   // 复制请求头,删除 host 与客户端可能注入的 X-Intellect-* / Authorization 头。
   // Authorization 由 fetchWithRagToken 统一注入(动态 token 优先,降级 env var),

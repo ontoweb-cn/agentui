@@ -46,6 +46,28 @@ export const MODEL_MANAGEMENT_PATH_RE = /^(providers|models)(\/|$)/;
 
 export const proxyRoutes = new Hono<{ Variables: ProxyVariables }>();
 
+/**
+ * 4.4.28：文档预览路径标识（GET /documents/{id}/preview）。
+ * 预览响应统一加 CSP sandbox + attachment，阻断存储型 XSS 的同源脚本执行。
+ */
+const DOCUMENT_PREVIEW_PATH_RE = /^documents\/[^/]+\/preview$/;
+
+export function isDocumentPreviewPath(relativePath: string): boolean {
+  return DOCUMENT_PREVIEW_PATH_RE.test(relativePath);
+}
+
+function finalizeUpstreamResponse(
+  upstream: Response,
+  relativePath: string,
+): Response {
+  const out = streamResponse(upstream);
+  if (isDocumentPreviewPath(relativePath)) {
+    out.headers.set('Content-Security-Policy', "sandbox; default-src 'none'");
+    out.headers.set('Content-Disposition', 'attachment');
+  }
+  return out;
+}
+
 // Hono catch-all:匹配 /proxy/v1/* 任意子路径(含多段,如 /proxy/v1/agents/123/sessions)
 proxyRoutes.all('/proxy/v1/*', async (c) => {
   const startedAt = Date.now();
@@ -300,5 +322,5 @@ proxyRoutes.all('/proxy/v1/*', async (c) => {
   }
 
   // 透传上游响应:共享 streamResponse 工具(hono/node-server 处理 transfer-encoding)
-  return streamResponse(upstream);
+  return finalizeUpstreamResponse(upstream, relativePath);
 });

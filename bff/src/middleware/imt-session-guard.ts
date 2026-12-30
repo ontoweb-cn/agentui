@@ -20,6 +20,7 @@
 import type { Context, Next } from 'hono';
 import { getCookie } from 'hono/cookie';
 
+import { resolveAuthMode } from '../services/auth-mode';
 import { AUTH_COOKIE_NAME } from '../types/auth';
 import { isImtCanvasAgentsEnabled } from '../utils/feature-flags';
 
@@ -41,6 +42,21 @@ const verdictCache = new Map<string, CacheEntry>();
 /** 测试辅助:清空验证缓存。 */
 export function clearImtSessionCache(): void {
   verdictCache.clear();
+}
+
+/**
+ * 按 token 失效会话校验缓存（4.4.27 会议撤销一致性）。
+ * key 形如 `${baseUrl}|${token}`；登出 / auth/me 401 时调用，
+ * 使已撤销 token 立即失效而不是等待 60s 正向缓存过期。
+ */
+export function invalidateImtSessionToken(token: string): void {
+  if (!token) return;
+  const suffix = `|${token}`;
+  for (const key of Array.from(verdictCache.keys())) {
+    if (key.endsWith(suffix)) {
+      verdictCache.delete(key);
+    }
+  }
 }
 
 function cacheGet(key: string): boolean | undefined {
@@ -107,7 +123,7 @@ export async function validateImtToken(
  * 对陈旧实例校验会把合法 admin 误判 401;无就绪实例时回退首个配置
  * (token 未就绪仍可reachable,只是没人用它的 admin token)。
  */
-function resolveEnterpriseBaseUrl(c: Context): string | null {
+export function resolveEnterpriseBaseUrl(c: Context): string | null {
   const store = c.get('harnessStore') as
     | {
         list?: () => Array<{ type?: string; endpoint?: string }>;
@@ -118,24 +134,32 @@ function resolveEnterpriseBaseUrl(c: Context): string | null {
   if (ready?.endpoint) {
     return ready.endpoint;
   }
-  const cfg = store?.listConfigs?.().find((b) => b.type === 'intellect-enterprise');
+  const cfg = store
+    ?.listConfigs?.()
+    .find((b) => b.type === 'intellect-enterprise');
   return cfg?.endpoint ?? null;
 }
 
-export type ImtSessionCheck = { ok: true } | { ok: false; status: 401 | 502 | 503; message: string };
+export type ImtSessionCheck =
+  | { ok: true }
+  | { ok: false; status: 401 | 502 | 503; message: string };
 
 /**
  * 校验 imt_token(含 60s/10s 缓存与 fail-closed 语义)。
  * 供 requireValidImtSession 与 wizard setup 管理分支共用,拒绝时携带
  * 具体 status(401 无效 / 502 认证源不可达 / 503 无可用的 enterprise backend)。
  */
-export async function checkImtSession(c: Context, token: string): Promise<ImtSessionCheck> {
+export async function checkImtSession(
+  c: Context,
+  token: string,
+): Promise<ImtSessionCheck> {
   const baseUrl = resolveEnterpriseBaseUrl(c);
   if (!baseUrl) {
     return {
       ok: false,
       status: 503,
-      message: 'No intellect-enterprise backend configured for session validation',
+      message:
+        'No intellect-enterprise backend configured for session validation',
     };
   }
 
@@ -146,7 +170,11 @@ export async function checkImtSession(c: Context, token: string): Promise<ImtSes
     return { ok: true };
   }
   if (cached === false) {
-    return { ok: false, status: 401, message: 'Unauthorized: invalid session token' };
+    return {
+      ok: false,
+      status: 401,
+      message: 'Unauthorized: invalid session token',
+    };
   }
 
   const verdict = await validateImtToken(token, baseUrl);
@@ -155,9 +183,17 @@ export async function checkImtSession(c: Context, token: string): Promise<ImtSes
     return { ok: true };
   }
   if (verdict === 'invalid') {
-    return { ok: false, status: 401, message: 'Unauthorized: invalid session token' };
+    return {
+      ok: false,
+      status: 401,
+      message: 'Unauthorized: invalid session token',
+    };
   }
-  return { ok: false, status: 502, message: 'Session validation backend unreachable (fail-closed)' };
+  return {
+    ok: false,
+    status: 502,
+    message: 'Session validation backend unreachable (fail-closed)',
+  };
 }
 
 export const requireValidImtSession = async (
@@ -168,14 +204,49 @@ export const requireValidImtSession = async (
     return next();
   }
   const path = c.req.path;
-  if (EXEMPT_PATHS.has(path) || EXEMPT_PREFIXES.some((p) => path.startsWith(p))) {
+  if (
+    EXEMPT_PATHS.has(path) ||
+    EXEMPT_PREFIXES.some((p) => path.startsWith(p))
+  ) {
     return next();
+  }
+
+  // 4.4.27：认证模式一致性——主后端类型推导为社区版时，imt_token Cookie 不再
+  // 作为凭据（与 /auth/me 社区分支口径一致），否则会出现 auth/me 401 但
+  // proxy/v1 仍 200 的撤销不一致。仅在 backendStore 存在且租户可解析时判定，
+  // 保持既有最小上下文（单测）行为不变。
+  const backendStore = c.get('backendStore') as
+    | { getBackend?: (id: string) => unknown }
+    | undefined;
+  const harnessStoreForMode = c.get('harnessStore') as
+    | Parameters<typeof resolveAuthMode>[1]
+    | undefined;
+  if (backendStore?.getBackend && harnessStoreForMode) {
+    const backendId = c.req.header('X-Backend-Id') || '0';
+    const tenant = backendStore.getBackend(backendId) as
+      | Parameters<typeof resolveAuthMode>[0]
+      | undefined;
+    if (
+      tenant &&
+      resolveAuthMode(tenant, harnessStoreForMode) !== 'intellect-enterprise'
+    ) {
+      return c.json(
+        {
+          code: 401,
+          message: 'Unauthorized: session invalid for current auth mode',
+        },
+        401,
+      );
+    }
   }
 
   const token = getCookie(c, AUTH_COOKIE_NAME);
   if (!token) {
     // 正常流程下 authMiddleware 已保证 cookie 存在;此处兜底
-    return c.json({ code: 401, message: 'Unauthorized: missing session cookie' }, 401);
+    return c.json(
+      { code: 401, message: 'Unauthorized: missing session cookie' },
+      401,
+    );
   }
 
   const check = await checkImtSession(c, token);

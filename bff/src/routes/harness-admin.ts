@@ -20,19 +20,27 @@
  */
 
 import { Hono, type Context } from 'hono';
-import type { HarnessStore } from '../types/stores';
-import type { BackendStore } from '../types/stores';
+import { ADMIN_MEMBER_INFO_KEY } from '../middleware/admin-role';
+import { clearImtSessionCache } from '../middleware/imt-session-guard';
 import type { IAdapterRegistry } from '../services/adapter-registry-types';
-import type { ITokenVault } from '../services/token-vault';
-import type { HarnessStoreListConfigs, HarnessBackendWithStatus, HarnessBackendForm } from '../types/harness-admin';
-import type { HarnessBackendConfig } from '../types/harness';
-import { VALIDATION_RULES } from '../types/harness-admin';
-import { validateForm, firstError } from '../services/harness-admin-validation';
+import { endpointRejectReason } from '../services/endpoint-guard';
+import { firstError, validateForm } from '../services/harness-admin-validation';
+import { emitHarnessAudit } from '../services/harness-audit';
+import { memberIdCache } from '../services/member-id-cache';
 import { buildCompanionRagConfig } from '../services/rag-plugin-backend';
+import type { ITokenVault } from '../services/token-vault';
+import type { HarnessBackendConfig } from '../types/harness';
+import type {
+  HarnessBackendForm,
+  HarnessBackendWithStatus,
+  HarnessStoreListConfigs,
+} from '../types/harness-admin';
+import { VALIDATION_RULES } from '../types/harness-admin';
+import type { BackendStore, HarnessStore } from '../types/stores';
 // spec-010 v8 修改 6 (D2):backend 切换/删除时校验 RunRegistry 活跃 run
 import {
-  hasActiveRuns,
   getActiveRunCount,
+  hasActiveRuns,
   hasRunsForBackend,
 } from '../services/run-registry';
 
@@ -43,7 +51,9 @@ interface HarnessAdminVariables {
   tokenVault?: ITokenVault;
 }
 
-export const harnessAdminRoutes = new Hono<{ Variables: HarnessAdminVariables }>();
+export const harnessAdminRoutes = new Hono<{
+  Variables: HarnessAdminVariables;
+}>();
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -89,10 +99,47 @@ function withStatus(
 }
 
 function ragEndpointError(ragEndpoint: string | undefined): string | null {
-  if (!ragEndpoint?.trim() || !VALIDATION_RULES.endpoint.pattern.test(ragEndpoint.trim())) {
+  if (
+    !ragEndpoint?.trim() ||
+    !VALIDATION_RULES.endpoint.pattern.test(ragEndpoint.trim())
+  ) {
     return 'intellect-enterprise 类型必须提供合法 ragEndpoint(http/https URL)';
   }
   return null;
+}
+
+/**
+ * 4.4.22：管理面响应裁剪——移除敏感字段（环境变量名引用、内部租户 id 等）。
+ * endpoint / ragEndpoint 保留：管理员编辑表单必需；成员/匿名已被 admin 门拒绝。
+ */
+const SENSITIVE_RESPONSE_KEYS = [
+  'adminTokenEnvVar',
+  'projectTokenEnvVar',
+  'intellectTenantId',
+  'allowEmptyToken',
+  'credentialKind',
+  'comment',
+] as const;
+
+function publicConfigView(
+  cfg: HarnessBackendWithStatus,
+): Record<string, unknown> {
+  const copy: Record<string, unknown> = { ...cfg };
+  for (const key of SENSITIVE_RESPONSE_KEYS) {
+    delete copy[key];
+  }
+  return copy;
+}
+
+/** 当前操作者（admin 门注入；路由级单测无中间件时为 null）。 */
+function auditActor(c: Context): {
+  memberId: string | null;
+  role: string | null;
+} {
+  const info = c.get(ADMIN_MEMBER_INFO_KEY) as
+    | { memberId?: string; role?: string }
+    | undefined;
+  return { memberId: info?.memberId ?? null, role: info?.role ?? null };
 }
 
 function upsertCompanion(
@@ -181,7 +228,7 @@ harnessAdminRoutes.get('/admin/harness-backends', (c) => {
   const configs = store.listConfigs();
   const readyBackends = store.list(); // 仅就绪(含 token,但下面只用 id)
   const data = configs.map((cfg) => withStatus(cfg, readyBackends, configs));
-  return c.json(ok(data));
+  return c.json(ok(data.map(publicConfigView)));
 });
 
 // ---------------------------------------------------------------------------
@@ -215,6 +262,14 @@ harnessAdminRoutes.post('/admin/harness-backends', async (c) => {
     return c.json(fail(400, firstError(result)), 400);
   }
 
+  // 4.4.20：endpoint 主机策略（白名单/私网拒绝）
+  const endpointReject = await endpointRejectReason(
+    String(body.endpoint ?? ''),
+  );
+  if (endpointReject) {
+    return c.json(fail(400, endpointReject), 400);
+  }
+
   const form = body as HarnessBackendForm;
 
   // RAG 是 enterprise 插件,不接受独立新增。
@@ -233,6 +288,10 @@ harnessAdminRoutes.post('/admin/harness-backends', async (c) => {
     if (endpointErr) {
       return c.json(fail(400, endpointErr), 400);
     }
+    const ragReject = await endpointRejectReason(form.ragEndpoint!.trim());
+    if (ragReject) {
+      return c.json(fail(400, ragReject), 400);
+    }
     if (!form.ragApiKey?.trim()) {
       return c.json(
         fail(400, 'intellect-enterprise 类型必须提供 ragApiKey'),
@@ -242,7 +301,11 @@ harnessAdminRoutes.post('/admin/harness-backends', async (c) => {
   }
 
   // adminTokenEnvVar 始终由 BFF 自动生成(忽略前端传入,记录 warn)
-  warnIfAdminTokenEnvVarProvided('POST', form.id, body as Record<string, unknown>);
+  warnIfAdminTokenEnvVarProvided(
+    'POST',
+    form.id,
+    body as Record<string, unknown>,
+  );
   const adminTokenEnvVar = generateAdminTokenEnvVar(form.id);
 
   // 构造 HarnessBackendConfig(不含 token)
@@ -254,16 +317,25 @@ harnessAdminRoutes.post('/admin/harness-backends', async (c) => {
     adminTokenEnvVar,
     capabilities: form.capabilities,
     revision: 1,
-    ...(form.defaultForTenant !== undefined ? { defaultForTenant: form.defaultForTenant } : {}),
+    ...(form.defaultForTenant !== undefined
+      ? { defaultForTenant: form.defaultForTenant }
+      : {}),
   };
 
   let companion: HarnessBackendConfig | undefined;
   let nextConfigs = [...existing, newConfig];
-  if (form.type === 'intellect-enterprise' && form.ragEndpoint && form.ragApiKey) {
+  if (
+    form.type === 'intellect-enterprise' &&
+    form.ragEndpoint &&
+    form.ragApiKey
+  ) {
     const vault = getVault(c);
     if (!vault) {
       return c.json(
-        fail(500, 'RAG plugin API key 需要 Token Vault 支持,当前环境未配置 vault'),
+        fail(
+          500,
+          'RAG plugin API key 需要 Token Vault 支持,当前环境未配置 vault',
+        ),
         500,
       );
     }
@@ -296,7 +368,9 @@ harnessAdminRoutes.post('/admin/harness-backends', async (c) => {
   }
 
   const readyBackends = store.list();
-  return c.json(ok(withStatus(newConfig, readyBackends, nextConfigs)));
+  return c.json(
+    ok(publicConfigView(withStatus(newConfig, readyBackends, nextConfigs))),
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -324,6 +398,20 @@ harnessAdminRoutes.put('/admin/harness-backends/:id', async (c) => {
   const result = validateForm(formToValidate);
   if (!result.valid) {
     return c.json(fail(400, firstError(result)), 400);
+  }
+
+  // 4.4.20：endpoint 主机策略（白名单/私网拒绝）
+  const endpointReject = await endpointRejectReason(
+    String(body.endpoint ?? ''),
+  );
+  if (endpointReject) {
+    return c.json(fail(400, endpointReject), 400);
+  }
+  if (typeof body.ragEndpoint === 'string' && body.ragEndpoint.trim()) {
+    const ragReject = await endpointRejectReason(body.ragEndpoint.trim());
+    if (ragReject) {
+      return c.json(fail(400, ragReject), 400);
+    }
   }
 
   const form = formToValidate as HarnessBackendForm;
@@ -375,18 +463,29 @@ harnessAdminRoutes.put('/admin/harness-backends/:id', async (c) => {
     adminTokenEnvVar,
     capabilities: form.capabilities,
     revision: (prev.revision ?? 0) + 1,
-    ...(form.defaultForTenant !== undefined ? { defaultForTenant: form.defaultForTenant } : {}),
-    ...(prev.intellectTenantId ? { intellectTenantId: prev.intellectTenantId } : {}),
+    ...(form.defaultForTenant !== undefined
+      ? { defaultForTenant: form.defaultForTenant }
+      : {}),
+    ...(prev.intellectTenantId
+      ? { intellectTenantId: prev.intellectTenantId }
+      : {}),
     ...(prev.comment ? { comment: prev.comment } : {}),
     ...(prev.credentialKind ? { credentialKind: prev.credentialKind } : {}),
-    ...(prev.allowEmptyToken !== undefined ? { allowEmptyToken: prev.allowEmptyToken } : {}),
-    ...(prev.projectTokenEnvVar ? { projectTokenEnvVar: prev.projectTokenEnvVar } : {}),
+    ...(prev.allowEmptyToken !== undefined
+      ? { allowEmptyToken: prev.allowEmptyToken }
+      : {}),
+    ...(prev.projectTokenEnvVar
+      ? { projectTokenEnvVar: prev.projectTokenEnvVar }
+      : {}),
     ...(prev.ragBackendId ? { ragBackendId: prev.ragBackendId } : {}),
   };
 
   let nextConfigs = existing.map((cfg, i) => (i === idx ? updatedConfig : cfg));
   let companion: HarnessBackendConfig | undefined;
-  if (form.type === 'intellect-enterprise' && (form.ragEndpoint || form.ragApiKey)) {
+  if (
+    form.type === 'intellect-enterprise' &&
+    (form.ragEndpoint || form.ragApiKey)
+  ) {
     const ragEndpoint =
       form.ragEndpoint?.trim() ||
       existing.find((cfg) => cfg.id === prev.ragBackendId)?.endpoint;
@@ -399,7 +498,10 @@ harnessAdminRoutes.put('/admin/harness-backends/:id', async (c) => {
       const vault = getVault(c);
       if (!vault) {
         return c.json(
-          fail(500, 'RAG plugin API key 需要 Token Vault 支持,当前环境未配置 vault'),
+          fail(
+            500,
+            'RAG plugin API key 需要 Token Vault 支持,当前环境未配置 vault',
+          ),
           500,
         );
       }
@@ -429,7 +531,9 @@ harnessAdminRoutes.put('/admin/harness-backends/:id', async (c) => {
   }
 
   const readyBackends = store.list();
-  return c.json(ok(withStatus(updatedConfig, readyBackends, nextConfigs)));
+  return c.json(
+    ok(publicConfigView(withStatus(updatedConfig, readyBackends, nextConfigs))),
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -452,7 +556,10 @@ harnessAdminRoutes.delete('/admin/harness-backends/:id', async (c) => {
   const binding = isBackendBound(backendStore, id);
   if (binding.bound) {
     return c.json(
-      fail(409, `Backend "${id}" 已被 tenant "${binding.tenantId}" 绑定,请先解绑`),
+      fail(
+        409,
+        `Backend "${id}" 已被 tenant "${binding.tenantId}" 绑定,请先解绑`,
+      ),
       409,
     );
   }
@@ -473,7 +580,10 @@ harnessAdminRoutes.delete('/admin/harness-backends/:id', async (c) => {
 
   // spec-010 v8 修改 6 (D2):校验该 backend 是否有 run 记录(含已完成的),
   // 有任何 run 记录时软阻断删除,提示先清理或迁移。
-  if (hasRunsForBackend(id) || (companionId && hasRunsForBackend(companionId))) {
+  if (
+    hasRunsForBackend(id) ||
+    (companionId && hasRunsForBackend(companionId))
+  ) {
     return c.json(
       fail(409, '该 backend 仍有 run 记录,请先清理或迁移后再删除'),
       409,
@@ -518,7 +628,10 @@ harnessAdminRoutes.post('/admin/harness-backends/:id/switch', async (c) => {
     return c.json(fail(400, 'Request body must be JSON'), 400);
   }
 
-  const { tenantId, role } = body as { tenantId?: string; role?: 'primary' | 'canvas' };
+  const { tenantId, role } = body as {
+    tenantId?: string;
+    role?: 'primary' | 'canvas';
+  };
 
   if (!tenantId) {
     return c.json(fail(400, 'tenantId is required'), 400);
@@ -532,8 +645,21 @@ harnessAdminRoutes.post('/admin/harness-backends/:id/switch', async (c) => {
   // P2-M1 修复:语义为 backend 维度(单实例单租户模型下 backend ≡ tenant)
   if (hasActiveRuns(id)) {
     const count = getActiveRunCount(id);
+    const actor = auditActor(c);
+    emitHarnessAudit({
+      event: 'harness.backend.switch',
+      backendId: id,
+      tenantId,
+      role,
+      actorMemberId: actor.memberId,
+      actorRole: actor.role,
+      rejected: 'active_runs',
+    });
     return c.json(
-      fail(409, `Backend "${id}" 有 ${count} 个活跃 run,请等待完成或强制取消后再切换`),
+      fail(
+        409,
+        `Backend "${id}" 有 ${count} 个活跃 run,请等待完成或强制取消后再切换`,
+      ),
       409,
     );
   }
@@ -554,6 +680,23 @@ harnessAdminRoutes.post('/admin/harness-backends/:id/switch', async (c) => {
 
   // 失效 Adapter 缓存(切换后下次 getAdapter 创建新实例)
   registry.invalidate();
+
+  // 4.4.27：主后端切换可能改变认证模式推导结果，清空会话校验/成员缓存，
+  // 使旧模式下的缓存判定立即失效（不等待 60s TTL）。
+  if (role === 'primary') {
+    clearImtSessionCache();
+    memberIdCache.clear();
+  }
+
+  const actor = auditActor(c);
+  emitHarnessAudit({
+    event: 'harness.backend.switch',
+    backendId: id,
+    tenantId,
+    role,
+    actorMemberId: actor.memberId,
+    actorRole: actor.role,
+  });
 
   return c.json(ok(null, '切换成功'));
 });

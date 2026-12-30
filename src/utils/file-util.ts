@@ -117,16 +117,40 @@ async function fetchPreviewBlob(
   return blob;
 }
 
+function readBlobAsText(blob: Blob): Promise<string> {
+  if (typeof blob.text === 'function') {
+    return blob.text();
+  }
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.onerror = () =>
+      reject(reader.error ?? new Error('read blob failed'));
+    reader.readAsText(blob);
+  });
+}
+
 export async function previewHtmlFile(
   id: string,
   resource: 'document' | 'files' = 'document',
 ) {
   const blob = await fetchPreviewBlob(id, resource, FileMimeType.Html);
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.click();
-  URL.revokeObjectURL(url);
+  const html = await readBlobAsText(blob);
+  // 渗透整改 4.4.28：不再用 blob URL 同源导航（继承主域 Cookie/权限）。
+  // 改为无脚本沙箱 iframe（sandbox 空串 = 禁脚本/禁同源/禁表单/禁插件），
+  // srcdoc 渲染，文档内 <script> 不会执行。
+  const existing = document.getElementById('html-document-preview-frame');
+  if (existing) {
+    existing.remove();
+  }
+  const iframe = document.createElement('iframe');
+  iframe.id = 'html-document-preview-frame';
+  iframe.setAttribute('sandbox', '');
+  iframe.setAttribute('title', 'HTML document preview');
+  iframe.style.cssText =
+    'position:fixed;inset:0;width:100vw;height:100vh;border:0;background:#fff;z-index:2147483647';
+  iframe.srcdoc = html;
+  document.body.appendChild(iframe);
 }
 
 export const downloadFileFromBlob = (blob: Blob, name?: string) => {

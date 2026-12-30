@@ -685,6 +685,8 @@ describe('proxy chats 410 摘除（D-PYF-14，pyf14-15-fixes 2026-12-13）', () 
   beforeEach(() => {
     vi.clearAllMocks();
     delete process.env.BFF_ENABLE_IMT_CANVAS_AGENTS;
+    // 4.4.20：RULES 指向 127.0.0.1 测试桩，显式白名单放行（见 outline 用例）
+    process.env.BFF_ENDPOINT_ALLOWED_HOSTS = '127.0.0.1';
     stores = createStores();
     fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
@@ -694,6 +696,7 @@ describe('proxy chats 410 摘除（D-PYF-14，pyf14-15-fixes 2026-12-13）', () 
   });
 
   afterEach(() => {
+    delete process.env.BFF_ENDPOINT_ALLOWED_HOSTS;
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });

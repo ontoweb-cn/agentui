@@ -22,6 +22,7 @@ import { Hono } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { createHash, randomBytes } from 'node:crypto';
 import { AUTH_SESSION_KEY, getAuthSession } from '../middleware/auth-session';
+import { invalidateImtSessionToken } from '../middleware/imt-session-guard';
 import { resolveAuthMode } from '../services/auth-mode';
 import { verifyLogoutToken } from '../services/backchannel-logout';
 import {
@@ -51,6 +52,7 @@ import {
   recordImtSession,
   removeImtSessions,
 } from '../services/imt-session-map';
+import { memberIdCache } from '../services/member-id-cache';
 import { loadSsoConfig } from '../services/sso-config';
 import {
   buildIdpChainLoginUrl,
@@ -663,6 +665,10 @@ authRoutes.get('/auth/me', async (c) => {
   }
 
   if (resp.status === 401) {
+    // 4.4.27：上游明确判定会话已失效时，同步清理 BFF 侧会话/成员缓存，
+    // 避免 proxy/v1 在 60s 正向缓存窗口内仍放行同一 token。
+    invalidateImtSessionToken(session.token);
+    memberIdCache.invalidate(session.backendId || tenantId, session.token);
     return c.json(fail(401, 'Unauthorized'), 401);
   }
   if (!resp.ok) {
@@ -740,7 +746,10 @@ authRoutes.post('/auth/register', async (c) => {
     // 企业模式强制邀请码（4.18.1）：无码一律 403，防匿名自注册。
     if (typeof invite_code !== 'string' || invite_code.trim() === '') {
       return c.json(
-        fail(403, 'Registration requires an invite code: 请向管理员获取邀请码后重试'),
+        fail(
+          403,
+          'Registration requires an invite code: 请向管理员获取邀请码后重试',
+        ),
         403,
       );
     }
@@ -1103,6 +1112,8 @@ authRoutes.post('/auth/logout', async (c) => {
   } catch (err) {
     // 网络错误仍清 cookie(本地登出,与社区版行为一致:用户视角已登出)
     deleteCookie(c, AUTH_COOKIE_NAME, { path: AUTH_COOKIE_PATH });
+    invalidateImtSessionToken(enterpriseToken);
+    memberIdCache.invalidate(session?.backendId || tenantId, enterpriseToken);
     console.error(
       '[auth] intellect-team logout fetch error:',
       (err as Error).message,
@@ -1112,6 +1123,10 @@ authRoutes.post('/auth/logout', async (c) => {
 
   // 无论上游返回什么,都清 cookie(本地登出)
   deleteCookie(c, AUTH_COOKIE_NAME, { path: AUTH_COOKIE_PATH });
+  // 4.4.27：登出后立即失效 BFF 会话校验/成员缓存，同 token 再次访问
+  // proxy/v1 或 auth/me 立即 401，不等 60s 正向缓存过期。
+  invalidateImtSessionToken(enterpriseToken);
+  memberIdCache.invalidate(session?.backendId || tenantId, enterpriseToken);
 
   if (!resp.ok) {
     // 上游登出失败(token 已过期等),但本地 cookie 已清,返回成功(用户视角已登出)

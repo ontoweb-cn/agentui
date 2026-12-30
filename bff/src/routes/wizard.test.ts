@@ -2,21 +2,30 @@
 // Constitution Principle VII (Test-First): 覆盖 4 个端点 + SSRF 防护 + Token Security。
 // Mock HarnessStore + BackendStore + AdapterRegistry + TokenVault + safeFetch + validateTenantConfigs。
 
-import { describe, it, expect, beforeEach, beforeAll, afterAll, afterEach, vi } from 'vitest';
-import type { Mock } from 'vitest';
 import { Hono } from 'hono';
-import { sanitizeSsoProviderIds, wizardRoutes } from './wizard';
+import type { Mock } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { clearImtSessionCache } from '../middleware/imt-session-guard';
-import { authModeForBackendType, resolveAuthMode } from '../services/auth-mode';
-import { AUTH_COOKIE_NAME } from '../types/auth';
-import type { BootstrapTokenManager } from '../services/bootstrap-token';
-import type { HarnessStore } from '../types/stores';
-import type { BackendStore } from '../types/stores';
 import type { IAdapterRegistry } from '../services/adapter-registry-types';
-import type { ITokenVault, Credential } from '../services/token-vault';
+import { authModeForBackendType, resolveAuthMode } from '../services/auth-mode';
+import type { BootstrapTokenManager } from '../services/bootstrap-token';
+import { resetMemberIdCacheForTesting } from '../services/member-id-cache';
+import type { Credential, ITokenVault } from '../services/token-vault';
+import { AUTH_COOKIE_NAME } from '../types/auth';
+import type { HarnessBackend, HarnessBackendConfig } from '../types/harness';
 import type { HarnessStoreListConfigs } from '../types/harness-admin';
-import type { HarnessBackendConfig, HarnessBackend } from '../types/harness';
+import type { BackendStore, HarnessStore } from '../types/stores';
 import type { BffTenant } from '../types/tenant';
+import { sanitizeSsoProviderIds, wizardRoutes } from './wizard';
 
 // Mock ssrf-guard + tenant-validator (hoisted)
 vi.mock('../services/ssrf-guard', () => ({
@@ -34,9 +43,23 @@ vi.mock('../services/sso-providers', () => ({
   getLoginProviders: vi.fn(),
 }));
 
-import { safeFetch, isUrlSafe } from '../services/ssrf-guard';
-import { validateTenantConfigs, fetchTenantInfo } from '../services/tenant-validator';
 import { getLoginProviders } from '../services/sso-providers';
+import { isUrlSafe, safeFetch } from '../services/ssrf-guard';
+import {
+  fetchTenantInfo,
+  validateTenantConfigs,
+} from '../services/tenant-validator';
+
+// 4.4.20：测试夹具大量使用 localhost/127.0.0.1/x.example/example.com；为保持既有
+// 用例语义（验证 isUrlSafe / 选项表 / 业务逻辑），统一在白名单内放行这些主机。
+// 私网拒绝/白名单拒绝的专项用例在独立 describe 中不设白名单单独验证。
+beforeAll(() => {
+  process.env.BFF_ENDPOINT_ALLOWED_HOSTS =
+    'localhost,127.0.0.1,x.example,example.com,ent.test,rag.test,ai.wust.edu.cn';
+});
+afterAll(() => {
+  delete process.env.BFF_ENDPOINT_ALLOWED_HOSTS;
+});
 
 // ---------------------------------------------------------------------------
 // Test fixtures
@@ -48,11 +71,21 @@ const ragConfig: HarnessBackendConfig = {
   type: 'intellect-rag',
   endpoint: 'http://localhost:9380',
   adminTokenEnvVar: 'HARNESS_INTELLECT_RAG_ADMIN_TOKEN',
-  capabilities: { canvas: true, knowledgeBase: true, memory: true, mcp: false, multiTenant: false, modelManagement: false },
+  capabilities: {
+    canvas: true,
+    knowledgeBase: true,
+    memory: true,
+    mcp: false,
+    multiTenant: false,
+    modelManagement: false,
+  },
   defaultForTenant: true,
 };
 
-const ragBackend: HarnessBackend = { ...ragConfig, adminToken: 'rag-token-secret' };
+const ragBackend: HarnessBackend = {
+  ...ragConfig,
+  adminToken: 'rag-token-secret',
+};
 
 const tenant1: BffTenant = {
   id: 'tenant-1',
@@ -114,7 +147,8 @@ function createMockStores(
     registerFactory: vi.fn(),
     isReady: vi.fn(() => true),
     invalidate: invalidateMock,
-    getCanvasBackendForBackend: vi.fn() as unknown as IAdapterRegistry['getCanvasBackendForBackend'],
+    getCanvasBackendForBackend:
+      vi.fn() as unknown as IAdapterRegistry['getCanvasBackendForBackend'],
   };
 
   const vault: ITokenVault = {
@@ -124,7 +158,16 @@ function createMockStores(
     listBackendIds: vi.fn().mockResolvedValue([]),
   };
 
-  return { harnessStore, backendStore, registry, vault, loadMock, saveConfigMock, invalidateMock, setCredentialsMock };
+  return {
+    harnessStore,
+    backendStore,
+    registry,
+    vault,
+    loadMock,
+    saveConfigMock,
+    invalidateMock,
+    setCredentialsMock,
+  };
 }
 
 interface TestVariables {
@@ -134,7 +177,10 @@ interface TestVariables {
   tokenVault?: ITokenVault;
 }
 
-function createApp(stores: MockStores, bootstrapManager?: unknown): Hono<{ Variables: TestVariables }> {
+function createApp(
+  stores: MockStores,
+  bootstrapManager?: unknown,
+): Hono<{ Variables: TestVariables }> {
   const app = new Hono<{ Variables: TestVariables }>();
   app.use('*', async (c, next) => {
     c.set('harnessStore', stores.harnessStore as HarnessStore);
@@ -214,7 +260,13 @@ describe('wizard 路由 (B-3)', () => {
 
     it('hasEnterpriseBackend:configs 含企业后端(即使 token 未就绪)时为 true(v1.3 D5)', async () => {
       stores = createMockStores(
-        [{ ...ragConfig, id: 'intellect-enterprise-default', type: 'intellect-enterprise' }],
+        [
+          {
+            ...ragConfig,
+            id: 'intellect-enterprise-default',
+            type: 'intellect-enterprise',
+          },
+        ],
         [],
         [],
       );
@@ -266,7 +318,9 @@ describe('wizard 路由 (B-3)', () => {
       const body = await res.json();
       expect(body.options).toHaveLength(5);
 
-      const optionIds = body.options.map((o: { optionId: string }) => o.optionId);
+      const optionIds = body.options.map(
+        (o: { optionId: string }) => o.optionId,
+      );
       expect(optionIds).toEqual([
         'enterprise-sso',
         'enterprise-non-sso',
@@ -305,11 +359,15 @@ describe('wizard 路由 (B-3)', () => {
         headers: { Authorization: 'Bearer test' },
       });
       const body = await res.json();
-      const nonSsoCard = body.options.find((o: { optionId: string }) => o.optionId === 'enterprise-non-sso');
+      const nonSsoCard = body.options.find(
+        (o: { optionId: string }) => o.optionId === 'enterprise-non-sso',
+      );
       expect(nonSsoCard.description).toMatch(/member password/i);
       expect(nonSsoCard.description).not.toMatch(/SSO/);
 
-      const ssoCard = body.options.find((o: { optionId: string }) => o.optionId === 'enterprise-sso');
+      const ssoCard = body.options.find(
+        (o: { optionId: string }) => o.optionId === 'enterprise-sso',
+      );
       expect(ssoCard.setupProfile).toBe('enterprise-sso');
       expect(ssoCard.description).toMatch(/SSO/);
     });
@@ -384,20 +442,32 @@ describe('wizard 路由 (B-3)', () => {
       vi.mocked(validateTenantConfigs).mockResolvedValue(true);
       vi.mocked(getLoginProviders).mockResolvedValue({
         providers: [
-          { id: 'intellect-auth', displayName: '统一认证', icon: 'sso', clientId: 'c', authorizeUrl: 'u', scopes: 's' },
+          {
+            id: 'intellect-auth',
+            displayName: '统一认证',
+            icon: 'sso',
+            clientId: 'c',
+            authorizeUrl: 'u',
+            scopes: 's',
+          },
         ],
         misconfigured: [],
       });
 
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify(enterpriseSetupBody),
       });
       expect(res.status).toBe(200);
       const body = await res.json();
       expect(body.success).toBe(true);
-      expect(body.envSnippet).toContain('BFF_PUBLIC_ORIGIN=https://wizard.example.com');
+      expect(body.envSnippet).toContain(
+        'BFF_PUBLIC_ORIGIN=https://wizard.example.com',
+      );
       expect(body.envSnippet).not.toContain('BFF_SSO_STATE_SECRET');
       expect(body.envSnippet).toContain('BFF_SSO_PROVIDERS=intellect-auth');
       expect(body.envSnippet).not.toContain('BFF_SSO_ENABLED');
@@ -410,8 +480,14 @@ describe('wizard 路由 (B-3)', () => {
       vi.mocked(validateTenantConfigs).mockResolvedValue(true);
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...enterpriseSetupBody, sso: { ...enterpriseSetupBody.sso, stateSecret: 'short' } }),
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          ...enterpriseSetupBody,
+          sso: { ...enterpriseSetupBody.sso, stateSecret: 'short' },
+        }),
       });
       expect(res.status).toBe(200);
       const body = await res.json();
@@ -422,7 +498,10 @@ describe('wizard 路由 (B-3)', () => {
     it('U-09: publicOrigin 非法 URL → 400', async () => {
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           ...enterpriseSetupBody,
           sso: { ...enterpriseSetupBody.sso, publicOrigin: 'not-a-url' },
@@ -436,7 +515,10 @@ describe('wizard 路由 (B-3)', () => {
     it('U-10: 非 enterprise 类型携带 sso.enabled=true → 400(R1)', async () => {
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           ...enterpriseSetupBody,
           type: 'hermes',
@@ -452,14 +534,24 @@ describe('wizard 路由 (B-3)', () => {
       vi.mocked(validateTenantConfigs).mockResolvedValue(true);
       vi.mocked(getLoginProviders).mockResolvedValue({
         providers: [
-          { id: 'intellect-auth', displayName: '统一认证', icon: 'sso', clientId: 'c', authorizeUrl: 'u', scopes: 's' },
+          {
+            id: 'intellect-auth',
+            displayName: '统一认证',
+            icon: 'sso',
+            clientId: 'c',
+            authorizeUrl: 'u',
+            scopes: 's',
+          },
         ],
         misconfigured: [],
       });
 
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           ...enterpriseSetupBody,
           sso: { ...enterpriseSetupBody.sso, providers: ['ghost-channel'] },
@@ -468,14 +560,19 @@ describe('wizard 路由 (B-3)', () => {
       expect(res.status).toBe(200);
       const body = await res.json();
       expect(body.success).toBe(true);
-      expect(body.warnings.some((w: string) => w.includes('未知或不可用渠道'))).toBe(true);
+      expect(
+        body.warnings.some((w: string) => w.includes('未知或不可用渠道')),
+      ).toBe(true);
     });
 
     it('U-12: 嵌套 snake_case(sso.public_origin 等)归一化生效', async () => {
       vi.mocked(validateTenantConfigs).mockResolvedValue(true);
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           name: 'e2e-sso-ent',
           type: 'intellect-enterprise',
@@ -494,28 +591,44 @@ describe('wizard 路由 (B-3)', () => {
       expect(res.status).toBe(200);
       const body = await res.json();
       expect(body.success).toBe(true);
-      expect(body.envSnippet).toContain('BFF_PUBLIC_ORIGIN=https://wizard.example.com');
+      expect(body.envSnippet).toContain(
+        'BFF_PUBLIC_ORIGIN=https://wizard.example.com',
+      );
       expect(body.envSnippet).toContain('# BFF_SSO_PROVIDERS=');
     });
 
     it('U-13: GET sso/providers 字段裁剪(不透出 clientId/authorizeUrl/scopes)', async () => {
       vi.mocked(getLoginProviders).mockResolvedValue({
         providers: [
-          { id: 'intellect-auth', displayName: '统一认证', icon: 'sso', clientId: 'secret-c', authorizeUrl: 'https://idp', scopes: 'openid' },
+          {
+            id: 'intellect-auth',
+            displayName: '统一认证',
+            icon: 'sso',
+            clientId: 'secret-c',
+            authorizeUrl: 'https://idp',
+            scopes: 'openid',
+          },
         ],
         misconfigured: ['broken-provider'],
       });
 
       // 独立 forwarded-for 键:该端点与 probe 共享限流器,避免挤占 probe 用例的 'unknown' 额度
       vi.stubEnv('BFF_TRUST_PROXY', 'true');
-      const res = await app.request('/admin/wizard/sso/providers?endpoint=http://x.example:9091', {
-        headers: { 'x-forwarded-for': 'e2e-providers-u13' },
-      });
+      const res = await app.request(
+        '/admin/wizard/sso/providers?endpoint=http://x.example:9091',
+        {
+          headers: { 'x-forwarded-for': 'e2e-providers-u13' },
+        },
+      );
       vi.unstubAllEnvs();
       expect(res.status).toBe(200);
       const body = await res.json();
       expect(body.providers).toHaveLength(1);
-      expect(Object.keys(body.providers[0]).sort()).toEqual(['displayName', 'icon', 'id']);
+      expect(Object.keys(body.providers[0]).sort()).toEqual([
+        'displayName',
+        'icon',
+        'id',
+      ]);
       expect(body.misconfigured).toEqual(['broken-provider']);
       expect(JSON.stringify(body)).not.toContain('secret-c');
       expect(JSON.stringify(body)).not.toContain('authorizeUrl');
@@ -524,9 +637,12 @@ describe('wizard 路由 (B-3)', () => {
     it('U-14: GET sso/providers SSRF 拦截 → 400', async () => {
       vi.mocked(isUrlSafe).mockResolvedValue(false);
       vi.stubEnv('BFF_TRUST_PROXY', 'true');
-      const res = await app.request('/admin/wizard/sso/providers?endpoint=http://127.0.0.1:9091', {
-        headers: { 'x-forwarded-for': 'e2e-providers-u14' },
-      });
+      const res = await app.request(
+        '/admin/wizard/sso/providers?endpoint=http://127.0.0.1:9091',
+        {
+          headers: { 'x-forwarded-for': 'e2e-providers-u14' },
+        },
+      );
       vi.unstubAllEnvs();
       expect(res.status).toBe(400);
       const body = await res.json();
@@ -534,11 +650,16 @@ describe('wizard 路由 (B-3)', () => {
     });
 
     it('U-15: GET sso/providers 上游失败 → 502', async () => {
-      vi.mocked(getLoginProviders).mockRejectedValue(new Error('provider list returned 500'));
+      vi.mocked(getLoginProviders).mockRejectedValue(
+        new Error('provider list returned 500'),
+      );
       vi.stubEnv('BFF_TRUST_PROXY', 'true');
-      const res = await app.request('/admin/wizard/sso/providers?endpoint=http://x.example:9091', {
-        headers: { 'x-forwarded-for': 'e2e-providers-u15' },
-      });
+      const res = await app.request(
+        '/admin/wizard/sso/providers?endpoint=http://x.example:9091',
+        {
+          headers: { 'x-forwarded-for': 'e2e-providers-u15' },
+        },
+      );
       vi.unstubAllEnvs();
       expect(res.status).toBe(502);
       const body = await res.json();
@@ -549,7 +670,10 @@ describe('wizard 路由 (B-3)', () => {
       const { sso: _sso, ...rest } = enterpriseSetupBody;
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({ ...rest, setupProfile: 'enterprise-sso' }),
       });
       expect(res.status).toBe(400);
@@ -561,13 +685,23 @@ describe('wizard 路由 (B-3)', () => {
       vi.mocked(validateTenantConfigs).mockResolvedValue(true);
       vi.mocked(getLoginProviders).mockResolvedValue({
         providers: [
-          { id: 'intellect-auth', displayName: '统一认证', icon: 'sso', clientId: 'c', authorizeUrl: 'u', scopes: 's' },
+          {
+            id: 'intellect-auth',
+            displayName: '统一认证',
+            icon: 'sso',
+            clientId: 'c',
+            authorizeUrl: 'u',
+            scopes: 's',
+          },
         ],
         misconfigured: [],
       });
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           ...enterpriseSetupBody,
           setupProfile: 'enterprise-sso',
@@ -583,7 +717,10 @@ describe('wizard 路由 (B-3)', () => {
     it('U-18: setupProfile=enterprise-non-sso + sso.enabled → 400', async () => {
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           ...enterpriseSetupBody,
           setupProfile: 'enterprise-non-sso',
@@ -597,7 +734,10 @@ describe('wizard 路由 (B-3)', () => {
     it('U-18b: deprecated 别名 enterprise-password 仍被接受(归一化为 enterprise-non-sso)', async () => {
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           ...enterpriseSetupBody,
           setupProfile: 'enterprise-password',
@@ -614,7 +754,10 @@ describe('wizard 路由 (B-3)', () => {
       const { sso: _sso, ...rest } = enterpriseSetupBody;
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           ...rest,
           name: 'e2e-ent-password',
@@ -626,7 +769,9 @@ describe('wizard 路由 (B-3)', () => {
       expect(body.success).toBe(true);
       // v1.3 D4:凭据已存入 vault,不再输出任何 token 环境变量行
       expect(body.envSnippet).toBeUndefined();
-      expect(body.warnings.some((w: string) => w.includes('已废弃'))).toBe(true);
+      expect(body.warnings.some((w: string) => w.includes('已废弃'))).toBe(
+        true,
+      );
     });
 
     it('U-20: setupProfile=enterprise-sso + 合法 sso → 200 且含待写入 warning', async () => {
@@ -635,13 +780,23 @@ describe('wizard 路由 (B-3)', () => {
       vi.mocked(safeFetch).mockRejectedValue(new Error('offline'));
       vi.mocked(getLoginProviders).mockResolvedValue({
         providers: [
-          { id: 'intellect-auth', displayName: '统一认证', icon: 'sso', clientId: 'c', authorizeUrl: 'u', scopes: 's' },
+          {
+            id: 'intellect-auth',
+            displayName: '统一认证',
+            icon: 'sso',
+            clientId: 'c',
+            authorizeUrl: 'u',
+            scopes: 's',
+          },
         ],
         misconfigured: [],
       });
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           ...enterpriseSetupBody,
           name: 'e2e-ent-sso-profile',
@@ -653,7 +808,9 @@ describe('wizard 路由 (B-3)', () => {
       expect(body.success).toBe(true);
       expect(body.envSnippet).toContain('BFF_SSO_PROVIDERS=intellect-auth');
       expect(body.envSnippet).not.toContain('BFF_SSO_STATE_SECRET');
-      expect(body.warnings.some((w: string) => w.includes('已保存'))).toBe(true);
+      expect(body.warnings.some((w: string) => w.includes('已保存'))).toBe(
+        true,
+      );
       // 联合验证:公网回访在单测中不可达 → 全部降级为 skip,不阻断保存
       expect(Array.isArray(body.checks)).toBe(true);
       expect(body.checks).toHaveLength(4);
@@ -663,21 +820,33 @@ describe('wizard 路由 (B-3)', () => {
         'callback_reachable',
         'callback_registered',
       ]);
-      expect(body.checks.every((c: { status: string }) => c.status === 'skip')).toBe(true);
+      expect(
+        body.checks.every((c: { status: string }) => c.status === 'skip'),
+      ).toBe(true);
     });
 
     it('U-21(§9 S2): providers 含换行/等号 → snippet 不注入且 warning 剔除', async () => {
       vi.mocked(validateTenantConfigs).mockResolvedValue(true);
       vi.mocked(getLoginProviders).mockResolvedValue({
         providers: [
-          { id: 'intellect-auth', displayName: '统一认证', icon: 'sso', clientId: 'c', authorizeUrl: 'u', scopes: 's' },
+          {
+            id: 'intellect-auth',
+            displayName: '统一认证',
+            icon: 'sso',
+            clientId: 'c',
+            authorizeUrl: 'u',
+            scopes: 's',
+          },
         ],
         misconfigured: [],
       });
       const evil = 'evil\nBFF_PUBLIC_ORIGIN=https://evil.test';
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           ...enterpriseSetupBody,
           name: 'e2e-ent-sso-inject',
@@ -692,8 +861,12 @@ describe('wizard 路由 (B-3)', () => {
       const body = await res.json();
       expect(body.envSnippet).toContain('BFF_SSO_PROVIDERS=intellect-auth');
       expect(body.envSnippet).not.toContain('https://evil.test');
-      expect(body.envSnippet.split('\n').some((l: string) => l.includes(evil))).toBe(false);
-      expect(body.warnings.some((w: string) => w.includes('非法 id'))).toBe(true);
+      expect(
+        body.envSnippet.split('\n').some((l: string) => l.includes(evil)),
+      ).toBe(false);
+      expect(body.warnings.some((w: string) => w.includes('非法 id'))).toBe(
+        true,
+      );
     });
 
     it('sanitizeSsoProviderIds 仅放行 [A-Za-z0-9_-]', () => {
@@ -713,9 +886,12 @@ describe('wizard 路由 (B-3)', () => {
       try {
         let last: Response | undefined;
         for (let i = 0; i < 11; i++) {
-          last = await app.request('/admin/wizard/sso/providers?endpoint=http://x.example:9091', {
-            headers: { 'x-forwarded-for': 'e2e-rate-limited' },
-          });
+          last = await app.request(
+            '/admin/wizard/sso/providers?endpoint=http://x.example:9091',
+            {
+              headers: { 'x-forwarded-for': 'e2e-rate-limited' },
+            },
+          );
         }
         expect(last?.status).toBe(429);
       } finally {
@@ -751,7 +927,14 @@ describe('wizard 路由 (B-3)', () => {
       vi.mocked(fetchTenantInfo).mockResolvedValue({ tenant_id: TENANT_ID });
       vi.mocked(getLoginProviders).mockResolvedValue({
         providers: [
-          { id: 'intellect-auth', displayName: '统一认证', icon: 'sso', clientId: 'c', authorizeUrl: 'u', scopes: 's' },
+          {
+            id: 'intellect-auth',
+            displayName: '统一认证',
+            icon: 'sso',
+            clientId: 'c',
+            authorizeUrl: 'u',
+            scopes: 's',
+          },
         ],
         misconfigured: [],
       });
@@ -760,7 +943,10 @@ describe('wizard 路由 (B-3)', () => {
     async function callSetup(body: Record<string, unknown>) {
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify(body),
       });
       return { status: res.status, body: await res.json() };
@@ -775,7 +961,8 @@ describe('wizard 路由 (B-3)', () => {
       expect(body.envSnippet).toContain('BFF_PUBLIC_ORIGIN=');
       expect(body.envSnippet).not.toContain('HARNESS_');
 
-      const saved = stores.saveConfigMock.mock.calls[0][0] as HarnessBackendConfig[];
+      const saved = stores.saveConfigMock.mock
+        .calls[0][0] as HarnessBackendConfig[];
       expect(saved[0]).toMatchObject({
         id: 'intellect-enterprise-default',
         type: 'intellect-enterprise',
@@ -783,10 +970,13 @@ describe('wizard 路由 (B-3)', () => {
         credentialKind: 'bearer-token',
         intellectTenantId: TENANT_ID,
       });
-      expect(stores.setCredentialsMock).toHaveBeenCalledWith('intellect-enterprise-default', {
-        kind: 'bearer-token',
-        token: 'server-key',
-      });
+      expect(stores.setCredentialsMock).toHaveBeenCalledWith(
+        'intellect-enterprise-default',
+        {
+          kind: 'bearer-token',
+          token: 'server-key',
+        },
+      );
       // Token Security:落盘配置与响应都不含服务密钥/引导密钥明文
       expect(JSON.stringify(saved)).not.toContain('server-key');
       expect(JSON.stringify(body)).not.toContain('server-key');
@@ -830,11 +1020,18 @@ describe('wizard 路由 (B-3)', () => {
       vi.mocked(validateTenantConfigs).mockResolvedValue(true);
       // 网关侧读不到租户 ID(返回空);持久化前的一致性校验同样取不到,按既有口径降级放行
       vi.mocked(fetchTenantInfo).mockResolvedValue({ tenant_id: '' });
-      vi.mocked(getLoginProviders).mockResolvedValue({ providers: [], misconfigured: [] });
+      vi.mocked(getLoginProviders).mockResolvedValue({
+        providers: [],
+        misconfigured: [],
+      });
 
-      const { status } = await callSetup({ ...ssoMinimalBody, intellectTenantId: TENANT_ID });
+      const { status } = await callSetup({
+        ...ssoMinimalBody,
+        intellectTenantId: TENANT_ID,
+      });
       expect(status).toBe(200);
-      const saved = stores.saveConfigMock.mock.calls[0][0] as HarnessBackendConfig[];
+      const saved = stores.saveConfigMock.mock
+        .calls[0][0] as HarnessBackendConfig[];
       expect(saved[0].intellectTenantId).toBe(TENANT_ID);
     });
 
@@ -844,7 +1041,11 @@ describe('wizard 路由 (B-3)', () => {
         name: 'e2e-password-with-sso',
         intellectTenantId: TENANT_ID,
         setupProfile: 'enterprise-password',
-        sso: { enabled: false, publicOrigin: 'https://wizard.example.com', stateSecret: SECRET },
+        sso: {
+          enabled: false,
+          publicOrigin: 'https://wizard.example.com',
+          stateSecret: SECRET,
+        },
       });
       expect(status).toBe(400);
       expect(body.error).toContain('enterprise-non-sso');
@@ -859,11 +1060,17 @@ describe('wizard 路由 (B-3)', () => {
         name: 'e2e-legacy-disabled-sso',
         credentialKind: 'bearer-token',
         intellectTenantId: TENANT_ID,
-        sso: { enabled: false, publicOrigin: 'https://wizard.example.com', stateSecret: SECRET },
+        sso: {
+          enabled: false,
+          publicOrigin: 'https://wizard.example.com',
+          stateSecret: SECRET,
+        },
       });
       expect(status).toBe(200);
       expect(body.envSnippet).toBeUndefined();
-      expect(body.warnings.some((w: string) => w.includes('未传 setupProfile'))).toBe(true);
+      expect(
+        body.warnings.some((w: string) => w.includes('未传 setupProfile')),
+      ).toBe(true);
     });
 
     it('W-07: 凭据未能写入 vault(无 vault)时,envSnippet 保留 HARNESS_<ID>_TOKEN 行', async () => {
@@ -1046,7 +1253,11 @@ describe('wizard 路由 (B-3)', () => {
           expect(res.status).toBe(200);
           const body = await res.json();
           expect(body.healthy).toBe(true);
-          expect(body.sso).toMatchObject({ gatewayOk: true, keyValid: true, providersOk: true });
+          expect(body.sso).toMatchObject({
+            gatewayOk: true,
+            keyValid: true,
+            providersOk: true,
+          });
         } finally {
           vi.unstubAllEnvs();
         }
@@ -1079,7 +1290,12 @@ describe('wizard 路由 (B-3)', () => {
         const { body } = await probeSso();
         expect(body.healthy).toBe(false);
         expect(body.error).toContain('网关基址');
-        expect(body.sso).toMatchObject({ gatewayOk: false, tenantId: null, keyValid: null, providersOk: false });
+        expect(body.sso).toMatchObject({
+          gatewayOk: false,
+          tenantId: null,
+          keyValid: null,
+          providersOk: false,
+        });
         expect(vi.mocked(safeFetch)).not.toHaveBeenCalled();
       });
 
@@ -1090,7 +1306,11 @@ describe('wizard 路由 (B-3)', () => {
         const { body } = await probeSso();
         expect(body.healthy).toBe(false);
         expect(body.error).toContain('服务密钥无效');
-        expect(body.sso).toMatchObject({ gatewayOk: true, keyValid: false, providersOk: true });
+        expect(body.sso).toMatchObject({
+          gatewayOk: true,
+          keyValid: false,
+          providersOk: true,
+        });
       });
 
       it('W-P04: 两处受保护端点都是 404 → keyValid=null(无法判定),不阻断', async () => {
@@ -1100,10 +1320,9 @@ describe('wizard 路由 (B-3)', () => {
         const { body } = await probeSso();
         expect(body.healthy).toBe(true);
         expect(body.sso.keyValid).toBeNull();
-        expect(vi.mocked(safeFetch).mock.calls.map((call) => String(call[0]))).toEqual([
-          `${GATEWAY}/v1/capabilities`,
-          `${GATEWAY}/v1/models`,
-        ]);
+        expect(
+          vi.mocked(safeFetch).mock.calls.map((call) => String(call[0])),
+        ).toEqual([`${GATEWAY}/v1/capabilities`, `${GATEWAY}/v1/models`]);
       });
 
       it('W-P05: /v1/capabilities 不存在但 /v1/models 认可密钥 → keyValid=true', async () => {
@@ -1121,13 +1340,20 @@ describe('wizard 路由 (B-3)', () => {
         const { body } = await probeSso();
         expect(body.healthy).toBe(false);
         expect(body.error).toContain('手动填写');
-        expect(body.sso).toMatchObject({ gatewayOk: true, tenantId: null, keyValid: true, providersOk: true });
+        expect(body.sso).toMatchObject({
+          gatewayOk: true,
+          tenantId: null,
+          keyValid: true,
+          providersOk: true,
+        });
       });
 
       it('W-P07: 统一认证服务不可达 → providersOk=false', async () => {
         mockGateway(TENANT_ID);
         mockKeyCheck(200);
-        vi.mocked(getLoginProviders).mockRejectedValue(new Error('provider list returned 500'));
+        vi.mocked(getLoginProviders).mockRejectedValue(
+          new Error('provider list returned 500'),
+        );
         const { body } = await probeSso();
         expect(body.healthy).toBe(false);
         expect(body.sso.providersOk).toBe(false);
@@ -1238,7 +1464,10 @@ describe('wizard 路由 (B-3)', () => {
     it('type=intellect-rag 返回 400(不作为独立向导类型)', async () => {
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           name: 'Standalone RAG',
           type: 'intellect-rag',
@@ -1259,7 +1488,10 @@ describe('wizard 路由 (B-3)', () => {
 
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           name: 'SSRF Test',
           type: 'intellect-community',
@@ -1279,7 +1511,10 @@ describe('wizard 路由 (B-3)', () => {
 
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           name: 'My RAG',
           type: 'intellect-community',
@@ -1300,7 +1535,8 @@ describe('wizard 路由 (B-3)', () => {
 
       // saveConfig 被调用
       expect(stores.saveConfigMock).toHaveBeenCalledTimes(1);
-      const savedConfigs = stores.saveConfigMock.mock.calls[0][0] as HarnessBackendConfig[];
+      const savedConfigs = stores.saveConfigMock.mock
+        .calls[0][0] as HarnessBackendConfig[];
       expect(savedConfigs).toHaveLength(1);
       expect(savedConfigs[0].id).toBe('my-rag');
       expect(savedConfigs[0].adminTokenEnvVar).toBe('HARNESS_MY_RAG_TOKEN');
@@ -1315,7 +1551,10 @@ describe('wizard 路由 (B-3)', () => {
       expect(stores.setCredentialsMock).toHaveBeenCalledTimes(1);
       const [backendId, credential] = stores.setCredentialsMock.mock.calls[0];
       expect(backendId).toBe('my-rag');
-      expect(credential).toEqual({ kind: 'bearer-token', token: 'secret-token-123' });
+      expect(credential).toEqual({
+        kind: 'bearer-token',
+        token: 'secret-token-123',
+      });
     });
 
     it('响应不含 token 明文(P1-3 修复)', async () => {
@@ -1323,7 +1562,10 @@ describe('wizard 路由 (B-3)', () => {
 
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           name: 'Test Backend',
           type: 'intellect-community',
@@ -1334,7 +1576,8 @@ describe('wizard 路由 (B-3)', () => {
       });
       const text = await res.text();
       // saveConfig 收到的 config 不含 token
-      const savedConfigs = stores.saveConfigMock.mock.calls[0][0] as HarnessBackendConfig[];
+      const savedConfigs = stores.saveConfigMock.mock
+        .calls[0][0] as HarnessBackendConfig[];
       expect(JSON.stringify(savedConfigs)).not.toContain('plaintext-secret');
       // P1-3 修复:响应体也不含 token 明文(包括 envSnippet)
       expect(text).not.toContain('plaintext-secret');
@@ -1348,7 +1591,10 @@ describe('wizard 路由 (B-3)', () => {
 
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           name: 'Intellect RAG Default', // 生成 backendId = 'intellect-rag-default' (重复)
           type: 'intellect-community',
@@ -1366,7 +1612,10 @@ describe('wizard 路由 (B-3)', () => {
     it('缺少必填字段返回 400', async () => {
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           name: 'Test',
           // 缺 type, endpoint, credentialKind
@@ -1383,7 +1632,10 @@ describe('wizard 路由 (B-3)', () => {
 
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           name: 'Enterprise',
           type: 'intellect-enterprise',
@@ -1396,10 +1648,15 @@ describe('wizard 路由 (B-3)', () => {
       expect(res.status).toBe(200);
       expect(validateTenantConfigs).toHaveBeenCalledTimes(1);
 
-      const savedConfigs = stores.saveConfigMock.mock.calls[0][0] as HarnessBackendConfig[];
+      const savedConfigs = stores.saveConfigMock.mock
+        .calls[0][0] as HarnessBackendConfig[];
       expect(savedConfigs).toHaveLength(1);
-      const enterprise = savedConfigs.find((c) => c.type === 'intellect-enterprise');
-      expect(enterprise?.intellectTenantId).toBe('0123456789abcdef0123456789abcdef');
+      const enterprise = savedConfigs.find(
+        (c) => c.type === 'intellect-enterprise',
+      );
+      expect(enterprise?.intellectTenantId).toBe(
+        '0123456789abcdef0123456789abcdef',
+      );
       // 不再创建伴生 RAG:无 ragBackendId、无 intellect-rag 条目
       expect(enterprise?.ragBackendId).toBeUndefined();
       expect(savedConfigs.some((c) => c.type === 'intellect-rag')).toBe(false);
@@ -1427,7 +1684,10 @@ describe('wizard 路由 (B-3)', () => {
 
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           name: 'Enterprise',
           type: 'intellect-enterprise',
@@ -1445,7 +1705,8 @@ describe('wizard 路由 (B-3)', () => {
       expect(body.error).toContain('回滚');
       // B2 修复:验证回滚被调用(saveConfig 第二次调用传入空数组)
       expect(stores.saveConfigMock).toHaveBeenCalledTimes(2);
-      const rollbackConfigs = stores.saveConfigMock.mock.calls[1][0] as HarnessBackendConfig[];
+      const rollbackConfigs = stores.saveConfigMock.mock
+        .calls[1][0] as HarnessBackendConfig[];
       expect(rollbackConfigs).toHaveLength(0);
     });
 
@@ -1456,7 +1717,10 @@ describe('wizard 路由 (B-3)', () => {
 
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           name: 'Enterprise',
           type: 'intellect-enterprise',
@@ -1479,7 +1743,10 @@ describe('wizard 路由 (B-3)', () => {
     it('intellect-enterprise 缺少 intellectTenantId 返回 400(P3-m4)', async () => {
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           name: 'Enterprise',
           type: 'intellect-enterprise',
@@ -1498,7 +1765,10 @@ describe('wizard 路由 (B-3)', () => {
     it('intellectTenantId 格式错误(非 32 位 hex)返回 400(P3-m4)', async () => {
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           name: 'Enterprise',
           type: 'intellect-enterprise',
@@ -1519,7 +1789,10 @@ describe('wizard 路由 (B-3)', () => {
 
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           name: 'RAG Email',
           type: 'intellect-community',
@@ -1549,11 +1822,17 @@ describe('wizard 路由 (B-3)', () => {
         // 不设置 tokenVault
         await next();
       });
-      appNoVault.route('/', wizardRoutes as unknown as Hono<{ Variables: TestVariables }>);
+      appNoVault.route(
+        '/',
+        wizardRoutes as unknown as Hono<{ Variables: TestVariables }>,
+      );
 
       const res = await appNoVault.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           name: 'RAG Email',
           type: 'intellect-community',
@@ -1574,7 +1853,10 @@ describe('wizard 路由 (B-3)', () => {
     it('email-password 模式缺 email 或 password 返回 400(P1-5 修复)', async () => {
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           name: 'RAG Email',
           type: 'intellect-community',
@@ -1595,7 +1877,10 @@ describe('wizard 路由 (B-3)', () => {
 
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           name: 'My RAG! @#$% Backend/2026',
           type: 'intellect-community',
@@ -1613,7 +1898,10 @@ describe('wizard 路由 (B-3)', () => {
     it('name 仅含特殊字符时返回 400(P1-4 修复)', async () => {
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           name: '!@#$%',
           type: 'intellect-community',
@@ -1637,7 +1925,10 @@ describe('wizard 路由 (B-3)', () => {
 
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           name: 'Auto Gen Var',
           type: 'intellect-community',
@@ -1652,17 +1943,25 @@ describe('wizard 路由 (B-3)', () => {
       // 命名规则升级为 HARNESS_<ID>_TOKEN(凭据已入 vault,片段里不再出现,以持久化配置为准)
       expect(body.envSnippet).toBeUndefined();
 
-      const savedConfigs = stores.saveConfigMock.mock.calls[0][0] as HarnessBackendConfig[];
-      expect(savedConfigs[0].adminTokenEnvVar).toBe('HARNESS_AUTO_GEN_VAR_TOKEN');
+      const savedConfigs = stores.saveConfigMock.mock
+        .calls[0][0] as HarnessBackendConfig[];
+      expect(savedConfigs[0].adminTokenEnvVar).toBe(
+        'HARNESS_AUTO_GEN_VAR_TOKEN',
+      );
     });
 
     it('前端传入 adminTokenEnvVar 时被忽略 + 记录 warn + 自动生成', async () => {
       vi.mocked(validateTenantConfigs).mockResolvedValue(true);
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const warnSpy = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
 
       const res = await app.request('/admin/wizard/setup', {
         method: 'POST',
-        headers: { Authorization: 'Bearer test', 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: 'Bearer test',
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           name: 'Ignore Var',
           type: 'intellect-community',
@@ -1677,15 +1976,20 @@ describe('wizard 路由 (B-3)', () => {
       const body = await res.json();
       expect(body.backendId).toBe('ignore-var');
       // 持久化的是 BFF 自动生成的值,而非前端传入
-      const savedConfigs = stores.saveConfigMock.mock.calls[0][0] as HarnessBackendConfig[];
+      const savedConfigs = stores.saveConfigMock.mock
+        .calls[0][0] as HarnessBackendConfig[];
       expect(savedConfigs[0].adminTokenEnvVar).toBe('HARNESS_IGNORE_VAR_TOKEN');
-      expect(savedConfigs[0].adminTokenEnvVar).not.toBe('FRONTEND_INJECTED_VAR');
+      expect(savedConfigs[0].adminTokenEnvVar).not.toBe(
+        'FRONTEND_INJECTED_VAR',
+      );
       expect(body.envSnippet).toBeUndefined();
       expect(JSON.stringify(body)).not.toContain('FRONTEND_INJECTED_VAR');
       // warn 被记录,包含被忽略的值
       expect(warnSpy).toHaveBeenCalledTimes(1);
       expect(warnSpy.mock.calls[0][0]).toContain('FRONTEND_INJECTED_VAR');
-      expect(warnSpy.mock.calls[0][0]).toContain('Ignoring frontend-provided adminTokenEnvVar');
+      expect(warnSpy.mock.calls[0][0]).toContain(
+        'Ignoring frontend-provided adminTokenEnvVar',
+      );
 
       warnSpy.mockRestore();
     });
@@ -1722,9 +2026,16 @@ describe('POST /admin/wizard/setup 方案A鉴权(默认模式)', () => {
     token: 't',
   };
 
-  /** gateway 响应桩:validateImtToken 走全局 fetch。 */
+  /** gateway 响应桩:validateImtToken + resolveMemberInfo(角色) 走全局 fetch。 */
   function gw(status: number) {
-    return vi.fn(async () => new Response(null, { status }));
+    return vi.fn(async () =>
+      status === 200
+        ? new Response(JSON.stringify({ id: 'mem_admin', role: 'admin' }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          })
+        : new Response(null, { status }),
+    );
   }
 
   beforeEach(() => {
@@ -1738,6 +2049,7 @@ describe('POST /admin/wizard/setup 方案A鉴权(默认模式)', () => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     clearImtSessionCache();
+    resetMemberIdCacheForTesting();
   });
 
   it('安全回归:任意 Authorization Bearer 不再等价 admin,已有就绪后端时 401 且不落盘', async () => {
@@ -1745,7 +2057,10 @@ describe('POST /admin/wizard/setup 方案A鉴权(默认模式)', () => {
     const app = createApp(stores);
     const res = await app.request('/admin/wizard/setup', {
       method: 'POST',
-      headers: { Authorization: 'Bearer arbitrary-garbage', 'Content-Type': 'application/json' },
+      headers: {
+        Authorization: 'Bearer arbitrary-garbage',
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify(setupBody),
     });
     expect(res.status).toBe(401);
@@ -1772,7 +2087,10 @@ describe('POST /admin/wizard/setup 方案A鉴权(默认模式)', () => {
     const app = createApp(stores);
     const res = await app.request('/admin/wizard/setup', {
       method: 'POST',
-      headers: { Cookie: `${AUTH_COOKIE_NAME}=valid-token`, 'Content-Type': 'application/json' },
+      headers: {
+        Cookie: `${AUTH_COOKIE_NAME}=valid-token`,
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify(setupBody),
     });
     expect(res.status).toBe(200);
@@ -1785,7 +2103,10 @@ describe('POST /admin/wizard/setup 方案A鉴权(默认模式)', () => {
     const app = createApp(stores);
     const res = await app.request('/admin/wizard/setup', {
       method: 'POST',
-      headers: { Cookie: `${AUTH_COOKIE_NAME}=forged`, 'Content-Type': 'application/json' },
+      headers: {
+        Cookie: `${AUTH_COOKIE_NAME}=forged`,
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify(setupBody),
     });
     expect(res.status).toBe(401);
@@ -1803,7 +2124,10 @@ describe('POST /admin/wizard/setup 方案A鉴权(默认模式)', () => {
     const app = createApp(stores);
     const res = await app.request('/admin/wizard/setup', {
       method: 'POST',
-      headers: { Cookie: `${AUTH_COOKIE_NAME}=some-token`, 'Content-Type': 'application/json' },
+      headers: {
+        Cookie: `${AUTH_COOKIE_NAME}=some-token`,
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify(setupBody),
     });
     expect(res.status).toBe(502);
@@ -1815,7 +2139,10 @@ describe('POST /admin/wizard/setup 方案A鉴权(默认模式)', () => {
     const app = createApp(stores);
     const res = await app.request('/admin/wizard/setup', {
       method: 'POST',
-      headers: { Cookie: `${AUTH_COOKIE_NAME}=some-token`, 'Content-Type': 'application/json' },
+      headers: {
+        Cookie: `${AUTH_COOKIE_NAME}=some-token`,
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify(setupBody),
     });
     expect(res.status).toBe(503);
@@ -1881,7 +2208,9 @@ describe('POST /admin/wizard/setup bootstrap 消费时机 + 租户门控(方案A
   const BOOT_TOKEN = 'b'.repeat(64);
 
   /** 注入式 fake manager(非消耗式 matches),避免触碰真实 bootstrap token 文件。 */
-  function fakeBootstrapManager(validToken: string | null): BootstrapTokenManager & {
+  function fakeBootstrapManager(
+    validToken: string | null,
+  ): BootstrapTokenManager & {
     matches: Mock;
     verify: Mock;
     invalidate: Mock;
@@ -1890,11 +2219,22 @@ describe('POST /admin/wizard/setup bootstrap 消费时机 + 租户门控(方案A
       matches: vi.fn((t: string) => validToken !== null && t === validToken),
       verify: vi.fn((t: string) => validToken !== null && t === validToken),
       invalidate: vi.fn(),
-    } as unknown as BootstrapTokenManager & { matches: Mock; verify: Mock; invalidate: Mock };
+    } as unknown as BootstrapTokenManager & {
+      matches: Mock;
+      verify: Mock;
+      invalidate: Mock;
+    };
   }
 
   function gw(status: number) {
-    return vi.fn(async () => new Response(null, { status }));
+    return vi.fn(async () =>
+      status === 200
+        ? new Response(JSON.stringify({ id: 'mem_admin', role: 'admin' }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          })
+        : new Response(null, { status }),
+    );
   }
 
   beforeEach(() => {
@@ -1907,6 +2247,7 @@ describe('POST /admin/wizard/setup bootstrap 消费时机 + 租户门控(方案A
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     clearImtSessionCache();
+    resetMemberIdCacheForTesting();
   });
 
   it('有效 bootstrap token → 放行(首装放行不可用)且 handler 成功后作废一次', async () => {
@@ -1916,7 +2257,10 @@ describe('POST /admin/wizard/setup bootstrap 消费时机 + 租户门控(方案A
     const app = createApp(stores, manager);
     const res = await app.request('/admin/wizard/setup', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${BOOT_TOKEN}`, 'Content-Type': 'application/json' },
+      headers: {
+        Authorization: `Bearer ${BOOT_TOKEN}`,
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify(setupBody),
     });
     expect(res.status).toBe(200);
@@ -1930,7 +2274,10 @@ describe('POST /admin/wizard/setup bootstrap 消费时机 + 租户门控(方案A
 
     const bad = await app.request('/admin/wizard/setup', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${BOOT_TOKEN}`, 'Content-Type': 'application/json' },
+      headers: {
+        Authorization: `Bearer ${BOOT_TOKEN}`,
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify({ type: 'hermes' }), // 缺 name/endpoint/credentialKind → 400(P1:kag 已下架,换用 hermes)
     });
     expect(bad.status).toBe(400);
@@ -1939,7 +2286,10 @@ describe('POST /admin/wizard/setup bootstrap 消费时机 + 租户门控(方案A
 
     const good = await app.request('/admin/wizard/setup', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${BOOT_TOKEN}`, 'Content-Type': 'application/json' },
+      headers: {
+        Authorization: `Bearer ${BOOT_TOKEN}`,
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify(setupBody),
     });
     expect(good.status).toBe(200);
@@ -1949,11 +2299,18 @@ describe('POST /admin/wizard/setup bootstrap 消费时机 + 租户门控(方案A
   it('默认租户已存在 + 新后端未就绪 → 跳过绑定并返回 warnings(P2 回归)', async () => {
     vi.stubGlobal('fetch', gw(200));
     // list 不含即将创建的 'sec-backend' → newBackendReady=false → 不得绑定
-    const stores = createMockStores([enterpriseConfig], [ragBackend], [tenant0]);
+    const stores = createMockStores(
+      [enterpriseConfig],
+      [ragBackend],
+      [tenant0],
+    );
     const app = createApp(stores);
     const res = await app.request('/admin/wizard/setup', {
       method: 'POST',
-      headers: { Cookie: `${AUTH_COOKIE_NAME}=valid-token`, 'Content-Type': 'application/json' },
+      headers: {
+        Cookie: `${AUTH_COOKIE_NAME}=valid-token`,
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify(setupBody),
     });
     expect(res.status).toBe(200);
@@ -1967,16 +2324,25 @@ describe('POST /admin/wizard/setup bootstrap 消费时机 + 租户门控(方案A
   it('已绑定租户 + 新后端就绪 + 未显式 defaultForTenant → 不重绑,警告说明(2026-12-27 生产事故回归)', async () => {
     vi.stubGlobal('fetch', gw(200));
     // list 含 'sec-backend' → newBackendReady=true;tenant '0' 绑定 'old-ent' ≠ 'sec-backend'
-    const stores = createMockStores([enterpriseConfig], [ragBackend, readySecBackend], [tenant0]);
+    const stores = createMockStores(
+      [enterpriseConfig],
+      [ragBackend, readySecBackend],
+      [tenant0],
+    );
     const app = createApp(stores);
     const res = await app.request('/admin/wizard/setup', {
       method: 'POST',
-      headers: { Cookie: `${AUTH_COOKIE_NAME}=valid-token`, 'Content-Type': 'application/json' },
+      headers: {
+        Cookie: `${AUTH_COOKIE_NAME}=valid-token`,
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify(setupBody), // 无 defaultForTenant
     });
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.warnings.some((w: string) => w.includes('已保持现有绑定'))).toBe(true);
+    expect(
+      body.warnings.some((w: string) => w.includes('已保持现有绑定')),
+    ).toBe(true);
     expect(stores.backendStore.setHarnessBinding).not.toHaveBeenCalled();
     expect(stores.backendStore.setIntellectBinding).not.toHaveBeenCalled();
     expect(stores.saveConfigMock).toHaveBeenCalled(); // 后端配置本身仍落盘
@@ -1984,17 +2350,29 @@ describe('POST /admin/wizard/setup bootstrap 消费时机 + 租户门控(方案A
 
   it('defaultForTenant=true 显式确认 → 重绑默认租户并留痕警告', async () => {
     vi.stubGlobal('fetch', gw(200));
-    const stores = createMockStores([enterpriseConfig], [ragBackend, readySecBackend], [tenant0]);
+    const stores = createMockStores(
+      [enterpriseConfig],
+      [ragBackend, readySecBackend],
+      [tenant0],
+    );
     const app = createApp(stores);
     const res = await app.request('/admin/wizard/setup', {
       method: 'POST',
-      headers: { Cookie: `${AUTH_COOKIE_NAME}=valid-token`, 'Content-Type': 'application/json' },
+      headers: {
+        Cookie: `${AUTH_COOKIE_NAME}=valid-token`,
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify({ ...setupBody, defaultForTenant: true }),
     });
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.warnings.some((w: string) => w.includes('切换到 "sec-backend"'))).toBe(true);
-    expect(stores.backendStore.setHarnessBinding).toHaveBeenCalledWith('0', 'sec-backend');
+    expect(
+      body.warnings.some((w: string) => w.includes('切换到 "sec-backend"')),
+    ).toBe(true);
+    expect(stores.backendStore.setHarnessBinding).toHaveBeenCalledWith(
+      '0',
+      'sec-backend',
+    );
     // 认证模式不单独写入:重绑后由新主后端类型推导(sec-backend 是社区后端 → 社区版)
     expect(
       resolveAuthMode(
@@ -2006,7 +2384,10 @@ describe('POST /admin/wizard/setup bootstrap 消费时机 + 租户门控(方案A
 
   it('同后端重跑(绑定未变)→ 不重绑;认证模式由所绑定主后端的类型推导,不随向导请求类型单独写入', async () => {
     vi.stubGlobal('fetch', gw(200));
-    const boundTenant: BffTenant = { ...tenant0, intellectBackendId: 'sec-backend' };
+    const boundTenant: BffTenant = {
+      ...tenant0,
+      intellectBackendId: 'sec-backend',
+    };
     const stores = createMockStores(
       [enterpriseConfig],
       [ragBackend, readySecBackend],
@@ -2015,7 +2396,10 @@ describe('POST /admin/wizard/setup bootstrap 消费时机 + 租户门控(方案A
     const app = createApp(stores);
     const res = await app.request('/admin/wizard/setup', {
       method: 'POST',
-      headers: { Cookie: `${AUTH_COOKIE_NAME}=valid-token`, 'Content-Type': 'application/json' },
+      headers: {
+        Cookie: `${AUTH_COOKIE_NAME}=valid-token`,
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify(setupBody), // 无 defaultForTenant
     });
     expect(res.status).toBe(200);
@@ -2027,35 +2411,41 @@ describe('POST /admin/wizard/setup bootstrap 消费时机 + 租户门控(方案A
     expect(stores.backendStore.setHarnessBinding).not.toHaveBeenCalled();
     // 旧实现在此单独 setAuthMode('0', f(req.type));现在租户记录不再持有 authMode,
     // 有效认证模式只等于所绑定主后端的类型
-    expect(resolveAuthMode(stores.backendStore.getBackend('0'), stores.harnessStore)).toBe(
-      authModeForBackendType(readySecBackend.type),
-    );
+    expect(
+      resolveAuthMode(stores.backendStore.getBackend('0'), stores.harnessStore),
+    ).toBe(authModeForBackendType(readySecBackend.type));
   });
 
   it('2026-12-26 生产事故回归:默认租户绑定企业后端时,非企业向导不会让认证模式偏离主后端类型', async () => {
     vi.stubGlobal('fetch', gw(200));
     // 租户 '0' 绑定企业后端 ent-1;向导以社区类型创建另一个后端,且未声明 defaultForTenant
-    const enterpriseTenant0: BffTenant = { ...tenant0, intellectBackendId: enterpriseConfig.id };
+    const enterpriseTenant0: BffTenant = {
+      ...tenant0,
+      intellectBackendId: enterpriseConfig.id,
+    };
     const entBackend: HarnessBackend = { ...enterpriseConfig, adminToken: 'x' };
     const stores = createMockStores(
       [enterpriseConfig],
       [entBackend, readySecBackend],
       [enterpriseTenant0],
     );
-    expect(resolveAuthMode(stores.backendStore.getBackend('0'), stores.harnessStore)).toBe(
-      'intellect-enterprise',
-    );
+    expect(
+      resolveAuthMode(stores.backendStore.getBackend('0'), stores.harnessStore),
+    ).toBe('intellect-enterprise');
     const app = createApp(stores);
     const res = await app.request('/admin/wizard/setup', {
       method: 'POST',
-      headers: { Cookie: `${AUTH_COOKIE_NAME}=valid-token`, 'Content-Type': 'application/json' },
+      headers: {
+        Cookie: `${AUTH_COOKIE_NAME}=valid-token`,
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify(setupBody),
     });
     expect(res.status).toBe(200);
     expect(stores.backendStore.setHarnessBinding).not.toHaveBeenCalled();
     // 认证模式只跟绑定走:绑定没变 → 仍是企业版(/auth/config 的 SSO 自动跳转门控不会被关闭)
-    expect(resolveAuthMode(stores.backendStore.getBackend('0'), stores.harnessStore)).toBe(
-      'intellect-enterprise',
-    );
+    expect(
+      resolveAuthMode(stores.backendStore.getBackend('0'), stores.harnessStore),
+    ).toBe('intellect-enterprise');
   });
 });

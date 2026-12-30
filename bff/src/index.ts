@@ -2,6 +2,7 @@ import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
+import { requireAdminRole } from './middleware/admin-role';
 import { aihubGate } from './middleware/aihub-gate';
 import { aistackGate } from './middleware/aistack-gate';
 import { authMiddleware } from './middleware/auth';
@@ -162,6 +163,11 @@ app.use('*', async (c, next) => {
   c.set('tokenVault' as never, tokenVault as never);
   await next();
 });
+
+// 4.4.22：管理面集中角色校验（/admin/* 与 /api/bff/admin/*）。
+// 必须在任何 admin 路由注册之前挂载；wizard 首装态与 setup 的豁免在中间件内处理。
+app.use('/admin/*', requireAdminRole);
+app.use('/api/bff/admin/*', requireAdminRole);
 
 // Health check (no auth required)
 app.route('/health', healthRoutes);

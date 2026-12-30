@@ -19,20 +19,29 @@
 
 import { Hono, type Context } from 'hono';
 import { getCookie } from 'hono/cookie';
-import type { HarnessStore } from '../types/stores';
-import type { BackendStore } from '../types/stores';
 import type { IAdapterRegistry } from '../services/adapter-registry-types';
-import type { ITokenVault } from '../services/token-vault';
-import { safeFetch, isUrlSafe, SSRF_PRIVATE_IP_HINT } from '../services/ssrf-guard';
-import { validateTenantConfigs, fetchTenantInfo } from '../services/tenant-validator';
-import type { TenantInfoResponse } from '../services/tenant-validator';
 import { BootstrapTokenManager } from '../services/bootstrap-token';
+import { endpointRejectReason } from '../services/endpoint-guard';
+import { resolveMemberInfo } from '../services/member-id-resolver';
+import {
+  isUrlSafe,
+  safeFetch,
+  SSRF_PRIVATE_IP_HINT,
+} from '../services/ssrf-guard';
+import {
+  fetchTenantInfo,
+  validateTenantConfigs,
+} from '../services/tenant-validator';
+import type { ITokenVault } from '../services/token-vault';
+import type { BackendStore, HarnessStore } from '../types/stores';
 // wizard-sso(P2):渠道拉取与 SSO 配置加载(仅结构校验用;https 强制仍由 sso-config 启动 fail-fast 裁决)
-import { getLoginProviders } from '../services/sso-providers';
 import { loadSsoConfig } from '../services/sso-config';
+import { getLoginProviders } from '../services/sso-providers';
 // 2026-12-03：SSO 模式下把配置真正落盘到运行时 sso-config.json，
 // 否则登录页拿不到渠道（详见下方 setup 里的注释）。
+import { checkImtSession } from '../middleware/imt-session-guard';
 import { writeSsoRuntimeConfig } from '../services/sso-store';
+import { isImtCanvasAgentsEnabled } from '../utils/feature-flags';
 
 /** §9 S2:写入 envSnippet / 白名单前仅允许安全 provider id(防换行注入 .env) */
 const SSO_PROVIDER_ID_RE = /^[a-zA-Z0-9_-]+$/;
@@ -53,30 +62,28 @@ export function sanitizeSsoProviderIds(ids: string[]): {
   }
   return { ok, rejected };
 }
-import { checkImtSession } from '../middleware/imt-session-guard';
-import { isImtCanvasAgentsEnabled } from '../utils/feature-flags';
 // wizard-ent-sso-mode v1.4(§12 R-2):SSO 前置状态检测抽到共享服务,
 // 供本路由(deprecated enterprise-sso 验证分支)与 sso-admin(?check=1)复用
 import {
-  verifyEnterpriseSso,
-  verifySsoLoginFlow,
   GATEWAY_BASE_HINT,
   TENANT_ID_RE,
+  verifyEnterpriseSso,
+  verifySsoLoginFlow,
 } from '../services/enterprise-sso-check';
-import type { HarnessStoreListConfigs } from '../types/harness-admin';
-import type { HarnessBackendConfig, BackendType, HarnessCapabilities } from '../types/harness';
 import { AUTH_COOKIE_NAME } from '../types/auth';
+import type { BackendType, HarnessBackendConfig } from '../types/harness';
+import type { HarnessStoreListConfigs } from '../types/harness-admin';
 import type {
-  WizardStatusResponse,
-  WizardBackendTypesResponse,
   WizardBackendTypeOption,
+  WizardBackendTypesResponse,
   WizardProbeRequest,
   WizardProbeResponse,
-  WizardSetupRequest,
-  WizardSetupResponse,
   WizardSetupCheck,
   WizardSetupProfile,
+  WizardSetupRequest,
+  WizardSetupResponse,
   WizardSsoProvidersResponse,
+  WizardStatusResponse,
 } from '../types/wizard';
 
 interface WizardVariables {
@@ -117,7 +124,8 @@ const BACKEND_TYPE_OPTIONS: WizardBackendTypeOption[] = [
     type: 'intellect-enterprise',
     setupProfile: 'enterprise-sso',
     label: 'Intellect Enterprise (SSO)',
-    description: 'Unified authentication (SSO) sign-in; teams/projects with multi-tenancy',
+    description:
+      'Unified authentication (SSO) sign-in; teams/projects with multi-tenancy',
     defaultEndpoint: 'http://localhost:9091',
     capabilities: { ...ENTERPRISE_CAPABILITIES },
     credentialKind: 'bearer-token',
@@ -127,7 +135,8 @@ const BACKEND_TYPE_OPTIONS: WizardBackendTypeOption[] = [
     type: 'intellect-enterprise',
     setupProfile: 'enterprise-non-sso',
     label: 'Intellect Enterprise (Non-SSO)',
-    description: 'Member password/email sign-in; teams/projects with multi-tenancy',
+    description:
+      'Member password/email sign-in; teams/projects with multi-tenancy',
     defaultEndpoint: 'http://localhost:9091',
     capabilities: { ...ENTERPRISE_CAPABILITIES },
     credentialKind: 'bearer-token',
@@ -139,7 +148,14 @@ const BACKEND_TYPE_OPTIONS: WizardBackendTypeOption[] = [
     label: 'Intellect Community',
     description: 'Pure Agent runtime (OpenAI-compatible)',
     defaultEndpoint: 'http://localhost:9091',
-    capabilities: { canvas: false, knowledgeBase: false, memory: false, mcp: false, multiTenant: false, modelManagement: false },
+    capabilities: {
+      canvas: false,
+      knowledgeBase: false,
+      memory: false,
+      mcp: false,
+      multiTenant: false,
+      modelManagement: false,
+    },
     credentialKind: 'bearer-token',
   },
   {
@@ -148,7 +164,14 @@ const BACKEND_TYPE_OPTIONS: WizardBackendTypeOption[] = [
     label: 'HERMES',
     description: 'HERMES protocol backend',
     defaultEndpoint: 'http://localhost:9091',
-    capabilities: { canvas: false, knowledgeBase: false, memory: true, mcp: true, multiTenant: false, modelManagement: false },
+    capabilities: {
+      canvas: false,
+      knowledgeBase: false,
+      memory: true,
+      mcp: true,
+      multiTenant: false,
+      modelManagement: false,
+    },
     credentialKind: 'bearer-token',
   },
   {
@@ -157,7 +180,14 @@ const BACKEND_TYPE_OPTIONS: WizardBackendTypeOption[] = [
     label: 'AgentScope',
     description: 'AgentScope multi-agent framework',
     defaultEndpoint: 'http://localhost:5000',
-    capabilities: { canvas: false, knowledgeBase: false, memory: true, mcp: true, multiTenant: false, modelManagement: false },
+    capabilities: {
+      canvas: false,
+      knowledgeBase: false,
+      memory: true,
+      mcp: true,
+      multiTenant: false,
+      modelManagement: false,
+    },
     credentialKind: 'bearer-token',
   },
 ];
@@ -176,7 +206,9 @@ function getWizardOption(
   setupProfile?: WizardSetupProfile,
 ): WizardBackendTypeOption | undefined {
   const normalized =
-    setupProfile === 'enterprise-password' ? 'enterprise-non-sso' : setupProfile;
+    setupProfile === 'enterprise-password'
+      ? 'enterprise-non-sso'
+      : setupProfile;
   const profile =
     type === 'intellect-enterprise'
       ? (normalized ?? 'enterprise-non-sso')
@@ -189,7 +221,9 @@ function getWizardOption(
   if (exact || type !== 'intellect-enterprise') return exact;
   // 未知 profile 一律回退非 SSO 卡,避免把未知/旧值当成 SSO(§14.1)。
   return BACKEND_TYPE_OPTIONS.find(
-    (o) => o.type === 'intellect-enterprise' && o.setupProfile === 'enterprise-non-sso',
+    (o) =>
+      o.type === 'intellect-enterprise' &&
+      o.setupProfile === 'enterprise-non-sso',
   );
 }
 
@@ -231,7 +265,9 @@ wizardRoutes.get('/admin/wizard/status', (c) => {
 // ---------------------------------------------------------------------------
 
 wizardRoutes.get('/admin/wizard/backend-types', (c) => {
-  return c.json({ options: BACKEND_TYPE_OPTIONS } satisfies WizardBackendTypesResponse);
+  return c.json({
+    options: BACKEND_TYPE_OPTIONS,
+  } satisfies WizardBackendTypesResponse);
 });
 
 // ---------------------------------------------------------------------------
@@ -244,7 +280,24 @@ wizardRoutes.get('/admin/wizard/sso/providers', async (c) => {
   const endpoint = (c.req.query('endpoint') ?? '').trim();
   if (!endpoint) {
     return c.json(
-      { providers: [], misconfigured: [], error: 'endpoint is required' } satisfies WizardSsoProvidersResponse,
+      {
+        providers: [],
+        misconfigured: [],
+        error: 'endpoint is required',
+      } satisfies WizardSsoProvidersResponse,
+      400,
+    );
+  }
+
+  // 4.4.29：探测目标必须过服务端 endpoint 策略（白名单/私网拒绝），不接受任意 endpoint 出网。
+  const rejectReason = await endpointRejectReason(endpoint);
+  if (rejectReason) {
+    return c.json(
+      {
+        providers: [],
+        misconfigured: [],
+        error: rejectReason,
+      } satisfies WizardSsoProvidersResponse,
       400,
     );
   }
@@ -252,7 +305,11 @@ wizardRoutes.get('/admin/wizard/sso/providers', async (c) => {
   const clientIp = getClientIp(c);
   if (!checkProbeRateLimit(clientIp)) {
     return c.json(
-      { providers: [], misconfigured: [], error: '请求过于频繁,请稍后再试' } satisfies WizardSsoProvidersResponse,
+      {
+        providers: [],
+        misconfigured: [],
+        error: '请求过于频繁,请稍后再试',
+      } satisfies WizardSsoProvidersResponse,
       429,
     );
   }
@@ -271,7 +328,11 @@ wizardRoutes.get('/admin/wizard/sso/providers', async (c) => {
 
   try {
     // tenantId 仅作 sso-providers 缓存键;向导探测态与具体租户无关
-    const selection = await getLoginProviders(endpoint.replace(/\/$/, ''), 'wizard-probe', loadSsoConfig());
+    const selection = await getLoginProviders(
+      endpoint.replace(/\/$/, ''),
+      'wizard-probe',
+      loadSsoConfig(),
+    );
     return c.json({
       providers: selection.providers.map((p) => ({
         id: p.id,
@@ -281,9 +342,16 @@ wizardRoutes.get('/admin/wizard/sso/providers', async (c) => {
       misconfigured: selection.misconfigured,
     } satisfies WizardSsoProvidersResponse);
   } catch (err) {
-    console.error('[wizard] sso providers fetch failed:', (err as Error).message);
+    console.error(
+      '[wizard] sso providers fetch failed:',
+      (err as Error).message,
+    );
     return c.json(
-      { providers: [], misconfigured: [], error: '统一认证服务不可达,请稍后再试' } satisfies WizardSsoProvidersResponse,
+      {
+        providers: [],
+        misconfigured: [],
+        error: '统一认证服务不可达,请稍后再试',
+      } satisfies WizardSsoProvidersResponse,
       502,
     );
   }
@@ -302,7 +370,10 @@ function checkProbeRateLimit(clientIp: string): boolean {
   const now = Date.now();
   const entry = probeRateMap.get(clientIp);
   if (!entry || now > entry.resetAt) {
-    probeRateMap.set(clientIp, { count: 1, resetAt: now + PROBE_RATE_WINDOW_MS });
+    probeRateMap.set(clientIp, {
+      count: 1,
+      resetAt: now + PROBE_RATE_WINDOW_MS,
+    });
     return true;
   }
   if (entry.count >= PROBE_RATE_LIMIT) {
@@ -344,7 +415,10 @@ wizardRoutes.post('/admin/wizard/probe', async (c) => {
   const clientIp = getClientIp(c);
   if (!checkProbeRateLimit(clientIp)) {
     return c.json(
-      { healthy: false, error: '请求过于频繁,请稍后再试' } satisfies WizardProbeResponse,
+      {
+        healthy: false,
+        error: '请求过于频繁,请稍后再试',
+      } satisfies WizardProbeResponse,
       429,
     );
   }
@@ -352,7 +426,10 @@ wizardRoutes.post('/admin/wizard/probe', async (c) => {
   const rawBody = await c.req.json<Record<string, unknown>>().catch(() => null);
   if (!rawBody || !rawBody.endpoint) {
     return c.json(
-      { healthy: false, error: 'endpoint is required' } satisfies WizardProbeResponse,
+      {
+        healthy: false,
+        error: 'endpoint is required',
+      } satisfies WizardProbeResponse,
       400,
     );
   }
@@ -365,11 +442,23 @@ wizardRoutes.post('/admin/wizard/probe', async (c) => {
     Object.entries(rawBody).map(([k, v]) => [toCamel(k), v]),
   ) as unknown as WizardProbeRequest;
 
+  // 4.4.19：探测目标必须过服务端 endpoint 策略（白名单/私网拒绝），不接受任意 endpoint 出网。
+  const rejectReason = await endpointRejectReason(body.endpoint);
+  if (rejectReason) {
+    return c.json(
+      { healthy: false, error: rejectReason } satisfies WizardProbeResponse,
+      400,
+    );
+  }
+
   // SSRF 预校验
   const safe = await isUrlSafe(body.endpoint);
   if (!safe) {
     return c.json(
-      { healthy: false, error: `URL 不安全(可能指向私有 IP)。${SSRF_PRIVATE_IP_HINT}` } satisfies WizardProbeResponse,
+      {
+        healthy: false,
+        error: `URL 不安全(可能指向私有 IP)。${SSRF_PRIVATE_IP_HINT}`,
+      } satisfies WizardProbeResponse,
       400,
     );
   }
@@ -381,7 +470,10 @@ wizardRoutes.post('/admin/wizard/probe', async (c) => {
   if (rawSetupProfile != null && rawSetupProfile !== '') {
     if (body.type !== 'intellect-enterprise') {
       return c.json(
-        { healthy: false, error: 'setupProfile 仅支持 intellect-enterprise 类型' } satisfies WizardProbeResponse,
+        {
+          healthy: false,
+          error: 'setupProfile 仅支持 intellect-enterprise 类型',
+        } satisfies WizardProbeResponse,
         400,
       );
     }
@@ -392,7 +484,10 @@ wizardRoutes.post('/admin/wizard/probe', async (c) => {
       rawSetupProfile !== 'enterprise-password'
     ) {
       return c.json(
-        { healthy: false, error: `未知 setupProfile: ${String(rawSetupProfile)}` } satisfies WizardProbeResponse,
+        {
+          healthy: false,
+          error: `未知 setupProfile: ${String(rawSetupProfile)}`,
+        } satisfies WizardProbeResponse,
         400,
       );
     }
@@ -402,7 +497,10 @@ wizardRoutes.post('/admin/wizard/probe', async (c) => {
   // 此前 option 仅用于回填 capabilities,未知 type 仍会探测并可"假成功"。
   if (!option) {
     return c.json(
-      { healthy: false, error: `Unsupported backend type: ${body.type}` } satisfies WizardProbeResponse,
+      {
+        healthy: false,
+        error: `Unsupported backend type: ${body.type}`,
+      } satisfies WizardProbeResponse,
       400,
     );
   }
@@ -414,18 +512,24 @@ wizardRoutes.post('/admin/wizard/probe', async (c) => {
       const tenantInfo = await fetchTenantInfo(endpoint);
       // wizard-ent-sso-mode v1.3:SSO 模式一次给出网关/租户/密钥/认证服务四项结论
       if (body.setupProfile === 'enterprise-sso') {
-        return c.json(await verifyEnterpriseSso(endpoint, tenantInfo, body.token));
+        return c.json(
+          await verifyEnterpriseSso(endpoint, tenantInfo, body.token),
+        );
       }
       if (!tenantInfo) {
         // 防呆提示(生产联调实测坑):WebUI 地址(如 …/intellect)与网关基址
         // (如 …/intellect-gateway)都会通过 URL 安全校验,但前者没有
         // /api/tenant/info——探测失败时显式引导,避免运维在错误基址上排查凭据
-        return c.json({ healthy: false, error: GATEWAY_BASE_HINT } satisfies WizardProbeResponse);
+        return c.json({
+          healthy: false,
+          error: GATEWAY_BASE_HINT,
+        } satisfies WizardProbeResponse);
       }
       if (!tenantInfo.tenant_id) {
-        return c.json(
-          { healthy: false, error: '/api/tenant/info 返回空 tenant_id' } satisfies WizardProbeResponse,
-        );
+        return c.json({
+          healthy: false,
+          error: '/api/tenant/info 返回空 tenant_id',
+        } satisfies WizardProbeResponse);
       }
       // P3(wizard-sso):RAG 插件探测随向导 RAG 区块一并移除——RAG 由管理端补配,不阻塞首装。
       return c.json({
@@ -454,13 +558,15 @@ wizardRoutes.post('/admin/wizard/probe', async (c) => {
         capabilities: option?.capabilities,
       } satisfies WizardProbeResponse);
     }
-    return c.json(
-      { healthy: false, error: `上游返回 ${resp.status}` } satisfies WizardProbeResponse,
-    );
+    return c.json({
+      healthy: false,
+      error: `上游返回 ${resp.status}`,
+    } satisfies WizardProbeResponse);
   } catch (e) {
-    return c.json(
-      { healthy: false, error: (e as Error).message } satisfies WizardProbeResponse,
-    );
+    return c.json({
+      healthy: false,
+      error: (e as Error).message,
+    } satisfies WizardProbeResponse);
   }
 });
 
@@ -471,7 +577,10 @@ wizardRoutes.post('/admin/wizard/probe', async (c) => {
 function getBootstrapManager(c: Context): BootstrapTokenManager {
   // 优先从 context 获取(生产路径,index.ts 注入)
   // 兜底使用模块级实例(单元测试场景)
-  return (c.get('bootstrapTokenManager') as BootstrapTokenManager) ?? DEFAULT_BOOTSTRAP_MANAGER;
+  return (
+    (c.get('bootstrapTokenManager') as BootstrapTokenManager) ??
+    DEFAULT_BOOTSTRAP_MANAGER
+  );
 }
 
 type AdminAuthVerdict =
@@ -481,6 +590,8 @@ type AdminAuthVerdict =
       // checkImtSession 给出的具体失败(401/502/503),透传给调用方以便区分
       // "未授权"与"认证源不可用/未配置";纯无凭据时缺省,走统一 401 文案
       failure?: { status: 401 | 502 | 503; message: string };
+      // 4.4.22：会话有效但角色非 admin/owner → 403（与 401 区分）
+      forbidden?: boolean;
     };
 
 /**
@@ -501,7 +612,45 @@ async function authorizeAdmin(c: Context): Promise<AdminAuthVerdict> {
       return { authorized: false };
     }
     const check = await checkImtSession(c, cookie);
-    return check.ok ? { authorized: true } : { authorized: false, failure: check };
+    if (!check.ok) {
+      return { authorized: false, failure: check };
+    }
+    // 4.4.22：admin 角色校验（原实现只验会话有效，任意 member 可调 wizard setup）。
+    const backendId = c.req.header('X-Backend-Id') || '0';
+    const store = c.get('harnessStore') as
+      | {
+          list?: () => Array<{ type?: string; endpoint?: string }>;
+          listConfigs?: () => Array<{ type?: string; endpoint?: string }>;
+        }
+      | undefined;
+    const endpoint =
+      store?.list?.().find((b) => b.type === 'intellect-enterprise')
+        ?.endpoint ||
+      store?.listConfigs?.().find((b) => b.type === 'intellect-enterprise')
+        ?.endpoint;
+    if (!endpoint) {
+      return {
+        authorized: false,
+        failure: {
+          status: 503,
+          message: 'No intellect-enterprise backend configured',
+        },
+      };
+    }
+    const info = await resolveMemberInfo(backendId, cookie, endpoint);
+    if (!info) {
+      return {
+        authorized: false,
+        failure: {
+          status: 401,
+          message: 'Unauthorized: invalid session token',
+        },
+      };
+    }
+    if (info.role !== 'admin' && info.role !== 'owner') {
+      return { authorized: false, forbidden: true };
+    }
+    return { authorized: true };
   }
   if (c.req.header('Authorization') || getCookie(c, AUTH_COOKIE_NAME)) {
     return { authorized: true };
@@ -529,9 +678,21 @@ async function wizardSetupAuth(
   //    matches() 为非消耗式校验:作废延迟到 handler 成功创建后(step 8 invalidate),
   //    避免 handler 因 400/409 拒绝时把一次性 token 烧掉、首装半途需重启 BFF。
   const auth = c.req.header('Authorization');
-  if (auth?.startsWith('Bearer ') && getBootstrapManager(c).matches(auth.slice(7))) {
+  if (
+    auth?.startsWith('Bearer ') &&
+    getBootstrapManager(c).matches(auth.slice(7))
+  ) {
     await next();
     return;
+  }
+
+  // 2.5 4.4.22:有效会话但角色非 admin/owner → 403（先于首装放行；已登录的普通
+  // 成员说明实例已不是首装态，不得借首装分支绕过角色闸）。
+  if (admin.forbidden) {
+    return c.json(
+      { code: 403, message: 'Forbidden: admin role required' },
+      403,
+    );
   }
 
   // 3. 首次安装放行(spec §9.4):当 bootstrap 模式启用且尚无就绪后端时,
@@ -551,10 +712,16 @@ async function wizardSetupAuth(
   // 修复(Bug1):必须 return——中间件 void 返回值下裸调 c.json() 会使
   // Hono 报 "Context is not finalized",未授权请求得到 500 而非 401
   if (admin.failure) {
-    return c.json({ code: admin.failure.status, message: admin.failure.message }, admin.failure.status);
+    return c.json(
+      { code: admin.failure.status, message: admin.failure.message },
+      admin.failure.status,
+    );
   }
   return c.json(
-    { code: 401, message: 'Unauthorized: admin token or bootstrap token required' },
+    {
+      code: 401,
+      message: 'Unauthorized: admin token or bootstrap token required',
+    },
     401,
   );
 }
@@ -567,7 +734,10 @@ wizardRoutes.post('/admin/wizard/setup', wizardSetupAuth, async (c) => {
   const rawBody = await c.req.json<Record<string, unknown>>().catch(() => null);
   if (!rawBody) {
     return c.json(
-      { success: false, error: 'Request body must be JSON' } satisfies WizardSetupResponse,
+      {
+        success: false,
+        error: 'Request body must be JSON',
+      } satisfies WizardSetupResponse,
       400,
     );
   }
@@ -582,7 +752,10 @@ wizardRoutes.post('/admin/wizard/setup', wizardSetupAuth, async (c) => {
     if (Array.isArray(value)) return value.map(toCamelDeep);
     if (value !== null && typeof value === 'object') {
       return Object.fromEntries(
-        Object.entries(value as Record<string, unknown>).map(([k, v]) => [toCamel(k), toCamelDeep(v)]),
+        Object.entries(value as Record<string, unknown>).map(([k, v]) => [
+          toCamel(k),
+          toCamelDeep(v),
+        ]),
       );
     }
     return value;
@@ -625,7 +798,10 @@ wizardRoutes.post('/admin/wizard/setup', wizardSetupAuth, async (c) => {
   // 故先于基本校验。
   let resolvedSetupProfile: WizardSetupProfile | undefined;
   if (req.type === 'intellect-enterprise') {
-    if (req.setupProfile === 'enterprise-sso' || req.setupProfile === 'enterprise-non-sso') {
+    if (
+      req.setupProfile === 'enterprise-sso' ||
+      req.setupProfile === 'enterprise-non-sso'
+    ) {
       resolvedSetupProfile = req.setupProfile;
     } else if (req.setupProfile === 'enterprise-password') {
       // deprecated 别名:按非 SSO 处理,并提示迁移
@@ -669,7 +845,8 @@ wizardRoutes.post('/admin/wizard/setup', wizardSetupAuth, async (c) => {
     return c.json(
       {
         success: false,
-        error: 'enterprise-non-sso 模式不接受 sso 配置;统一认证请改用 enterprise-sso 模式',
+        error:
+          'enterprise-non-sso 模式不接受 sso 配置;统一认证请改用 enterprise-sso 模式',
       } satisfies WizardSetupResponse,
       400,
     );
@@ -680,7 +857,8 @@ wizardRoutes.post('/admin/wizard/setup', wizardSetupAuth, async (c) => {
       return c.json(
         {
           success: false,
-          error: 'enterprise-sso 模式必须提供 sso 配置(publicOrigin/stateSecret 等)',
+          error:
+            'enterprise-sso 模式必须提供 sso 配置(publicOrigin/stateSecret 等)',
         } satisfies WizardSetupResponse,
         400,
       );
@@ -710,11 +888,26 @@ wizardRoutes.post('/admin/wizard/setup', wizardSetupAuth, async (c) => {
     );
   }
 
+  // 4.4.20：setup 写入 endpoint 前的主机策略（白名单/私网拒绝），与 harness-admin 一致。
+  const setupEndpointReject = await endpointRejectReason(req.endpoint);
+  if (setupEndpointReject) {
+    return c.json(
+      {
+        success: false,
+        error: setupEndpointReject,
+      } satisfies WizardSetupResponse,
+      400,
+    );
+  }
+
   // SSRF 预校验(与 probe 路由一致,防止持久化恶意 URL)
   const endpointSafe = await isUrlSafe(req.endpoint);
   if (!endpointSafe) {
     return c.json(
-      { success: false, error: `URL 不安全(可能指向私有 IP)。${SSRF_PRIVATE_IP_HINT}` } satisfies WizardSetupResponse,
+      {
+        success: false,
+        error: `URL 不安全(可能指向私有 IP)。${SSRF_PRIVATE_IP_HINT}`,
+      } satisfies WizardSetupResponse,
       400,
     );
   }
@@ -740,13 +933,19 @@ wizardRoutes.post('/admin/wizard/setup', wizardSetupAuth, async (c) => {
     }
     if (!req.intellectTenantId) {
       return c.json(
-        { success: false, error: 'intellect-enterprise 类型必须提供 intellectTenantId' } satisfies WizardSetupResponse,
+        {
+          success: false,
+          error: 'intellect-enterprise 类型必须提供 intellectTenantId',
+        } satisfies WizardSetupResponse,
         400,
       );
     }
     if (!TENANT_ID_RE.test(req.intellectTenantId)) {
       return c.json(
-        { success: false, error: 'intellectTenantId 必须为 32 位 hex(Rust 版本要求)' } satisfies WizardSetupResponse,
+        {
+          success: false,
+          error: 'intellectTenantId 必须为 32 位 hex(Rust 版本要求)',
+        } satisfies WizardSetupResponse,
         400,
       );
     }
@@ -767,7 +966,10 @@ wizardRoutes.post('/admin/wizard/setup', wizardSetupAuth, async (c) => {
   const option = getWizardOption(req.type, resolvedSetupProfile);
   if (!option) {
     return c.json(
-      { success: false, error: `Unsupported backend type: ${req.type}` } satisfies WizardSetupResponse,
+      {
+        success: false,
+        error: `Unsupported backend type: ${req.type}`,
+      } satisfies WizardSetupResponse,
       400,
     );
   }
@@ -776,14 +978,20 @@ wizardRoutes.post('/admin/wizard/setup', wizardSetupAuth, async (c) => {
     // X-10:非 enterprise 类型携带 sso → 400
     if (req.type !== 'intellect-enterprise') {
       return c.json(
-        { success: false, error: 'sso 配置仅支持 intellect-enterprise 类型' } satisfies WizardSetupResponse,
+        {
+          success: false,
+          error: 'sso 配置仅支持 intellect-enterprise 类型',
+        } satisfies WizardSetupResponse,
         400,
       );
     }
     const publicOrigin = (req.sso.publicOrigin ?? '').trim();
     if (!publicOrigin) {
       return c.json(
-        { success: false, error: '启用 sso 时 sso.publicOrigin 必填' } satisfies WizardSetupResponse,
+        {
+          success: false,
+          error: '启用 sso 时 sso.publicOrigin 必填',
+        } satisfies WizardSetupResponse,
         400,
       );
     }
@@ -791,13 +999,19 @@ wizardRoutes.post('/admin/wizard/setup', wizardSetupAuth, async (c) => {
       const origin = new URL(publicOrigin);
       if (origin.protocol !== 'http:' && origin.protocol !== 'https:') {
         return c.json(
-          { success: false, error: 'sso.publicOrigin 必须为 http(s) URL' } satisfies WizardSetupResponse,
+          {
+            success: false,
+            error: 'sso.publicOrigin 必须为 http(s) URL',
+          } satisfies WizardSetupResponse,
           400,
         );
       }
     } catch {
       return c.json(
-        { success: false, error: `sso.publicOrigin 不是合法 URL: ${publicOrigin}` } satisfies WizardSetupResponse,
+        {
+          success: false,
+          error: `sso.publicOrigin 不是合法 URL: ${publicOrigin}`,
+        } satisfies WizardSetupResponse,
         400,
       );
     }
@@ -819,7 +1033,11 @@ wizardRoutes.post('/admin/wizard/setup', wizardSetupAuth, async (c) => {
     req.sso.providers = providerIds.length > 0 ? providerIds : null;
     if (providerIds.length > 0) {
       try {
-        const selection = await getLoginProviders(req.endpoint.replace(/\/$/, ''), 'wizard-probe', loadSsoConfig());
+        const selection = await getLoginProviders(
+          req.endpoint.replace(/\/$/, ''),
+          'wizard-probe',
+          loadSsoConfig(),
+        );
         const known = new Set(selection.providers.map((p) => p.id));
         const unknown = providerIds.filter((id) => !known.has(id));
         if (unknown.length > 0) {
@@ -848,7 +1066,10 @@ wizardRoutes.post('/admin/wizard/setup', wizardSetupAuth, async (c) => {
     .replace(/^-+|-+$/g, '');
   if (!backendId) {
     return c.json(
-      { success: false, error: 'name 清洗后为空,需包含至少一个字母或数字' } satisfies WizardSetupResponse,
+      {
+        success: false,
+        error: 'name 清洗后为空,需包含至少一个字母或数字',
+      } satisfies WizardSetupResponse,
       400,
     );
   }
@@ -872,7 +1093,10 @@ wizardRoutes.post('/admin/wizard/setup', wizardSetupAuth, async (c) => {
     const isReady = store.list().some((b) => b.id === backendId);
     if (isReady) {
       return c.json(
-        { success: false, error: `Backend id "${backendId}" 已存在且已就绪` } satisfies WizardSetupResponse,
+        {
+          success: false,
+          error: `Backend id "${backendId}" 已存在且已就绪`,
+        } satisfies WizardSetupResponse,
         409,
       );
     }
@@ -910,13 +1134,20 @@ wizardRoutes.post('/admin/wizard/setup', wizardSetupAuth, async (c) => {
   if (req.credentialKind === 'email-password') {
     if (!req.email || !req.password) {
       return c.json(
-        { success: false, error: 'email-password 模式必须提供 email 和 password' } satisfies WizardSetupResponse,
+        {
+          success: false,
+          error: 'email-password 模式必须提供 email 和 password',
+        } satisfies WizardSetupResponse,
         400,
       );
     }
     if (!vault) {
       return c.json(
-        { success: false, error: 'email-password 模式需要 Token Vault 支持,当前环境未配置 vault' } satisfies WizardSetupResponse,
+        {
+          success: false,
+          error:
+            'email-password 模式需要 Token Vault 支持,当前环境未配置 vault',
+        } satisfies WizardSetupResponse,
         500,
       );
     }
@@ -927,7 +1158,10 @@ wizardRoutes.post('/admin/wizard/setup', wizardSetupAuth, async (c) => {
     });
     credentialInVault = true;
   } else if (vault && req.credentialKind === 'bearer-token' && req.token) {
-    await vault.setCredentials(backendId, { kind: 'bearer-token', token: req.token });
+    await vault.setCredentials(backendId, {
+      kind: 'bearer-token',
+      token: req.token,
+    });
     credentialInVault = true;
   }
 
@@ -940,8 +1174,12 @@ wizardRoutes.post('/admin/wizard/setup', wizardSetupAuth, async (c) => {
     adminTokenEnvVar,
     capabilities: option.capabilities,
     credentialKind: req.credentialKind,
-    ...(req.intellectTenantId ? { intellectTenantId: req.intellectTenantId } : {}),
-    ...(req.defaultForTenant !== undefined ? { defaultForTenant: req.defaultForTenant } : {}),
+    ...(req.intellectTenantId
+      ? { intellectTenantId: req.intellectTenantId }
+      : {}),
+    ...(req.defaultForTenant !== undefined
+      ? { defaultForTenant: req.defaultForTenant }
+      : {}),
   };
 
   // P3(wizard-sso):移除向导内伴生 RAG 创建。RAG 由管理端补配(PUT needsCreate 分支),
@@ -1041,7 +1279,10 @@ wizardRoutes.post('/admin/wizard/setup', wizardSetupAuth, async (c) => {
         );
       }
       if (req.type === 'intellect-enterprise' && req.intellectTenantId) {
-        await bStore.setIntellectBinding(defaultTenantId, req.intellectTenantId);
+        await bStore.setIntellectBinding(
+          defaultTenantId,
+          req.intellectTenantId,
+        );
       }
     }
   } else {
@@ -1092,7 +1333,9 @@ wizardRoutes.post('/admin/wizard/setup', wizardSetupAuth, async (c) => {
         ? req.sso.providers.filter((p): p is string => typeof p === 'string')
         : [],
     );
-    const publicOrigin = (req.sso.publicOrigin ?? '').trim().replace(/[\r\n\0]/g, '');
+    const publicOrigin = (req.sso.publicOrigin ?? '')
+      .trim()
+      .replace(/[\r\n\0]/g, '');
     if (baseSnippetLines.length === 0) {
       ssoSnippetLines.push('# 添加到 .env 文件');
     }
@@ -1121,9 +1364,14 @@ wizardRoutes.post('/admin/wizard/setup', wizardSetupAuth, async (c) => {
           providers: providerIds.length > 0 ? providerIds : null,
           silentRelogin: true,
         });
-        ssoWarnings.push('统一认证配置已保存并生效，登录页将显示 SSO 登录入口。');
+        ssoWarnings.push(
+          '统一认证配置已保存并生效，登录页将显示 SSO 登录入口。',
+        );
       } catch (err) {
-        console.error('[wizard] failed to persist sso-config.json:', (err as Error).message);
+        console.error(
+          '[wizard] failed to persist sso-config.json:',
+          (err as Error).message,
+        );
         ssoWarnings.push(
           `统一认证配置写入失败(${(err as Error).message})；` +
             '请到「系统 → 统一认证设置」手动启用，否则登录页不会显示 SSO 入口。',
@@ -1136,14 +1384,19 @@ wizardRoutes.post('/admin/wizard/setup', wizardSetupAuth, async (c) => {
   // 10. 联合验证(SSO 模式):服务端探测 + 人工确认项;失败不阻断保存
   let setupChecks: WizardSetupCheck[] | undefined;
   if (resolvedSetupProfile === 'enterprise-sso' && req.sso?.enabled) {
-    const publicOrigin = (req.sso.publicOrigin ?? '').trim().replace(/[\r\n\0]/g, '');
+    const publicOrigin = (req.sso.publicOrigin ?? '')
+      .trim()
+      .replace(/[\r\n\0]/g, '');
     if (publicOrigin) {
       const { ok: checkProviderIds } = sanitizeSsoProviderIds(
         Array.isArray(req.sso.providers)
           ? req.sso.providers.filter((p): p is string => typeof p === 'string')
           : [],
       );
-      setupChecks = await verifySsoLoginFlow(publicOrigin, checkProviderIds[0] ?? '');
+      setupChecks = await verifySsoLoginFlow(
+        publicOrigin,
+        checkProviderIds[0] ?? '',
+      );
     }
   }
 

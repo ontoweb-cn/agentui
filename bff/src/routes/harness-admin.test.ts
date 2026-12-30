@@ -3,27 +3,43 @@
 // 覆盖 CRUD 全流程 + 校验规则 + Token Security + 热加载 + 缓存失效。
 // Mock HarnessStore + BackendStore + AdapterRegistry,隔离路由层逻辑。
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import type { Mock } from 'vitest';
 import { Hono } from 'hono';
-import { harnessAdminRoutes } from './harness-admin';
-import type { HarnessStore } from '../types/stores';
-import type { BackendStore } from '../types/stores';
+import type { Mock } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import type { IAdapterRegistry } from '../services/adapter-registry-types';
+import type { ITokenVault } from '../services/token-vault';
 import type {
   HarnessBackend,
   HarnessBackendConfig,
   HarnessCapabilities,
 } from '../types/harness';
-import type { BffTenant } from '../types/tenant';
 import type { HarnessStoreListConfigs } from '../types/harness-admin';
-import type { ITokenVault } from '../services/token-vault';
+import type { BackendStore, HarnessStore } from '../types/stores';
+import type { BffTenant } from '../types/tenant';
+import { harnessAdminRoutes } from './harness-admin';
 // spec-010 v8 修改 6 (D2):测试需要操作 RunRegistry 状态
 import {
-  registerRun,
-  markRunCompleted,
   _clearRunRegistryForTests,
+  markRunCompleted,
+  registerRun,
 } from '../services/run-registry';
+
+// 4.4.20：夹具 endpoint 走 localhost；测试显式白名单放行以聚焦路由业务逻辑。
+// 私网/白名单拒绝专项用例在独立 describe 中验证。
+beforeAll(() => {
+  process.env.BFF_ENDPOINT_ALLOWED_HOSTS = 'localhost,127.0.0.1,rag.internal';
+});
+afterAll(() => {
+  delete process.env.BFF_ENDPOINT_ALLOWED_HOSTS;
+});
 
 // ---------------------------------------------------------------------------
 // Test fixtures
@@ -119,8 +135,8 @@ function createMockStores(
     listBackends: vi.fn(() => tenants),
     createBackend: vi.fn(),
     setHarnessBinding: setHarnessBindingMock,
-    getHarnessBinding: vi.fn((id: string) =>
-      tenants.find((t) => t.id === id)?.intellectBackendId,
+    getHarnessBinding: vi.fn(
+      (id: string) => tenants.find((t) => t.id === id)?.intellectBackendId,
     ),
     setCanvasBinding: setCanvasBindingMock,
     getCanvasBinding: vi.fn(),
@@ -134,7 +150,8 @@ function createMockStores(
     registerFactory: vi.fn(),
     isReady: vi.fn(() => true),
     invalidate: invalidateMock,
-    getCanvasBackendForBackend: vi.fn() as unknown as IAdapterRegistry['getCanvasBackendForBackend'],
+    getCanvasBackendForBackend:
+      vi.fn() as unknown as IAdapterRegistry['getCanvasBackendForBackend'],
   };
 
   const vault: ITokenVault = {
@@ -175,7 +192,10 @@ function createApp(stores: MockStores): Hono<{ Variables: TestVariables }> {
     c.set('tokenVault', stores.vault);
     await next();
   });
-  app.route('/', harnessAdminRoutes as unknown as Hono<{ Variables: TestVariables }>);
+  app.route(
+    '/',
+    harnessAdminRoutes as unknown as Hono<{ Variables: TestVariables }>,
+  );
   return app;
 }
 
@@ -274,8 +294,12 @@ describe('harness-admin 路由 (P2 US1)', () => {
       });
       const body = await res.json();
       expect(body.data).toHaveLength(2);
-      const ready = body.data.find((b: { id: string }) => b.id === 'intellect-rag-default');
-      const unready = body.data.find((b: { id: string }) => b.id === 'intellect-enterprise-1');
+      const ready = body.data.find(
+        (b: { id: string }) => b.id === 'intellect-rag-default',
+      );
+      const unready = body.data.find(
+        (b: { id: string }) => b.id === 'intellect-enterprise-1',
+      );
       expect(ready.ready).toBe(true);
       expect(unready.ready).toBe(false);
     });
@@ -287,8 +311,11 @@ describe('harness-admin 路由 (P2 US1)', () => {
       const text = await res.text();
       expect(text).not.toContain('"adminToken":');
       expect(text).not.toContain('rag-token-secret');
-      // 应含 adminTokenEnvVar 引用
-      expect(text).toContain('"adminTokenEnvVar"');
+      // 4.4.22：响应裁剪敏感字段——adminTokenEnvVar 不再透出
+      expect(text).not.toContain('"adminTokenEnvVar"');
+      expect(text).not.toContain('"intellectTenantId"');
+      // 管理员编辑必需的 endpoint 仍保留
+      expect(text).toContain('"endpoint"');
     });
   });
 
@@ -334,23 +361,34 @@ describe('harness-admin 路由 (P2 US1)', () => {
       // saveConfig 被调用,包含新配置 + 伴生 RAG
       expect(stores.saveConfigMock).toHaveBeenCalledTimes(1);
       const savedConfigs = stores.saveConfigMock.mock.calls[0][0];
-      expect(savedConfigs.find((c: HarnessBackendConfig) => c.id === 'intellect-rag-new')).toBeDefined();
-      const companion = savedConfigs.find((c: HarnessBackendConfig) => c.id === 'intellect-rag-new-rag');
+      expect(
+        savedConfigs.find(
+          (c: HarnessBackendConfig) => c.id === 'intellect-rag-new',
+        ),
+      ).toBeDefined();
+      const companion = savedConfigs.find(
+        (c: HarnessBackendConfig) => c.id === 'intellect-rag-new-rag',
+      );
       expect(companion).toMatchObject({
         type: 'intellect-rag',
         endpoint: 'http://localhost:9380',
       });
-      expect(stores.setCredentialsMock).toHaveBeenCalledWith('intellect-rag-new-rag', {
-        kind: 'bearer-token',
-        token: 'rag-api-key-secret',
-      });
+      expect(stores.setCredentialsMock).toHaveBeenCalledWith(
+        'intellect-rag-new-rag',
+        {
+          kind: 'bearer-token',
+          token: 'rag-api-key-secret',
+        },
+      );
 
       // load 被调用(热加载)
       expect(stores.loadMock).toHaveBeenCalledTimes(1);
 
       // invalidate 被调用(新后端 invalidate no-op,但调用统一接口)
       expect(stores.invalidateMock).toHaveBeenCalledWith('intellect-rag-new');
-      expect(stores.invalidateMock).toHaveBeenCalledWith('intellect-rag-new-rag');
+      expect(stores.invalidateMock).toHaveBeenCalledWith(
+        'intellect-rag-new-rag',
+      );
     });
 
     it('id 重复时返回 409', async () => {
@@ -451,18 +489,26 @@ describe('harness-admin 路由 (P2 US1)', () => {
       });
       expect(res.status).toBe(200);
       const body = await res.json();
-      // 基于 form.id 自动生成,而非 body.adminTokenEnvVar
-      expect(body.data.adminTokenEnvVar).toBe('HARNESS_INTELLECT_RAG_NEW_TOKEN');
-      expect(body.data.adminTokenEnvVar).not.toBe('HARNESS_NEW_TOKEN');
+      // 4.4.22：响应不再回显 adminTokenEnvVar；生成值以落盘配置为准
+      expect(body.data.adminTokenEnvVar).toBeUndefined();
 
       const savedConfigs = stores.saveConfigMock.mock.calls[0][0];
-      const saved = savedConfigs.find((c: HarnessBackendConfig) => c.id === 'intellect-rag-new');
+      const saved = savedConfigs.find(
+        (c: HarnessBackendConfig) => c.id === 'intellect-rag-new',
+      );
+      // 基于 form.id 自动生成,而非 body.adminTokenEnvVar
       expect(saved.adminTokenEnvVar).toBe('HARNESS_INTELLECT_RAG_NEW_TOKEN');
+      expect(saved.adminTokenEnvVar).not.toBe('HARNESS_NEW_TOKEN');
     });
 
     it('POST 前端传入 adminTokenEnvVar 时记录 warn 并覆盖为 HARNESS_<ID>_TOKEN', async () => {
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      const formWithVar = { ...validForm, adminTokenEnvVar: 'CUSTOM_FRONTEND_VAR' };
+      const warnSpy = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+      const formWithVar = {
+        ...validForm,
+        adminTokenEnvVar: 'CUSTOM_FRONTEND_VAR',
+      };
 
       const res = await app.request('/admin/harness-backends', {
         method: 'POST',
@@ -474,8 +520,13 @@ describe('harness-admin 路由 (P2 US1)', () => {
       });
       expect(res.status).toBe(200);
       const body = await res.json();
-      expect(body.data.adminTokenEnvVar).toBe('HARNESS_INTELLECT_RAG_NEW_TOKEN');
-      expect(body.data.adminTokenEnvVar).not.toBe('CUSTOM_FRONTEND_VAR');
+      expect(body.data.adminTokenEnvVar).toBeUndefined();
+      const savedConfigs = stores.saveConfigMock.mock.calls[0][0];
+      const saved = savedConfigs.find(
+        (c: HarnessBackendConfig) => c.id === 'intellect-rag-new',
+      );
+      expect(saved.adminTokenEnvVar).toBe('HARNESS_INTELLECT_RAG_NEW_TOKEN');
+      expect(saved.adminTokenEnvVar).not.toBe('CUSTOM_FRONTEND_VAR');
 
       // warn 被记录
       expect(warnSpy).toHaveBeenCalledTimes(1);
@@ -533,14 +584,17 @@ describe('harness-admin 路由 (P2 US1)', () => {
         capabilities: ragCapabilities,
         defaultForTenant: false,
       };
-      const res = await app.request('/admin/harness-backends/intellect-rag-default', {
-        method: 'PUT',
-        headers: {
-          Authorization: 'Bearer test',
-          'Content-Type': 'application/json',
+      const res = await app.request(
+        '/admin/harness-backends/intellect-rag-default',
+        {
+          method: 'PUT',
+          headers: {
+            Authorization: 'Bearer test',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(updateForm),
         },
-        body: JSON.stringify(updateForm),
-      });
+      );
       expect(res.status).toBe(200);
       const body = await res.json();
       expect(body.data.type).toBe('intellect-rag');
@@ -562,19 +616,22 @@ describe('harness-admin 路由 (P2 US1)', () => {
       );
       app = createApp(stores);
 
-      const res = await app.request('/admin/harness-backends/intellect-enterprise-default', {
-        method: 'PUT',
-        headers: {
-          Authorization: 'Bearer test',
-          'Content-Type': 'application/json',
+      const res = await app.request(
+        '/admin/harness-backends/intellect-enterprise-default',
+        {
+          method: 'PUT',
+          headers: {
+            Authorization: 'Bearer test',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            name: 'Enterprise',
+            type: 'intellect-rag',
+            endpoint: 'http://localhost:9380',
+            capabilities: ragCapabilities,
+          }),
         },
-        body: JSON.stringify({
-          name: 'Enterprise',
-          type: 'intellect-rag',
-          endpoint: 'http://localhost:9380',
-          capabilities: ragCapabilities,
-        }),
-      });
+      );
       expect(res.status).toBe(400);
       const body = await res.json();
       expect(body.message).toContain('intellect-rag');
@@ -589,14 +646,17 @@ describe('harness-admin 路由 (P2 US1)', () => {
         capabilities: ragCapabilities,
         defaultForTenant: false,
       };
-      const res = await app.request('/admin/harness-backends/intellect-rag-default', {
-        method: 'PUT',
-        headers: {
-          Authorization: 'Bearer test',
-          'Content-Type': 'application/json',
+      const res = await app.request(
+        '/admin/harness-backends/intellect-rag-default',
+        {
+          method: 'PUT',
+          headers: {
+            Authorization: 'Bearer test',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(updateForm),
         },
-        body: JSON.stringify(updateForm),
-      });
+      );
       expect(res.status).toBe(200);
       const body = await res.json();
       expect(body.code).toBe(0);
@@ -605,7 +665,9 @@ describe('harness-admin 路由 (P2 US1)', () => {
 
       expect(stores.saveConfigMock).toHaveBeenCalledTimes(1);
       expect(stores.loadMock).toHaveBeenCalledTimes(1);
-      expect(stores.invalidateMock).toHaveBeenCalledWith('intellect-rag-default');
+      expect(stores.invalidateMock).toHaveBeenCalledWith(
+        'intellect-rag-default',
+      );
     });
 
     it('编辑不存在的 id 返回 404', async () => {
@@ -623,14 +685,21 @@ describe('harness-admin 路由 (P2 US1)', () => {
     });
 
     it('编辑时 endpoint 非法返回 400', async () => {
-      const res = await app.request('/admin/harness-backends/intellect-rag-default', {
-        method: 'PUT',
-        headers: {
-          Authorization: 'Bearer test',
-          'Content-Type': 'application/json',
+      const res = await app.request(
+        '/admin/harness-backends/intellect-rag-default',
+        {
+          method: 'PUT',
+          headers: {
+            Authorization: 'Bearer test',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            ...validForm,
+            id: undefined,
+            endpoint: 'bad',
+          }),
         },
-        body: JSON.stringify({ ...validForm, id: undefined, endpoint: 'bad' }),
-      });
+      );
       expect(res.status).toBe(400);
     });
 
@@ -639,7 +708,9 @@ describe('harness-admin 路由 (P2 US1)', () => {
     // -------------------------------------------------------------------------
 
     it('PUT 自动生成 adminTokenEnvVar = HARNESS_<ID>_TOKEN(基于路径 id,忽略 body)', async () => {
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const warnSpy = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
       // body 中带一个前端尝试污染的 adminTokenEnvVar,应被忽略
       const updateForm = {
         name: 'Updated Name',
@@ -650,23 +721,31 @@ describe('harness-admin 路由 (P2 US1)', () => {
         adminTokenEnvVar: 'BODY_INJECTED_VAR',
       };
 
-      const res = await app.request('/admin/harness-backends/intellect-rag-default', {
-        method: 'PUT',
-        headers: {
-          Authorization: 'Bearer test',
-          'Content-Type': 'application/json',
+      const res = await app.request(
+        '/admin/harness-backends/intellect-rag-default',
+        {
+          method: 'PUT',
+          headers: {
+            Authorization: 'Bearer test',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(updateForm),
         },
-        body: JSON.stringify(updateForm),
-      });
+      );
       expect(res.status).toBe(200);
       const body = await res.json();
-      // 基于路径参数 id='intellect-rag-default' 生成,而非 body.adminTokenEnvVar
-      expect(body.data.adminTokenEnvVar).toBe('HARNESS_INTELLECT_RAG_DEFAULT_TOKEN');
-      expect(body.data.adminTokenEnvVar).not.toBe('BODY_INJECTED_VAR');
+      // 4.4.22：响应不再回显 adminTokenEnvVar；生成值以落盘配置为准
+      expect(body.data.adminTokenEnvVar).toBeUndefined();
 
       const savedConfigs = stores.saveConfigMock.mock.calls[0][0];
-      const saved = savedConfigs.find((c: HarnessBackendConfig) => c.id === 'intellect-rag-default');
-      expect(saved.adminTokenEnvVar).toBe('HARNESS_INTELLECT_RAG_DEFAULT_TOKEN');
+      const saved = savedConfigs.find(
+        (c: HarnessBackendConfig) => c.id === 'intellect-rag-default',
+      );
+      // 基于路径参数 id='intellect-rag-default' 生成,而非 body.adminTokenEnvVar
+      expect(saved.adminTokenEnvVar).toBe(
+        'HARNESS_INTELLECT_RAG_DEFAULT_TOKEN',
+      );
+      expect(saved.adminTokenEnvVar).not.toBe('BODY_INJECTED_VAR');
 
       // warn 被记录(因为 body 显式传入了 adminTokenEnvVar)
       expect(warnSpy).toHaveBeenCalledTimes(1);
@@ -704,30 +783,43 @@ describe('harness-admin 路由 (P2 US1)', () => {
       );
       app = createApp(stores);
 
-      const res = await app.request('/admin/harness-backends/intellect-enterprise-default', {
-        method: 'PUT',
-        headers: {
-          Authorization: 'Bearer test',
-          'Content-Type': 'application/json',
+      const res = await app.request(
+        '/admin/harness-backends/intellect-enterprise-default',
+        {
+          method: 'PUT',
+          headers: {
+            Authorization: 'Bearer test',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            name: 'Enterprise',
+            type: 'intellect-enterprise',
+            endpoint: 'http://localhost:9091',
+            capabilities: { ...ragCapabilities, multiTenant: true },
+            ragEndpoint: 'http://rag.internal:9380',
+            ragApiKey: 'rotated-rag-key',
+          }),
         },
-        body: JSON.stringify({
-          name: 'Enterprise',
-          type: 'intellect-enterprise',
-          endpoint: 'http://localhost:9091',
-          capabilities: { ...ragCapabilities, multiTenant: true },
-          ragEndpoint: 'http://rag.internal:9380',
-          ragApiKey: 'rotated-rag-key',
-        }),
-      });
+      );
       expect(res.status).toBe(200);
       const body = await res.json();
       expect(body.data.ragBackendId).toBe('intellect-enterprise-default-rag');
       expect(body.data.ragEndpoint).toBe('http://rag.internal:9380');
-      expect(body.data.intellectTenantId).toBe('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
+      // 4.4.22：响应裁剪敏感字段（intellectTenantId 不回显；落盘保留）
+      expect(body.data.intellectTenantId).toBeUndefined();
       expect(JSON.stringify(body)).not.toContain('rotated-rag-key');
 
-      const savedConfigs = stores.saveConfigMock.mock.calls[0][0] as HarnessBackendConfig[];
-      const savedCompanion = savedConfigs.find((c) => c.id === 'intellect-enterprise-default-rag');
+      const savedConfigs = stores.saveConfigMock.mock
+        .calls[0][0] as HarnessBackendConfig[];
+      const savedEnterprise = savedConfigs.find(
+        (c) => c.id === 'intellect-enterprise-default',
+      );
+      expect(savedEnterprise?.intellectTenantId).toBe(
+        'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      );
+      const savedCompanion = savedConfigs.find(
+        (c) => c.id === 'intellect-enterprise-default-rag',
+      );
       expect(savedCompanion?.endpoint).toBe('http://rag.internal:9380');
       expect(stores.setCredentialsMock).toHaveBeenCalledWith(
         'intellect-enterprise-default-rag',
@@ -754,10 +846,13 @@ describe('harness-admin 路由 (P2 US1)', () => {
       );
       app = createApp(stores);
 
-      const res = await app.request('/admin/harness-backends/intellect-rag-unbound', {
-        method: 'DELETE',
-        headers: { Authorization: 'Bearer test' },
-      });
+      const res = await app.request(
+        '/admin/harness-backends/intellect-rag-unbound',
+        {
+          method: 'DELETE',
+          headers: { Authorization: 'Bearer test' },
+        },
+      );
       expect(res.status).toBe(200);
       const body = await res.json();
       expect(body.code).toBe(0);
@@ -765,16 +860,25 @@ describe('harness-admin 路由 (P2 US1)', () => {
       expect(stores.saveConfigMock).toHaveBeenCalledTimes(1);
       // 保存的配置中不再含 unbound
       const savedConfigs = stores.saveConfigMock.mock.calls[0][0];
-      expect(savedConfigs.find((c: HarnessBackendConfig) => c.id === 'intellect-rag-unbound')).toBeUndefined();
+      expect(
+        savedConfigs.find(
+          (c: HarnessBackendConfig) => c.id === 'intellect-rag-unbound',
+        ),
+      ).toBeUndefined();
 
-      expect(stores.invalidateMock).toHaveBeenCalledWith('intellect-rag-unbound');
+      expect(stores.invalidateMock).toHaveBeenCalledWith(
+        'intellect-rag-unbound',
+      );
     });
 
     it('被 tenant 绑定的后端删除返回 409', async () => {
-      const res = await app.request('/admin/harness-backends/intellect-rag-default', {
-        method: 'DELETE',
-        headers: { Authorization: 'Bearer test' },
-      });
+      const res = await app.request(
+        '/admin/harness-backends/intellect-rag-default',
+        {
+          method: 'DELETE',
+          headers: { Authorization: 'Bearer test' },
+        },
+      );
       expect(res.status).toBe(409);
       const body = await res.json();
       expect(body.code).toBe(409);
@@ -814,10 +918,13 @@ describe('harness-admin 路由 (P2 US1)', () => {
       );
       app = createApp(stores);
 
-      const res = await app.request('/admin/harness-backends/intellect-rag-default', {
-        method: 'DELETE',
-        headers: { Authorization: 'Bearer test' },
-      });
+      const res = await app.request(
+        '/admin/harness-backends/intellect-rag-default',
+        {
+          method: 'DELETE',
+          headers: { Authorization: 'Bearer test' },
+        },
+      );
       expect(res.status).toBe(409);
     });
 
@@ -839,10 +946,13 @@ describe('harness-admin 路由 (P2 US1)', () => {
       // 注册一个活跃 run(status='running')
       registerRun('run-active-1', 'intellect-rag-unbound', 'agent-1');
 
-      const res = await app.request('/admin/harness-backends/intellect-rag-unbound', {
-        method: 'DELETE',
-        headers: { Authorization: 'Bearer test' },
-      });
+      const res = await app.request(
+        '/admin/harness-backends/intellect-rag-unbound',
+        {
+          method: 'DELETE',
+          headers: { Authorization: 'Bearer test' },
+        },
+      );
       expect(res.status).toBe(409);
       const body = await res.json();
       expect(body.code).toBe(409);
@@ -867,10 +977,13 @@ describe('harness-admin 路由 (P2 US1)', () => {
       registerRun('run-done-1', 'intellect-rag-unbound', 'agent-1');
       markRunCompleted('run-done-1', 'completed');
 
-      const res = await app.request('/admin/harness-backends/intellect-rag-unbound', {
-        method: 'DELETE',
-        headers: { Authorization: 'Bearer test' },
-      });
+      const res = await app.request(
+        '/admin/harness-backends/intellect-rag-unbound',
+        {
+          method: 'DELETE',
+          headers: { Authorization: 'Bearer test' },
+        },
+      );
       expect(res.status).toBe(409);
       const body = await res.json();
       expect(body.code).toBe(409);
@@ -893,10 +1006,13 @@ describe('harness-admin 路由 (P2 US1)', () => {
 
       // 不注册任何 run,registry 为空(beforeEach 已清空)
 
-      const res = await app.request('/admin/harness-backends/intellect-rag-clean', {
-        method: 'DELETE',
-        headers: { Authorization: 'Bearer test' },
-      });
+      const res = await app.request(
+        '/admin/harness-backends/intellect-rag-clean',
+        {
+          method: 'DELETE',
+          headers: { Authorization: 'Bearer test' },
+        },
+      );
       expect(res.status).toBe(200);
       const body = await res.json();
       expect(body.code).toBe(0);
@@ -914,14 +1030,17 @@ describe('harness-admin 路由 (P2 US1)', () => {
       // 注册一个活跃 run,绑定到 intellect-rag-default
       registerRun('run-switch-active', 'intellect-rag-default', 'agent-1');
 
-      const res = await app.request('/admin/harness-backends/intellect-rag-default/switch', {
-        method: 'POST',
-        headers: {
-          Authorization: 'Bearer test',
-          'Content-Type': 'application/json',
+      const res = await app.request(
+        '/admin/harness-backends/intellect-rag-default/switch',
+        {
+          method: 'POST',
+          headers: {
+            Authorization: 'Bearer test',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ tenantId: 'tenant-1', role: 'primary' }),
         },
-        body: JSON.stringify({ tenantId: 'tenant-1', role: 'primary' }),
-      });
+      );
       expect(res.status).toBe(409);
       const body = await res.json();
       expect(body.code).toBe(409);
@@ -934,54 +1053,69 @@ describe('harness-admin 路由 (P2 US1)', () => {
     });
 
     it('无活跃 run 时切换 primary 成功(spec-010 v8 D2)', async () => {
-      const res = await app.request('/admin/harness-backends/intellect-rag-default/switch', {
-        method: 'POST',
-        headers: {
-          Authorization: 'Bearer test',
-          'Content-Type': 'application/json',
+      const res = await app.request(
+        '/admin/harness-backends/intellect-rag-default/switch',
+        {
+          method: 'POST',
+          headers: {
+            Authorization: 'Bearer test',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ tenantId: 'tenant-1', role: 'primary' }),
         },
-        body: JSON.stringify({ tenantId: 'tenant-1', role: 'primary' }),
-      });
+      );
       expect(res.status).toBe(200);
       const body = await res.json();
       expect(body.code).toBe(0);
       expect(body.message).toBe('切换成功');
 
       // 触发 setHarnessBinding(tenantId, backendId)
-      expect(stores.setHarnessBindingMock).toHaveBeenCalledWith('tenant-1', 'intellect-rag-default');
+      expect(stores.setHarnessBindingMock).toHaveBeenCalledWith(
+        'tenant-1',
+        'intellect-rag-default',
+      );
       expect(stores.setCanvasBindingMock).not.toHaveBeenCalled();
       // 失效 Adapter 缓存
       expect(stores.invalidateMock).toHaveBeenCalled();
     });
 
     it('无活跃 run 时切换 canvas 成功(spec-010 v8 D2)', async () => {
-      const res = await app.request('/admin/harness-backends/intellect-rag-default/switch', {
-        method: 'POST',
-        headers: {
-          Authorization: 'Bearer test',
-          'Content-Type': 'application/json',
+      const res = await app.request(
+        '/admin/harness-backends/intellect-rag-default/switch',
+        {
+          method: 'POST',
+          headers: {
+            Authorization: 'Bearer test',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ tenantId: 'tenant-1', role: 'canvas' }),
         },
-        body: JSON.stringify({ tenantId: 'tenant-1', role: 'canvas' }),
-      });
+      );
       expect(res.status).toBe(200);
       const body = await res.json();
       expect(body.code).toBe(0);
 
       // 触发 setCanvasBinding(tenantId, backendId)
-      expect(stores.setCanvasBindingMock).toHaveBeenCalledWith('tenant-1', 'intellect-rag-default');
+      expect(stores.setCanvasBindingMock).toHaveBeenCalledWith(
+        'tenant-1',
+        'intellect-rag-default',
+      );
       expect(stores.setHarnessBindingMock).not.toHaveBeenCalled();
       expect(stores.invalidateMock).toHaveBeenCalled();
     });
 
     it('缺少 tenantId 时返回 400', async () => {
-      const res = await app.request('/admin/harness-backends/intellect-rag-default/switch', {
-        method: 'POST',
-        headers: {
-          Authorization: 'Bearer test',
-          'Content-Type': 'application/json',
+      const res = await app.request(
+        '/admin/harness-backends/intellect-rag-default/switch',
+        {
+          method: 'POST',
+          headers: {
+            Authorization: 'Bearer test',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ role: 'primary' }),
         },
-        body: JSON.stringify({ role: 'primary' }),
-      });
+      );
       expect(res.status).toBe(400);
       const body = await res.json();
       expect(body.code).toBe(400);
@@ -989,14 +1123,17 @@ describe('harness-admin 路由 (P2 US1)', () => {
     });
 
     it('role 非法时返回 400', async () => {
-      const res = await app.request('/admin/harness-backends/intellect-rag-default/switch', {
-        method: 'POST',
-        headers: {
-          Authorization: 'Bearer test',
-          'Content-Type': 'application/json',
+      const res = await app.request(
+        '/admin/harness-backends/intellect-rag-default/switch',
+        {
+          method: 'POST',
+          headers: {
+            Authorization: 'Bearer test',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ tenantId: 'tenant-1', role: 'invalid' }),
         },
-        body: JSON.stringify({ tenantId: 'tenant-1', role: 'invalid' }),
-      });
+      );
       expect(res.status).toBe(400);
       const body = await res.json();
       expect(body.code).toBe(400);
