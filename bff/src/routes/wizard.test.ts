@@ -18,6 +18,7 @@ import { clearImtSessionCache } from '../middleware/imt-session-guard';
 import type { IAdapterRegistry } from '../services/adapter-registry-types';
 import { authModeForBackendType, resolveAuthMode } from '../services/auth-mode';
 import type { BootstrapTokenManager } from '../services/bootstrap-token';
+import { markStoreReady } from '../services/first-install';
 import { resetMemberIdCacheForTesting } from '../services/member-id-cache';
 import type { Credential, ITokenVault } from '../services/token-vault';
 import { AUTH_COOKIE_NAME } from '../types/auth';
@@ -127,6 +128,8 @@ function createMockStores(
     saveConfig: saveConfigMock,
     listConfigs: vi.fn(() => configs),
   };
+  // 4.4.22 评审 P2-5：首装态豁免要求 store 已加载完成（index.ts load 后 markStoreReady）。
+  markStoreReady(harnessStore);
 
   const backendStore: BackendStore = {
     load: vi.fn().mockResolvedValue(undefined),
@@ -2173,7 +2176,9 @@ describe('POST /admin/wizard/setup bootstrap 消费时机 + 租户门控(方案A
   const tenant0: BffTenant = {
     id: '0',
     name: 'Old',
-    intellectBackendId: 'old-ent',
+    // 2026-12-30 安全加固：租户主后端须能解析为 enterprise（否则 authMode 推导为
+    // community，残留 imt cookie 被 401 拒绝——见 4.4.27 评审 P1-3）。
+    intellectBackendId: 'ent-1',
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
   };
@@ -2382,7 +2387,7 @@ describe('POST /admin/wizard/setup bootstrap 消费时机 + 租户门控(方案A
     ).toBe('intellect-community');
   });
 
-  it('同后端重跑(绑定未变)→ 不重绑;认证模式由所绑定主后端的类型推导,不随向导请求类型单独写入', async () => {
+  it('租户绑定社区后端时旧 enterprise 会话 cookie 不得再调 setup(4.4.27 评审 P1-3)', async () => {
     vi.stubGlobal('fetch', gw(200));
     const boundTenant: BffTenant = {
       ...tenant0,
@@ -2400,14 +2405,10 @@ describe('POST /admin/wizard/setup bootstrap 消费时机 + 租户门控(方案A
         Cookie: `${AUTH_COOKIE_NAME}=valid-token`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(setupBody), // 无 defaultForTenant
+      body: JSON.stringify(setupBody),
     });
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    // 无重绑路径不产生相关警告(warnings 为空时响应可缺省该字段)
-    const warnings: string[] = body.warnings ?? [];
-    expect(warnings.some((w) => w.includes('已保持现有绑定'))).toBe(false);
-    expect(warnings.some((w) => w.includes('切换到'))).toBe(false);
+    // 认证模式由主后端类型推导为社区版 → 残留 imt cookie 401（与 /auth/me、proxy 同口径）
+    expect(res.status).toBe(401);
     expect(stores.backendStore.setHarnessBinding).not.toHaveBeenCalled();
     // 旧实现在此单独 setAuthMode('0', f(req.type));现在租户记录不再持有 authMode,
     // 有效认证模式只等于所绑定主后端的类型

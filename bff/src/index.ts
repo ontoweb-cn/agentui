@@ -43,6 +43,7 @@ import { IntellectEnterpriseAdapter } from './services/adapters/intellect-enterp
 import { IntellectRagAdapter } from './services/adapters/intellect-rag/intellect-rag-adapter';
 import { JSONFileBackendStore } from './services/backend-store';
 import { CanvasService } from './services/canvas-service';
+import { markStoreReady } from './services/first-install';
 import { JSONFileHarnessStore } from './services/harness-store';
 import { startKgHealthMonitor } from './services/kg-health';
 import { logKgStartup } from './services/kg-telemetry';
@@ -462,6 +463,8 @@ harnessStore
   .load()
   .then(() => backendStore.load())
   .then(async () => {
+    // 4.4.22 评审 P2-5：加载完成标记——首装态豁免只在此后生效，避免启动窗口误放行。
+    markStoreReady(harnessStore);
     console.log(
       `[BFF] Stores loaded: ${harnessStore.list().length} backend(s), ${backendStore.listBackends().length} tenant(s)`,
     );

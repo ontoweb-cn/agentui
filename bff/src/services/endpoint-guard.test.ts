@@ -35,6 +35,26 @@ describe('endpoint-guard', () => {
     }
   });
 
+  it('IPv6 规范化/内嵌 IPv4 变体同样拒绝（::ffff:7f00:1 / fc01::1 / fe90::1 / ::）', async () => {
+    for (const url of [
+      'http://[::ffff:127.0.0.1]/',
+      'http://[::ffff:7f00:1]/',
+      'http://[::ffff:169.254.169.254]/',
+      'http://[::ffff:a9fe:a9fe]/',
+      'http://[fc01::1]/',
+      'http://[fe90::1]/',
+      'http://[::]/',
+      'http://[::1]/',
+    ]) {
+      const r = await checkEndpointAllowed(url);
+      expect(r.ok, url).toBe(false);
+    }
+    // 公网 IPv6 仍放行（未配置白名单时）
+    expect(
+      (await checkEndpointAllowed('http://[2606:4700:4700::1111]/')).ok,
+    ).toBe(true);
+  });
+
   it('永远拒绝云元数据主机名（即使配置了白名单）', async () => {
     vi.stubEnv(
       'BFF_ENDPOINT_ALLOWED_HOSTS',

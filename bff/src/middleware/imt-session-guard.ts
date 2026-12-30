@@ -39,9 +39,36 @@ interface CacheEntry {
 
 const verdictCache = new Map<string, CacheEntry>();
 
-/** 测试辅助:清空验证缓存。 */
+/**
+ * 本地撤销标记（4.4.27 评审加固）：登出时即使上游 logout 失败/网络异常，
+ * 也把该 token 记入短时黑名单（24h，与 imt cookie maxAge 对齐），
+ * 保证同一 token 在 BFF 侧立即 401 且不会因上游未吊销而复活。
+ */
+const revokedTokens = new Map<string, number>();
+const REVOKED_TTL_MS = 24 * 60 * 60 * 1000;
+
+/** 本地标记 token 已撤销。 */
+export function revokeImtSessionLocally(token: string): void {
+  if (!token) return;
+  revokedTokens.set(token, Date.now() + REVOKED_TTL_MS);
+}
+
+/** 是否已被本地标记撤销。 */
+export function isImtSessionRevoked(token: string): boolean {
+  if (!token) return false;
+  const expiresAt = revokedTokens.get(token);
+  if (!expiresAt) return false;
+  if (Date.now() >= expiresAt) {
+    revokedTokens.delete(token);
+    return false;
+  }
+  return true;
+}
+
+/** 测试辅助:清空验证缓存与本地撤销标记。 */
 export function clearImtSessionCache(): void {
   verdictCache.clear();
+  revokedTokens.clear();
 }
 
 /**
@@ -226,8 +253,15 @@ export const requireValidImtSession = async (
     const tenant = backendStore.getBackend(backendId) as
       | Parameters<typeof resolveAuthMode>[0]
       | undefined;
+    // 评审 P1-3：租户解析不到必须 fail-closed，否则未知 X-Backend-Id 会跳过
+    // 认证模式判定、落到任意残留的 enterprise 后端上。
+    if (!tenant) {
+      return c.json(
+        { code: 401, message: 'Unauthorized: unknown tenant' },
+        401,
+      );
+    }
     if (
-      tenant &&
       resolveAuthMode(tenant, harnessStoreForMode) !== 'intellect-enterprise'
     ) {
       return c.json(
@@ -247,6 +281,11 @@ export const requireValidImtSession = async (
       { code: 401, message: 'Unauthorized: missing session cookie' },
       401,
     );
+  }
+
+  // 本地撤销标记优先于一切缓存（登出后立即 401，不依赖上游是否成功吊销）。
+  if (isImtSessionRevoked(token)) {
+    return c.json({ code: 401, message: 'Unauthorized: session revoked' }, 401);
   }
 
   const check = await checkImtSession(c, token);

@@ -22,7 +22,11 @@ import { Hono } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { createHash, randomBytes } from 'node:crypto';
 import { AUTH_SESSION_KEY, getAuthSession } from '../middleware/auth-session';
-import { invalidateImtSessionToken } from '../middleware/imt-session-guard';
+import {
+  invalidateImtSessionToken,
+  isImtSessionRevoked,
+  revokeImtSessionLocally,
+} from '../middleware/imt-session-guard';
 import { resolveAuthMode } from '../services/auth-mode';
 import { verifyLogoutToken } from '../services/backchannel-logout';
 import {
@@ -582,6 +586,12 @@ authRoutes.get('/auth/me', async (c) => {
   // 缺省 X-Backend-Id 默认为 '0'(向后兼容,与其他端点一致)
   const tenantId = c.req.header('X-Backend-Id') || '0';
 
+  // 4.4.27：本地已撤销标记的 token 一律 401（不依赖上游吊销是否成功）。
+  const revokedCheck = getCookie(c, AUTH_COOKIE_NAME);
+  if (revokedCheck && isImtSessionRevoked(revokedCheck)) {
+    return c.json(fail(401, 'Unauthorized'), 401);
+  }
+
   const backendStore = c.get('backendStore');
   const authMode = getAuthMode(backendStore, c.get('harnessStore'), tenantId);
 
@@ -1026,6 +1036,7 @@ authRoutes.get('/auth/idp/callback', async (c) => {
 authRoutes.post('/auth/logout', async (c) => {
   // 缺省 X-Backend-Id 默认为 '0'(向后兼容,与其他端点一致)
   const tenantId = c.req.header('X-Backend-Id') || '0';
+  const cookieToken = getCookie(c, AUTH_COOKIE_NAME);
 
   // B1：登出同时丢弃 BFF 持有的 IdP 令牌，避免退出后仍能换出断言。
   const idpSession = getCookie(c, IDP_SESSION_COOKIE);
@@ -1048,8 +1059,21 @@ authRoutes.post('/auth/logout', async (c) => {
   const enterpriseToken = session?.token;
   const communityAuthHeader = c.req.header('Authorization');
 
+  // 4.4.27：登出一律清 cookie + 本地撤销标记 + 会话/成员缓存（不分模式）。
+  const retireSessionToken = (token: string | undefined): void => {
+    if (!token) return;
+    revokeImtSessionLocally(token);
+    invalidateImtSessionToken(token);
+    memberIdCache.invalidateByToken(token);
+  };
+
   // 社区版模式:用前端 Authorization header 调 intellect-rag /api/v1/auth/logout
   if (authMode !== 'intellect-enterprise') {
+    // 4.4.27 评审加固：社区模式下残留的 imt cookie 同样作废（清 Cookie + 本地撤销）。
+    if (cookieToken) {
+      deleteCookie(c, AUTH_COOKIE_NAME, { path: AUTH_COOKIE_PATH });
+      retireSessionToken(cookieToken);
+    }
     // 无 token 也清前端标记(防御性,允许登出已过期的会话)
     if (!communityAuthHeader) {
       return c.json(ok({ logged_out: true }));
@@ -1085,6 +1109,7 @@ authRoutes.post('/auth/logout', async (c) => {
   if (!enterpriseToken) {
     // 无 session 也清 cookie(防御性,允许登出已过期的会话)
     deleteCookie(c, AUTH_COOKIE_NAME, { path: AUTH_COOKIE_PATH });
+    retireSessionToken(cookieToken);
     return respondLogout(c);
   }
 
@@ -1096,6 +1121,8 @@ authRoutes.post('/auth/logout', async (c) => {
   if (!backend) {
     // backend 未配置也清 cookie(本地登出)
     deleteCookie(c, AUTH_COOKIE_NAME, { path: AUTH_COOKIE_PATH });
+    retireSessionToken(enterpriseToken);
+    retireSessionToken(cookieToken);
     return respondLogout(c);
   }
   const { baseUrl } = backend;
@@ -1112,8 +1139,8 @@ authRoutes.post('/auth/logout', async (c) => {
   } catch (err) {
     // 网络错误仍清 cookie(本地登出,与社区版行为一致:用户视角已登出)
     deleteCookie(c, AUTH_COOKIE_NAME, { path: AUTH_COOKIE_PATH });
-    invalidateImtSessionToken(enterpriseToken);
-    memberIdCache.invalidate(session?.backendId || tenantId, enterpriseToken);
+    retireSessionToken(enterpriseToken);
+    retireSessionToken(cookieToken);
     console.error(
       '[auth] intellect-team logout fetch error:',
       (err as Error).message,
@@ -1123,10 +1150,10 @@ authRoutes.post('/auth/logout', async (c) => {
 
   // 无论上游返回什么,都清 cookie(本地登出)
   deleteCookie(c, AUTH_COOKIE_NAME, { path: AUTH_COOKIE_PATH });
-  // 4.4.27：登出后立即失效 BFF 会话校验/成员缓存，同 token 再次访问
-  // proxy/v1 或 auth/me 立即 401，不等 60s 正向缓存过期。
-  invalidateImtSessionToken(enterpriseToken);
-  memberIdCache.invalidate(session?.backendId || tenantId, enterpriseToken);
+  // 4.4.27：登出后立即失效 BFF 会话校验/成员缓存 + 本地撤销标记，同 token
+  // 再次访问 proxy/v1 或 auth/me 立即 401，不等 60s 正向缓存过期 / 上游结果。
+  retireSessionToken(enterpriseToken);
+  retireSessionToken(cookieToken);
 
   if (!resp.ok) {
     // 上游登出失败(token 已过期等),但本地 cookie 已清,返回成功(用户视角已登出)

@@ -9,11 +9,11 @@
  * - 匿名 / 无 Cookie → 401
  * - 有效 member 会话但 role ∉ {admin, owner} → 403
  * - 有效 admin/owner 会话 → 放行（注入 adminMemberInfo）
- * - 认证源不可达 → 502（fail-closed）；无企业后端 → 503
+ * - 租户解析不到 / 认证源不可达 → 401/502（fail-closed）；无企业后端 → 503
  *
  * 例外：
  * - `/admin/wizard/setup`：始终交给 wizardSetupAuth（admin / bootstrap token / 首装）。
- * - 首次安装（尚未配置任何后端且 BOOTSTRAP_ENABLED !== 'false'）：
+ * - 首次安装（store 已加载、尚未配置任何后端且 BOOTSTRAP_ENABLED !== 'false'）：
  *   wizard 的 status / backend-types / probe / sso/providers 保持匿名可用
  *   （向导页在登录前运行；已配置实例一律走上面的 admin 门）。
  * - 社区模式（BFF_ENABLE_IMT_CANVAS_AGENTS=false）：沿用历史契约
@@ -23,10 +23,12 @@ import type { Context, Next } from 'hono';
 import { getCookie } from 'hono/cookie';
 
 import { resolveAuthMode } from '../services/auth-mode';
+import { isFirstInstallBootstrap } from '../services/first-install';
 import { resolveMemberInfo } from '../services/member-id-resolver';
 import type { BackendStore, HarnessStore } from '../types';
 import { AUTH_COOKIE_NAME } from '../types/auth';
 import { isImtCanvasAgentsEnabled } from '../utils/feature-flags';
+import { isImtSessionRevoked } from './imt-session-guard';
 
 export interface AdminMemberInfo {
   memberId: string;
@@ -45,27 +47,7 @@ const FIRST_INSTALL_WIZARD_PATHS = new Set([
   '/admin/wizard/sso/providers',
 ]);
 
-interface StoreWithConfigs {
-  list?: () => Array<{ id?: string; type?: string; endpoint?: string }>;
-  listConfigs?: () => Array<{ id?: string; type?: string; endpoint?: string }>;
-}
-
-/**
- * 首次安装态：尚未配置任何后端，且未显式禁用 bootstrap。
- * 只看配置列表（token 未就绪的配置也算已配置），避免生产已配置实例被
- * 误判为首装而匿名放行。
- */
-export function isFirstInstallBootstrap(c: Context): boolean {
-  if (process.env.BOOTSTRAP_ENABLED === 'false') return false;
-  const store = c.get('harnessStore') as
-    | (HarnessStore & StoreWithConfigs)
-    | undefined;
-  if (!store) return false;
-  const configs =
-    typeof store.listConfigs === 'function' ? store.listConfigs() : undefined;
-  if (configs !== undefined) return configs.length === 0;
-  return (store.list?.() ?? []).length === 0;
-}
+type EndpointCfg = { id?: string; type?: string; endpoint?: string };
 
 /**
  * 集中 admin 角色校验中间件。
@@ -110,18 +92,28 @@ export async function requireAdminRole(
       401,
     );
   }
+  // 4.4.27：本地撤销标记优先（登出后立即 401，不依赖上游吊销结果）。
+  if (isImtSessionRevoked(token)) {
+    return c.json({ code: 401, message: 'Unauthorized: session revoked' }, 401);
+  }
 
   const backendStore = c.get('backendStore') as BackendStore | undefined;
   const harnessStore = c.get('harnessStore') as HarnessStore | undefined;
   const backendId = c.req.header('X-Backend-Id') || '0';
 
-  // 5. 认证模式一致性：仅 enterprise 主后端接受 imt 会话（community 下 cookie 失效）。
+  // 5. 认证模式一致性 + 租户解析 fail-closed。
+  //    未知 X-Backend-Id / 主后端切社区版后旧 enterprise 后端仍留在配置表里，
+  //    不能借此绕过（评审 P1-3）：租户解析不到 → 401；模式非 enterprise → 401。
+  let tenant: ReturnType<BackendStore['getBackend']> | undefined;
   if (backendStore && harnessStore) {
-    const tenant = backendStore.getBackend(backendId);
-    if (
-      tenant &&
-      resolveAuthMode(tenant, harnessStore) !== 'intellect-enterprise'
-    ) {
+    tenant = backendStore.getBackend(backendId);
+    if (!tenant) {
+      return c.json(
+        { code: 401, message: 'Unauthorized: unknown tenant' },
+        401,
+      );
+    }
+    if (resolveAuthMode(tenant, harnessStore) !== 'intellect-enterprise') {
       return c.json(
         {
           code: 401,
@@ -132,13 +124,25 @@ export async function requireAdminRole(
     }
   }
 
-  // 6. 解析企业网关 endpoint（与 imt-session-guard 同源）。
-  const store = harnessStore as (HarnessStore & StoreWithConfigs) | undefined;
+  // 6. 解析企业网关 endpoint：优先租户主后端，回落首个 enterprise 配置。
+  const store = harnessStore as
+    | {
+        list?: () => EndpointCfg[];
+        listConfigs?: () => EndpointCfg[];
+      }
+    | undefined;
+  let endpoint: string | undefined;
+  if (tenant?.intellectBackendId) {
+    const primaryId = tenant.intellectBackendId;
+    endpoint =
+      store?.listConfigs?.().find((b) => b.id === primaryId)?.endpoint ||
+      store?.list?.().find((b) => b.id === primaryId)?.endpoint;
+  }
   const ready = store?.list?.().find((b) => b.type === 'intellect-enterprise');
   const cfg = store
     ?.listConfigs?.()
     .find((b) => b.type === 'intellect-enterprise');
-  const endpoint = ready?.endpoint || cfg?.endpoint;
+  endpoint = endpoint || ready?.endpoint || cfg?.endpoint;
   if (!endpoint) {
     return c.json(
       {

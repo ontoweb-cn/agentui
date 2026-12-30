@@ -1,5 +1,6 @@
 import type { Context, Next } from 'hono';
 import { getCookie } from 'hono/cookie';
+import { resolveAuthMode } from '../services/auth-mode';
 import { AUTH_COOKIE_NAME } from '../types/auth';
 import { isImtCanvasAgentsEnabled } from '../utils/feature-flags';
 
@@ -28,7 +29,13 @@ export async function authMiddleware(c: Context, next: Next) {
   // - /admin/wizard/sso/providers: SSO 登录渠道拉取(wizard-sso P2;字段裁剪 + SSRF 防护 + 速率限制)
   // - /admin/wizard/setup: 首次安装创建首个 backend(首次安装时无 admin token,
   //   由 wizard.ts 内 wizardSetupAuth 做 bootstrap token / 首次安装放行鉴权)
-  const publicPrefixes = ['/admin/wizard/status', '/admin/wizard/backend-types', '/admin/wizard/probe', '/admin/wizard/sso/providers', '/admin/wizard/setup'];
+  const publicPrefixes = [
+    '/admin/wizard/status',
+    '/admin/wizard/backend-types',
+    '/admin/wizard/probe',
+    '/admin/wizard/sso/providers',
+    '/admin/wizard/setup',
+  ];
 
   if (publicPaths.includes(path) || publicPrefixes.includes(path)) {
     await next();
@@ -40,10 +47,39 @@ export async function authMiddleware(c: Context, next: Next) {
   if (isImtCanvasAgentsEnabled()) {
     const cookie = getCookie(c, AUTH_COOKIE_NAME);
     if (cookie) {
+      // 4.4.27 评审 P2-7：认证模式一致性集中到入口闸——主后端类型推导为社区版
+      // 时，残留的 imt_token Cookie 不再作为凭据（与 /auth/me、proxy 同口径）。
+      const backendStore = c.get('backendStore') as
+        | { getBackend?: (id: string) => unknown }
+        | undefined;
+      const harnessStore = c.get('harnessStore') as
+        | Parameters<typeof resolveAuthMode>[1]
+        | undefined;
+      if (backendStore?.getBackend && harnessStore) {
+        const backendId = c.req.header('X-Backend-Id') || '0';
+        const tenant = backendStore.getBackend(backendId) as
+          | Parameters<typeof resolveAuthMode>[0]
+          | undefined;
+        if (
+          tenant &&
+          resolveAuthMode(tenant, harnessStore) !== 'intellect-enterprise'
+        ) {
+          return c.json(
+            {
+              code: 401,
+              message: 'Unauthorized: session invalid for current auth mode',
+            },
+            401,
+          );
+        }
+      }
       await next();
       return;
     }
-    return c.json({ code: 401, message: 'Unauthorized: missing session cookie' }, 401);
+    return c.json(
+      { code: 401, message: 'Unauthorized: missing session cookie' },
+      401,
+    );
   }
 
   const auth = c.req.header('Authorization');
@@ -61,5 +97,11 @@ export async function authMiddleware(c: Context, next: Next) {
     return;
   }
 
-  return c.json({ code: 401, message: 'Unauthorized: missing Authorization header or session cookie' }, 401);
+  return c.json(
+    {
+      code: 401,
+      message: 'Unauthorized: missing Authorization header or session cookie',
+    },
+    401,
+  );
 }

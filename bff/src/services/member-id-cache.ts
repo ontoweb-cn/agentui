@@ -102,6 +102,23 @@ class MemberIdCache {
   }
 
   /**
+   * 按 token 失效所有 backendId 维度下的条目（登出时调用；4.4.27 评审加固：
+   * 同一 token 可能以不同 X-Backend-Id 被缓存，单一 backendId 失效会漏）。
+   */
+  invalidateByToken(token: string): number {
+    if (!token) return 0;
+    const suffix = `:${token}`;
+    let removed = 0;
+    for (const key of Array.from(this.cache.keys())) {
+      if (key.endsWith(suffix)) {
+        this.cache.delete(key);
+        removed++;
+      }
+    }
+    return removed;
+  }
+
+  /**
    * 按 memberId 反向失效所有关联 token(v9 BFF-P2-3 新增)。
    *
    * 用途:member 被禁用/删除时,清除该 member 所有 token 的缓存条目,

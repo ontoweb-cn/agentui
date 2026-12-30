@@ -53,7 +53,19 @@ export const proxyRoutes = new Hono<{ Variables: ProxyVariables }>();
 const DOCUMENT_PREVIEW_PATH_RE = /^documents\/[^/]+\/preview$/;
 
 export function isDocumentPreviewPath(relativePath: string): boolean {
-  return DOCUMENT_PREVIEW_PATH_RE.test(relativePath);
+  // 上游 rag-go 对 path 做 Trim("/")，/preview/ 与 /preview 同义——归一后再匹配，
+  // 否则尾斜杠可绕过预览安全头（4.4.28 评审 P1）。
+  return DOCUMENT_PREVIEW_PATH_RE.test(relativePath.replace(/\/+$/, ''));
+}
+
+/** 可能被浏览器内联渲染为活动内容的类型（HTML/XHTML/SVG）——一律沙箱+附件化。 */
+function isInlineActiveContentType(contentType: string): boolean {
+  const ct = contentType.toLowerCase();
+  return (
+    ct.includes('text/html') ||
+    ct.includes('application/xhtml+xml') ||
+    ct.includes('image/svg+xml')
+  );
 }
 
 function finalizeUpstreamResponse(
@@ -61,7 +73,12 @@ function finalizeUpstreamResponse(
   relativePath: string,
 ): Response {
   const out = streamResponse(upstream);
-  if (isDocumentPreviewPath(relativePath)) {
+  // 路径命中（documents/{id}/preview）或响应本身是活动内容类型（含
+  // /documents/artifact/*.html 回显面）都加 CSP sandbox + attachment。
+  if (
+    isDocumentPreviewPath(relativePath) ||
+    isInlineActiveContentType(out.headers.get('Content-Type') ?? '')
+  ) {
     out.headers.set('Content-Security-Policy', "sandbox; default-src 'none'");
     out.headers.set('Content-Disposition', 'attachment');
   }

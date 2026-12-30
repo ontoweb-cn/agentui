@@ -16,6 +16,7 @@
  *     DNS 解析失败时放行（避免离线/占位域名测试被误杀；生产以白名单为准）。
  */
 import { promises as dns } from 'node:dns';
+import { isIP } from 'node:net';
 
 const ALLOWED_HOSTS_ENV = 'BFF_ENDPOINT_ALLOWED_HOSTS';
 
@@ -37,33 +38,122 @@ const PRIVATE_IPV4_PATTERNS = [
   /^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\./, // CGNAT 100.64.0.0/10
 ];
 
-const PRIVATE_IPV6_PATTERNS = [
-  /^::1$/i,
-  /^fc00:/i,
-  /^fd[0-9a-f]{2}:/i,
-  /^fe80:/i,
-  /^::ffff:(127\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.|169\.254\.)/i,
-];
-
 function stripBrackets(host: string): string {
   return host.startsWith('[') && host.endsWith(']') ? host.slice(1, -1) : host;
 }
 
-export function isPrivateIP(ip: string): boolean {
-  const bare = stripBrackets(ip);
-  if (/^\d+\.\d+\.\d+\.\d+$/.test(bare)) {
-    return PRIVATE_IPV4_PATTERNS.some((p) => p.test(bare));
+function isPrivateIPv4(ip: string): boolean {
+  return PRIVATE_IPV4_PATTERNS.some((p) => p.test(ip));
+}
+
+/**
+ * 解析 IPv6 文本为 16 字节（含 `::` 压缩与内嵌 IPv4 形式，如 `::ffff:7f00:1` /
+ * `::ffff:127.0.0.1`）。解析失败返回 null。
+ */
+function parseIPv6ToBytes(input: string): number[] | null {
+  let s = input.trim().toLowerCase();
+  if (s.startsWith('[') && s.endsWith(']')) s = s.slice(1, -1);
+  const zone = s.indexOf('%');
+  if (zone >= 0) s = s.slice(0, zone);
+  if (!s.includes(':')) return null;
+
+  const dbl = s.indexOf('::');
+  if (dbl >= 0 && s.indexOf('::', dbl + 2) >= 0) return null;
+
+  const parseHextets = (
+    parts: string[],
+    allowIPv4: boolean,
+  ): number[] | null => {
+    const out: number[] = [];
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i];
+      if (part === '') return null;
+      if (part.includes('.')) {
+        if (!allowIPv4 || i !== parts.length - 1) return null;
+        const v4 = part.split('.');
+        if (v4.length !== 4) return null;
+        const nums = v4.map((x) => Number(x));
+        if (nums.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
+          return null;
+        }
+        out.push((nums[0] << 8) | nums[1], (nums[2] << 8) | nums[3]);
+      } else {
+        if (!/^[0-9a-f]{1,4}$/.test(part)) return null;
+        out.push(parseInt(part, 16));
+      }
+    }
+    return out;
+  };
+
+  let hextets: number[];
+  if (dbl >= 0) {
+    const headStr = s.slice(0, dbl);
+    const tailStr = s.slice(dbl + 2);
+    const head = headStr ? parseHextets(headStr.split(':'), false) : [];
+    if (head === null) return null;
+    const tail = tailStr ? parseHextets(tailStr.split(':'), true) : [];
+    if (tail === null) return null;
+    const total = head.length + tail.length;
+    if (total > 8) return null;
+    hextets = [...head, ...new Array(8 - total).fill(0), ...tail];
+  } else {
+    hextets = parseHextets(s.split(':'), true) ?? [];
+    if (hextets.length !== 8) return null;
   }
-  return PRIVATE_IPV6_PATTERNS.some((p) => p.test(bare));
+
+  const bytes: number[] = [];
+  for (const h of hextets) {
+    bytes.push((h >> 8) & 0xff, h & 0xff);
+  }
+  return bytes;
+}
+
+function bytesToIPv4(b: number[]): string {
+  return `${b[0]}.${b[1]}.${b[2]}.${b[3]}`;
+}
+
+export function isPrivateIP(ip: string): boolean {
+  const bare = stripBrackets(ip.trim());
+  const kind = isIP(bare);
+  if (kind === 4) {
+    return isPrivateIPv4(bare);
+  }
+  if (kind === 6) {
+    const b = parseIPv6ToBytes(bare);
+    if (!b) return true; // 解析失败 fail-closed
+    // ::（全零/未指定）
+    if (b.every((x) => x === 0)) return true;
+    // ::1 loopback
+    if (b.slice(0, 15).every((x) => x === 0) && b[15] === 1) return true;
+    // IPv4-mapped ::ffff:a.b.c.d（URL 规范化后常见 ::ffff:7f00:1 形态）
+    if (
+      b.slice(0, 10).every((x) => x === 0) &&
+      b[10] === 0xff &&
+      b[11] === 0xff
+    ) {
+      return isPrivateIPv4(bytesToIPv4(b.slice(12, 16)));
+    }
+    // IPv4-compatible ::a.b.c.d（已废弃，仍按内嵌 IPv4 判定）
+    if (b.slice(0, 12).every((x) => x === 0)) {
+      return isPrivateIPv4(bytesToIPv4(b.slice(12, 16)));
+    }
+    // fc00::/7 unique local
+    if ((b[0] & 0xfe) === 0xfc) return true;
+    // fe80::/10 link-local
+    if (b[0] === 0xfe && (b[1] & 0xc0) === 0x80) return true;
+    // ff00::/8 multicast
+    if (b[0] === 0xff) return true;
+    return false;
+  }
+  return false;
 }
 
 function isIPLiteral(host: string): boolean {
-  const bare = stripBrackets(host);
-  return /^\d+\.\d+\.\d+\.\d+$/.test(bare) || bare.includes(':');
+  return isIP(stripBrackets(host.trim())) !== 0;
 }
 
 function isMetadataTarget(host: string): boolean {
-  const bare = stripBrackets(host).toLowerCase();
+  const bare = stripBrackets(host).trim().toLowerCase().replace(/\.+$/, '');
   return METADATA_HOSTS.has(bare);
 }
 

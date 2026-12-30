@@ -114,6 +114,31 @@ describe('proxy 预览响应安全头（4.4.28）', () => {
     expect(res.headers.get('Content-Disposition')).toBe('attachment');
   });
 
+  it('尾斜杠 /preview/ 与 /documents/artifact/*.html 同样加安全头（P1 回归）', async () => {
+    mockFetch(
+      fetchMock,
+      () =>
+        new Response('<html><script>alert(1)</script></html>', {
+          status: 200,
+          headers: { 'Content-Type': 'text/html; charset=utf-8' },
+        }),
+    );
+    const app = createTestApp(createStores());
+    const slash = await app.request('/proxy/v1/documents/doc-1/preview/');
+    expect(slash.status).toBe(200);
+    expect(slash.headers.get('Content-Security-Policy')).toBe(
+      "sandbox; default-src 'none'",
+    );
+    expect(slash.headers.get('Content-Disposition')).toBe('attachment');
+
+    const artifact = await app.request('/proxy/v1/documents/artifact/x.html');
+    expect(artifact.status).toBe(200);
+    expect(artifact.headers.get('Content-Security-Policy')).toBe(
+      "sandbox; default-src 'none'",
+    );
+    expect(artifact.headers.get('Content-Disposition')).toBe('attachment');
+  });
+
   it('普通路径不附加预览安全头', async () => {
     mockFetch(
       fetchMock,

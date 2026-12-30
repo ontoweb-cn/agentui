@@ -5,10 +5,14 @@
  */
 import { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { markStoreReady } from '../services/first-install';
 import { resetMemberIdCacheForTesting } from '../services/member-id-cache';
 import { AUTH_COOKIE_NAME } from '../types/auth';
 import { requireAdminRole } from './admin-role';
-import { clearImtSessionCache } from './imt-session-guard';
+import {
+  clearImtSessionCache,
+  revokeImtSessionLocally,
+} from './imt-session-guard';
 
 const enterpriseConfig = {
   id: 'ent-1',
@@ -43,6 +47,7 @@ function buildApp(opts: {
       (opts.ready ?? []).find((b) => (b as { id?: string }).id === id),
     ),
   };
+  markStoreReady(harnessStore);
   const app = new Hono<{ Variables: Record<string, unknown> }>();
   app.use('*', async (c, next) => {
     c.set('backendStore', backendStore as never);
@@ -162,6 +167,36 @@ describe('requireAdminRole（4.4.22）', () => {
       headers: { Cookie: `${AUTH_COOKIE_NAME}=imt_x` },
     });
     expect(res.status).toBe(401);
+  });
+
+  it('未知 X-Backend-Id → 401（评审 P1-3 fail-closed）', async () => {
+    vi.stubGlobal('fetch', gwWithRole('admin'));
+    const app = buildApp({
+      configs: [enterpriseConfig],
+      ready: [enterpriseConfig],
+    });
+    const res = await app.request('/admin/harness-backends', {
+      headers: {
+        Cookie: `${AUTH_COOKIE_NAME}=imt_x`,
+        'X-Backend-Id': 'does-not-exist',
+      },
+    });
+    expect(res.status).toBe(401);
+  });
+
+  it('本地已撤销 token → 401（不依赖网关）', async () => {
+    const fetchMock = gwWithRole('admin');
+    vi.stubGlobal('fetch', fetchMock);
+    const app = buildApp({
+      configs: [enterpriseConfig],
+      ready: [enterpriseConfig],
+    });
+    revokeImtSessionLocally('imt_revoked');
+    const res = await app.request('/admin/harness-backends', {
+      headers: { Cookie: `${AUTH_COOKIE_NAME}=imt_revoked` },
+    });
+    expect(res.status).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('网关不可达 → 502 fail-closed', async () => {

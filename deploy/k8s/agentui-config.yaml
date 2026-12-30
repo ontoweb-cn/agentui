@@ -26,7 +26,7 @@ data:
   # .cluster.local）与 RAG_GO_RULES 全部分流主机（rag-go / rag-api / rag 旧面）。
   # 未列出的主机（含任意私网/回环/元数据地址）在 wizard 探测、harness 写入与 proxy
   # 出站三层一律拒绝；新增后端/规则前先在此登记主机。回滚=删除本键并滚动重启。
-  BFF_ENDPOINT_ALLOWED_HOSTS: "ai.wust.edu.cn,intellect-rag.intellect.svc.cluster.local,intellect-rag-api.intellect.svc.cluster.local,intellect-rag-rag-go.intellect.svc.cluster.local"
+  BFF_ENDPOINT_ALLOWED_HOSTS: "ai.wust.edu.cn,intellect-rag.intellect.svc.cluster.local,intellect-rag-api.intellect.svc.cluster.local,intellect-rag-rag-go.intellect.svc.cluster.local,intellect-gateway.intellect.svc.cluster.local"
   BFF_SSO_EXCHANGE_TIMEOUT_MS: "10000"
   BFF_SSO_PROVIDER_CACHE_MS: "30000"
   # 登录页自动跳转（2026-12-05）：/login 直接跳 wust-sso，不再停在本地面板。

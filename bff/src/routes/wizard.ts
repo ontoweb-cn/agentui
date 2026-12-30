@@ -20,8 +20,10 @@
 import { Hono, type Context } from 'hono';
 import { getCookie } from 'hono/cookie';
 import type { IAdapterRegistry } from '../services/adapter-registry-types';
+import { resolveAuthMode } from '../services/auth-mode';
 import { BootstrapTokenManager } from '../services/bootstrap-token';
 import { endpointRejectReason } from '../services/endpoint-guard';
+import { isFirstInstallBootstrap } from '../services/first-install';
 import { resolveMemberInfo } from '../services/member-id-resolver';
 import {
   isUrlSafe,
@@ -39,7 +41,10 @@ import { loadSsoConfig } from '../services/sso-config';
 import { getLoginProviders } from '../services/sso-providers';
 // 2026-12-03：SSO 模式下把配置真正落盘到运行时 sso-config.json，
 // 否则登录页拿不到渠道（详见下方 setup 里的注释）。
-import { checkImtSession } from '../middleware/imt-session-guard';
+import {
+  checkImtSession,
+  isImtSessionRevoked,
+} from '../middleware/imt-session-guard';
 import { writeSsoRuntimeConfig } from '../services/sso-store';
 import { isImtCanvasAgentsEnabled } from '../utils/feature-flags';
 
@@ -611,19 +616,64 @@ async function authorizeAdmin(c: Context): Promise<AdminAuthVerdict> {
     if (!cookie) {
       return { authorized: false };
     }
+    if (isImtSessionRevoked(cookie)) {
+      return {
+        authorized: false,
+        failure: { status: 401, message: 'Unauthorized: session revoked' },
+      };
+    }
+    // 4.4.27 评审 P1-3：主后端切社区版后，残留 enterprise cookie 不得再放行 setup。
+    const backendId = c.req.header('X-Backend-Id') || '0';
+    const backendStoreForMode = c.get('backendStore') as
+      | { getBackend?: (id: string) => unknown }
+      | undefined;
+    const harnessStoreForMode = c.get('harnessStore') as
+      | Parameters<typeof resolveAuthMode>[1]
+      | undefined;
+    let tenantForMode: Parameters<typeof resolveAuthMode>[0] | undefined;
+    if (backendStoreForMode?.getBackend && harnessStoreForMode) {
+      tenantForMode = backendStoreForMode.getBackend(backendId) as
+        | Parameters<typeof resolveAuthMode>[0]
+        | undefined;
+      if (
+        tenantForMode &&
+        resolveAuthMode(tenantForMode, harnessStoreForMode) !==
+          'intellect-enterprise'
+      ) {
+        return {
+          authorized: false,
+          failure: {
+            status: 401,
+            message: 'Unauthorized: session invalid for current auth mode',
+          },
+        };
+      }
+    }
     const check = await checkImtSession(c, cookie);
     if (!check.ok) {
       return { authorized: false, failure: check };
     }
     // 4.4.22：admin 角色校验（原实现只验会话有效，任意 member 可调 wizard setup）。
-    const backendId = c.req.header('X-Backend-Id') || '0';
     const store = c.get('harnessStore') as
       | {
-          list?: () => Array<{ type?: string; endpoint?: string }>;
-          listConfigs?: () => Array<{ type?: string; endpoint?: string }>;
+          list?: () => Array<{ id?: string; type?: string; endpoint?: string }>;
+          listConfigs?: () => Array<{
+            id?: string;
+            type?: string;
+            endpoint?: string;
+          }>;
         }
       | undefined;
+    const tenantPrimaryId = (
+      tenantForMode as { intellectBackendId?: string } | undefined
+    )?.intellectBackendId;
+    const primaryEndpoint = tenantPrimaryId
+      ? store?.listConfigs?.().find((b) => b.id === tenantPrimaryId)
+          ?.endpoint ||
+        store?.list?.().find((b) => b.id === tenantPrimaryId)?.endpoint
+      : undefined;
     const endpoint =
+      primaryEndpoint ||
       store?.list?.().find((b) => b.type === 'intellect-enterprise')
         ?.endpoint ||
       store?.listConfigs?.().find((b) => b.type === 'intellect-enterprise')
@@ -699,12 +749,9 @@ async function wizardSetupAuth(
   // 允许无凭据完成 setup。这是 wizard 面向终端用户的首次安装场景;
   // bootstrap token 机制本身即为此场景的授权,前端 wizard 无需手动传递 token。
   // 多实例部署(BOOTSTRAP_ENABLED=false)仍强制 admin/bootstrap token 鉴权。
-  if (process.env.BOOTSTRAP_ENABLED !== 'false') {
-    const store = getStore(c);
-    if (store.list().length === 0) {
-      await next();
-      return;
-    }
+  if (isFirstInstallBootstrap(c)) {
+    await next();
+    return;
   }
 
   // 4. 拒绝。认证源不可达(502)/未配置(503)时透传具体状态(fail-closed 可观测),

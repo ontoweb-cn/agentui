@@ -79,6 +79,9 @@ spec:
             # ---- SSRF 防护(内部部署允许私有网段) ----
             - name: SSRF_ALLOW_PRIVATE_IP
               value: "true"
+            # 4.4.19/4.4.20 出站 endpoint 白名单（子路径部署：rag 走 svc 短名）
+            - name: BFF_ENDPOINT_ALLOWED_HOSTS
+              value: "intellect-rag,intellect-rag.intellect.svc.cluster.local,intellect-rag-rag-go.intellect.svc.cluster.local,ai.wust.edu.cn"
 
             # ---- 凭据(从 Secret 注入,避免明文) ----
             - name: HARNESS_INTELLECT_RAG_ADMIN_TOKEN
