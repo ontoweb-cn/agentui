@@ -10,7 +10,8 @@ export default {
           'Review cluster resources, system load, model usage and top token consumers.',
         models: 'Models',
         myModels: 'My Models',
-        myModelsDesc: 'Create, deploy and manage models you own',
+        myModelsDesc:
+          'Browse models and try online models; platform admins can create, deploy and manage models',
         fineTuning: 'Fine-tuning',
         fineTuningDesc:
           'Create training jobs, configure parameters and publish results',
@@ -29,13 +30,13 @@ export default {
       },
       permissions: {
         readOnly:
-          'Your account can view and try models and create training or evaluation jobs. Platform model changes, files, releases and service configuration require an admin or member role.',
-        adminOnlyTitle: 'Platform management access required',
+          'Your account can view models and jobs and use the playground. Creating or deleting models, model files and releases, external providers, job operations and service configuration require a platform admin (owner / admin) role.',
+        adminOnlyTitle: 'Platform admin access required',
         adminOnlyDescription:
-          'This feature is available to admin and member roles, but not read-only users.',
+          'This feature is available only to platform admins (owner / admin).',
         viewerTitle: 'Your account is read-only',
         viewerDescription:
-          'Read-only accounts can use the former member surface, including the playground and training or evaluation jobs, but cannot access model management.',
+          'Read-only accounts can browse models and jobs, but cannot create or manage models or use the playground.',
       },
       phase: {
         shellReady: 'Model management shell is ready',

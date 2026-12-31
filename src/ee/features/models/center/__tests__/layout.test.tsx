@@ -57,18 +57,26 @@ describe('模型域布局', () => {
     expect(screen.getByText('my models content')).toBeInTheDocument();
   });
 
-  it('普通成员可进入模型管理，管理父节点和三级模型服务同时存在', () => {
+  it('布局壳受高度约束并把内容区作为独立滚动容器', () => {
+    renderLayout('/models/my-models');
+
+    const layout = screen.getByTestId('model-center-layout');
+    expect(layout).toHaveClass('h-full', 'min-h-0');
+    const scroller = layout.lastElementChild;
+    expect(scroller).toHaveClass('min-h-0', 'overflow-auto');
+  });
+
+  it('普通成员直达模型管理时回到概览，管理节点不显示', () => {
     mockUseModelCenterPermissions.mockReturnValue({
       permissions: buildModelCenterPermissions('member'),
       isLoading: false,
     });
     renderLayout('/models/management/service');
 
+    expect(screen.getByText('overview content')).toBeInTheDocument();
     expect(
-      screen.getByTestId('model-center-nav-management'),
-    ).toBeInTheDocument();
-    expect(screen.getByTestId('model-center-nav-service')).toBeInTheDocument();
-    expect(screen.getByText('service content')).toBeInTheDocument();
+      screen.queryByTestId('model-center-nav-management'),
+    ).not.toBeInTheDocument();
   });
 
   it('深层路由自动展开管理节点并保持页面内容', () => {

@@ -73,7 +73,7 @@ export function ModelCenterSidebar({
   return (
     <aside
       className={cn(
-        'flex w-16 shrink-0 flex-col overflow-hidden bg-bg-base',
+        'flex min-h-0 w-16 shrink-0 flex-col overflow-hidden bg-bg-base',
         !collapsed && 'md:w-[303px]',
       )}
       data-testid="model-center-sidebar"

@@ -32,12 +32,14 @@ export function ModelsGate() {
 
   // 健康源本身不可用（uid 未提供 /api/system/services）只是监控缺口，
   // 不代表模型服务异常：页面照常可用，不展示告警条，避免「能用却一直报错」。
-  const healthSourceMissing = (health.entry?.reason ?? '').startsWith(
-    'health_source',
-  );
+  // sourceAvailable=false 是 BFF 下发给所有角色的非敏感信号；reason 仅在
+  // 管理员视角保留，不能再作为唯一判据（普通角色会被剥离 reason）。
+  const healthSourceMissing =
+    health.sourceAvailable === false ||
+    (health.entry?.reason ?? '').startsWith('health_source');
 
   function renderHealthWarning() {
-    if (healthSourceMissing) {
+    if (healthSourceMissing || health.isLoading) {
       return null;
     }
     if (!health.isAvailable) {
@@ -77,9 +79,11 @@ export function ModelsGate() {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="flex h-full min-h-0 min-w-0 flex-col gap-3">
       {renderHealthWarning()}
-      <Outlet />
+      <div className="min-h-0 min-w-0 flex-1">
+        <Outlet />
+      </div>
     </div>
   );
 }

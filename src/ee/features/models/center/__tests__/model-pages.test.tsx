@@ -179,7 +179,7 @@ describe('模型中心第二期页面', () => {
     ).toBeInTheDocument();
   });
 
-  it('普通成员可以访问外部 Provider 和模型新建入口', async () => {
+  it('普通成员不显示外部 Provider 和模型新建入口', async () => {
     mockUseModelCenterPermissions.mockReturnValue({
       permissions: buildModelCenterPermissions('member'),
       isLoading: false,
@@ -189,9 +189,12 @@ describe('模型中心第二期页面', () => {
     renderPage(<MyModelsPage />);
 
     expect(await screen.findByText('Qwen Test')).toBeInTheDocument();
-    expect(screen.getByTestId('create-model-open')).toBeEnabled();
+    expect(screen.queryByTestId('create-model-open')).not.toBeInTheDocument();
     expect(
-      screen.getByText('models.center.myModels.externalTab'),
+      screen.queryByText('models.center.myModels.externalTab'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText('models.center.permissions.readOnly'),
     ).toBeInTheDocument();
   });
 

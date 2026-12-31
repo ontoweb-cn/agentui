@@ -59,7 +59,7 @@ export default function ModelCenterLayout() {
   return (
     <section
       className={cn(
-        'grid size-full min-w-0 grid-cols-[4rem_minmax(0,1fr)] grid-rows-1 pt-0.5',
+        'grid h-full min-h-0 w-full min-w-0 grid-cols-[4rem_minmax(0,1fr)] grid-rows-1 pt-0.5',
         !collapsed && 'md:grid-cols-[303px_minmax(0,1fr)]',
       )}
       data-testid="model-center-layout"
@@ -70,7 +70,7 @@ export default function ModelCenterLayout() {
         collapsed={collapsed}
         onCollapsedChange={setCollapsed}
       />
-      <div className="flex min-w-0 flex-col overflow-auto rounded-lg px-2.5 pb-2.5 pt-0.5">
+      <div className="flex min-h-0 min-w-0 flex-col overflow-auto rounded-lg px-2.5 pb-2.5 pt-0.5">
         <ModelCenterMobileSectionNav
           nodes={accessibleNav}
           pathname={pathname}

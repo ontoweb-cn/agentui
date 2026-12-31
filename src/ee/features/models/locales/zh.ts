@@ -9,7 +9,8 @@ export default {
         overviewDesc: '查看集群资源、系统负载、模型用量和 Token 使用排行。',
         models: '模型',
         myModels: '我的模型',
-        myModelsDesc: '创建、部署和管理自己拥有的模型',
+        myModelsDesc:
+          '查看模型列表并体验已上线模型；平台管理员可创建、部署和管理模型',
         fineTuning: '模型微调',
         fineTuningDesc: '创建训练任务、配置参数并发布训练结果',
         management: '模型管理',
@@ -25,13 +26,12 @@ export default {
       },
       permissions: {
         readOnly:
-          '当前账户可查看和体验模型，也可创建训练或评估任务；平台模型、文件、发布和服务配置由管理员或普通用户操作。',
-        adminOnlyTitle: '需要平台管理权限',
-        adminOnlyDescription:
-          '当前功能对管理员和普通用户开放，只读用户不可访问。',
+          '当前账户可查看模型、查看任务并使用模型体验；新建或删除模型、模型文件与发布、外部提供商、任务操作和服务配置需要平台管理员（owner / admin）权限。',
+        adminOnlyTitle: '需要平台管理员权限',
+        adminOnlyDescription: '当前功能仅对平台管理员（owner / admin）开放。',
         viewerTitle: '当前账户为只读角色',
         viewerDescription:
-          '只读账户可访问原普通用户界面，包括模型体验、训练和评估任务；模型管理仍不可访问。',
+          '只读访客可查看模型与任务列表，不能新建或管理模型，也不能使用模型体验。',
       },
       phase: {
         shellReady: '模型管理页面骨架已就绪',

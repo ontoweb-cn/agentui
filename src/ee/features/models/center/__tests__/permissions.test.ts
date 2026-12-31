@@ -47,19 +47,20 @@ describe('模型中心前端权限矩阵', () => {
     ).toBe(true);
   });
 
-  it('普通成员继承原管理员权限并可进入模型管理', () => {
+  it('普通成员只能浏览和体验，不具备模型管理、Provider 与任务操作权限', () => {
     const permissions = buildModelCenterPermissions('member');
     expect(permissions.canAccessMyModels).toBe(true);
     expect(permissions.canAccessFineTuning).toBe(true);
     expect(permissions.canAccessEvaluation).toBe(true);
-    expect(permissions.canAccessManagement).toBe(true);
-    expect(permissions.canManageModels).toBe(true);
-    expect(permissions.canConfigureProviders).toBe(true);
-    expect(permissions.canOperateJobs).toBe(true);
-    expect(permissions.canManageCatalog).toBe(true);
+    expect(permissions.canAccessManagement).toBe(false);
+    expect(permissions.canManageModels).toBe(false);
+    expect(permissions.canConfigureProviders).toBe(false);
+    expect(permissions.canOperateJobs).toBe(false);
+    expect(permissions.canManageCatalog).toBe(false);
+    expect(permissions.canUsePlayground).toBe(true);
   });
 
-  it('只读用户可查看但无模型管理与任务创建/操作权限', () => {
+  it('只读用户可查看模型与任务，但不可使用模型体验或进入模型管理', () => {
     const permissions = buildModelCenterPermissions('viewer');
     expect(permissions.canAccessMyModels).toBe(true);
     expect(permissions.canAccessFineTuning).toBe(true);
@@ -68,12 +69,19 @@ describe('模型中心前端权限矩阵', () => {
     expect(permissions.canManageModels).toBe(false);
     expect(permissions.canConfigureProviders).toBe(false);
     expect(permissions.canOperateJobs).toBe(false);
-    expect(permissions.canUsePlayground).toBe(true);
+    expect(permissions.canManageCatalog).toBe(false);
+    expect(permissions.canUsePlayground).toBe(false);
   });
 
-  it('普通成员与管理员拥有相同的模型中心能力', () => {
-    expect({ ...buildModelCenterPermissions('member'), role: 'admin' }).toEqual(
-      buildModelCenterPermissions('admin'),
-    );
+  it('普通成员与只读用户不能获得管理员能力', () => {
+    const admin = buildModelCenterPermissions('admin');
+    expect({
+      ...buildModelCenterPermissions('member'),
+      role: 'admin',
+    }).not.toEqual(admin);
+    expect({
+      ...buildModelCenterPermissions('viewer'),
+      role: 'admin',
+    }).not.toEqual(admin);
   });
 });
