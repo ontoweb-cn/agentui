@@ -15,6 +15,13 @@ export interface ServiceHealthEntry {
 export interface ServiceHealthSnapshot {
   schema_version: 1;
   generated_at: string | null;
+  /**
+   * 健康源本身是否可用（uid `/api/system/services` 可达且鉴权通过）。
+   * 与逐服务 reason 分开暴露：BFF 会对非管理员剥离 reason 诊断字段，
+   * 但 `source_available=false` 需要下发给所有角色，前端据此区分
+   * 「监控缺口」与「真实服务异常」。
+   */
+  source_available: boolean;
   services: Record<string, ServiceHealthEntry>;
 }
 
@@ -63,6 +70,7 @@ function unknownSnapshot(
   return {
     schema_version: 1,
     generated_at: null,
+    source_available: false,
     services: Object.fromEntries(
       names.map((name) => [name, unknownEntry(reason)]),
     ),
@@ -80,10 +88,8 @@ function normalizeEntry(value: unknown): ServiceHealthEntry {
       raw.status === 'healthy' || raw.status === 'unhealthy'
         ? raw.status
         : 'unknown',
-    checked_at:
-      typeof raw.checked_at === 'string' ? raw.checked_at : null,
-    latency_ms:
-      typeof raw.latency_ms === 'number' ? raw.latency_ms : null,
+    checked_at: typeof raw.checked_at === 'string' ? raw.checked_at : null,
+    latency_ms: typeof raw.latency_ms === 'number' ? raw.latency_ms : null,
     reason,
     degraded:
       raw.degraded === true ||
@@ -101,9 +107,7 @@ function normalizeEntry(value: unknown): ServiceHealthEntry {
 
 function normalizeSnapshot(body: unknown): ServiceHealthSnapshot {
   const raw =
-    body && typeof body === 'object'
-      ? (body as Record<string, unknown>)
-      : {};
+    body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
   const data =
     raw.data && typeof raw.data === 'object'
       ? (raw.data as Record<string, unknown>)
@@ -116,6 +120,7 @@ function normalizeSnapshot(body: unknown): ServiceHealthSnapshot {
     schema_version: 1,
     generated_at:
       typeof data.generated_at === 'string' ? data.generated_at : null,
+    source_available: true,
     services: Object.fromEntries(
       Object.entries(servicesRaw).map(([name, value]) => [
         name,
@@ -171,10 +176,7 @@ export function createUidServiceHealthClient(
 
     const inflight = (async () => {
       if (!baseUrl) {
-        return unknownSnapshot(
-          requestedNames,
-          'health_source_not_configured',
-        );
+        return unknownSnapshot(requestedNames, 'health_source_not_configured');
       }
       const query = requestedNames.length
         ? `?names=${encodeURIComponent(requestedNames.join(','))}`
@@ -218,10 +220,7 @@ export function createUidServiceHealthClient(
             ),
           };
         }
-        return unknownSnapshot(
-          requestedNames,
-          'health_source_unavailable',
-        );
+        return unknownSnapshot(requestedNames, 'health_source_unavailable');
       } finally {
         clearTimeout(timer);
       }

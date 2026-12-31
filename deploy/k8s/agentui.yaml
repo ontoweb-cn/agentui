@@ -190,6 +190,15 @@ spec:
             - name: UID_BASE_URL
               # 实际 Service 名为 uid（intellect 命名空间）；原值 intellect-uid 不存在 → DNS 解析失败
               value: 'http://uid:8099'
+            # 服务健康接口机器令牌（/api/bff/service-health → uid /api/system/services）。
+            # 与 intellect-uid 共用同一个 Secret uid-service-token（同渊 intellect 命名空间）。
+            # optional: 缺失时健康检查降级为 source_available=false，不阻塞启动。
+            - name: UID_SERVICE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: uid-service-token
+                  key: token
+                  optional: true
             # 生产建议 https/mTLS；至少用 NetworkPolicy 限制仅 BFF 可访问该 Service。
             # 组织编码须与 uid 侧组织一致（缺省 wust）。
             - name: UID_ASSERT_ORG_CODE

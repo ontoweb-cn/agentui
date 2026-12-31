@@ -49,6 +49,7 @@ describe('uid service health client', () => {
         }),
       }),
     );
+    expect(snapshot.source_available).toBe(true);
     expect(snapshot.services.aistack).toMatchObject({
       status: 'healthy',
       latency_ms: 12,
@@ -82,9 +83,7 @@ describe('uid service health client', () => {
     const subset = await client.get(['aistack']);
 
     expect(fetchImpl).toHaveBeenCalledTimes(2);
-    expect(String(fetchImpl.mock.calls[1][0])).toContain(
-      'names=aistack',
-    );
+    expect(String(fetchImpl.mock.calls[1][0])).toContain('names=aistack');
     expect(Object.keys(subset.services)).toEqual(['aistack']);
   });
 
@@ -96,6 +95,7 @@ describe('uid service health client', () => {
 
     const snapshot = await client.get(['aistack']);
 
+    expect(snapshot.source_available).toBe(false);
     expect(snapshot.services.aistack).toMatchObject({
       status: 'unknown',
       reason: 'health_source_not_configured',

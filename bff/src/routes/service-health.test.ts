@@ -9,12 +9,13 @@ vi.mock('../services/member-id-resolver', () => ({
   resolveMemberInfoFromContext,
 }));
 
-import { createServiceHealthRoutes } from './service-health';
 import type { AuthSession } from '../types/auth';
+import { createServiceHealthRoutes } from './service-health';
 
 const snapshot = {
   schema_version: 1 as const,
   generated_at: '2026-12-05T12:00:00Z',
+  source_available: false,
   services: {
     aistack: {
       status: 'unhealthy' as const,
@@ -61,10 +62,14 @@ describe('service health routes', () => {
 
     const response = await app.request('/service-health');
     const body = (await response.json()) as {
-      data: { services: { aistack: { reason: string | null } } };
+      data: {
+        source_available: boolean;
+        services: { aistack: { reason: string | null } };
+      };
     };
 
     expect(response.status).toBe(200);
+    expect(body.data.source_available).toBe(false);
     expect(body.data.services.aistack.reason).toBeNull();
   });
 

@@ -136,6 +136,7 @@ kubectl apply -f deploy/k8s/
 | `BFF_PLUGIN_INSTALL_SOURCES` | 安装来源开关(默认 `local,zip`,zip 上传通道 2026-10-21 起默认启用;设 `local` 收回) |
 | `INTELLECT_UID_ENABLED` | 门户（intellect-uid）能力总闸，默认 `true`（未设置亦视为开启，清单已显式写出）；开关开启且 uid 断言配置完整时，一级菜单「门户」出现，`/api/bff/uid/*` 可用；置 `false` 可临时下线 |
 | `UID_AUTH_MODE` / `UID_BASE_URL` | 断言代理模式（仅 `gateway`）与 uid API 基址（清单使用 uid 仓实际 Service 名 `http://uid.intellect.svc.cluster.local:8099`） |
+| `UID_SERVICE_TOKEN` | `/api/bff/service-health` 调 uid `/api/system/services` 的 `X-UID-Service-Token`（Secret `uid-service-token` 的 `token` 键，与 intellect-uid 共用）；缺失时健康源降级为 `source_available=false`（仅监控缺口，不阻塞页面） |
 | `UID_BFF_ASSERT_ISS` / `UID_BFF_ASSERT_AUD` | 自签断言的 iss/aud，必须等于 uid 的 `UID_AUTH_ISSUER` / `UID_AUTH_AUDIENCE`（清单：`https://ai.wust.edu.cn/uid-assertion` / `uid`） |
 | `UID_ASSERT_ORG_CODE` | 断言组织编码，默认 `wust`，须与 uid 侧组织一致 |
 | `UID_TIMEOUT_MS` | 上游请求超时（毫秒，1000-120000，默认 15000） |

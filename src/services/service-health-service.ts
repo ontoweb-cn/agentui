@@ -18,6 +18,8 @@ export interface ServiceHealthEntry {
 export interface ServiceHealthSnapshot {
   schemaVersion: number;
   generatedAt?: string | null;
+  /** 健康源本身是否可用；false 表示监控缺口，不代表下游服务异常。 */
+  sourceAvailable: boolean;
   services: Record<string, ServiceHealthEntry>;
 }
 
@@ -62,6 +64,9 @@ export function normalizeServiceHealth(body: unknown): ServiceHealthSnapshot {
       typeof data.schema_version === 'number' ? data.schema_version : 1,
     generatedAt:
       typeof data.generated_at === 'string' ? data.generated_at : null,
+    // 旧版 BFF 未下发该字段时按「源可用」处理，保持既有告警行为。
+    sourceAvailable:
+      typeof data.source_available === 'boolean' ? data.source_available : true,
     services,
   };
 }

@@ -43,9 +43,13 @@ export function useServiceAvailability(service: string) {
   const health = useServiceHealth([service]);
   const entry: ServiceHealthEntry | undefined =
     health.snapshot?.services[service];
+  const sourceAvailable = health.snapshot
+    ? health.snapshot.sourceAvailable
+    : !health.error;
   return {
     ...health,
     entry,
+    sourceAvailable,
     isAvailable: isServiceEntryUsable(entry),
   };
 }
