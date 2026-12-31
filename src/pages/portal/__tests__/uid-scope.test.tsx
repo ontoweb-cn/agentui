@@ -51,6 +51,14 @@ function respond(body: unknown, status = 200): Response {
 
 const fetchMock = jest.fn<Promise<Response>, [RequestInfo | URL | undefined]>();
 
+/** BFF 自身会话拒绝（imt_token 缺失/失效）的 401 响应体（bff/src/routes/uid.ts reject）。 */
+const SESSION_REJECT = {
+  code: 401,
+  error: 'UID_AUTH_REJECTED',
+  reason: 'missing_session',
+  message: 'Unauthorized: missing imt_token session cookie',
+};
+
 function mockMe(body: unknown = ADMIN, status = 200) {
   fetchMock.mockImplementation(() => Promise.resolve(respond(body, status)));
 }
@@ -65,7 +73,7 @@ function mockMeExpiring(max = 10) {
     calls += 1;
     const lost = calls <= max;
     return Promise.resolve(
-      respond(lost ? { error: 'unauthorized' } : ADMIN, lost ? 401 : 200),
+      respond(lost ? SESSION_REJECT : ADMIN, lost ? 401 : 200),
     );
   });
 }
@@ -136,8 +144,8 @@ describe('UidScope', () => {
     );
   });
 
-  it('/api/me 返回 401 时提示重新登录', async () => {
-    mockMe({ error: 'unauthorized' }, 401);
+  it('/api/me 返回 BFF 会话拒绝 401 时提示重新登录', async () => {
+    mockMe(SESSION_REJECT, 401);
     renderNode(<Scope />);
 
     expect(
@@ -145,6 +153,32 @@ describe('UidScope', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Go to sign-in')).toBeInTheDocument();
     expect(screen.queryByText('child:张三')).not.toBeInTheDocument();
+  });
+
+  it('/api/me 返回上游 401（断言验签失败）时显示门户校验异常，不引导重新登录，可重试', async () => {
+    mockMe(
+      {
+        error: 'unauthenticated: unknown assertion key',
+        code: 'unauthenticated',
+      },
+      401,
+    );
+    renderNode(<Scope />);
+
+    expect(
+      await screen.findByText('Portal verification error'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/no need to sign in again/i)).toBeInTheDocument();
+    // 会话可能仍有效：不出现「前往登录」按钮，避免误导用户反复重登
+    expect(screen.queryByText('Go to sign-in')).not.toBeInTheDocument();
+    expect(screen.queryByText('child:张三')).not.toBeInTheDocument();
+
+    mockMe();
+    await act(async () => {
+      screen.getByText('Retry').click();
+    });
+    expect(await screen.findByText('child:张三')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('/api/me 返回 403 时显示「未开通门户身份」友好态（门户工作台重构 R1）', async () => {
@@ -191,7 +225,7 @@ describe('UidScope', () => {
     let sessionLost = false;
     fetchMock.mockImplementation(() =>
       Promise.resolve(
-        respond(sessionLost ? { error: 'x' } : ADMIN, sessionLost ? 401 : 200),
+        respond(sessionLost ? SESSION_REJECT : ADMIN, sessionLost ? 401 : 200),
       ),
     );
     sessionLost = true;
@@ -211,7 +245,7 @@ describe('UidScope', () => {
     mockMe();
     renderNode(<Scope />);
     await screen.findByText('child:张三');
-    mockMe({ error: 'x' }, 401);
+    mockMe(SESSION_REJECT, 401);
 
     await act(async () => {
       window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));

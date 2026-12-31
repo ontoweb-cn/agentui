@@ -7,7 +7,7 @@
 // 门户侧对应适配层:intellect-uid web/src/api.ts(同源 + X-Backend-Id)。
 
 import { bffPath } from '@/utils/bff-base';
-import { createResources, createUIDClient } from './shared';
+import { createResources, createUIDClient, isApiError } from './shared';
 
 export * from './shared';
 
@@ -16,3 +16,22 @@ const client = createUIDClient({
 });
 
 export const api = createResources(client);
+
+/**
+ * BFF uid 代理自身鉴权拒绝（imt_token 缺失/失效）时响应体的固定标记
+ * （bff/src/routes/uid.ts reject()：error='UID_AUTH_REJECTED'）。
+ *
+ * shared client 把响应体 error 字段映射到 ApiError.message。只有带该标记的 401
+ * 才是「用户会话失效」；其余 401 来自上游 uid（如断言验签失败 unknown assertion
+ * key），属「门户校验异常」——此时登录会话仍可能有效，重新登录解决不了问题。
+ */
+const BFF_SESSION_REJECT_ERROR = 'UID_AUTH_REJECTED';
+
+/** 401 是否来自 BFF 自身会话拒绝（真会话失效，需重新登录）。 */
+export function isSessionRejectedError(error: unknown): boolean {
+  return (
+    isApiError(error) &&
+    error.status === 401 &&
+    error.message === BFF_SESSION_REJECT_ERROR
+  );
+}

@@ -1230,6 +1230,10 @@ export default {
       unauthorizedTitle: '未登录或会话已失效',
       unauthorizedDetail: '请重新登录 AgentUI 后再访问门户。',
       goLogin: '前往登录',
+      portalCheckFailedTitle: '门户校验异常',
+      portalCheckFailedDetail:
+        '门户身份校验未通过，您的登录会话可能仍然有效，无需重新登录。请稍后重试；若持续出现请联系管理员。',
+      retry: '重试',
       sessionError: '无法获取当前会话',
     },
   },

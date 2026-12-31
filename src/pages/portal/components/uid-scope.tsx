@@ -4,7 +4,9 @@
  * - 能力门控：features['intellect-uid'] !== true 时不发起任何 uid 业务请求；
  * - 会话门控：/api/me 成功后才渲染子内容，me 交给调用方（经 Outlet context 下发，
  *   页面用 useMe() 读取）；后端仍是最终裁决；
- * - 任一业务请求 401（UNAUTHORIZED_EVENT）：重新校验会话，布局切到「会话失效」状态。
+ * - 任一业务请求 401（UNAUTHORIZED_EVENT）：重新校验会话；BFF 自身会话拒绝
+ *   （UID_AUTH_REJECTED）显示「会话失效」并引导登录，上游 uid 401（断言验签失败等）
+ *   显示「门户校验异常」并提供重试（会话可能仍有效，不引导重登）。
  */
 
 import { useQuery } from '@tanstack/react-query';
@@ -19,6 +21,7 @@ import {
   api,
   errorMessage,
   isApiError,
+  isSessionRejectedError,
   UNAUTHORIZED_EVENT,
   type Me,
 } from '@/services/uid/api';
@@ -99,16 +102,39 @@ export function UidScope({ children }: { children: (me: Me) => ReactNode }) {
   if (meQuery.error) {
     const err = meQuery.error;
     if (isApiError(err) && err.status === 401) {
+      // 401 分两种来源，文案必须区分，避免把门户校验异常误报成会话失效、诱导反复重登：
+      // - BFF 自身会话拒绝（UID_AUTH_REJECTED：imt_token 缺失/失效）→ 确实需要重新登录；
+      // - 其它 401（典型为上游 uid 验签失败：断言 kid 未同步/密钥轮换等）→ 门户校验异常，
+      //   登录会话仍可能有效，重新登录无济于事，应重试或联系管理员。
+      if (isSessionRejectedError(err)) {
+        return (
+          <div className="flex size-full flex-col items-center justify-center gap-3 p-8 text-center">
+            <p className="text-base font-medium text-text-primary">
+              {t('portal.scope.unauthorizedTitle')}
+            </p>
+            <p className="text-sm text-text-secondary">
+              {t('portal.scope.unauthorizedDetail')}
+            </p>
+            <Button asLink to={Routes.Login}>
+              {t('portal.scope.goLogin')}
+            </Button>
+          </div>
+        );
+      }
       return (
         <div className="flex size-full flex-col items-center justify-center gap-3 p-8 text-center">
           <p className="text-base font-medium text-text-primary">
-            {t('portal.scope.unauthorizedTitle')}
+            {t('portal.scope.portalCheckFailedTitle')}
           </p>
           <p className="text-sm text-text-secondary">
-            {t('portal.scope.unauthorizedDetail')}
+            {t('portal.scope.portalCheckFailedDetail')}
           </p>
-          <Button asLink to={Routes.Login}>
-            {t('portal.scope.goLogin')}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void meQuery.refetch()}
+          >
+            {t('portal.scope.retry')}
           </Button>
         </div>
       );

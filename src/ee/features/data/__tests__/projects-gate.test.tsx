@@ -171,7 +171,12 @@ describe('开发专区「项目管理」uid 门控', () => {
     fetchMock.mockImplementation((input) =>
       Promise.resolve(
         respond(
-          { error: 'unauthorized' },
+          {
+            code: 401,
+            error: 'UID_AUTH_REJECTED',
+            reason: 'missing_session',
+            message: 'Unauthorized: missing imt_token session cookie',
+          },
           String(input).endsWith('/api/me') ? 401 : 200,
         ),
       ),

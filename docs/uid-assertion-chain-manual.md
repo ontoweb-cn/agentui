@@ -25,7 +25,8 @@
 其公钥登记在 uid 的 `uid-bff-assertion/UID_AUTH_PUBLIC_KEYS`。轮换 uid-signer
 私钥（`rotate-signer-key.sh`）不会更新这把密钥；**严禁**把 uid-signer 私钥拷贝到
 BFF（4.4.11 整改红线）。BFF kid 未登记在 uid 钥匙环时，uid 审计记
-`401 unauthenticated: unknown assertion key`，AgentUI 门户页显示「未登录或会话已失效」。
+`401 unauthenticated: unknown assertion key`，AgentUI 门户页显示「门户校验异常」
+（会话可能仍有效，不引导重新登录；v0.8.23 及更早版本显示「未登录或会话已失效」）。
 
 ## 3. 四 aud 面契约矩阵
 
@@ -58,7 +59,7 @@ BFF 需按面选 aud——本批不做，仅登记为演进项。
 | 401 `uid_assertion_invalid` | iss/aud 配错或时钟偏移>60s | 对照 §3 矩阵核对 |
 | 403 `uid_assertion_audience_mismatch` | aud 不一致 | 服务侧 EXPECTED_AUD 对齐签发值 |
 | `identity_unknown_user`（mem） | 投影表缺该用户/租户行 | 走 #22③ 投影补齐，勿删闸 |
-| uid `401 unauthenticated: unknown assertion key` + 门户报「未登录或会话已失效」 | BFF `agentui-uid-assertion` 的 kid 公钥未登记在 uid `UID_AUTH_PUBLIC_KEYS`（典型：轮换了 uid-signer 私钥，BFF 仍持旧 `uid-*` 拷贝） | 用独立密钥对补配：`KID=bff-N ROTATE=1 bash intellect-uid/deploy/k8s/provision-agentui-assertion.sh`，并滚动重启 agentui/uid |
+| uid `401 unauthenticated: unknown assertion key` + 门户报「门户校验异常」（旧版报「未登录或会话已失效」） | BFF `agentui-uid-assertion` 的 kid 公钥未登记在 uid `UID_AUTH_PUBLIC_KEYS`（典型：轮换了 uid-signer 私钥，BFF 仍持旧 `uid-*` 拷贝） | 用独立密钥对补配：`KID=bff-N ROTATE=1 bash intellect-uid/deploy/k8s/provision-agentui-assertion.sh`，并滚动重启 agentui/uid |
 
 ## 6. 回滚
 

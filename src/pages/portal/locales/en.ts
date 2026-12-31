@@ -1284,6 +1284,10 @@ export default {
       unauthorizedDetail:
         'Please sign in to AgentUI again to access the portal.',
       goLogin: 'Go to sign-in',
+      portalCheckFailedTitle: 'Portal verification error',
+      portalCheckFailedDetail:
+        'Portal identity verification failed. Your sign-in session may still be valid, so there is no need to sign in again. Please retry later, or contact the administrator if it persists.',
+      retry: 'Retry',
       sessionError: 'Unable to retrieve the current session',
     },
   },
