@@ -17,6 +17,7 @@
  *   记入 BFF 访问日志（上游不解析）。Key 按调用方全局角色分档：管理员/所有者
  *   使用 `AISTACK_ADMIN_API_KEY`（具备管理面权限），其余使用 `AISTACK_API_KEY`
  *   （只读）；未配置管理 Key 时回落到单一 Key，行为与此前一致。
+ *   普通成员（member）仅可读，非 GET 写操作在 BFF 层直接 403。
  * - 连接 2s、普通读 60s、日志/导出 600s；连续失败 3 次后 30s 内快速失败
  *   （503 + Retry-After），熔断按租户隔离；请求体上限默认 10MB。
  * - P0 默认只读：除 `/v1/chat/completions` 推理 POST 外，写请求必须显式设置
@@ -29,6 +30,7 @@ import { randomUUID } from 'node:crypto';
 import { getAuthSession } from '../middleware/auth-session';
 import type { AistackConfigResult } from '../services/aistack-config';
 import {
+  AISTACK_ADMIN_KEY_ROLES,
   loadAistackConfig,
   selectAistackApiKey,
 } from '../services/aistack-config';
@@ -48,15 +50,9 @@ const BREAKER_THRESHOLD = 3;
 const BREAKER_COOLDOWN_MS = 30_000;
 const RETRY_AFTER_SECONDS = '30';
 const DEFAULT_MAX_BODY_BYTES = 10 * 1024 * 1024;
-const AISTACK_WRITE_ROLES = new Set([
-  'owner',
-  'admin',
-  'administrator',
-  'super_admin',
-  'superadmin',
-  'member',
-  'user',
-]);
+// 写操作与管理员 Key 同口径：仅全局 owner/admin 角色可修改 AIStack 资源。
+// 普通成员（member/user）与只读角色（viewer/guest）一律 fail-closed 403。
+const AISTACK_WRITE_ROLES = AISTACK_ADMIN_KEY_ROLES;
 const SENSITIVE_PROVIDER_FIELD =
   /^(api[_-]?key|api[_-]?tokens?|token|password|secret|access[_-]?key|secret[_-]?key|credentials?)$/i;
 

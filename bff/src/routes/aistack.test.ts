@@ -1,10 +1,13 @@
 import { Hono } from 'hono';
 import { describe, expect, it } from 'vitest';
 
-import { authSessionMiddleware } from '../middleware/auth-session';
 import { createAistackGate } from '../middleware/aistack-gate';
-import { loadAistackConfig } from '../services/aistack-config';
+import { authSessionMiddleware } from '../middleware/auth-session';
 import type { AistackConfigResult } from '../services/aistack-config';
+import {
+  loadAistackConfig,
+  selectAistackApiKey,
+} from '../services/aistack-config';
 import {
   createAistackRoutes,
   isAistackUpstreamAllowed,
@@ -14,7 +17,6 @@ import {
   resolveAistackReadTimeoutMs,
   resolveAistackUpstreamPath,
 } from './aistack';
-import { selectAistackApiKey } from '../services/aistack-config';
 
 const okConfig: AistackConfigResult = {
   ok: true,
@@ -31,9 +33,10 @@ function buildApp(
   const app = new Hono();
   if (backendStore) {
     app.use('*', async (c, next) => {
-      (
-        c as unknown as { set: (key: string, value: unknown) => void }
-      ).set('backendStore', backendStore);
+      (c as unknown as { set: (key: string, value: unknown) => void }).set(
+        'backendStore',
+        backendStore,
+      );
       await next();
     });
   }
@@ -72,17 +75,17 @@ describe('isAistackUpstreamAllowed', () => {
       true,
     );
     expect(isAistackUpstreamAllowed('/v2/my-models')).toBe(true);
-    expect(isAistackUpstreamAllowed('/v2/benchmark-profiles/default-config')).toBe(
-      true,
-    );
+    expect(
+      isAistackUpstreamAllowed('/v2/benchmark-profiles/default-config'),
+    ).toBe(true);
     expect(isAistackUpstreamAllowed('/v1/models')).toBe(true);
     expect(isAistackUpstreamAllowed('/v1/chat/completions')).toBe(true);
     expect(isAistackUpstreamAllowed('/v2/dashboard/usage/stats')).toBe(true);
     expect(isAistackUpstreamAllowed('/v2/cache-services')).toBe(true);
     expect(isAistackUpstreamAllowed('/v2/gpu-instances')).toBe(true);
-    expect(
-      isAistackUpstreamAllowed('/v2/gpu-instance-types/aggregated'),
-    ).toBe(true);
+    expect(isAistackUpstreamAllowed('/v2/gpu-instance-types/aggregated')).toBe(
+      true,
+    );
   });
 
   it('rejects resource, identity and credential surfaces', () => {
@@ -108,9 +111,9 @@ describe('isAistackUpstreamAllowed', () => {
   });
 
   it('keeps the SSH public-key surface disabled unless explicitly allowed', () => {
-    expect(
-      isAistackUpstreamAllowed('/v2/gpu-instance-ssh-public-keys'),
-    ).toBe(false);
+    expect(isAistackUpstreamAllowed('/v2/gpu-instance-ssh-public-keys')).toBe(
+      false,
+    );
     expect(
       isAistackUpstreamAllowed('/v2/gpu-instance-ssh-public-keys', {
         allowSensitive: true,
@@ -199,7 +202,10 @@ describe('selectAistackApiKey', () => {
 
   it('falls back to the read key when no admin key is configured', () => {
     expect(
-      selectAistackApiKey({ baseUrl: config.baseUrl, apiKey: 'sk-read' }, 'owner'),
+      selectAistackApiKey(
+        { baseUrl: config.baseUrl, apiKey: 'sk-read' },
+        'owner',
+      ),
     ).toEqual({ apiKey: 'sk-read', tier: 'read' });
   });
 });
@@ -231,9 +237,7 @@ describe('aistack policy flags', () => {
   it('gives logs and exports the long read timeout', () => {
     expect(resolveAistackReadTimeoutMs('/v2/models')).toBe(60_000);
     expect(
-      resolveAistackReadTimeoutMs(
-        '/v2/model-instances/3/logs?follow=true',
-      ),
+      resolveAistackReadTimeoutMs('/v2/model-instances/3/logs?follow=true'),
     ).toBe(600_000);
     expect(resolveAistackReadTimeoutMs('/v2/models/export')).toBe(600_000);
   });
@@ -271,6 +275,7 @@ describe('createAistackRoutes', () => {
     const accessLogs: string[] = [];
     const app = buildApp({
       allowWrite: true,
+      resolveMemberInfo: async () => ({ memberId: 'member-1', role: 'admin' }),
       accessLog: (line) => accessLogs.push(line),
       fetchImpl: async (url, init) => {
         seen.push({ url: String(url), init: init ?? {} });
@@ -303,6 +308,30 @@ describe('createAistackRoutes', () => {
     expect(res.headers.get('set-cookie')).toBeNull();
     // 访问审计含用户归因
     expect(accessLogs.join('\n')).toContain('"user":"member-1"');
+  });
+
+  it('rejects management writes for member role even when writes are enabled', async () => {
+    let attempts = 0;
+    const logs: string[] = [];
+    const app = buildApp({
+      allowWrite: true,
+      accessLog: (line) => logs.push(line),
+      fetchImpl: async () => {
+        attempts += 1;
+        return new Response('{}', { status: 200 });
+      },
+    });
+    const res = await app.request('/aistack/v2/models', {
+      method: 'POST',
+      headers: SESSION_HEADERS,
+      body: '{}',
+    });
+    expect(res.status).toBe(403);
+    expect(attempts).toBe(0);
+    expect(await res.json()).toMatchObject({
+      error: 'AISTACK_WRITE_FORBIDDEN',
+    });
+    expect(logs.join('\n')).toContain('write_role_denied');
   });
 
   it('injects the admin key for admin roles and the read key otherwise', async () => {
@@ -390,13 +419,14 @@ describe('createAistackRoutes', () => {
   it('returns 401 instead of proceeding anonymously in enterprise mode', async () => {
     const enterprise = new Hono();
     enterprise.use('*', (c, next) => {
-      (
-        c as unknown as { set: (key: string, value: unknown) => void }
-      ).set('authSession', {
-        token: 'imt-token',
-        backendId: '0',
-        authMode: 'intellect-enterprise',
-      });
+      (c as unknown as { set: (key: string, value: unknown) => void }).set(
+        'authSession',
+        {
+          token: 'imt-token',
+          backendId: '0',
+          authMode: 'intellect-enterprise',
+        },
+      );
       return next();
     });
     enterprise.route(
@@ -413,7 +443,11 @@ describe('createAistackRoutes', () => {
   });
 
   it('buffers POST bodies and enforces the configured limit', async () => {
-    const app = buildApp({ allowWrite: true, maxBodyBytes: 16 });
+    const app = buildApp({
+      allowWrite: true,
+      maxBodyBytes: 16,
+      resolveMemberInfo: async () => ({ memberId: 'member-1', role: 'admin' }),
+    });
     const res = await app.request('/aistack/v2/models', {
       method: 'POST',
       headers: SESSION_HEADERS,
@@ -529,10 +563,10 @@ describe('createAistackGate', () => {
     const app = new Hono();
     app.use(
       '/aistack/*',
-      createAistackGate(
-        () => false,
-        { resolveReason: () => 'flag_disabled', sink: (l) => lines.push(l) },
-      ),
+      createAistackGate(() => false, {
+        resolveReason: () => 'flag_disabled',
+        sink: (l) => lines.push(l),
+      }),
     );
     app.route('/', createAistackRoutes({ configLoader: () => okConfig }));
     const res = await app.request('/aistack/v2/models');
@@ -544,7 +578,10 @@ describe('createAistackGate', () => {
 
   it('passes through when enabled', async () => {
     const app = new Hono();
-    app.use('/aistack/*', createAistackGate(() => true));
+    app.use(
+      '/aistack/*',
+      createAistackGate(() => true),
+    );
     app.route(
       '/',
       createAistackRoutes({
