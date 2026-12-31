@@ -58,6 +58,17 @@
    `invalid assertion` 拒绝，门户全部 401。改完 Secret/env 后必须重启 Pod
    （BFF 对 features 与 PEM 做进程内缓存）。
 
+   **密钥独立（4.4.11 整改）**：BFF 只自签 aud=uid 的断言（`/uid` 代理与
+   `uid-inject` 在位探测），必须使用独立密钥对（kid 形如 `bff-*`），**严禁**
+   拷贝 `uid-signer` 的 `UID_ASSERT_PRIVATE_KEY_PEM` 到 `agentui-uid-assertion`；
+   kb-app 等面由 BFF 经 `uid-signer /api/token/exchange` 换取，不走这把私钥。
+   轮换 uid-signer（`rotate-signer-key.sh`）不会更新本密钥，二者独立管理。
+   若 uid 的 `UID_AUTH_PUBLIC_KEYS` 缺 BFF 当前 kid，uid 审计日志
+   `auth.reject ... unknown assertion key`、BFF `/uid/*` 透传 401，门户页报
+   「未登录或会话已失效」（实际会话有效）。补配/轮换：
+   `KID=bff-2 ROTATE=1 bash ../intellect-uid/deploy/k8s/provision-agentui-assertion.sh`
+   （脚本会合并写入新公钥并滚动重启 agentui 与 uid）。
+
 2c. AI DevOps 服务账号 Secret（评估任务 / 数据标注能力开启前必须完成；`agentui.yaml` 中为 `optional: true`）：
 
    生产 aidevops 已关闭本地口令登录（`/devops/login/` POST 会 302 到 IdP），BFF 必须用
@@ -129,7 +140,7 @@ kubectl apply -f deploy/k8s/
 | `UID_ASSERT_ORG_CODE` | 断言组织编码，默认 `wust`，须与 uid 侧组织一致 |
 | `UID_TIMEOUT_MS` | 上游请求超时（毫秒，1000-120000，默认 15000） |
 | `UID_TENANT_ORG_MAP` | 租户（`X-Backend-Id`）→ 组织编码映射，格式 `tenant=org[,tenant=org]`；为空时仅允许默认租户（空/`0`），多租户部署必须配置 |
-| `UID_BFF_ASSERT_KID` / `UID_BFF_ASSERT_PRIVATE_KEY_PEM` | 断言 kid 与 Ed25519 私钥（PKCS#8 PEM），须与 uid 的 `uid-bff-assertion`/`UID_AUTH_PUBLIC_KEYS` 配对 |
+| `UID_BFF_ASSERT_KID` / `UID_BFF_ASSERT_PRIVATE_KEY_PEM` | 断言 kid 与 Ed25519 私钥（PKCS#8 PEM），须与 uid 的 `uid-bff-assertion`/`UID_AUTH_PUBLIC_KEYS` 配对；必须是独立 `bff-*` 密钥对，不得复用 uid-signer 私钥（4.4.11） |
 | `agentui-uid-assertion` Secret | `kid` + `private-key-pem`；私钥不得入库/入镜像/入日志。公钥侧由 uid 的 `uid-bff-assertion` 承载 |
 | `AIDEVOPS_ENABLED` / `AIDEVOPS_BASE_URL` | aidevops 能力总闸与门户基址；生产 `https://ai.wust.edu.cn/devops`（必须带 `/devops` 前缀）。关闭时 `/api/bff/aidevops/*` 返回 503 `AIDEVOPS_DISABLED` |
 | `AIDEVOPS_CLIENT_ID` / `agentui-secrets.AIDEVOPS_CLIENT_SECRET` | Casdoor `ai-devops-service` 应用（`client_credentials`）的服务账号；BFF 换 Bearer 后访问上游，令牌缓存 2h。用户名口令仅联调兜底（生产 aidevops 已关闭本地登录） |

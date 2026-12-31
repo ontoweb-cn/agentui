@@ -7,17 +7,25 @@
 
 用户登录后，前端对后端的每次调用都由 BFF 代为"捎带一张签名的身份便签"（X-UID-Assertion），
 后端服务验签后即可确认"这个请求真的是哪个用户发起的"，不再单纯信任内网身份头。
-便签 30 秒有效，由 uid-signer 统一签发。
+便签 30 秒有效，kb-app 等面由 uid-signer 签发；**aud=uid 的门户面由 BFF 用独立
+密钥对自签**（见 §2 注）。
 
 ## 2. 签发方（唯一）：uid-signer
 
 | 项 | 值 |
 |---|---|
 | 发行方 iss | `https://ai.wust.edu.cn/uid-assertion` |
-| 公钥发布 JWKS | `http://uid-signer.intellect.svc.cluster.local:8080/.well-known/jwks.json`（kid=uid-1，Ed25519；别名 `/.well-known/jwks` 同份） |
+| 公钥发布 JWKS | `http://uid-signer.intellect.svc.cluster.local:8080/.well-known/jwks.json`（Ed25519；kid 随轮换变化——2026-12-30 起生产为 `uid-2`，以 JWKS 实际 `keys[].kid` 为准；别名 `/.well-known/jwks` 同份） |
 | 允许 audience | uid, rag, team, kb-app, dsl, mem, aistack, aidevops |
 | 有效期 | 30s（验签方留 60s 时钟余量） |
 | 换取入口 | BFF → uid-signer `POST /api/token/exchange`（按会话+aud 缓存） |
+
+**注（aud=uid 门户面不走 signer JWKS）**：BFF 自签 aud=uid 断言（`/uid` 代理与
+`uid-inject` 在位探测）使用**独立密钥对** `agentui-uid-assertion`（kid `bff-*`），
+其公钥登记在 uid 的 `uid-bff-assertion/UID_AUTH_PUBLIC_KEYS`。轮换 uid-signer
+私钥（`rotate-signer-key.sh`）不会更新这把密钥；**严禁**把 uid-signer 私钥拷贝到
+BFF（4.4.11 整改红线）。BFF kid 未登记在 uid 钥匙环时，uid 审计记
+`401 unauthenticated: unknown assertion key`，AgentUI 门户页显示「未登录或会话已失效」。
 
 ## 3. 四 aud 面契约矩阵
 
@@ -50,6 +58,7 @@ BFF 需按面选 aud——本批不做，仅登记为演进项。
 | 401 `uid_assertion_invalid` | iss/aud 配错或时钟偏移>60s | 对照 §3 矩阵核对 |
 | 403 `uid_assertion_audience_mismatch` | aud 不一致 | 服务侧 EXPECTED_AUD 对齐签发值 |
 | `identity_unknown_user`（mem） | 投影表缺该用户/租户行 | 走 #22③ 投影补齐，勿删闸 |
+| uid `401 unauthenticated: unknown assertion key` + 门户报「未登录或会话已失效」 | BFF `agentui-uid-assertion` 的 kid 公钥未登记在 uid `UID_AUTH_PUBLIC_KEYS`（典型：轮换了 uid-signer 私钥，BFF 仍持旧 `uid-*` 拷贝） | 用独立密钥对补配：`KID=bff-N ROTATE=1 bash intellect-uid/deploy/k8s/provision-agentui-assertion.sh`，并滚动重启 agentui/uid |
 
 ## 6. 回滚
 

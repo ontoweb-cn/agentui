@@ -200,9 +200,14 @@ spec:
             - name: UID_TENANT_ORG_MAP
               value: ''
             # kid + Ed25519 私钥（PKCS#8 PEM）从 Secret 注入。
-            # BFF 自签断言供 uid/kb-app 验签，因此 key 必须与 uid-signer 同源：
-            #   kid = uid-1，pem = intellect/uid-signer 的 UID_ASSERT_PRIVATE_KEY_PEM。
-            # 否则 uid/kb-app 从 uid-signer 的 JWKS 找不到对应公钥，一律 401。
+            # BFF 只自签 aud=uid 的断言（/uid 代理与 uid-inject 在位探测），使用
+            # **独立密钥对**（kid 形如 bff-*），公钥登记在 uid 的
+            # uid-bff-assertion/UID_AUTH_PUBLIC_KEYS；不得复用 uid-signer 私钥
+            # （4.4.11 整改：全局签名私钥不得拷贝到 BFF）。kb-app 等面经
+            # uid-signer /api/token/exchange 换取，不走这把私钥。
+            # 生成/轮换：KID=bff-N ROTATE=1 bash intellect-uid/deploy/k8s/provision-agentui-assertion.sh
+            # uid 钥匙环里没有本 kid 时，/uid 请求一律 401 unknown assertion key，
+            # 门户页显示「未登录或会话已失效」（实际会话有效，勿误判为过期）。
             # iss/aud 必须与 uid 侧 UID_AUTH_ISSUER / UID_AUTH_AUDIENCE 对齐。
             - name: UID_BFF_ASSERT_ISS
               value: 'https://ai.wust.edu.cn/uid-assertion'
