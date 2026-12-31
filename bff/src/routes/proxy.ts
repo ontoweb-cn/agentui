@@ -5,6 +5,7 @@ import {
   proxy as proxyToUpstream,
   type ProxyRequest,
 } from '../services/intellect-rag-client';
+import { resolveKbToken } from '../services/kb-token-provider';
 import { resolveMemberInfoFromContext } from '../services/member-id-resolver';
 import { resolveRagBackendId } from '../services/rag-plugin-backend';
 import {
@@ -16,6 +17,7 @@ import {
   getModelMgmtServiceTokenMode,
   isImtCanvasAgentsEnabled,
 } from '../utils/feature-flags';
+import { isBffKbFacadeEnabled, isKbPlatformPath } from '../utils/kb-facade';
 import { streamResponse } from '../utils/response';
 
 interface ProxyVariables {
@@ -248,6 +250,30 @@ proxyRoutes.all('/proxy/v1/*', async (c) => {
         )) ?? undefined)
       : undefined;
 
+  // C9（v2 §3.6 Step 2 / BFF_KB_FACADE）：platform 业务前缀改用 gkbt 走门面
+  // /kb/platform/* 腿（kbgate 裁决身份，不再自注入 X-Intellect-*）。换取失败时
+  // 回退 Step 1 的 header-trust 路径（可用性优先；开关关闭时零变化）。
+  let kbFacadeToken: string | undefined;
+  if (
+    isBffKbFacadeEnabled() &&
+    sessionToken &&
+    !forceServiceToken &&
+    isKbPlatformPath(relativePath)
+  ) {
+    // P2-2：成员只申请成员级业务 scope；tenants/mcp 租户管理面需 Admin/Owner
+    // 追加 kb:platform.admin（gateway 侧对成员签名该 scope 会 403）。
+    const kbScopes = ['kb:platform.read', 'kb:platform.write'];
+    if (ADMIN_ROLES.has(intellectRole ?? '')) {
+      kbScopes.push('kb:platform.admin');
+    }
+    kbFacadeToken = (await resolveKbToken(sessionToken, kbScopes)) ?? undefined;
+    if (!kbFacadeToken) {
+      console.warn(
+        `[proxy] BFF_KB_FACADE: gkbt unavailable for ${fullPath} — falling back to header-trust path`,
+      );
+    }
+  }
+
   const proxyReq: ProxyRequest = {
     method,
     headers: c.req.raw.headers,
@@ -263,6 +289,7 @@ proxyRoutes.all('/proxy/v1/*', async (c) => {
     ragBaseUrl,
     ragAdminToken,
     uidAssertion,
+    kbFacadeToken,
   };
 
   let upstream: Response;

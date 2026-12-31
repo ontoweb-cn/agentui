@@ -72,6 +72,13 @@ export interface ProxyRequest {
    * IdP 令牌并成功 exchange 时设置；未设置时保持原有通道。
    */
   uidAssertion?: string;
+  /**
+   * C9（v2 §3.6 Step 2）：KB 门面 gkbt_ 令牌。非空时改走门面 `/kb/platform/`
+   * 腿（`/kb/platform/api/v1/${path}`），以 `Authorization: Bearer <gkbt>` 由
+   * kbgate 裁决身份；不再注入 X-Intellect-* / 服务令牌 / uid 断言（那套头与
+   * gkbt 身份是两条通道，不能混用）。
+   */
+  kbFacadeToken?: string;
 }
 
 /**
@@ -87,7 +94,11 @@ export async function proxy(
 ): Promise<Response> {
   // D10 路径级灰度分流(spec w1b §5.3):按上游路径前缀解析 origin,
   // RAG_GO_RULES 为空时等价于原行为(租户级 ragBaseUrl → INTELLECT_RAG_URL)。
-  const upstreamPath = `/api/v1/${path}`;
+  // C9：gkbt 走门面 /kb/platform/ 腿（不走 RAG_GO_RULES 前缀分流——platform 前缀
+  // 在门面是独立 location，故 origin 直接取租户 backend endpoint = 门面 origin）。
+  const upstreamPath = req.kbFacadeToken
+    ? `/kb/platform/api/v1/${path}`
+    : `/api/v1/${path}`;
   const origin = resolveRagBaseUrl(upstreamPath, req.ragBaseUrl);
   const url = `${origin}${upstreamPath}${req.query}`;
 
@@ -114,7 +125,12 @@ export async function proxy(
   // (intellect-kb-app 据此设置 KB ownership 字段,避免静默降级为 private)
   // P1-b(§4.1): 强制服务令牌时跳过全部身份注入——租户/团队隔离由服务令牌
   // 自己的上下文决定,成员身份头与令牌身份不一致会让 RAG 归属判断混乱。
-  if (!req.forceServiceToken) {
+  // C9（Step 2）：gkbt 通道同样不注入任何 X-Intellect-* / 服务令牌 / 断言——
+  // 身份由 kbgate 从 gkbt 裁决后由门面注入；此分支只放 Authorization 供
+  // fetchWithRagToken 走 explicit 分支（不覆盖、不重试）。
+  if (req.kbFacadeToken) {
+    headers.set('Authorization', `Bearer ${req.kbFacadeToken}`);
+  } else if (!req.forceServiceToken) {
     if (req.intellectUserId) {
       headers.set('X-Intellect-User', req.intellectUserId);
     }
