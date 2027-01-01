@@ -122,3 +122,10 @@
 | agentui jest（portal + admin layout + locales） | 见报告尾部（新增 3 套件 8 例 + 既有全绿） |
 | BFF vitest | 全绿（未改 BFF，回归复跑） |
 | 文档同步 | `docs/kbapp-phase4-manual.md`（ops-read 白名单/缓存/重放/控制台双会话/新指标）、`deploy/observability/kb-app-ops/README.md`、TC-PHASE4/REPORT 更正、方案/细化方案 §14/v2.1、记忆 |
+
+### 5.4 整改提交位
+
+- kb-app：`955c5eb`（整改）+ 合并 `2c310c3`（合入并行 model-gateway 评审修复 `a866065`；合并后 go-gate 复跑 rc=0）→ main=simon
+- uid：`93bdaa8` → main
+- agentui：`572d9cdd` → main=simon
+- rag：无代码改动（沿用 `83651a401`）

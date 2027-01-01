@@ -87,4 +87,4 @@
   - **P3 修复 11 项**：uidperm 禁重定向（SEC-P4-02）、负缓存 5s + uid 端点限流（SEC-P4-03）、合成凭证非超管（SEC-P4-05）、去 OPTIONS（SEC-P4-07）、转移负责人人员下拉加载条件（QA-P4-02）、登录门单测 + TC/REPORT 计数更正（QA-P4-03）、`RequireAdminSession` 复用 `authenticateAdminSession`（QA-P4-04）、obs 队列抓取失败日志 + `kb_offboard_queue_scrape_failed` 指标 + 告警（QA-P4-05）、uid 端点 `subject` 通用参数与 `unified_id` 回退（QA-P4-06）、补 3 个组件测试文件（QA-P4-08）、批量重试确认弹窗（QA-P4-09）。
   - **接受注记 4 项**：断言 jti 重放窗口（SEC-P4-04，写入手册）、`/admin/v1` 未认证审计 stdout 行（SEC-P4-06）、均值指标命名（QA-P4-07，README）、`isLoopbackHost` 重复（QA-P4-10）。
 - 门禁复跑：kb-app go-gate rc=0（整改后复跑，见提交位）；uid `internal/app`+`internal/api` 全绿；agentui type-check rc=0；新增 jest 3 套件 8 例 + 既有 portal/admin 套件回归全绿；BFF vitest 全绿（未改 BFF）。
-- 提交位：见 §3 提交位段与 REVIEW §5.3 更新。
+- 提交位：kb-app `955c5eb` + 合并 `2c310c3`（main=simon）；uid `93bdaa8`（main）；agentui `572d9cdd`（main=simon）；rag 不变。详见 REVIEW §5.4。
