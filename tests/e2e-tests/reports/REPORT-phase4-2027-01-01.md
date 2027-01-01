@@ -48,6 +48,13 @@
 ### intellect-rag（`/Users/simon/workspace/intellect-rag`，main）
 - 修改：`docs/e5-route-equivalence-ledger-2026-12-03.md`（顶部 Phase 3/4 归属指针注记；无代码改动）
 
+### 提交位
+
+- kb-app：`0a68ccb`（Phase 4 功能提交）+ 合并 `b57ca86`（合入并行 model-gateway C 组 `c62828e`；合并后 go-gate 复跑 rc=0）→ main=simon
+- uid：`1b30614`（M2M 权限点端点）+ 合并 `2495492`（合入并行 project-purge `0a8b749`；app/api 测试复跑全绿）→ main
+- agentui：`ef479459` → main=simon
+- rag：`83651a401`（docs 指针注记）→ main
+
 ## 4. 受限注记（R6）
 
 | # | 注记 |

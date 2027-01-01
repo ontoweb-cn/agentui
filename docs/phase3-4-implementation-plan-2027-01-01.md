@@ -176,4 +176,5 @@
 - **U21**：kb-app `docs/kbplatform-cutover-manual-2026-12-11.md` v2（路由归属权威）；rag `e5-route-equivalence-ledger` 冻结指针注记；agentui `docs/frontend-architecture.md` §5.5 UID 门户路由 + §20 文档索引。
 - **U22 部署侧**：kb-app `internal/obs` + `GET /internal/v1/metrics`（服务令牌；HTTP 计数/时长 by surface；offboard queue 抓取；reconcile gauges）；`KB_RECONCILE_REPORT_INTERVAL` 周期只读报告 + `ReconcileSummary` 日志；`deploy/observability/kb-app-ops/`（PrometheusRule 5 告警 + Grafana 9 面板 + README）。
 - 门禁：kb-app `go-gate` **rc=0**（lint 0、race 9 包、os_getenv 117/79 未增长、server.go 1424 行）；uid `internal/app`+`internal/api` 全绿；agentui type-check rc=0、BFF vitest 115 files/1863 PASS、portal jest 18 suites/243 PASS；Grafana JSON 校验通过。
+- 提交位：kb-app `0a68ccb` + 合并 `b57ca86`（main=simon）；uid `1b30614` + 合并 `2495492`（main）；agentui `ef479459`（main=simon）；rag `83651a401`（main，docs）。
 - R6：`REPORT-phase4-2027-01-01.md` §4（R6-P4-01..09：未发版、U18-b 生产前置、U20 遗留 API-only、旧控制台保留、sync-back 下版移除、U22 模板未 apply、测试边界、rag 仅 docs）。
