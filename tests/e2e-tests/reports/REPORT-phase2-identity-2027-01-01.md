@@ -64,6 +64,7 @@
 | R6-P2-08 | **未做生产实测/浏览器走查**：本批为后端+路由跳转，未部署；U11 跳转仅 jest 验证（真实浏览器跳转待 v0.8.28 上线后走查）。 |
 | R6-P2-09 | **rag-go pre-push 全量套件挂起（既有，非本批）**：`run_go_tests.sh --no-cover` 在 `internal/ingestpipeline` 的 `TestRunCompileMapsProductColumns` 挂起（单跑 45s 超时复现，与本批改动无关；本批未触碰该包）。已停掉挂起进程并以 `SKIP_GO_GATE=1 git push` 推送（知情跳过）；替代门禁证据：`bash scripts/lint_gate.sh` 全绿（gofmt + golangci-lint 全量自研包）+ `go build ./...` + 定向 `go test ./internal/adminusers ./internal/httpapi` 全绿。该既有挂起测试待后续排查（非 Phase 2 范围）。 |
 | R6-P2-10 | **offboard schema 单写者守卫**：`internal/offboard`（写 kb_user_ext/identity_membership）与 searchapp/tenantapi 测试 fixture 显式加入 `identityWriteAllowlist` 并注明理由（同进程/同库连接，跨进程唯一写者不变）。 |
+| R6-P2-11 | **agentui jest 全量跑完不自动退出**：`npx jest --runInBand` 输出 173 套件/1475 测试全绿后提示 open handles 不退出（既有测试环境现象），已手动终止残留进程；结论以 Jest 汇总为准。 |
 
 ## 5. 遗留建议（不阻塞）
 
