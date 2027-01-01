@@ -6,7 +6,8 @@ import { FilterCollection } from '@/components/list-filter-bar/interface';
 import { Card } from '@/components/ui/card';
 import { useTranslate } from '@/hooks/common-hooks';
 import { useTestRetrieval } from '@/hooks/use-knowledge-request';
-import { ITestingChunk } from '@/interfaces/database/dataset';
+import { ITestingChunk, ITestingDocument } from '@/interfaces/database/dataset';
+import DOMPurify from 'dompurify';
 import { t } from 'i18next';
 import camelCase from 'lodash/camelCase';
 import { useMemo } from 'react';
@@ -42,20 +43,33 @@ export function TestingResult({
   loading,
   data,
 }: TestingResultProps) {
+  // Backend contract (rag/nlp/search.py): doc_aggs is a list ordered by count.
+  // Older builds returned an object keyed by doc name; normalise both shapes so
+  // the page never throws "p.map is not a function" on a shape mismatch.
+  const docAggs = useMemo<ITestingDocument[]>(() => {
+    const raw = data.doc_aggs as unknown;
+    if (Array.isArray(raw)) {
+      return raw as ITestingDocument[];
+    }
+    if (raw && typeof raw === 'object') {
+      return Object.values(raw as Record<string, ITestingDocument>);
+    }
+    return [];
+  }, [data.doc_aggs]);
+
   const filters: FilterCollection[] = useMemo(() => {
     return [
       {
         field: 'doc_ids',
         label: 'File',
-        list:
-          data.doc_aggs?.map((x) => ({
-            id: x.doc_id,
-            label: x.doc_name,
-            count: x.count,
-          })) ?? [],
+        list: docAggs.map((x) => ({
+          id: x.doc_id,
+          label: x.doc_name,
+          count: x.count,
+        })),
       },
     ];
-  }, [data.doc_aggs]);
+  }, [docAggs]);
 
   return (
     <article className="size-full flex flex-col">
@@ -81,10 +95,17 @@ export function TestingResult({
           <>
             <section className="px-5 pb-5 flex flex-col gap-5 overflow-auto scrollbar-thin min-h-0">
               {data.chunks?.map((x) => (
-                <article key={x.chunk_id}>
+                <article key={x.id ?? x.chunk_id}>
                   <Card className="px-5 py-2.5 bg-transparent shadow-none">
                     <ChunkTitle item={x}></ChunkTitle>
-                    <p className="!mt-2.5"> {x.content_with_weight}</p>
+                    <div
+                      className="!mt-2.5 break-words whitespace-pre-wrap"
+                      dangerouslySetInnerHTML={{
+                        __html: DOMPurify.sanitize(
+                          x.content ?? x.content_with_weight ?? '',
+                        ).trim(),
+                      }}
+                    />
                   </Card>
                 </article>
               ))}

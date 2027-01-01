@@ -177,6 +177,10 @@ export interface IChunk {
 }
 
 export interface ITestingChunk {
+  /** rag-go / Python contract (chunk_api.py key_mapping): id, content, document_keyword. */
+  id?: string;
+  content?: string;
+  document_keyword?: string;
   chunk_id: string;
   content_ltks: string;
   content_with_weight: string;
