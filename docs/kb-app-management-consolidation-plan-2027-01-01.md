@@ -774,6 +774,9 @@ CREATE INDEX IF NOT EXISTS idx_kb_user_preferences_updated_at ON kb_user_prefere
 
 **下一批（按细化方案 §4 波次）**：波次1 P3-a4 系统运行配置/P3-a5 mem admin 内网/U22 观测；波次2 P3-b1/b3/b2；波次3 P3-c1/c2/c3（模型中心适配层，遵守 ADR-D5）；波次4 P3-d1/d2/d3（退役，前置=U6 上产+对拍）；并行 U18-b/U19/U20/U21。
 
+
+**评审整改（2027-01-01，REVIEW-phase3a-p2）**：质量+安全评审（P0=0，P1×2，P2×13，P3×6）后完成整改并复跑门禁全绿——① SEC-P3A-01 `memAdminAuth` 与 mem-server `protectAdmin` 同口径（配独立管理钥匙后仅认该钥匙、业务钥匙 401；`KB_MEM_ADMIN_KEY`/`MEM_ADMIN_KEY` 链；常量时间比较）；② SEC-P3A-02/03/04/05 memory 转发统一 helper（路径 id 正则+PathEscape、上游错误仅日志不回显、forgotten/index-delete/batch-delete 写 adminaudit JSONL `WriteAdminAction`）；③ SEC-P3A-06 取消改为动作路由 `POST /api/v1/admin/kb/tasks/{task_id}/cancel`（`Canceller` 接口，不伪造 Execution；提交路径移除 cancel）；④ SEC-P2-01..06 rag offboard 脱离请求上下文+写超时+审计；kb-app offboard `Drain` 互斥+done 行重入队+异步钩子+死信；reconcile 只读 GET + `POST /identity/reconcile/apply` + 安全阈值（live=0/孤儿>半数拒）；subtle 常量时间；⑤ QA-P2-01/02、QA-P3A-01..07 全部处理。未关闭登记：SEC-P3A-07（U18-b 接线属 Phase 4 下一 WP）。整改详见 `tests/e2e-tests/reports/REVIEW-phase3a-p2-2027-01-01.md` §6。
+
 ---
 
 ## 8. 证据索引（关键文件）

@@ -77,3 +77,35 @@
 - **P2 × 13**：SEC-P3A-02/03/04/05/06；QA-P3A-02/03/04；SEC-P2-02/03/04/05；QA-P2-01/02。
 - **P3 × 6**：SEC-P3A-07；QA-P3A-01/05/06/07；SEC-P2-06；QA-P2-03。
 - 建议整改批：①修 P1 两项（含测试）；②集中处理安全 P2（路径校验、错误脱敏、审计、常量时间、Drain 互斥/重新入队、hook 异步、reconcile POST+阈值）；③质量 P2/P3 清理（helper 抽取、注释、测试补全）。整改后复跑 kb-app go-gate + uid 套件 + rag 定向测试再发版。
+
+## 6. 整改记录（2027-01-01，按本评审意见修复）
+
+提交位：kb-app `fix(phase3a)` 评审整改批；rag-go `e98aa4e3b`；uid `e4bac04`；agentui 本文档批。复跑门禁：kb-app `scripts/go-gate.sh` rc=0（gofmt/build/vet/全量 test/契约/分层/存量计数/golangci-lint/race）；rag `scripts/lint_gate.sh` 0 问题 + `go test ./internal/httpapi ./internal/adminusers` 绿；uid `go test ./internal/app ./internal/api` 绿。
+
+| 编号 | 级别 | 处置 | 证据 |
+|---|---|---|---|
+| SEC-P3A-01 | P1 | `memAdminAuth` 与 mem-server `protectAdmin` 同口径：配置独立管理钥匙（`KB_MEM_ADMIN_KEY`/`MEM_ADMIN_KEY`）后只接受该钥匙（业务钥匙 401）；未配回落业务钥匙；皆空保持 parity/strict；比较改常量时间 `bearerMatches`（sha256+subtle） | `internal/memory/handler.go`；`TestAdminGateSplitRejectsBusinessKey`（业务钥匙 401 → 管理钥匙 200 → 去掉管理钥匙后业务钥匙 200） |
+| SEC-P3A-02 | P2 | 新增 `adminPathID`（`^[A-Za-z0-9_-]{1,128}$`，非法 400 且不打上游）+ `url.PathEscape`，覆盖 index-exists/index/forgotten/tasks/{id} 全部转发路径 | `internal/memory/routes.go`；`TestAdminForwardRejectsPathInjection`（`%3F`/`%23` 注入拒绝） |
+| SEC-P3A-03 | P2 | `adminCall` 错误仅 `log.Printf`；`adminFail` 统一返回 `400 Invalid arguments` / `500 Internal server error`，不回显上游错误文本 | `TestAdminForwardHidesUpstreamErrorText` |
+| SEC-P3A-04 | P2 | `adminaudit.Writer.WriteAdminAction` + memory `Options.AuditAdmin`（server.go 接 `auditWriter`）；forgotten / index-delete / batch-delete 写审计（route template + status） | `internal/adminaudit/audit.go`、`internal/server/server.go`、`internal/memory/{handler,routes}.go`；`TestAdminPurgeForgottenWritesAudit`（`mem-admin DELETE /api/v1/admin/messages/:memory_id/forgotten 200`） |
+| SEC-P3A-05 | P2 | 钥匙比较统一 `bearerMatches`（hash + `subtle.ConstantTimeCompare`） | `internal/memory/handler.go` |
+| SEC-P3A-06 | P2 | 取消改为动作路由 `POST /api/v1/admin/kb/tasks/{task_id}/cancel`（`Canceller` 接口 + `RagAdapter.Cancel`；响应 `{canceled:true,task_id}`；404→40401/4xx→ErrRejected/5xx→ErrUnavailable）；提交通道移除 `operation=cancel`（400）；成功/失败不再伪造 Execution | `internal/adminkb/{adapter,handler,rag_adapter}.go`；`TestRagAdapterCancelAction`（含旧提交 400、缺身份 400、dsl 400）/`TestRagAdapterCancelNotFound` |
+| SEC-P2-01 | P1 | rag `handleUserOffboard`：级联跑在 `context.WithTimeout(context.WithoutCancel(r.Context()), userDeleteTimeout)` 上，`SetWriteDeadline` 延长写超时，request_id 贯穿日志 | `intellect-rag/internal/httpapi/user_offboard_routes.go`；`TestOffboardGateMatrix` 绿 |
+| SEC-P2-02 | P2 | rag offboard 结束写 admin 审计行（`s.audit.write`，actor=`service-token`、path=路由模板、request_id、elapsed）+ 汇总日志 | 同上 |
+| SEC-P2-03 | P2 | `offboard.Service`：`Drain` 加 `drainMu` 串行；`Enqueue` 对 `done` 行重新入队（pending/attempts=0，offboard→复活→再 offboard 会再次级联）；`pending` 行只补空字段；`failed`（死信）不重试 | `internal/offboard/service.go`；`TestEnqueueRearmsDoneRow`、`TestEnqueueDrainRetriesUntilSuccess` |
+| SEC-P2-04 | P2 | `OnSyncEvents` 只 Enqueue，随后异步 drain（`draining` atomic 防并发堆积），不再在 syncer 互斥锁内同步级联 | `TestOnSyncEventsEnqueuesAndDrainsAsync` |
+| SEC-P2-05 | P2 | Reconcile：GET 只读（忽略 `?apply`）；apply 仅 `POST /internal/v1/identity/reconcile/apply`；`checkApplySafety`（live=0 且本地有活跃→拒；orphan>半数本地→拒；`ErrApplyRefused`→409） | `internal/identity/reconcile.go`；`TestReconcileRouteGateAndApply`（GET ?apply=true 不改库 + POST 生效）、`TestReconcileApplyRefusesEmptyLiveSet` |
+| SEC-P2-06 | P3 | 手写 `constantTimeEqual` 删除，reconcile/sync_internal 统一 `subtle.ConstantTimeCompare` | `internal/identity/{reconcile,sync_internal}.go` |
+| QA-P2-01 | P2 | `Offboard` 投影邮箱为空时不覆盖事件邮箱；`ExtDisabled` 按 RowsAffected>0 判定 | `internal/offboard/service.go`；`TestOffboardDisablesAndCascades` |
+| QA-P2-02 | P2 | `ListMemoryIDsByTenant` 按 page_size=200 分页拉全（上限 500 页），per-user 记忆 >200 条也清理完整 | `internal/memory/offboard.go` |
+| QA-P2-03 | P3 | 删除冗余 `scanErr`；Drain 失败达 `maxOffboardAttempts=20` 置 `failed` 死信 | `internal/offboard/service.go` |
+| QA-P3A-01 | P3 | 修正注释日期（2027-01-01）与「形态 B」 | `internal/memory/handler.go:119` |
+| QA-P3A-02 | P2 | 转发样板抽 helper：`adminPathID`/`adminTenantQuery`/`adminCall`/`adminFail`/`auditAdmin`（index-exists、index-delete、forgotten、tasks list/get 共用） | `internal/memory/routes.go` |
+| QA-P3A-03 | P2 | `adminGetTask`/`adminListTasks`/`adminIndexExists` 解码失败 → 500 通用文案；`total` 数值判断写 `X-Total-Count` | 同上 |
+| QA-P3A-04 | P2 | 测试补齐：双钥匙矩阵（`TestAdminGateSplitRejectsBusinessKey`）、handler 级 dsl cancel 400（`TestRagAdapterCancelAction`）、uid `/api/app-contracts` HTTP 级（`TestAppContractsHTTPIncludesKBApp`）、forgotten 上游 400→400（`TestAdminPurgeForgottenUpstream400`） | 各测试文件 |
+| QA-P3A-05 | P3 | uid `TestListAppContracts` 改按 app_code map 查找（不再用下标） | `intellect-uid/internal/app/preflight_app_test.go` |
+| QA-P3A-06 | P3 | `MemAdminKey` 注释补 `MEM_ADMIN_KEY` 链与入站语义；`admin_key_matrix_test.go` 顶部注释更新为 HA-02 双钥匙口径 | `internal/memory/{client.go,admin_key_matrix_test.go}` |
+| QA-P3A-07 | P3 | cancel 的 `tenant_id`/`user_id` 加 `memIDRe` 值域校验（与 task_id 同口径）；`Execution` 语义失真随动作路由整改消除 | `internal/adminkb/handler.go` |
+
+**未在本次整改中关闭（登记）**：SEC-P3A-07（uid `kb-app` 契约已登记，U18-b 双通道权限点接线仍属下一 WP/Phase 4 范围，保持登记）。
+

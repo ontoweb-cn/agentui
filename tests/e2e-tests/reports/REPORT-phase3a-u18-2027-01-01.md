@@ -73,3 +73,13 @@
 ## 7. 九步闭环声明
 
 步骤 1 调研（现状基线 + 缺口定位，`outline/kbapp-phase3a-recon.md`）；步骤 2/3 手册↔代码检视并入细化方案与方案 §7.7；步骤 4 用例见 `cases/kbapp-phase3a/TC-PHASE3A.md`；步骤 5 执行与缺口编号（F-P3A-01..04）见 spec；步骤 6 实现全部落地（kb-app/uid）；步骤 7 构建/vet/gofmt/门禁全绿；步骤 8 回归（kb-app `go-gate.sh` 全绿、uid 相关套件全绿）；步骤 9 文档/报告/记忆更新完成。未发版与其余 WP 见 R6-P3-01/02。
+
+## 8. 评审整改批（2027-01-01）
+
+评审报告 `REVIEW-phase3a-p2-2027-01-01.md`（P0=0；P1×2；P2×13；P3×6）→ 整改已全部落地并推送（详见评审报告 §6 整改记录表）：
+
+- **P1**：SEC-P3A-01 mem admin 双钥匙门控与 mem-server 同口径（业务钥匙在管理钥匙已配时 401）；SEC-P2-01 rag offboard 脱离请求上下文 + 延长写超时。
+- **安全 P2**：路径 id 校验+PathEscape；上游错误脱敏（仅日志）；memory admin 写操作 adminaudit JSONL；常量时间比较；cancel 改动作路由（不伪造 Execution）；rag offboard 审计；offboard Drain 互斥/done 重入队/异步钩子/死信；reconcile GET 只读 + POST apply + 安全阈值。
+- **质量 P2/P3**：转发 helper 抽取、注解修正、uid 契约 HTTP 级测试、按 app_code 断言、key 矩阵注释等。
+- 复跑门禁：kb-app `scripts/go-gate.sh` rc=0；rag `lint_gate.sh` 0 问题 + `go test ./internal/httpapi ./internal/adminusers` 绿；uid `go test ./internal/app ./internal/api` 绿。
+- 未关闭：SEC-P3A-07（U18-b 接线，属 Phase 4 下一 WP）。
