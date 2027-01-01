@@ -294,12 +294,12 @@ spec:
             # 缺省或 rag=旧 rag user 行（回滚路径）。write 未设时跟随 source，
             # 也可单独设 BFF_PROFILE_WRITE=rag/kbapp。灰度顺序：先读（本键）→验证→写。
             - name: BFF_PROFILE_SOURCE
-              value: 'kbapp'
+              value: 'rag'
             # A4 第二阶段（2027-01-01）：读验证通过后显式翻转写路径——PATCH
             # /auth/me 写入 kb-app kb_user_preferences；回滚=本键改 'rag'（或删除
             # 本键回落到 BFF_PROFILE_SOURCE）并 argocd sync。
             - name: BFF_PROFILE_WRITE
-              value: 'kbapp'
+              value: 'rag'
             # 插件安装 token 从 Secret 注入(见 README 创建命令)
             - name: BFF_PLUGIN_INSTALL_TOKEN
               valueFrom:
