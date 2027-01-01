@@ -7,6 +7,7 @@
 - 评审视角：安全（鉴权/越权/注入/信息泄露/信任边界/SSRF/审计/可靠性）、质量（边界/错误处理/一致性/可维护性/测试覆盖）。
 - 方法：逐文件 diff 阅读；**动态探针 1 个**（临时 Go 测试：plain 身份 PUT `/api/v1/system/storage/config` 可写 `local.service_config.yaml`，已删）；复跑门禁（kb-app `scripts/go-gate.sh`、agentui `bff` vitest 全量、helm 断言 4 套、agentui nginx `nginx -t`）。未做生产写操作。
 - 结论：**有条件通过（P0=0；P1=0；P2=5；P3=8）**。无阻断级缺陷；P2 集中在「管理面权限门控（继承 rag-go parity）」「门面管理面 location 未挂 `_legacy_auth`」「出站 rag 回环腿缺自检回落」「nginx 分流无入库回归测试」，建议发版前择机修齐或明确登记。
+- 整改后状态（同日，用户令「根据评审意见修复代码，完善文档」）：**13 项全部处置完成并复跑门禁全绿**，逐条见 §5；整改提交 kb-app `9b02d24`、agentui `3d8b2dc4`。
 
 ## 1. 安全评审
 
@@ -74,3 +75,50 @@
   4. 其余 P3 在下一批一并清理；本评审不阻断发版（P2 安全项均已登记为继承 parity，非本批回归）。
 
 > 评审边界说明：并行 `model-gateway` 后续批（`93a5d57`/`5482185` 等）由另一会话交付并已有自己的 `REPORT-model-gateway-followup-2027-01-02.md` 资产与评审，本次未重复审计其 `internal/modelgateway/*` 代码（仅确认合并后 kb-app go-gate / helm 断言全绿）。
+
+## 5. 整改记录（2027-01-01，按本评审意见修复）
+
+用户令「根据评审意见修复代码，完善文档」。**SEC-P3R-01..05 + QA-P3R-01..08 共 13 项全部处置**（无「维持登记」项）。整改提交：kb-app `9b02d24`（main=simon，基于 `64fb884`）；agentui `3d8b2dc4`（代码，main=simon）+ 本文档随批提交。
+
+### 5.1 安全项
+
+| 编号 | 级别 | 处置 | 代码位置 | 验证证据 |
+|---|---|---|---|---|
+| SEC-P3R-01 | P2 | 系统运行配置面加租户 admin/owner 门控：`GET/PUT /system/storage/config`、`GET /system/status` 挂 `tenantrole.RequireAdmin`（403 `{code:40301,message:"forbidden"}`）；`GET /system/stats`、`/system/oceanbase/status`、`/system/app/permissions` 保持登录可读（只读探针）。非管理成员读 storage/status 被拒 | `internal/adminsystem/handler.go:106`（`admin := tenantrole.RequireAdmin(...)`，路由组 `:108-115`） | `TestSystemAdminGate`：member GET/PUT storage config、GET status → 403/40301；oceanbase 仍 200；admin 全 200 |
+| SEC-P3R-02 | P2 | 新增 `internal/tenantrole`：从 `identity_membership`（`scope='tenant' AND enabled=1 AND role IN (owner,admin)`，`EXISTS identity_user.enabled_upstream=1`）判定租户管理员；精确租户 role 存在时以它为准（防跨租户提权），无行回退任一租户 owner/admin；uid 断言通道 `tenant==user` 走回退。五个域写面挂 `RequireAdmin`：`adminsystem`（上项）；`chatchannel` POST/PATCH/DELETE；`langfuse` POST/PUT/DELETE；`connectors` POST/PATCH/DELETE + 8 条代理腿；`modelcenter` providers PUT/DELETE、instances POST/DELETE、models PUT/POST/PATCH、models/default PATCH、chat probe POST（GET 与 `users/me/models` 自有 owner 校验保持原样）。拒绝信封 `{code:40303,message:"No authorization.",data:false}`（chatchannel/langfuse/connectors/modelcenter），adminsystem 用 `apierr 403/40301` | `internal/tenantrole/role.go`（`Checker`/`SQLChecker`/`Enrich`/`RequireAdmin`/`IsAdmin`）；`internal/chatchannel/handler.go:64`；`internal/langfuse/handler.go:64`；`internal/connectors/handler.go:77-78`；`internal/modelcenter/handler.go:88`；`internal/server/server.go` 五域 Options 注入 `tenantrole.NewChecker(db, dialect)` | `tenantrole/role_test.go` 3 例（owner/admin/member/disabled/tenant==user/ghost、跨租户不提升、中间件+fail-closed）；五域各新增 admin 门禁测试（member 写 403、读 200、admin 写 200）全绿 |
+| SEC-P3R-03 | P2 | 门面两个「正则直通」location（`kbPlatformPathRegex` 平台腿 + `kbManagementPathRegex` 管理面腿）补 `{{ $authGate }}`（`auth_request {prefix}/_legacy_auth;`，仅当 legacyAuth 开启），与默认 location 同门；BFF/kb-app 出站均带 `X-Intellect-Service-Token`，核对同值后启用 | `helm/templates/facade-configmap.yaml:452-453`（平台正则）、`:456-465`（管理面正则） | `kb-management-facade-helm-assert.sh` 改 T3 口径（管理面 location 必须含 `_legacy_auth`）+ 新增 T3b（平台直通正则同样挂门），**12 pass / 0 fail**；渲染门面 `nginx -t` syntax ok + 功能路由 10/10 PASS |
+| SEC-P3R-04 | P3 | `connectors` 不再读 `X-Intellect-Role` 原始头：`Enrich` 中间件把 `tenantrole` 判定写入 gin ctx，`callerIsAdmin(c)` 仅读该标志；列表可见性（admin 全租户 / 成员仅自己）与写门共用同一判定。`X-Intellect-Role` 头不再被任何域用于授权 | `internal/connectors/handler.go:77`（`enrich := tenantrole.Enrich(...)`）、`callerIsAdmin` 调 `tenantrole.IsAdmin(c)` | `TestVisibility` 改由 fake RoleChecker 驱动角色（不再设 `X-Intellect-Role` 头），owner/member 可见性断言通过；`TestConnectorAdminGateAndFreqValidation` |
+| SEC-P3R-05 | P3 | BFF `forceServiceToken` 分支（`BFF_MODEL_MGMT_SERVICE_TOKEN=true` + `ragAdminToken`）在 `Authorization: Bearer <ragAdminToken>` 之外补发身份头 `X-Intellect-User/Role/Team/Project/Tenant`（取自请求上下文/会话）与 `X-Intellect-Service-Token: process.env.BFF_RAG_SERVICE_TOKEN`（非空才发）；保留原 `else if (ragAdminToken)` 兜底。RAG 模式 + 服务令牌模式走 kb-app 门面时 kb-app `userauth` 头通道/服务令牌可放行 | `bff/src/services/intellect-rag-client.ts`（`forceServiceToken` 分支） | `bff/src/routes/proxy.test.ts` 两例改名并断言 `X-Intellect-User=mem-1`、`X-Intellect-Role=admin` 随服务令牌下发；BFF vitest 115 files / **1861 passed** rc=0 |
+
+### 5.2 质量/测试项
+
+| 编号 | 级别 | 处置 | 代码位置 | 验证证据 |
+|---|---|---|---|---|
+| QA-P3R-01 | P2 | `config.Load` 增 `RagAPIBaseFromInternal`（`RagAPIBase` 来自 internal 回环腿时为 true）；`server` 启动在 internal 解析后先 `internalChannelReady(cfg.InternalBaseURL)`（探测门面 `/kb/_meta` 的 `internal:true`），不可用则日志并回落 `KB_RAG_SHELL_URL` → `KB_OFFBOARD_RAG_URL`（与 memory/dsl 同款自检）；`internal` 模式不误配时行为不变 | `internal/config/config.go:282-284,509`；`internal/server/server.go:607` | `TestRagAPIBaseResolutionChain` 断言 flag true/false；`TestLoadInternalTransportValidation`；定向包 `go test ./internal/config ./internal/server` ok |
+| QA-P3R-02 | P2 | 新增 `tests/nginx-routes.test.sh`（POSIX sh，无外部依赖）：对 `nginx/default.conf` 与 `nginx/source.conf` 逐项断言（无 `go-split.conf` 残留；`= /api/v1/system/version` 精确直通；`= /api/v1/auth` + `^~ /api/v1/auth/` 段边界且禁止裸 `^~ /api/v1/auth {`；`^~ /api/v1/` 回环 rewrite→`/proxy/v1/`→`BFF_PORT`；admin 直转 BFF；wargame 两形；`/api/`、`/v1/` 兜底走 `RAG_API_UPSTREAM$request_uri`；宿主有 nginx 时模板代入跑 `nginx -t`），接入 CI `.github/workflows/bff.yml`（`bff` job `Nginx route assertions` step） | `tests/nginx-routes.test.sh`（90 行，可执行）；`.github/workflows/bff.yml` | 实跑 **28 passed, 0 failed**（含 `nginx -t` 项） |
+| QA-P3R-03 | P3 | `adminsystem.Handler` 增 `confMu sync.Mutex`：`putStorageConfig` 全程持锁（读-改-写串行）；写前 `checkWritable(localOverridePath(...))` 预检（`MkdirAll` + `CreateTemp` 探针后删），失败返回 500 `storage config is not writable`（不回显路径）；`saveLocalBlock` 仍 write-then-rename | `internal/adminsystem/handler.go:106`+`putStorageConfig`；`internal/adminsystem/storage.go:98-114`（`checkWritable`） | `TestSystemAdminGate` 走 PUT 路径通过；定向 `go test ./internal/adminsystem` ok |
+| QA-P3R-04 | P3 | `/system/stats` 无成员改手写 `{code:102,message:"Tenant not found!"}`（**无 data 键**，对齐 rag-go `pyDataError`）；`from_date`/`to_date` 增 `validDateParam`（接受 `2006-01-02` / `2006-01-02 15:04:05`，否则 400 `{code:40001}`） | `internal/adminsystem/handler.go`（stats 信封 + `validDateParam`） | `TestStatsEnvelopeAndDateValidation`：无成员响应无 `data` 键；坏 `from_date`/`to_date` → 400/40001 |
+| QA-P3R-05 | P3 | `memory/client.go`：删除恒真/恒假死检查 `isLoopbackBase` 及 `NewClientFromEnv` 中的调用（`internalTransportBase()` 现为常量推导）；结构体注释改为常量回环语义；删未用 `log` 导入；`internal_transport_test.go` 用注入 base/httptest 桩 | `internal/memory/client.go`；`internal/memory/internal_transport_test.go` | `go test ./internal/memory` ok（含 `TestInternalTransportIgnoresRetiredInternalBaseEnv`） |
+| QA-P3R-06 | P3 | ①`connectors` create 边界：`refresh_freq`/`prune_freq` ∈ [1,525600]、`timeout_secs` ∈ [1,604800]（越界 `pyDataError` 400）；②`modelcenter.patchUserModels` 8 个模型 id 键必须为 string（非 string → 101）；③`deleteProvider` 改调用新 `Store.DeleteProviderCascade(ctx, tenantID, providerName)`：事务内查 providerID→删 `tenant_model`→`tenant_model_instance`→`tenant_model_provider`，失败回滚 | `internal/connectors/handler.go`（create 校验）；`internal/modelcenter/handlers_models.go`（patchUserModels）；`internal/modelcenter/store_tenant.go`（`DeleteProviderCascade`） | `TestConnectorAdminGateAndFreqValidation`（越界 freq 拒绝、合法通过）；`TestPatchUserModelsRejectsNonString`（`llm_id:123`→101、正常→0）；`go test ./internal/modelcenter` ok |
+| QA-P3R-07 | P3 | `nginx/default.conf` + `nginx/source.conf`：`location ^~ /api/v1/auth` 拆为 `location = /api/v1/auth` + `location ^~ /api/v1/auth/`（段边界，不再吃 `/api/v1/authenticate…`）；新增 `location = /api/v1/wargame`（与 `^~ /api/v1/wargame/` 并存，无斜杠形不再落回环 BFF） | `nginx/default.conf`、`nginx/source.conf`（`= /api/v1/auth`、`^~ /api/v1/auth/`、`= /api/v1/wargame`、`^~ /api/v1/wargame/`） | `tests/nginx-routes.test.sh` 28/0（含「禁止裸 `^~ /api/v1/auth {`」断言与 wargame 两形断言）；`nginx -t` ok |
+| QA-P3R-08 | P3 | `modelcenter` 拆包内文件：`handler.go` 1024→878 行（拆出 `handlers_models.go` 168 行：models/default/users-me 相关 handler）；`store.go` 800→636 行（拆出 `store_tenant.go` 211 行：租户/模型查询与 `DeleteProviderCascade`）。注释语言保持包内现状（不改公开行为） | `internal/modelcenter/{handler.go,store.go,handlers_models.go,store_tenant.go}` | go-gate「大文件未增长」+ build/vet/lint 全绿 |
+
+### 5.3 整改复跑门禁
+
+| 门禁 | 结果 |
+|---|---|
+| kb-app `scripts/go-gate.sh`（整改后） | **rc=0 全绿**（首跑曾报 identity schema guard allowlist 缺 `tenantrole/role_test.go` 与 staticcheck QF1003 两处 → 已修：`internal/identity/schema_guard_test.go` 追加 allowlist 说明、`connectors/handler_test.go` 改 tagged switch；复跑全绿：gofmt/build/vet/`go test ./...`/契约/分层/存量基线 os_getenv 117/79（≤118/80）/golangci-lint 0 issues/race 9 包） |
+| kb-app 定向单测（整改项） | `tenantrole`、`adminsystem`、`chatchannel`、`langfuse`、`connectors`、`modelcenter`、`config`、`memory` 全 ok |
+| kb-app helm 断言 | `kb-management-facade-helm-assert.sh` **12/12**（T1/T2/T3 管理面 `_legacy_auth`/T3b 平台直通正则 `_legacy_auth`/T4/T5/T5b/T6 三键退役/T7 回环腿五要素/T8 地址唯一）；`rag-auth-contract` 7/7、`model-gateway` 27/27、`kb-legs` ALL、`mem-env` 6/6 |
+| 门面 nginx | 渲染门面 `nginx -t` syntax ok；mock 上游功能路由 10/10 PASS |
+| agentui BFF vitest 全量 | **115 files / 1861 tests PASS**（rc=0，整改后复跑） |
+| agentui `npm run type-check` | rc=0（整改后复跑） |
+| agentui nginx 路由回归 | `sh tests/nginx-routes.test.sh` → **28 passed, 0 failed** |
+| 提交位 | kb-app `9b02d24`（main=simon）；agentui `3d8b2dc4`（代码，main=simon）+ 文档提交 |
+
+### 5.4 剩余注记（不阻断，登记）
+
+- SEC-P3R-01/02 的**权限口径**为「租户 owner/admin」：与 Python/tenants API 既有角色集一致；更细粒度权限点（如 ops-read）留给 Phase 4 U18-b。
+- 部署注意：门面 `_legacy_auth` 依赖 BFF 的 `BFF_RAG_SERVICE_TOKEN` 与门面 `KB_PLATFORM_TRUST_TOKEN` 同值（既有 rag-auth 契约，未改）；kb-app 出站带 `KB_RAG_SERVICE_TOKEN` 同值。
+- `tenantrole` 查询依赖 `identity_membership`/`identity_user` 投影：uid 模式下由同步器维护；无成员行时非管理员一律 403（fail-closed）。
+- 本整改**未发版/未切流**，随下一列车生效（R6 沿用 `REPORT-rag-env-consolidation-2027-01-01.md`）。

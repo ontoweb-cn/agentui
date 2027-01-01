@@ -157,3 +157,11 @@
 - 设计修正：「internal 模式直接走门面默认 location」不可行（`kbManagementPathRegex` 正则会拦截 `/api/v1/connectors|providers|models` 造成自环）→ 独立 `/kb/internal/rag/` 腿。
 - 验证：kb-app 定向测试全绿 + go-gate rc=0；helm 断言 `kb-management-facade-helm-assert.sh` 11/11 + 既有 4 脚本全 PASS；渲染门面 nginx -t syntax ok；门面功能路由 10/10（mock 上游）。
 - 详见 `REPORT-rag-env-consolidation-2027-01-01.md` §7（R6-ENV-09..12）。
+
+## 12. 评审整改（2027-01-01，REVIEW-phase3-remaining-env）
+
+- 用户令「根据评审意见修复代码，完善文档」；评审报告 `tests/e2e-tests/reports/REVIEW-phase3-remaining-env-2027-01-01.md` §5 为逐条权威处置（SEC-P3R-01..05 + QA-P3R-01..08 共 13 项全闭环）。
+- 代码：kb-app `9b02d24`（新增 `internal/tenantrole`；adminsystem/chatchannel/langfuse/connectors/modelcenter 写面 `RequireAdmin`；connectors 去 `X-Intellect-Role` 头；门面两个正则直通 location 补 `{{ $authGate }}`；`RagAPIBaseFromInternal` + server `internalChannelReady` 回落；`confMu`/`checkWritable`/stats 102 无 data/日期校验；freq/timeout 边界；modelcenter 类型校验+`DeleteProviderCascade` 事务+拆 `handlers_models.go`/`store_tenant.go`；identity schema guard allowlist 追加 `tenantrole/role_test.go`）；agentui `3d8b2dc4`（BFF `forceServiceToken` 补身份头/服务令牌；nginx auth/wargame 段边界；新增 `tests/nginx-routes.test.sh` 28 断言 + bff workflow step）。
+- 状态：§3 各 WP「权限门控」从「继承 rag-go parity（无角色门）」升级为「租户 owner/admin 门控」；`U18-b` 仍留 Phase 4（更细权限点）。
+- 验证：kb-app `go-gate` rc=0（复跑）；BFF vitest 1861 PASS、type-check rc=0；helm 5 套全 PASS（管理面断言 12/12）；nginx-routes 28/0；门面 nginx -t + 功能路由 10/10。
+- 未发版/未切流，随下一列车生效（R6-ENV-13..15）。

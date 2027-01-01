@@ -123,3 +123,17 @@
 - R6-ENV-10：`KB_RAG_SHELL_URL` 仍作为 `config.RagShellURL`（ensure-shell）与 `RagAPIBase` 的**可选显式覆盖**键保留在代码中（非门面部署/dev 用）；生产 helm 不再配置。
 - R6-ENV-11：二轮后生产 kb-app 出站 rag-go 链路多一跳同 pod 门面回环（127.0.0.1:9380 → rewrite → 9382）；依赖门面 sidecar 在 Pod 内可用（与 memory/dsl 内部通道同前置），`_legacy_auth` 比对值=RagServiceToken（kb-app 出站已带）。
 - R6-ENV-12：`kbManagementPathRegex` 管理面 location 与内部 rag 腿顺序：`/kb/internal/rag/` 为前缀 location，不受 `/api/v1` 正则影响（nginx 正则只在前缀之外按序匹配，但 `/intellect-kb/kb/internal/rag/...` 不匹配任何 `^/intellect-kb/api/v1/...` 正则）。
+
+## 8. 评审整改（2027-01-01，REVIEW-phase3-remaining-env-2027-01-01 全闭环）
+
+用户令「根据评审意见修复代码，完善文档」。评审报告 `REVIEW-phase3-remaining-env-2027-01-01.md` §5 逐条记录 13 项（SEC-P3R-01..05、QA-P3R-01..08）处置；本批涉及的环境/门面/基址链相关改动摘要：
+
+- **门面 authGate（SEC-P3R-03）**：`helm/templates/facade-configmap.yaml` 两个正则直通 location（`kbPlatformPathRegex` 平台腿、`kbManagementPathRegex` 管理面腿）补 `{{ $authGate }}`（`_legacy_auth`）；helm 断言脚本 T3 改新口径 + 新增 T3b，现 12/12。
+- **租户角色门控（SEC-P3R-01/02/04）**：新增 `internal/tenantrole`（identity_membership 投影，owner/admin；精确租户优先、enabled_upstream 过滤、fail-closed），五个 Phase 3 管理域写面挂 `RequireAdmin`；`connectors` 可见性改用 `tenantrole.IsAdmin`，不再读 `X-Intellect-Role` 头。
+- **出站 rag 回环腿自检回落（QA-P3R-01）**：`config.RagAPIBaseFromInternal` + `server` 启动 `internalChannelReady` 自检，失败回落 `KB_RAG_SHELL_URL` → `KB_OFFBOARD_RAG_URL`（与 memory/dsl 同款），日志可见。
+- **BFF forceServiceToken 身份头（SEC-P3R-05）**：`intellect-rag-client.ts` `forceServiceToken` 分支除 `Authorization` 外补 `X-Intellect-User/Role/Team/Project/Tenant` + `X-Intellect-Service-Token`（`BFF_RAG_SERVICE_TOKEN` 非空才发）；`proxy.test.ts` 两例断言。
+- **nginx 段边界 + 入库回归（QA-P3R-02/07）**：`/api/v1/auth` 改精确+斜杠前缀、补 `= /api/v1/wargame`；新增 `tests/nginx-routes.test.sh`（28 断言，含可选 `nginx -t`）接入 `.github/workflows/bff.yml`。
+- **其余 P3（QA-P3R-03/04/05/06/08）**：adminsystem `confMu`+`checkWritable`+stats 102 无 data+日期校验；memory 死检查/注释清理；connectors 频率/超时边界；modelcenter 类型校验 + `DeleteProviderCascade` 事务 + 拆分 `handlers_models.go`/`store_tenant.go`。
+- 门禁复跑：kb-app go-gate **rc=0**（首跑两处整改后复跑：identity allowlist + staticcheck）；BFF vitest 1861 PASS rc=0；type-check rc=0；helm 5 套全 PASS；nginx-routes 28/0；门面 nginx -t + 功能路由 10/10。
+- 提交位：kb-app `9b02d24`（main=simon）；agentui `3d8b2dc4`（main=simon）+ 文档提交。
+- R6 追加：R6-ENV-13 本整改未发版，随下一列车生效；R6-ENV-14 `tenantrole` 依赖 identity 投影（uid 同步器维护），无成员行=403 fail-closed；R6-ENV-15 门面 `_legacy_auth` 与 BFF/kb-app 服务令牌同值前置沿用既有 rag-auth 契约。
