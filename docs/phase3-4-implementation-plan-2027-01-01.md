@@ -28,32 +28,32 @@
 | **P3-a1** 记忆管理缺口 | kb-app `internal/memory` 补 3 条 mem admin 缺口路由（转发 mem-server） | B | `DELETE /api/v1/admin/messages/{memory_id}/forgotten?tenant_id=`（→ mem `PurgeForgotten`，返回 `{purged}`）；`GET /api/v1/admin/tasks?tenant_id=&memory_id=&state=&limit=&offset=`（items/total + X-Total-Count）；`GET /api/v1/admin/tasks/{task_id}`（404→404 业务码）；沿用 `memAdminAuth` | 无新开关；mem-server 侧保留同路由（内网/服务令牌） | 单测 3 例（转发路径/查询参数/信封与 404 映射）PASS | ✅ 本批（`internal/memory/{routes,handler}.go` + `admin_tasks_test.go`） |
 | **P3-a2** `MEM_ADMIN_KEY` 接线 | `MemAdminKey()` 链 `KB_MEM_ADMIN_KEY` → `MEM_ADMIN_KEY`（与 mem-server 同名可单配）；kb-app 入站 admin 门控接受独立管理钥匙（`AdminAPIKey` 或 `MemAdminKey` 任一）；两者皆空维持 Python parity / `KB_PLATFORM_MEM_ADMIN_STRICT=1` 503 | B | `internal/memory/client.go`、`handler.go` | `MEM_ADMIN_KEY`（或 `KB_MEM_ADMIN_KEY`）两侧同值；启用后 mem admin 面可收内网 | 单测：专用钥匙入站 401→200、优先级 `KB_MEM_ADMIN_KEY` 胜出、回落 `MEM_ADMIN_KEY`；既有 `TestAdminPathUsesDedicatedKey`/`TestAdminGateCoversEveryOutboundKey` 保持绿 | ✅ 本批 |
 | **P3-a3** 任务取消接 adminkb | `adminkb` 增 `cancel` 操作（rag）：`POST /api/v1/admin/kb/executions {"type":"rag","operation":"cancel","params":{"task_id","tenant_id","user_id"}}` → rag `POST /api/v1/tasks/{task_id}/cancel`（代租户身份头）→ Execution `state=canceled`；404→ErrNotFound(40401)、4xx→ErrRejected、5xx→ErrUnavailable | B | `internal/adminkb/{handler,rag_adapter}.go` | 无新开关（`allowedOperations["rag"]` 增 cancel） | 单测：取消成功 202/canceled + 请求路径断言；缺 task_id 400；上游 404→404/40401 | ✅ 本批 |
-| **P3-a4** 系统运行配置补齐 | kb-app admin 域扩展：`GET/PUT /api/v1/admin/system/storage/config`、`GET /api/v1/admin/system/stats`、`GET /api/v1/admin/system/status`、`GET /api/v1/admin/system/oceanbase/status`、`GET /api/v1/admin/system/app/permissions`（读写 service_conf / 调 rag 内部只读） | A/B | kb-app 新 handler（`internal/admin` 扩展）；rag 旧路由 `/api/v1/system/config/log|storage/config|oceanbase/status|stats|status` 管理端退役或内部化；进程探针（/live /readyz /healthz /status）保留在引擎 | 灰度开关：`RAG_GO_RULES` 管理端前缀切 kb-app；回滚=改回 rag | 管理页全部走 kb-app；rag 旧管理端点 404/内部化；配置保存生效回归 | 📋 下一批 |
-| **P3-a5** mem admin 面收内网 | 部署/网络策略：kb-app 为唯一管理入口；mem-server `/api/v1/admin/*` 仅内网可达 + `MEM_ADMIN_KEY` 服务令牌 | 运营 | NetworkPolicy/Service 收敛 + Secret 同值 | 无 | 外网探测 mem admin 不可达；kb-app 代理链正常 | 🧭 部署项 |
+| **P3-a4** 系统运行配置补齐 | kb-app admin 域扩展：`GET/PUT /api/v1/admin/system/storage/config`、`GET /api/v1/admin/system/stats`、`GET /api/v1/admin/system/status`、`GET /api/v1/admin/system/oceanbase/status`、`GET /api/v1/admin/system/app/permissions`（读写 service_conf / 调 rag 内部只读） | A/B | kb-app 新 handler（`internal/admin` 扩展）；rag 旧路由 `/api/v1/system/config/log|storage/config|oceanbase/status|stats|status` 管理端退役或内部化；进程探针（/live /readyz /healthz /status）保留在引擎 | 灰度开关：`RAG_GO_RULES` 管理端前缀切 kb-app；回滚=改回 rag | 管理页全部走 kb-app；rag 旧管理端点 404/内部化；配置保存生效回归 | ✅ 本批（实现挂既有 `/api/v1/system/*` 路径；R6-P3R-07） |
+| **P3-a5** mem admin 面收内网 | 部署/网络策略：kb-app 为唯一管理入口；mem-server `/api/v1/admin/*` 仅内网可达 + `MEM_ADMIN_KEY` 服务令牌 | 运营 | NetworkPolicy/Service 收敛 + Secret 同值 | 无 | 外网探测 mem admin 不可达；kb-app 代理链正常 | 🧭 手册已成文（`docs/2027-01-01-mem-admin-internalization-runbook.md`；部署执行待窗口） |
 
 ### P3-b 中等（kb-app 新域，估算 3–5 天）
 
 | WP | 内容 | 形态 | 接口/实现 | 开关/灰度 | 验收 | 状态 |
 |---|---|---|---|---|---|---|
-| **P3-b1** 聊天渠道 | kb-app `internal/chatchannel`：配置表（kb_chat_channel）+ CRUD + `/runtime` 运行时适配（调 rag-go 内部运行时接口） | A（配置）/B（运行时） | `GET/POST/PUT/DELETE /api/v1/chat-channels*`、`GET /api/v1/chat-channels/{id}/runtime`；rag-go 保留 chat-channel 运行时执行 | BFF 前缀 `RAG_GO_RULES` `/api/v1/chat-channels` 由 rag-go 切 kb-platform；回滚=切回 | 渠道页 CRUD + runtime 200 全链回归；对拍新旧返回 | 📋 下一批 |
-| **P3-b2** 数据源连接器 | kb-app `internal/connectors`：配置/调度/日志表 + CRUD + logs + test/rebuild/sync；OAuth start/result/callback 公共路由（门面白名单）；rag worker 执行同步（内部接口） | A（配置/调度）/B（执行） | `/api/v1/connectors*` 17 条；cron `sync-due` 改指 kb-app 内部端点（消费方盘点 R-P1-08：K8s CronJob、BFF 前缀、前端、文档） | 灰度：connectors 前缀切 kb-platform；cron 双跑窗口；回滚=前缀改回 rag | CRUD/同步/OAuth 全链回归；cron 无停摆；旧端点对拍 | 📋 下一批 |
-| **P3-b3** Langfuse 凭据 | kb-app `internal/langfuse`：租户集成配置（表或共享配置）+ 凭据保存/删除/读取（不返回明文）；rag 任务上报读取 | A | `GET/POST/DELETE /api/v1/langfuse/api-key`（kb-app） | 前缀切 kb-app | 凭据保存/删除/生效回归；日志脱敏 | 📋 下一批（可后置） |
+| **P3-b1** 聊天渠道 | kb-app `internal/chatchannel`：配置表（kb_chat_channel）+ CRUD + `/runtime` 运行时适配（调 rag-go 内部运行时接口） | A（配置）/B（运行时） | `GET/POST/PUT/DELETE /api/v1/chat-channels*`、`GET /api/v1/chat-channels/{id}/runtime`；rag-go 保留 chat-channel 运行时执行 | BFF 前缀 `RAG_GO_RULES` `/api/v1/chat-channels` 由 rag-go 切 kb-platform；回滚=切回 | 渠道页 CRUD + runtime 200 全链回归；对拍新旧返回 | ✅ 本批（直写共享 `chat_channel` 表；runtime 对拍） |
+| **P3-b2** 数据源连接器 | kb-app `internal/connectors`：配置/调度/日志表 + CRUD + logs + test/rebuild/sync；OAuth start/result/callback 公共路由（门面白名单）；rag worker 执行同步（内部接口） | A（配置/调度）/B（执行） | `/api/v1/connectors*` 17 条；cron `sync-due` 改指 kb-app 内部端点（消费方盘点 R-P1-08：K8s CronJob、BFF 前缀、前端、文档） | 灰度：connectors 前缀切 kb-platform；cron 双跑窗口；回滚=前缀改回 rag | CRUD/同步/OAuth 全链回归；cron 无停摆；旧端点对拍 | ✅ 本批（6 配置面直写共享表 + 11 执行腿代理回 rag-go；cron 仍直打 rag-go） |
+| **P3-b3** Langfuse 凭据 | kb-app `internal/langfuse`：租户集成配置（表或共享配置）+ 凭据保存/删除/读取（不返回明文）；rag 任务上报读取 | A | `GET/POST/DELETE /api/v1/langfuse/api-key`（kb-app） | 前缀切 kb-app | 凭据保存/删除/生效回归；日志脱敏 | ✅ 本批（共享 `tenant_langfuse`；SSRF 守卫；secret 不回显 R6-P3R-05） |
 
 ### P3-c 模型配置（高耦合，D5 ADR 门控已解，估算 3–5 天）
 
 | WP | 内容 | 实现（按 ADR-D5） | 开关/灰度 | 验收 | 状态 |
 |---|---|---|---|---|---|
-| **P3-c1** kb-app 模型中心管理适配层 | 新增 `internal/modelcenter`：读写 **RAG DB 模型中心 4 表**（`tenant_model_provider`/`tenant_model_instance`/`tenant_model`/`tenant_llm`）｜**不建新表**；提供 `GET/POST/PUT/DELETE /api/v1/providers*`、`GET /api/v1/models`、`GET/PATCH /api/v1/models/default`、`GET/PATCH /api/v1/users/me/models`；模型名/维度默认值取 `modelGateway.*` 值块（`internal/config/modeldefaults`），与 kb-model-gateway 同源 | 形态 B 先行（适配层读 RAG DB/内部接口）→ 形态 A 收数据（表本就在 RAG DB，共享连接） | 开关：BFF 前缀 `/api/v1/providers`、`/api/v1/models`（…/users/me/models 用户面）切 kb-platform；回滚=切回 rag-go | 对拍：`/providers*`、`/models*`、`/models/default`、`/users/me/models` 返回形状/错误码一致；模型页/默认模型/连接测试回归；rag-go embedding/rerank/chat 实调不回归；**无第四套模型源** | 📋 下一批 |
-| **P3-c2** 连接测试 | `/providers/{name}/connection` 探活经 kb-app 适配器 → rag-go 内部探活或直连供应商（SSRF 守卫/超时） | B | 同上前缀 | 连接测试成功/失败/超时三态回归 | 📋 下一批 |
-| **P3-c3** 模型网关值块对齐 | 确认 `modelGateway`（team/embedded/external）与 `modeldefaults` 取值单点派生；文档化切换手册（kb-model-gateway 手册已有） | 配置 | — | 三模式 chart 渲染断言既有测试保持绿 | 📋 下一批 |
+| **P3-c1** kb-app 模型中心管理适配层 | 新增 `internal/modelcenter`：读写 **RAG DB 模型中心 4 表**（`tenant_model_provider`/`tenant_model_instance`/`tenant_model`/`tenant_llm`）｜**不建新表**；提供 `GET/POST/PUT/DELETE /api/v1/providers*`、`GET /api/v1/models`、`GET/PATCH /api/v1/models/default`、`GET/PATCH /api/v1/users/me/models`；模型名/维度默认值取 `modelGateway.*` 值块（`internal/config/modeldefaults`），与 kb-model-gateway 同源 | 形态 B 先行（适配层读 RAG DB/内部接口）→ 形态 A 收数据（表本就在 RAG DB，共享连接） | 开关：BFF 前缀 `/api/v1/providers`、`/api/v1/models`（…/users/me/models 用户面）切 kb-platform；回滚=切回 rag-go | 对拍：`/providers*`、`/models*`、`/models/default`、`/users/me/models` 返回形状/错误码一致；模型页/默认模型/连接测试回归；rag-go embedding/rerank/chat 实调不回归；**无第四套模型源** | ✅ 本批（共享 4 表直写直读；验证类 4 腿代理回 rag-go，R6-P3R-06） |
+| **P3-c2** 连接测试 | `/providers/{name}/connection` 探活经 kb-app 适配器 → rag-go 内部探活或直连供应商（SSRF 守卫/超时） | B | 同上前缀 | 连接测试成功/失败/超时三态回归 | ✅ 本批（kb-app 代理至 rag-go 探活） |
+| **P3-c3** 模型网关值块对齐 | 确认 `modelGateway`（team/embedded/external）与 `modeldefaults` 取值单点派生；文档化切换手册（kb-model-gateway 手册已有） | 配置 | — | 三模式 chart 渲染断言既有测试保持绿 | ✅ 本批（helm `env.yaml` 派生 `KB_PLATFORM_DEFAULT_*_MDL`；assert 增 MGW-23 全 PASS） |
 
 ### P3-d 退役（清理，估算 1–2 天）
 
 | WP | 内容 | 前置/验收 | 状态 |
 |---|---|---|---|
-| **P3-d1** rag `/api/v1/admin/*` 旧面退役 | 删除/内部化：users 级联（已由 U6 offboard 内部端点替代，控制台 DELETE 亦可保留内部化）、variables/configs/environments/services/sandbox 旧实现；`/api/v1/admin/version|log_levels` rag 本就不存在 | 前置：U6 offboarding 已上产 + 各域对拍通过 + BFF/前端/cron 零引用 grep 清单；验收：旧端点 404，管理面功能全走 kb-app；回滚=镜像版本 | 📋 下一批 |
-| **P3-d2** 插件工具列表退役 | 恒空且无消费者，直接删除，不迁 | grep 零引用；测试/文档更新 | 📋 下一批 |
-| **P3-d3** legacy 死代码清理 | agentui 旧页面组件（`pages/admin/{users,user-detail,teams,projects}`、`pages/user-setting/setting-team/*`，U11 后已不挂路由）；kb-app/rag 旧适配器与注释清理 | `tsc`/jest/`go test` 全绿；路由台账更新 | 📋 下一批 |
+| **P3-d1** rag `/api/v1/admin/*` 旧面退役 | 删除/内部化：users 级联（已由 U6 offboard 内部端点替代，控制台 DELETE 亦可保留内部化）、variables/configs/environments/services/sandbox 旧实现；`/api/v1/admin/version|log_levels` rag 本就不存在 | 前置：U6 offboarding 已上产 + 各域对拍通过 + BFF/前端/cron 零引用 grep 清单；验收：旧端点 404，管理面功能全走 kb-app；回滚=镜像版本 | 📋 盘点完成；生产 `RAG_GO_ADMIN_ROUTES=minimal` 即退役态；full 实现删除待前置（R6-P3R-04） |
+| **P3-d2** 插件工具列表退役 | 恒空且无消费者，直接删除，不迁 | grep 零引用；测试/文档更新 | ✅ 本批（删 `plugin_routes.go` + 测试改 404 + parity 文档 §15） |
+| **P3-d3** legacy 死代码清理 | agentui 旧页面组件（`pages/admin/{users,user-detail,teams,projects}`、`pages/user-setting/setting-team/*`，U11 后已不挂路由）；kb-app/rag 旧适配器与注释清理 | `tsc`/jest/`go test` 全绿；路由台账更新 | ✅ 本批（删 10 源文件 + 1 历史用例；color-token 基线 prune） |
 
 ### Phase 4 收口与加固（U18–U22）
 
@@ -64,7 +64,7 @@
 | **U19** 退役 `KB_IDENTITY_MODE=local` sync-back 路径 | `KB_IDENTITY_UID_SYNC_BACK` 默认 false、代码标 deprecated；uid 成为唯一组织写源；保留 break-glass 本地管理员（`KB_BREAK_GLASS_ADMIN` 文档与开关） | kb-app `internal/identity`/`syncback` + 文档 | 默认路径零 sync-back；文档更新；现存 local 模式部署迁移说明 | 📋 下一批 |
 | **U20** UID 门户 API-only 页面补齐 | 人员状态（left/suspended）、claim-idp、external-identity、项目关闭、黑名单、转移负责人、outbox 批量重试等页面（后端 API 已有） | agentui `src/pages/portal/*`（复用 uid api 服务） | 每页真实 UI + 单测/走查；权限门控正确 | 📋 下一批 |
 | **U21** 文档与台账更新 | `kbplatform-cutover-manual-2026-12-11.md`（`/api/v1/users` 归属）、`e5-route-equivalence-ledger`、`admin` 路由表、AgentUI 路由表、i18n 文案、`docs/` 索引；本方案 v1.6 收口 | 各仓 docs | 文档间口径一致、链接可达 | 📋 下一批（本批已更新本方案 + 细化方案 + 报告） |
-| **U22** 观测与告警 | 迁移域错误率/延迟面板；offboarding 清理成功/失败告警（`kb_offboard_queue.attempts/last_error` 暴露状态端点/日志指标）；reconcile 报告周期留痕 | kb-app（新增 `GET /internal/v1/offboard/queue?status=pending` 只读状态端点 + 日志指标）+ Grafana/告警规则（部署侧） | 队列积压/pending attempts 可观测；告警规则文档化；24h 无积压 | 📋 下一批 |
+| **U22** 观测与告警 | 迁移域错误率/延迟面板；offboarding 清理成功/失败告警（`kb_offboard_queue.attempts/last_error` 暴露状态端点/日志指标）；reconcile 报告周期留痕 | kb-app（新增 `GET /internal/v1/offboard/queue?status=pending` 只读状态端点 + 日志指标）+ Grafana/告警规则（部署侧） | 队列积压/pending attempts 可观测；告警规则文档化；24h 无积压 | ✅ 本批（端点+日志指标；告警规则文档化于运维手册 §4） |
 
 ## 4. 实施顺序与依赖
 
@@ -129,4 +129,13 @@
 - ✅ **P3-a2**：`MemAdminKey` 链 `KB_MEM_ADMIN_KEY`→`MEM_ADMIN_KEY`；入站 admin 门控接受独立管理钥匙 + 测试。
 - ✅ **P3-a3**：`adminkb` rag `cancel` 操作 + `RagAdapter.submitCancel` + 测试（202/canceled、缺 task_id 400、上游 404→404/40401）。
 - ✅ **U18-a**：uid `appContractRegistry` `kb-app` 契约（platform-admin / ops-read，platform 档非直授）+ 测试更新（3 契约）。
-- 📋 其余 WP 明细已冻结于本文件 §3（下一批按 §4 顺序实施）。
+- ✅ 其余 WP 已按本文件 §4 波次在 2027-01-01「Phase 3 其余工作包」批落地（除 P3-a5 部署执行、P3-d1 full 删码前置；见 §9 与 REPORT-phase3-remaining-2027-01-01.md）。
+
+## 9. Phase 3 其余工作包落地（2027-01-01，本批）
+
+- 依据：用户指令「调用九步交付技能细化方案并实施：Phase 3 其余工作包（细化方案 §3）」；九步资产 `tests/e2e-tests/{outline/kbapp-phase3-remaining-recon.md,cases/kbapp-phase3-remaining/TC-PHASE3R.md,spec/kbapp-phase3-remaining-spec.md,reports/REPORT-phase3-remaining-2027-01-01.md}`。
+- 形态：**kb-app 管理面直写共享表（chat_channel / connector+sync_logs / tenant_langfuse / tenant_model_*，不建新表）+ 引擎保留执行验证腿（kb-app 以 `KB_RAG_API_BASE` + `svctoken` 通道代理回 rag-go）**；切流开关 = BFF `RAG_GO_RULES` 前缀指到门面 `/kb/admin` 腿（回滚=改回）。
+- 已落地（代码）：P3-a4 `internal/adminsystem`（6 路由挂 `/api/v1/system/*`）；P3-b1 `internal/chatchannel`（6 路由）；P3-b2 `internal/connectors`（6 配置面 + 11 执行腿代理）；P3-b3 `internal/langfuse`（4 路由 + SSRF 守卫 + 不回显）；P3-c1/c2 `internal/modelcenter`（providers/instances/models CRUD + models/default + users/me/models 直写共享表；connection/instances POST/chat probe/remote models 代理）；P3-c3 helm `env.yaml` 派生 `KB_PLATFORM_DEFAULT_{CHAT,EMBEDDING,RERANK}_MDL` + MGW-23；P3-d2 rag 删 `plugin_routes.go`（测试改 404）；P3-d3 agentui 删 10 个 legacy 源文件 + 历史用例 + color-token 基线 prune；U22 `GET /internal/v1/offboard/queue` + Drain 日志指标。
+- 部署项/待前置：P3-a5 运维手册已成文（`kb-app docs/2027-01-01-mem-admin-internalization-runbook.md`，`MEM_ADMIN_KEY` 两侧注入待窗口）；P3-d1 生产 `RAG_GO_ADMIN_ROUTES=minimal` 即退役态，full 实现删除待 U6 上产+对拍。
+- 开关矩阵（发版窗口）：见 `REPORT-phase3-remaining-2027-01-01.md` §7（逐域前缀 → `/intellect-kb/kb/admin`；先 b1→b3→a4→c→b2 单域灰度；`/api/v1/system/{ping,version,healthz,config}` 保留 rag-go；OAuth 回调仍由门面白名单直指 rag-go）。
+- 本批偏差/R6：`REPORT-phase3-remaining-2027-01-01.md` §9（R6-P3R-01..10；未发版未切流、代理腿依赖 `KB_RAG_API_BASE`、P3-c3 裸模型名形态、Langfuse 不回显等）。
