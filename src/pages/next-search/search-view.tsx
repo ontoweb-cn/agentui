@@ -14,6 +14,11 @@ import {
 } from '@/components/ui/popover';
 import { IReference } from '@/interfaces/database/chat';
 import { cn } from '@/lib/utils';
+import {
+  chunkContent,
+  chunkDocumentId,
+  chunkDocumentName,
+} from '@/utils/retrieval-compat';
 import { isEmpty } from 'lodash';
 import { ListTree, Search, X } from 'lucide-react';
 import { Dispatch, SetStateAction, useEffect, useState } from 'react';
@@ -212,11 +217,11 @@ export default function SearchingView({
                           <div className="w-full">
                             {(chunk.image_id || chunk.img_id) && (
                               <ImageWithPopover
-                                id={chunk.image_id || chunk.img_id}
+                                id={(chunk.image_id || chunk.img_id) as string}
                               ></ImageWithPopover>
                             )}
                             <HighLightMarkdown>
-                              {chunk.content_with_weight}
+                              {chunkContent(chunk)}
                             </HighLightMarkdown>
                           </div>
                           {(chunk as any).document_metadata &&
@@ -243,11 +248,16 @@ export default function SearchingView({
                           <div
                             className="flex gap-2 items-center text-xs text-text-secondary border p-1 rounded-lg w-fit mt-3"
                             onClick={() =>
-                              clickDocumentButton(chunk.doc_id, chunk as any)
+                              clickDocumentButton(
+                                chunkDocumentId(chunk),
+                                chunk as any,
+                              )
                             }
                           >
-                            <FileIcon name={chunk.docnm_kwd}></FileIcon>
-                            {chunk.docnm_kwd}
+                            <FileIcon
+                              name={chunkDocumentName(chunk)}
+                            ></FileIcon>
+                            {chunkDocumentName(chunk)}
                           </div>
                         </div>
                         {index < chunks.length - 1 && (

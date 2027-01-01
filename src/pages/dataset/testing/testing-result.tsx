@@ -7,6 +7,11 @@ import { Card } from '@/components/ui/card';
 import { useTranslate } from '@/hooks/common-hooks';
 import { useTestRetrieval } from '@/hooks/use-knowledge-request';
 import { ITestingChunk, ITestingDocument } from '@/interfaces/database/dataset';
+import {
+  chunkContent,
+  chunkKey,
+  normalizeDocAggs,
+} from '@/utils/retrieval-compat';
 import DOMPurify from 'dompurify';
 import { t } from 'i18next';
 import camelCase from 'lodash/camelCase';
@@ -24,7 +29,7 @@ const ChunkTitle = ({ item }: { item: ITestingChunk }) => {
     <div className="text-xs text-text-sub-title-invert italic space-x-4 rtl:space-x-reverse">
       {similarityList.map((x) => (
         <p key={x.field} className="inline">
-          {((item[x.field] as number) * 100).toFixed(2)}{' '}
+          {(Number(item[x.field] ?? 0) * 100).toFixed(2)}{' '}
           <dfn>{t(camelCase(x.field))}</dfn>
         </p>
       ))}
@@ -46,16 +51,10 @@ export function TestingResult({
   // Backend contract (rag/nlp/search.py): doc_aggs is a list ordered by count.
   // Older builds returned an object keyed by doc name; normalise both shapes so
   // the page never throws "p.map is not a function" on a shape mismatch.
-  const docAggs = useMemo<ITestingDocument[]>(() => {
-    const raw = data.doc_aggs as unknown;
-    if (Array.isArray(raw)) {
-      return raw as ITestingDocument[];
-    }
-    if (raw && typeof raw === 'object') {
-      return Object.values(raw as Record<string, ITestingDocument>);
-    }
-    return [];
-  }, [data.doc_aggs]);
+  const docAggs = useMemo<ITestingDocument[]>(
+    () => normalizeDocAggs(data.doc_aggs),
+    [data.doc_aggs],
+  );
 
   const filters: FilterCollection[] = useMemo(() => {
     return [
@@ -95,15 +94,13 @@ export function TestingResult({
           <>
             <section className="px-5 pb-5 flex flex-col gap-5 overflow-auto scrollbar-thin min-h-0">
               {data.chunks?.map((x) => (
-                <article key={x.id ?? x.chunk_id}>
+                <article key={chunkKey(x)}>
                   <Card className="px-5 py-2.5 bg-transparent shadow-none">
                     <ChunkTitle item={x}></ChunkTitle>
                     <div
                       className="!mt-2.5 break-words whitespace-pre-wrap"
                       dangerouslySetInnerHTML={{
-                        __html: DOMPurify.sanitize(
-                          x.content ?? x.content_with_weight ?? '',
-                        ).trim(),
+                        __html: DOMPurify.sanitize(chunkContent(x)).trim(),
                       }}
                     />
                   </Card>

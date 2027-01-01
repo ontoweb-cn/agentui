@@ -7,6 +7,7 @@ import { ProcessingType } from '@/pages/dataset/dataset-overview/dataset-common'
 import api from '@/utils/api';
 import registerServer from '@/utils/register-server';
 import request from '@/utils/request';
+import { normalizeRetrievalEnvelope } from '@/utils/retrieval-compat';
 
 const {
   createKb,
@@ -131,9 +132,15 @@ const chunkService = {
     delete rest.dataset_id;
     delete rest.kb_id;
     delete rest.knowledge_id;
-    return request.post(api.retrievalTest, {
+    const response = await request.post(api.retrievalTest, {
       data: { ...rest, dataset_ids: datasetIds },
     });
+    // 检索结果字段归一（新旧字段互备 + doc_aggs 数组化），所有消费方共享
+    // （数据集检索测试页、next-search 搜索应用页、文档筛选）。
+    return {
+      ...response,
+      data: normalizeRetrievalEnvelope(response?.data),
+    };
   },
   chunkList: async (params: Record<string, any>) => {
     const datasetId = getDatasetId(params);
@@ -216,6 +223,15 @@ const chunkService = {
 
 const kbService = {
   ...baseKbService,
+  // share 态检索（/searchbots/retrieval_test）与 datasets/search 同族响应，
+  // 走同一响应归一（F-GFU-01）。
+  retrievalTestShare: async (params?: any) => {
+    const response = await baseKbService.retrievalTestShare(params);
+    return {
+      ...response,
+      data: normalizeRetrievalEnvelope(response?.data),
+    };
+  },
   ...chunkService,
 };
 

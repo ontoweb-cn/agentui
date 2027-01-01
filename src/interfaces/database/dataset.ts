@@ -176,28 +176,43 @@ export interface IChunk {
   tag_feas?: Record<string, number>;
 }
 
+/**
+ * 检索命中（POST /api/v1/datasets/search 的 chunks[]）。
+ *
+ * 契约字段（rag-go / Python chunk_api.py key_mapping）：id、content、
+ * document_id、document_keyword、dataset_id、image_id、important_keywords、
+ * tag_kwd、similarity、term_similarity、vector_similarity、positions。
+ * 旧字段（chunk_id / content_with_weight / doc_id / docnm_kwd / kb_id / ...）
+ * 只在旧后端或回滚窗口出现，全部可选 —— 读点应优先契约字段并用 retrieval-compat
+ * 的 helper 回退（F-GFU-01）。
+ */
 export interface ITestingChunk {
-  /** rag-go / Python contract (chunk_api.py key_mapping): id, content, document_keyword. */
   id?: string;
   content?: string;
+  document_id?: string;
   document_keyword?: string;
-  chunk_id: string;
-  content_ltks: string;
-  content_with_weight: string;
-  doc_id: string;
-  doc_name: string;
-  img_id: string;
-  image_id: string;
-  important_kwd: any[];
-  kb_id: string;
-  similarity: number;
-  term_similarity: number;
-  vector: number[];
-  vector_similarity: number;
-  highlight: string;
-  positions: number[][];
-  docnm_kwd: string;
-  doc_type_kwd: string;
+  dataset_id?: string;
+  image_id?: string;
+  important_keywords?: string[];
+  tag_kwd?: string[];
+  similarity?: number;
+  term_similarity?: number;
+  vector_similarity?: number;
+  positions?: number[][];
+  document_metadata?: Record<string, any>;
+  // Legacy aliases (older backend / rollback window).
+  chunk_id?: string;
+  content_ltks?: string;
+  content_with_weight?: string;
+  doc_id?: string;
+  doc_name?: string;
+  img_id?: string;
+  important_kwd?: any[];
+  kb_id?: string;
+  vector?: number[];
+  highlight?: string;
+  docnm_kwd?: string;
+  doc_type_kwd?: string;
 }
 
 export interface ITestingDocument {

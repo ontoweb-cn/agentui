@@ -74,6 +74,24 @@ describe('TestingResult 检索结果面板', () => {
     });
   });
 
+  it('旧对象形状 doc_aggs（非空）也走 Object.values 归一：筛选弹层列出文档', async () => {
+    const user = userEvent.setup();
+    renderResult({
+      chunks: [baseChunk()],
+      doc_aggs: {
+        'legacy.pdf': { doc_name: 'legacy.pdf', doc_id: 'doc-9', count: 2 },
+      },
+      total: 2,
+      isRuned: true,
+    });
+
+    const buttons = screen.getAllByRole('button');
+    await user.click(buttons[0]);
+    await waitFor(() => {
+      expect(screen.getByText('legacy.pdf')).toBeInTheDocument();
+    });
+  });
+
   it('片段正文读 content 并净化高亮标记（脚本被移除）', () => {
     renderResult({
       chunks: [

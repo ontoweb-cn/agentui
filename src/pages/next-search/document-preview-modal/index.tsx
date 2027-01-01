@@ -14,12 +14,17 @@ import { IModalProps } from '@/interfaces/common';
 import { IReferenceChunk } from '@/interfaces/database/chat';
 import { IChunk } from '@/interfaces/database/dataset';
 import { cn } from '@/lib/utils';
+import { chunkDocumentName } from '@/utils/retrieval-compat';
 import { useEffect, useState } from 'react';
 
 interface IProps extends IModalProps<any> {
   documentId: string;
   chunk: IChunk &
-    IReferenceChunk & { docnm_kwd: string; document_name: string };
+    IReferenceChunk & {
+      docnm_kwd?: string;
+      document_name?: string;
+      document_keyword?: string;
+    };
 }
 function getFileExtensionRegex(filename: string): string {
   const match = filename.match(/\.([^.]+)$/);
@@ -40,13 +45,11 @@ const PdfDrawer = ({
   const [fileType, setFileType] = useState('');
 
   useEffect(() => {
-    if (chunk.docnm_kwd || chunk.document_name) {
-      const type = getFileExtensionRegex(
-        chunk.docnm_kwd || chunk.document_name,
-      );
-      setFileType(type);
+    const name = chunkDocumentName(chunk);
+    if (name) {
+      setFileType(getFileExtensionRegex(name));
     }
-  }, [chunk.docnm_kwd, chunk.document_name]);
+  }, [chunk]);
   return (
     <Dialog
       open={visible}
@@ -60,10 +63,8 @@ const PdfDrawer = ({
         <DialogHeader>
           <DialogTitle>
             <div className="flex items-center gap-2">
-              <FileIcon
-                name={chunk.docnm_kwd || chunk.document_name}
-              ></FileIcon>
-              {chunk.docnm_kwd || chunk.document_name}
+              <FileIcon name={chunkDocumentName(chunk)}></FileIcon>
+              {chunkDocumentName(chunk)}
             </div>
           </DialogTitle>
         </DialogHeader>
