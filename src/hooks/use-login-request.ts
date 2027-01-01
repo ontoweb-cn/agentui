@@ -17,7 +17,7 @@ import {
 } from '@/utils/authorization-util';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { useSaveSetting } from './use-user-setting-request';
+import { useUpdateProfile } from './use-user-setting-request';
 
 import api from '@/utils/api';
 import request from '@/utils/request';
@@ -85,7 +85,10 @@ export const useLoginWithChannel = () => {
 };
 
 export const useLogin = () => {
-  const { saveSetting } = useSaveSetting(true);
+  // kbapp-profile Phase 1（U5，2027-01-01）：登录后的一次性语言同步也走
+  // BFF PATCH /auth/me（企业按 BFF_PROFILE_WRITE 开关落 kb-app/rag，社区透传
+  // rag），不再直写 rag /users/me；静默（不弹成功提示）。
+  const { updateProfile } = useUpdateProfile(true);
   const { authMode } = useAuthMode(); // T002:顶层调用,闭包传递给 mutationFn
   const {
     data,
@@ -105,7 +108,6 @@ export const useLogin = () => {
         headers: tenantId ? { 'X-Backend-Id': tenantId } : {},
       });
       if (res?.code === 0) {
-        saveSetting({ language: storage.getLanguage() });
         const { data } = res;
 
         if (authMode === 'intellect-enterprise') {
@@ -146,6 +148,10 @@ export const useLogin = () => {
             Token: token || '',
           });
         }
+        // 登录态已落（企业 cookie / 社区 localStorage），再同步当前界面语言。
+        void updateProfile({ language: storage.getLanguage() }).catch(
+          () => undefined,
+        );
       }
       return res.code;
     },

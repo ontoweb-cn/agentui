@@ -188,7 +188,7 @@ export type ProfileUpdatePayload = Partial<
   >
 > & { new_password?: string };
 
-export const useUpdateProfile = () => {
+export const useUpdateProfile = (silent = false) => {
   const queryClient = useQueryClient();
   const { t } = useTranslation();
   const {
@@ -200,7 +200,9 @@ export const useUpdateProfile = () => {
     mutationFn: async (profile: ProfileUpdatePayload) => {
       const { data } = await userService.profile(profile);
       if (data?.code === 0) {
-        message.success(t('message.modified'));
+        if (!silent) {
+          message.success(t('message.modified'));
+        }
         queryClient.invalidateQueries({ queryKey: ['userInfo'] });
       }
       return data?.code;
