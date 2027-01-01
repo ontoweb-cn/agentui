@@ -104,7 +104,7 @@
 | U1 UNMATCHED 核对 | ✅ | `mem_2195dd817a4832fa` → 郑策 `2df558a1…`（unified_id=1390901，team 别名桥回落 `ResolveUserID` 三键，kb-app `7c23155` + 单测）；回填脚本加 unified_id 分支重跑 → 3 行偏好（+2df558a1）；`2b0cdab…`=rag legacy superuser 登记不回填 |
 | U2 分支收敛 | ✅ | kb-app `main=simon=7c23155`（merge `9e8f7f1` + U1 fix，fast-forward 双推） |
 | U3 回滚演练 | ✅ | `rag` 开关（`b4da67b7`）→ sync/env/rollout/rag leg 200 → 翻回 `kbapp`（`75820a97`）→ sync/验证 |
-| U4 浏览器走查 | ⚠️ R6 | IAB 访问 `/setting/profile` 302 → Intellect-Auth 登录页（SSO 挡自动化，无凭据）；页签已 handoff 留人工登录后走查（清单见方案 §7.6.5） |
+| U4 浏览器走查 | ✅（用户登录后完成） | 生产 `/setting/profile`（Simon Gu）9 项走查全通过：用户名只读+提示、框宽对齐、时区弹窗「编辑时区」、Tokyo 保存→DB Asia/Tokyo、头像夹具直传→裁剪→顶栏/侧栏同步→DB data URL 2142 字符、密码 SSO 提示、语言切 English（本地化正确）→DB en、时区/语言/头像还原+刷新持久、审计 JSONL +6 条 PATCH。证据 `tests/e2e-tests/results/kbapp-profile/u4-prod/`（README+01..08.png） |
 | U5 登录语言同步 | ✅ | `use-login-request.ts` → `useUpdateProfile(true)` `PATCH /api/bff/auth/me`；`tsc` 0；相关 jest 16 例通过；commit `a288be96` |
 | 二 D1–D10 | ✅ | 方案 §6.3 决策记录 + `docs/ADR-D5-model-source-2027-01-01.md` |
 | 六 SEC-KBP-05 | ✅ | `PATCH /auth/me` Origin/Referer 允许来源校验（跨站 403）；auth.test 89 例全绿；commit `42ae24b6` |
