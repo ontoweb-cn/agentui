@@ -121,3 +121,10 @@
 ## 10. 九步闭环声明
 
 步骤 1 调研（`outline/kbapp-phase3-remaining-recon.md`，现状/缺口/设计/偏差）；步骤 2/3 手册↔代码检视并入 outline §2/§3 与细化方案；步骤 4 用例 `cases/kbapp-phase3-remaining/TC-PHASE3R.md`（31 条）；步骤 5 缺口编号 F-P3R-01..12 见 spec；步骤 6 实现落地（kb-app/rag-go/agentui/helm）；步骤 7 构建/vet/gofmt/门禁；步骤 8 回归（见 §3/§8）；步骤 9 文档/报告/记忆更新。未发版、切流与 P3-d1 前置见 R6-P3R-01/02/04。
+
+## 11. 提交位（2027-01-01）
+
+- kb-app：`1497c28`（main=simon，含合并 origin/main 503ee2e；功能提交 `c171163`）
+- rag-go：`87fe2555d`（main；补齐 `5503e8a19` 已删 `plugin_routes.go` 的注册清理，修复该提交的编译断裂）
+- agentui：`a9032e9a`（main=simon；P3-d3 删码 + 九步资产 + 细化方案状态）
+- 注：rag 仓库的 `git rm plugin_routes.go` 在共享工作区被并行会话提交 `5503e8a19` 一并带入（未带注册清理）；本批 `87fe2555d` 补全并验证 `CGO_ENABLED=0 go build ./...` 与 httpapi 测试全绿（记录在案，避免后续误判）。
