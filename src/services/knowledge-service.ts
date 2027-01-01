@@ -225,8 +225,11 @@ const kbService = {
   ...baseKbService,
   // share 态检索（/searchbots/retrieval_test）与 datasets/search 同族响应，
   // 走同一响应归一（F-GFU-01）。
-  retrievalTestShare: async (params?: any) => {
-    const response = await baseKbService.retrievalTestShare(params);
+  retrievalTestShare: async (params?: any, urlAppendix?: string) => {
+    const response = await baseKbService.retrievalTestShare(
+      params,
+      urlAppendix,
+    );
     return {
       ...response,
       data: normalizeRetrievalEnvelope(response?.data),

@@ -195,9 +195,12 @@ export interface ITestingChunk {
   image_id?: string;
   important_keywords?: string[];
   tag_kwd?: string[];
-  similarity?: number;
-  term_similarity?: number;
-  vector_similarity?: number;
+  // The three scores are always present in the contract response and every
+  // consumer multiplies them by 100 for display; keep them required so a
+  // missing score is a type error rather than a NaN at render time.
+  similarity: number;
+  term_similarity: number;
+  vector_similarity: number;
   positions?: number[][];
   document_metadata?: Record<string, any>;
   // Legacy aliases (older backend / rollback window).

@@ -8,11 +8,10 @@ import { useTranslate } from '@/hooks/common-hooks';
 import { useTestRetrieval } from '@/hooks/use-knowledge-request';
 import { ITestingChunk, ITestingDocument } from '@/interfaces/database/dataset';
 import {
-  chunkContent,
   chunkKey,
   normalizeDocAggs,
+  sanitizeChunkContent,
 } from '@/utils/retrieval-compat';
-import DOMPurify from 'dompurify';
 import { t } from 'i18next';
 import camelCase from 'lodash/camelCase';
 import { useMemo } from 'react';
@@ -93,14 +92,14 @@ export function TestingResult({
         {data.chunks?.length > 0 && !loading && (
           <>
             <section className="px-5 pb-5 flex flex-col gap-5 overflow-auto scrollbar-thin min-h-0">
-              {data.chunks?.map((x) => (
-                <article key={chunkKey(x)}>
+              {data.chunks?.map((x, index) => (
+                <article key={chunkKey(x, String(index))}>
                   <Card className="px-5 py-2.5 bg-transparent shadow-none">
                     <ChunkTitle item={x}></ChunkTitle>
                     <div
                       className="!mt-2.5 break-words whitespace-pre-wrap"
                       dangerouslySetInnerHTML={{
-                        __html: DOMPurify.sanitize(chunkContent(x)).trim(),
+                        __html: sanitizeChunkContent(x),
                       }}
                     />
                   </Card>

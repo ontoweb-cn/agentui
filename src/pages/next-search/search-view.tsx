@@ -15,9 +15,9 @@ import {
 import { IReference } from '@/interfaces/database/chat';
 import { cn } from '@/lib/utils';
 import {
-  chunkContent,
   chunkDocumentId,
   chunkDocumentName,
+  sanitizeChunkContent,
 } from '@/utils/retrieval-compat';
 import { isEmpty } from 'lodash';
 import { ListTree, Search, X } from 'lucide-react';
@@ -211,6 +211,7 @@ export default function SearchingView({
               {chunks?.length > 0 && (
                 <>
                   {chunks.map((chunk, index) => {
+                    const documentName = chunkDocumentName(chunk);
                     return (
                       <div key={index}>
                         <div className="w-full flex flex-col">
@@ -221,7 +222,7 @@ export default function SearchingView({
                               ></ImageWithPopover>
                             )}
                             <HighLightMarkdown>
-                              {chunkContent(chunk)}
+                              {sanitizeChunkContent(chunk)}
                             </HighLightMarkdown>
                           </div>
                           {(chunk as any).document_metadata &&
@@ -254,10 +255,8 @@ export default function SearchingView({
                               )
                             }
                           >
-                            <FileIcon
-                              name={chunkDocumentName(chunk)}
-                            ></FileIcon>
-                            {chunkDocumentName(chunk)}
+                            <FileIcon name={documentName}></FileIcon>
+                            {documentName}
                           </div>
                         </div>
                         {index < chunks.length - 1 && (

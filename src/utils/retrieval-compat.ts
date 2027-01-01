@@ -12,6 +12,7 @@
 // 并导出几个读取 helper 供组件按「契约字段优先、旧字段回退」取值。
 
 import type { ITestingDocument } from '@/interfaces/database/dataset';
+import DOMPurify from 'dompurify';
 
 type AnyRecord = Record<string, any>;
 
@@ -84,22 +85,19 @@ const normalizeDocAggEntry = (raw: AnyRecord): ITestingDocument => ({
 /**
  * doc_aggs 归一到数组：数组逐项归一；旧/镜像对象形状取 Object.values 后归一；
  * 其余空数组。前端按 .map / .find / .length 消费，对象形状会导致
- * p.map is not a function。
+ * p.map is not a function。条目里的 null/非对象原样保留（后续读字段安全）。
  */
 export const normalizeDocAggs = (raw: unknown): ITestingDocument[] => {
-  if (Array.isArray(raw)) {
-    return raw.map((entry) =>
-      entry && typeof entry === 'object'
-        ? normalizeDocAggEntry(entry as AnyRecord)
-        : (entry as ITestingDocument),
-    );
-  }
-  if (raw && typeof raw === 'object') {
-    return Object.values(raw as Record<string, AnyRecord>).map(
-      normalizeDocAggEntry,
-    );
-  }
-  return [];
+  const entries = Array.isArray(raw)
+    ? raw
+    : raw && typeof raw === 'object'
+      ? Object.values(raw as Record<string, unknown>)
+      : [];
+  return entries.map((entry) =>
+    entry && typeof entry === 'object'
+      ? normalizeDocAggEntry(entry as AnyRecord)
+      : (entry as ITestingDocument),
+  );
 };
 
 /** 归一检索响应的 data 载荷（chunks + doc_aggs）。 */
@@ -140,6 +138,15 @@ export const normalizeRetrievalEnvelope = (body: AnyRecord): AnyRecord => {
 /** 命中片段正文：契约字段 content 优先，旧字段 content_with_weight 回退。 */
 export const chunkContent = (chunk: AnyRecord | null | undefined): string =>
   pick(chunk?.content, chunk?.content_with_weight) ?? '';
+
+/**
+ * 命中片段正文的展示用 HTML：内容来自用户上传文档的解析结果（不可信输入），
+ * 任何按 HTML 渲染（rehypeRaw / dangerouslySetInnerHTML）前必须经此净化。
+ * DOMPurify 保留 <em> 高亮标记，移除脚本、iframe、事件属性等。
+ */
+export const sanitizeChunkContent = (
+  chunk: AnyRecord | null | undefined,
+): string => DOMPurify.sanitize(chunkContent(chunk)).trim();
 
 /** 命中片段所属文档 id：document_id 优先，doc_id 回退。 */
 export const chunkDocumentId = (chunk: AnyRecord | null | undefined): string =>

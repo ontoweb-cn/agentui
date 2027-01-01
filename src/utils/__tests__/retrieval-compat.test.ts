@@ -11,6 +11,7 @@ import {
   normalizeDocAggs,
   normalizeRetrievalChunk,
   normalizeRetrievalEnvelope,
+  sanitizeChunkContent,
 } from '../retrieval-compat';
 
 const newShapeChunk = {
@@ -127,6 +128,9 @@ describe('normalizeDocAggs / normalizeRetrievalEnvelope', () => {
     expect(normalizeDocAggs(undefined)).toEqual([]);
     expect(normalizeDocAggs(null)).toEqual([]);
     expect(normalizeDocAggs('bogus')).toEqual([]);
+    // Q7: 对象形状里的 null 条目不能抛异常
+    expect(() => normalizeDocAggs({ a: null })).not.toThrow();
+    expect(normalizeDocAggs({ a: null })).toEqual([null]);
   });
 
   it('成功信封：chunks 归一 + doc_aggs 数组化；其余字段与消息保持', () => {
@@ -164,5 +168,31 @@ describe('normalizeDocAggs / normalizeRetrievalEnvelope', () => {
     const weird = { code: 0, message: '', data: null };
     expect(normalizeRetrievalEnvelope(weird)).toBe(weird);
     expect(normalizeRetrievalEnvelope(undefined as any)).toBeUndefined();
+  });
+});
+
+describe('sanitizeChunkContent（S1：不可信文档内容进入 rehypeRaw 前净化）', () => {
+  it('保留 <em> 高亮，移除脚本 / iframe(srcdoc) / 事件属性', () => {
+    const out = sanitizeChunkContent({
+      content:
+        'alpha <em>beta</em> <script>alert(1)</script>' +
+        '<iframe srcdoc="<script>alert(2)</script>"></iframe>' +
+        '<img src="x" onerror="alert(3)">',
+    });
+    expect(out).toContain('<em>beta</em>');
+    expect(out).not.toContain('<script');
+    expect(out).not.toContain('<iframe');
+    expect(out).not.toContain('srcdoc');
+    expect(out).not.toContain('onerror');
+  });
+
+  it('旧字段 content_with_weight 同样净化；空输入返回空串', () => {
+    const out = sanitizeChunkContent({
+      content_with_weight: 'ok <em>x</em><script>bad()</script>',
+    });
+    expect(out).toContain('<em>x</em>');
+    expect(out).not.toContain('script');
+    expect(sanitizeChunkContent(undefined)).toBe('');
+    expect(sanitizeChunkContent({})).toBe('');
   });
 });
