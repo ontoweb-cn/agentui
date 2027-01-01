@@ -23,9 +23,10 @@ data:
   BFF_SSO_PROVIDERS: "wust-sso"
   # 渗透整改 4.4.19/4.4.29/4.4.20：出站 endpoint 主机白名单（逗号分隔，忽略端口）。
   # 覆盖 harness-backends 现有 endpoint（ai.wust.edu.cn / intellect-rag.intellect.svc
-  # .cluster.local）与 RAG_GO_RULES 全部分流主机（rag-go / rag-api / rag 旧面）。
+  # .cluster.local）及历史流向主机（rag-go / rag-api / rag 旧面，保留以兼容存量
+  # 配置与 KB_PLATFORM_RAG_URL 等直连腿；RAG_GO_RULES 已于 2027-01-01 退役）。
   # 未列出的主机（含任意私网/回环/元数据地址）在 wizard 探测、harness 写入与 proxy
-  # 出站三层一律拒绝；新增后端/规则前先在此登记主机。回滚=删除本键并滚动重启。
+  # 出站三层一律拒绝；新增后端前先在此登记主机。回滚=删除本键并滚动重启。
   BFF_ENDPOINT_ALLOWED_HOSTS: "ai.wust.edu.cn,intellect-rag.intellect.svc.cluster.local,intellect-rag-api.intellect.svc.cluster.local,intellect-rag-rag-go.intellect.svc.cluster.local,intellect-gateway.intellect.svc.cluster.local"
   BFF_SSO_EXCHANGE_TIMEOUT_MS: "10000"
   BFF_SSO_PROVIDER_CACHE_MS: "30000"

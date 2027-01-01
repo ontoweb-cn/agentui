@@ -1,10 +1,10 @@
-// D-T6-A01 回归：动态 admin 登录必须走 resolveRagBaseUrl（RULES 感知），
-// 不得绕表硬编码 python 基址——python 退场后硬编码即断链。
+// D-T6-A01 回归：动态 admin 登录必须走 resolveRagBaseUrl（统一单上游），
+// 不得绕表硬编码基址——RAG_GO_RULES 退役后统一认 INTELLECT_RAG_URL。
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fetchMock = vi.fn();
 
-describe('rag-token-provider doLogin RULES 感知基址', () => {
+describe('rag-token-provider doLogin 基址（INTELLECT_RAG_URL）', () => {
   beforeEach(() => {
     vi.resetModules();
     fetchMock.mockClear();
@@ -25,18 +25,16 @@ describe('rag-token-provider doLogin RULES 感知基址', () => {
     delete process.env.RAG_GO_RULES;
   });
 
-  it('auth 在 RULES 表内时登录打 Go 上游', async () => {
-    process.env.RAG_GO_RULES = '/api/v1/auth=http://127.0.0.1:9382';
+  it('登录打 INTELLECT_RAG_URL（生产=kb-app 门面）', async () => {
+    process.env.INTELLECT_RAG_URL = 'http://127.0.0.1:9382';
     const { ragTokenProvider } = await import('./rag-token-provider');
     await ragTokenProvider.login();
     const called = fetchMock.mock.calls[0]?.[0] as string;
     expect(called).toBe('http://127.0.0.1:9382/api/v1/auth/login');
   });
 
-  it('RULES 为空时回退 INTELLECT_RAG_URL', async () => {
-    // vitest 会加载 bff/.env(本地若干条),显式清空规则源才落到 INTELLECT_RAG_URL。
-    // (env-trim-2026-12-27 起规则单源 RAG_GO_RULES,旧双变量回退已删。)
-    process.env.RAG_GO_RULES = '';
+  it('RAG_GO_RULES 残留被忽略（仍打 INTELLECT_RAG_URL）', async () => {
+    process.env.RAG_GO_RULES = '/api/v1/auth=http://127.0.0.1:9999';
     const { ragTokenProvider } = await import('./rag-token-provider');
     await ragTokenProvider.login();
     const called = fetchMock.mock.calls[0]?.[0] as string;

@@ -92,18 +92,18 @@ export async function proxy(
   path: string,
   req: ProxyRequest,
 ): Promise<Response> {
-  // D10 路径级灰度分流(spec w1b §5.3):按上游路径前缀解析 origin,
-  // RAG_GO_RULES 为空时等价于原行为(租户级 ragBaseUrl → INTELLECT_RAG_URL)。
-  // C9：gkbt 走门面 /kb/platform/ 腿（不走 RAG_GO_RULES 前缀分流——platform 前缀
-  // 在门面是独立 location，故 origin 直接取租户 backend endpoint = 门面 origin）。
+  // 统一单上游（2027-01-01，RAG_GO_RULES 退役）：租户级 ragBaseUrl 优先，否则回落
+  // INTELLECT_RAG_URL（生产=kb-app 门面）。域级路由由 kb-app 门面 location 维护。
+  // C9：gkbt 走门面 /kb/platform/ 腿（platform 前缀在门面是独立 location，故 origin
+  // 直接取租户 backend endpoint = 门面 origin）。
   const upstreamPath = req.kbFacadeToken
     ? `/kb/platform/api/v1/${path}`
     : `/api/v1/${path}`;
   const origin = resolveRagBaseUrl(upstreamPath, req.ragBaseUrl);
   const url = `${origin}${upstreamPath}${req.query}`;
 
-  // 4.4.20：proxy 出站前对最终目标（含 RAG_GO_RULES 覆盖后的 origin）做主机
-  // 策略二次复核——不在白名单/私网目标一律不建立连接（抛出后由路由层 502）。
+  // 4.4.20：proxy 出站前对最终目标（含租户 endpoint 与回落 origin）做主机策略
+  // 二次复核——不在白名单/私网目标一律不建立连接（抛出后由路由层 502）。
   await assertEndpointAllowed(url);
 
   // 复制请求头,删除 host 与客户端可能注入的 X-Intellect-* / Authorization 头。

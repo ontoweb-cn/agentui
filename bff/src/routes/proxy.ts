@@ -168,8 +168,8 @@ proxyRoutes.all('/proxy/v1/*', async (c) => {
 
   // R5.1: chat 路由迁移到 Rust Gateway 的 410 短路已于 D-PYF-14 摘除
   // (pyexit-final 评审轮 2026-12-13)：rag-go 已挂完整 chats CRUD
-  // (chat_routes.go:39-58) 且 RAG_GO_RULES 的 /api/v1/chats→9382 生效，
-  // 410 会把已承接面挡在 RULES 之外（前端零调用方，审计见
+  // (chat_routes.go:39-58)，统一单上游（门面 → rag-go）下直接透传；
+  // 410 会把已承接面挡在转发链之外（前端零调用方，审计见
   // outline/pyf14-15-fixes-spec.md）。chat 子路径(chat/audio/speech,
   // chat/mindmap, chat/recommendation)本就透传，行为不变。
 

@@ -685,8 +685,8 @@ describe('proxy chats 410 摘除（D-PYF-14，pyf14-15-fixes 2026-12-13）', () 
   beforeEach(() => {
     vi.clearAllMocks();
     delete process.env.BFF_ENABLE_IMT_CANVAS_AGENTS;
-    // 4.4.20：RULES 指向 127.0.0.1 测试桩，显式白名单放行（见 outline 用例）
-    process.env.BFF_ENDPOINT_ALLOWED_HOSTS = '127.0.0.1';
+    // 4.4.20：出站主机白名单放行租户 rag endpoint（rag.test，统一单上游）
+    process.env.BFF_ENDPOINT_ALLOWED_HOSTS = 'rag.test';
     stores = createStores();
     fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
@@ -701,8 +701,7 @@ describe('proxy chats 410 摘除（D-PYF-14，pyf14-15-fixes 2026-12-13）', () 
     vi.restoreAllMocks();
   });
 
-  it('POST /proxy/v1/chats 不再 410：按 RULES 转发 rag-go（chats→9382）', async () => {
-    process.env.RAG_GO_RULES = '/api/v1/chats=http://127.0.0.1:9382';
+  it('POST /proxy/v1/chats 不再 410：转发租户 RAG endpoint（统一上游）', async () => {
     fetchMock.mockResolvedValue(
       new Response(JSON.stringify({ code: 0, data: { id: 'dlg-1' } }), {
         status: 200,
@@ -720,12 +719,11 @@ describe('proxy chats 410 摘除（D-PYF-14，pyf14-15-fixes 2026-12-13）', () 
     const body = await res.json();
     expect(body.code).toBe(0);
     expect(String(fetchMock.mock.calls[0][0])).toBe(
-      'http://127.0.0.1:9382/api/v1/chats',
+      'https://rag.test/api/v1/chats',
     );
   });
 
   it('GET /proxy/v1/sessions 同样放行（不再 410）', async () => {
-    process.env.RAG_GO_RULES = '/api/v1/chats=http://127.0.0.1:9382';
     fetchMock.mockResolvedValue(
       new Response(JSON.stringify({ code: 0, data: [] }), {
         status: 200,

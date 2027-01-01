@@ -777,6 +777,12 @@ CREATE INDEX IF NOT EXISTS idx_kb_user_preferences_updated_at ON kb_user_prefere
 
 **评审整改（2027-01-01，REVIEW-phase3a-p2）**：质量+安全评审（P0=0，P1×2，P2×13，P3×6）后完成整改并复跑门禁全绿——① SEC-P3A-01 `memAdminAuth` 与 mem-server `protectAdmin` 同口径（配独立管理钥匙后仅认该钥匙、业务钥匙 401；`KB_MEM_ADMIN_KEY`/`MEM_ADMIN_KEY` 链；常量时间比较）；② SEC-P3A-02/03/04/05 memory 转发统一 helper（路径 id 正则+PathEscape、上游错误仅日志不回显、forgotten/index-delete/batch-delete 写 adminaudit JSONL `WriteAdminAction`）；③ SEC-P3A-06 取消改为动作路由 `POST /api/v1/admin/kb/tasks/{task_id}/cancel`（`Canceller` 接口，不伪造 Execution；提交路径移除 cancel）；④ SEC-P2-01..06 rag offboard 脱离请求上下文+写超时+审计；kb-app offboard `Drain` 互斥+done 行重入队+异步钩子+死信；reconcile 只读 GET + `POST /identity/reconcile/apply` + 安全阈值（live=0/孤儿>半数拒）；subtle 常量时间；⑤ QA-P2-01/02、QA-P3A-01..07 全部处理。未关闭登记：SEC-P3A-07（U18-b 接线属 Phase 4 下一 WP）。整改详见 `tests/e2e-tests/reports/REVIEW-phase3a-p2-2027-01-01.md` §6。
 
+
+### 7.8 Phase 3 其余工作包与路由/基址环境变量收口（2027-01-01，v1.7）
+
+- **Phase 3 其余 12 WP 落地**（详见 `docs/phase3-4-implementation-plan-2027-01-01.md` §3/§9、`REPORT-phase3-remaining-2027-01-01.md`）：kb-app 新增 `internal/adminsystem`（P3-a4 系统运行配置 6 路由）、`internal/chatchannel`（P3-b1）、`internal/connectors`（P3-b2：6 配置面直写共享表 + 11 执行腿代理回 rag-go）、`internal/langfuse`（P3-b3：SSRF 守卫+不回显 secret）、`internal/modelcenter`（P3-c1/c2：模型中心 4 表直写直读 + 连接测试等验证腿代理，ADR-D5 无新表）；U22 `GET /internal/v1/offboard/queue` + Drain 日志指标；helm `env.yaml` modelGateway 派生 `KB_PLATFORM_DEFAULT_*_MDL`（P3-c3）；rag-go 删 `plugin_routes.go`（P3-d2）；agentui 删 legacy 死页面（P3-d3）；P3-a5 运维手册成文（`kb-app docs/2027-01-01-mem-admin-internalization-runbook.md`）；P3-d1 盘点完成（生产 `RAG_GO_ADMIN_ROUTES=minimal` 即退役态，full 实现删码待 U6 上产+对拍）。
+- **环境变量收口**（`REPORT-rag-env-consolidation-2027-01-01.md`）：`RAG_GO_RULES` 退役（BFF/Vite/nginx 单上游 + 静态 `/api/v1/*` 回环；管理面路由归 kb-app 门面 `facade.kbManagementPathRegex`）；`KB_RAG_API_BASE` 退役（kb-app `config.RagAPIBase` 由既有 `KB_RAG_SHELL_URL` 导入，缺省回落 `KB_OFFBOARD_RAG_URL` → catalog `kind=rag` 在线实例；values 同值替换）。
+
 ---
 
 ## 8. 证据索引（关键文件）
@@ -804,3 +810,4 @@ CREATE INDEX IF NOT EXISTS idx_kb_user_preferences_updated_at ON kb_user_prefere
 | v1.4 | 2027-01-01 | 按用户「U1–U4 + 一至六逐项实施」指令：§6.3 追加 D1–D10 决策记录（采纳推荐默认；D5 另见 `docs/ADR-D5-model-source-2027-01-01.md`）；§7.6.4 追加收尾执行（U1 回填修正/UNMATCHED 核对、U2 分支收敛 main=simon=7c23155、U3 回滚演练、U5 登录语言同步走 BFF）；SEC-KBP-05 Origin/Referer 校验落地 |
 | v1.5 | 2027-01-01 | Phase 2（U6–U13）实现落地：新增 §7.6.6 实施记录（U6 offboarding 级联 kb-app internal/offboard + rag `/internal/v1/users/offboard` + 持久队列 `kb_offboard_queue` + 开关 `KB_OFFBOARD_ENABLED` 默认 off；U7 Reconcile 报告/`apply` + `/internal/v1/identity/reconcile`；U8 tenantapi/searchapp 读迁 identity_user；U9 写面冻结 `KB_LEGACY_IDENTITY_ADMIN`；U10 `/internal/v1/identity/sync/*`；U11 旧入口跳 UID 门户；U12 KB 入口 key 命名；U13 D7 规划）；提交 kb-app c63f10a / rag e513f3b2b / agentui 0c6f6750 |
 | v1.6 | 2027-01-01 | Phase 3–4 细化方案成文（`docs/phase3-4-implementation-plan-2027-01-01.md`：P3-a–d + U18–U22 共 14 WP，含接口/形态/开关/验收/工期/回滚/风险）+ 首批落地（§7.7：P3-a1 memory admin 缺口路由、P3-a2 MEM_ADMIN_KEY 接线、P3-a3 adminkb rag cancel、U18-a uid kb-app 应用契约） |
+| v1.7 | 2027-01-01 | Phase 3 其余 12 WP 落地（adminsystem/chatchannel/connectors/langfuse/modelcenter + U22 + P3-c3 helm 派生 + P3-d2/d3 清理，§7.8）；环境变量收口：`RAG_GO_RULES` 与 `KB_RAG_API_BASE` 退役（kb-app 门面 `kbManagementPathRegex` + 既有 `KB_RAG_SHELL_URL` 导入）；报告 `REPORT-phase3-remaining-2027-01-01.md`、`REPORT-rag-env-consolidation-2027-01-01.md` |

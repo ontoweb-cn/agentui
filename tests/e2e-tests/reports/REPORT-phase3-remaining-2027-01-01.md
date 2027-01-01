@@ -128,3 +128,10 @@
 - rag-go：`87fe2555d`（main；补齐 `5503e8a19` 已删 `plugin_routes.go` 的注册清理，修复该提交的编译断裂）
 - agentui：`a9032e9a`（main=simon；P3-d3 删码 + 九步资产 + 细化方案状态）
 - 注：rag 仓库的 `git rm plugin_routes.go` 在共享工作区被并行会话提交 `5503e8a19` 一并带入（未带注册清理）；本批 `87fe2555d` 补全并验证 `CGO_ENABLED=0 go build ./...` 与 httpapi 测试全绿（记录在案，避免后续误判）。
+
+## 12. 追加（2027-01-01）：§7 开关矩阵被环境变量收口取代
+
+- 依据用户指令「根据上面的分析，完善代码，删除这两个环境变量」，`RAG_GO_RULES` 与 `KB_RAG_API_BASE` 已退役：
+  - §7 里的 BFF `RAG_GO_RULES` 管理面切流开关 → 改由 kb-app 门面 `facade.kbManagementPathRegex` 承担（`helm/values-aiwust.yaml` + `helm/templates/facade-configmap.yaml`）；回滚=从该 regex 删前缀/回滚镜像。
+  - kb-app 出站 rag-go 基址 `KB_RAG_API_BASE` → 改由既有 `KB_RAG_SHELL_URL` 导入（values 同值替换；`config.RagAPIBase` 回落链 `KB_RAG_SHELL_URL` → `KB_OFFBOARD_RAG_URL` → catalog rag 实例）。
+- 详见 `tests/e2e-tests/reports/REPORT-rag-env-consolidation-2027-01-01.md`。

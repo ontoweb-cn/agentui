@@ -683,12 +683,9 @@ authRoutes.post('/auth/login', async (c) => {
     );
   }
 
-  // 社区版:透传到 intellect-rag /api/v1/auth/login
-  // D-PYF-07 (pyexit-final 2026-12-12): 社区腿改 RULES 感知——RAG_GO_RULES 的
-  // /api/v1/auth 条目把登录链切 rag-go（withIdentity 含 itsdangerous 通道，
-  // 同钥同列，Python 签发的旧会话令牌同样可解析）；未配置规则时回落
-  // INTELLECT_RAG_URL（旧行为）。原「刻意不走 RULES」注释的前提
-  // （rag-go 只认身份头）已随 api-token 通道与其 dangerous 通道收编失效。
+  // 社区版:透传到 intellect-rag /api/v1/auth/login（统一单上游：INTELLECT_RAG_URL，
+  // 生产=kb-app 门面 → rag-go；rag-go 登录链含 itsdangerous 通道，同钥同列，
+  // Python 签发的旧会话令牌同样可解析）。
   const ragBaseUrl = resolveRagBaseUrl('/api/v1/auth/login');
 
   let resp: Response;

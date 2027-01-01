@@ -21,14 +21,8 @@ envsubst '${BFF_PORT} ${FRONTEND_PORT} ${WARGAME_UPSTREAM} ${RAG_API_UPSTREAM}' 
   < /etc/nginx/http.d/source.conf.template \
   > /etc/nginx/http.d/default.conf
 
-# D10 路径级灰度分流（与生产镜像保持一致）
-export RAG_GO_UPSTREAM="${RAG_GO_UPSTREAM:-}"
-export RAG_GO_PREFIXES="${RAG_GO_PREFIXES:-}"
-if [ -x /usr/local/bin/gen-go-split.sh ]; then
-  /usr/local/bin/gen-go-split.sh > /etc/nginx/http.d/go-split.conf
-else
-  : > /etc/nginx/http.d/go-split.conf
-fi
+# 2027-01-01：RAG_GO_RULES 逐前缀分流退役——/api/v1/* 的回环/直通规则已静态写入
+# source.conf 模板（与生产 default.conf 同口径），启动不再生成 go-split.conf。
 
 # 前端与 BFF 都从源码运行；npm ci 已把 bin 放在根 node_modules/.bin。
 PATH="/app/node_modules/.bin:/app/bff/node_modules/.bin:$PATH"

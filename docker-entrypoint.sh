@@ -25,15 +25,8 @@ envsubst '${INTELLECT_RAG_HOST} ${PYTHON_API_PORT} ${KB_PLATFORM_ADMIN_PORT} ${B
   < /etc/nginx/http.d/default.conf.template \
   > /etc/nginx/http.d/default.conf
 
-# D10 路径级灰度分流(spec w1b §5.2):生成 nginx go-split.conf。
-# 空列表 → 生成空文件(默认态,流量全走 Python);非法/禁用前缀 → 生成器
-# 以非 0 退出,set -e 使容器启动失败(fail fast,不进入半切换状态)。
-# env-trim-m-2026-12-27:单源 RAG_GO_RULES(旧 RAG_GO_PREFIXES/UPSTREAM 导出已删)。
-if [ -x /usr/local/bin/gen-go-split.sh ]; then
-  /usr/local/bin/gen-go-split.sh > /etc/nginx/http.d/go-split.conf
-else
-  : > /etc/nginx/http.d/go-split.conf
-fi
+# 2027-01-01：RAG_GO_RULES 逐前缀分流退役——/api/v1/* 回环 BFF 的静态规则已写入
+# default.conf 模板，启动时不再生成 go-split.conf。
 
 # Start BFF in background
 cd /app/bff && node dist/index.mjs &

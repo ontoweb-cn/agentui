@@ -157,9 +157,9 @@ BFF 的后端注册表 `/app/data/harness-backends.json` 是 **PVC 运行时文�
 运维写入（2026-12-05 起，`bff-tenants.json` 把默认租户 0 绑到 backend `endpoint` → `ragBackendId: endpoint-rag`）。
 **不在 Git ≠ 不需要版本管理**——本目录的 `harness-backends.prod.reference.json` 是生产注册表的权威参考副本。
 
-- `/proxy/v1/*` 中未被 `RAG_GO_RULES` 命中的前缀（tenants/providers/chat-channels/mcp/servers/files 等）
-  以上表中 `ragBackendId` 指向的 RAG 后端 `endpoint` 为上游；命中规则的前缀（system/models/datasets/chats/
-  connectors/users）直连 rag-go，与该文件无关。endpoint 指向不可达地址时表现为 BFF 日志
+- 2027-01-01 起 `RAG_GO_RULES` 已退役，`/proxy/v1/*` 全部以上表中 `ragBackendId` 指向的 RAG 后端
+  `endpoint` 为唯一上游（生产=`http://intellect-rag.intellect.svc.cluster.local/intellect-kb`，即 kb-app
+  门面；域级分流由门面 location 维护）。endpoint 指向不可达地址时表现为 BFF 日志
   `[proxy] ERROR … - fetch failed (Xms)` + 对外 502。
 - **事故记录（2026-12-11）**：kb-suite ns 迁移（intellect-rag → intellect，旧 ns 删除）后，该文件仍指
   `http://intellect-rag.intellect-rag.svc.cluster.local/intellect-kb`（旧 ns FQDN，NXDOMAIN），全日

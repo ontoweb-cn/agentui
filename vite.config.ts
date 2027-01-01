@@ -53,10 +53,9 @@ function resolveMinify(value: string | undefined): MinifyValue {
 export default defineConfig(({ mode }) => {
   // Load env from .env file (also loads .env.local, .env.[mode], .env.[mode].local)
   const env = loadEnv(mode, process.cwd(), '');
-  // F-ER-04d: RAG_GO_RULES 的真源在 bff/.env（BFF 与 docker gen-go-split 共用），
-  // 根目录 .env 没有——补一份 bff 目录的 env 读取，未设置时回落空（旧行为）。
-  const bffEnv = loadEnv(mode, path.resolve(process.cwd(), 'bff'), '');
-  const ragGoRulesRaw = env.RAG_GO_RULES || bffEnv.RAG_GO_RULES || '';
+  // 2027-01-01：RAG_GO_RULES 逐前缀分流表退役——dev 代理与 BFF 同口径，只认
+  // 单一 ragUrl（INTELLECT_RAG_URL 或 API_HOST:PYTHON_API_PORT）。路由归属由
+  // kb-app 门面（helm facade）统一维护。
 
   // Backend proxy targets (configurable via env for remote/local dev)
   const apiHost = env.API_HOST || 'localhost';
@@ -64,34 +63,6 @@ export default defineConfig(({ mode }) => {
   const ragUrl = (
     env.INTELLECT_RAG_URL || `http://${apiHost}:${pythonApiPort}`
   ).replace(/\/+$/, '');
-  // F-ER-04d (e2erecheck 2026-12-12): RAG_GO_RULES 前缀分流——与 BFF
-  // (rag-base-url.ts) 和 docker gen-go-split.sh 同源同格式：
-  //   /api/v1/system=http://127.0.0.1:9382,/api/v1/agents=http://127.0.0.1:9381,...
-  // 命中前缀的 /api、/v1 请求直送对应 Go 上游；未命中保持 ragUrl（Python）
-  // 旧行为。未设置该 env 时本段为空数组，完全等于修复前的 dev 旁路口径。
-  const ragGoProxy = ragGoRulesRaw
-    .split(',')
-    .map((rule) => rule.trim())
-    .filter(Boolean)
-    .map((rule) => {
-      const idx = rule.indexOf('=');
-      if (idx <= 0) return null;
-      const context = rule.slice(0, idx).trim();
-      const target = rule
-        .slice(idx + 1)
-        .trim()
-        .replace(/\/+$/, '');
-      if (!context || !target) return null;
-      return { context, target };
-    })
-    .filter(
-      (rule): rule is { context: string; target: string } => rule !== null,
-    )
-    .sort((a, b) => b.context.length - a.context.length)
-    .map(({ context, target }) => [
-      context,
-      { target, changeOrigin: true, ws: true },
-    ]);
   // admin 整段走 BFF（P2-9），Flask 地址由 BFF 的 INTELLECT_ADMIN_URL 决定，
   // dev 侧不再需要 KB_PLATFORM_ADMIN_PORT（旧名 PYTHON_ADMIN_PORT）。
   const wargamePort = env.WARGAME_PORT || '9385';
@@ -267,9 +238,7 @@ export default defineConfig(({ mode }) => {
       ws: true,
       rewrite: (path: string) => path.replace(/^\/api\/v1\/wargame/, '/api/v1'),
     },
-    // F-ER-04d: RAG_GO_RULES 命中前缀 → Go 上游（置于 /api、/v1 catch-all 之前；
-    // /api/v1/admin、/api/bff 等 BFF 专属条目在上文，优先级不受影响）。
-    ...Object.fromEntries(ragGoProxy),
+    // 2027-01-01：RAG_GO_RULES 逐前缀代理表已退役——统一走下方 /api、/v1 → ragUrl。
     '/api': {
       target: ragUrl,
       changeOrigin: true,

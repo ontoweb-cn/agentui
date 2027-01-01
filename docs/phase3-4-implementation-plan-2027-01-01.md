@@ -83,6 +83,8 @@
 
 ## 5. 开关与回滚矩阵
 
+> 2027-01-01 追加：`RAG_GO_RULES` 已于本日退役（BFF/Vite/nginx 静态化，管理面路由改由 kb-app 门面 `facade.kbManagementPathRegex` 承担）；`KB_RAG_API_BASE` 退役（出站 rag-go 基址由既有 `KB_RAG_SHELL_URL` 导入）。下表“RAG_GO_RULES 前缀”各行按同义改读为「门面 `kbManagementPathRegex` 管理面前缀」（回滚=从 regex 删前缀并滚动 combined）。详见 §10。
+
 | 域 | 开关 | 默认 | 回滚方式 |
 |---|---|---|---|
 | 模型配置（P3-c） | BFF `RAG_GO_RULES` prefix `/api/v1/providers`、`/api/v1/models` → kb-platform | 现网 rag-go | 改回 rag-go 前缀 + 滚动 Pod |
@@ -139,3 +141,11 @@
 - 部署项/待前置：P3-a5 运维手册已成文（`kb-app docs/2027-01-01-mem-admin-internalization-runbook.md`，`MEM_ADMIN_KEY` 两侧注入待窗口）；P3-d1 生产 `RAG_GO_ADMIN_ROUTES=minimal` 即退役态，full 实现删除待 U6 上产+对拍。
 - 开关矩阵（发版窗口）：见 `REPORT-phase3-remaining-2027-01-01.md` §7（逐域前缀 → `/intellect-kb/kb/admin`；先 b1→b3→a4→c→b2 单域灰度；`/api/v1/system/{ping,version,healthz,config}` 保留 rag-go；OAuth 回调仍由门面白名单直指 rag-go）。
 - 本批偏差/R6：`REPORT-phase3-remaining-2027-01-01.md` §9（R6-P3R-01..10；未发版未切流、代理腿依赖 `KB_RAG_API_BASE`、P3-c3 裸模型名形态、Langfuse 不回显等）。
+
+## 10. 环境变量收口（`RAG_GO_RULES` + `KB_RAG_API_BASE` 退役，2027-01-01）
+
+- 分析结论（代码+生产核对）：`RAG_GO_RULES` 生产 32 条规则上游全部同一门面 origin（= `INTELLECT_RAG_URL` = 租户 rag endpoint）→ 路由 no-op，域级路由在 kb-app 门面 location；`KB_RAG_API_BASE` 为 kb-app 出站直连 rag-go 基址且无回落链。
+- agentui：`bff/src/utils/rag-base-url.ts` 单上游化；`vite.config.ts` 去 RULES 动态代理；`nginx/default.conf`/`nginx/source.conf` 静态分流（`/api/v1/auth`、`/api/v1/system/version` 直通 `RAG_API_UPSTREAM`，其余 `/api/v1/` 回环 BFF `/proxy/v1/`）；删 `docker/gen-go-split.sh` + entrypoint/Dockerfile 清理；`deploy/k8s/agentui.yaml` 删除 `RAG_GO_RULES` env。
+- kb-app：`config.RagAPIBase` = `KB_RAG_SHELL_URL` → `KB_OFFBOARD_RAG_URL`（不再读 `KB_RAG_API_BASE`），server 侧空值再回落 catalog `kind=rag` 在线实例；`helm/values-aiwust.yaml` 用 `KB_RAG_SHELL_URL` 同值替换 `KB_RAG_API_BASE`，并新增 `facade.kbManagementPathRegex`；`helm/templates/facade-configmap.yaml` 新增管理面 regex location（OAuth callback 在更前，仍直连 rag-go）。
+- 新增回归：agentui BFF vitest（1861 全绿）+ nginx -t/功能路由 11/11 + type-check rc=0；kb-app go-gate rc=0 + 新 helm 断言 `kb-management-facade-helm-assert.sh` 8/8 + 既有 rag-auth 7/7 / model-gateway 22+4 / kb-legs ALL PASS。
+- 报告：`tests/e2e-tests/reports/REPORT-rag-env-consolidation-2027-01-01.md`（R6-ENV-01..08）。

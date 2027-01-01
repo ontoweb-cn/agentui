@@ -413,7 +413,8 @@ async function reconcileKbCatalog(
   return wrote;
 }
 
-// kb 三表上游根地址(直连 rag-go,与 RAG_GO_RULES 的 providers 路由同源)。
+// kb 三表上游根地址（直连 rag-go；模型中心管理面已迁 kb-app，此腿保留服务端
+// 同步的直连语义，独立于 BFF 的统一单上游）。
 function RAG_BASE_PLACEHOLDER(): string {
   return (
     process.env.AISTACK_SYNC_KB_RAG_BASE_URL?.trim().replace(/\/+$/, '') ||

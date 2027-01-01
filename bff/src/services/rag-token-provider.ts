@@ -106,8 +106,8 @@ class RagTokenProvider {
 
     console.log(`[rag-token] Logging into intellect-rag as ${email}...`);
     const encryptedPassword = encryptPassword(password);
-    // D-T6-A01：auth 前缀已在 RAG_GO_RULES（→rag-go 9382，其登录链含 RSA 全套），
-    // 动态登录不得绕 RULES 直指 python——python 退场后该硬编码即断链。
+    // D-T6-A01：动态 admin 登录走统一单上游（INTELLECT_RAG_URL / 门面，其登录链含
+    // RSA 全套）——不得硬编码基址，python 退场后硬编码即断链。
     const loginBase =
       resolveRagBaseUrl('/api/v1/auth/login') || getRagBaseUrl();
     const response = await fetch(`${loginBase}/api/v1/auth/login`, {

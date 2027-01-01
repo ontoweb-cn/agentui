@@ -82,7 +82,6 @@ describe('proxy 预览响应安全头（4.4.28）', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv('BFF_ENABLE_IMT_CANVAS_AGENTS', 'true');
-    delete process.env.RAG_GO_RULES;
     delete process.env.BFF_ENDPOINT_ALLOWED_HOSTS;
     fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
@@ -174,10 +173,9 @@ describe('proxy 出站二次复核（4.4.20）', () => {
     vi.restoreAllMocks();
   });
 
-  it('RULES 指向白名单外私网主机 → 502 且不调用 fetch', async () => {
+  it('租户 endpoint 指向白名单外私网主机 → 502 且不调用 fetch', async () => {
     vi.stubEnv('BFF_ENDPOINT_ALLOWED_HOSTS', 'allowed.test');
-    vi.stubEnv('RAG_GO_RULES', '/api/v1/datasets=http://10.0.0.9:9382');
-    const app = createTestApp(createStores());
+    const app = createTestApp(createStores('http://10.0.0.9:9382'));
     const res = await app.request('/proxy/v1/datasets');
     expect(res.status).toBe(502);
     const calledUrls = fetchMock.mock.calls.map((c) => String(c[0]));
@@ -188,7 +186,6 @@ describe('proxy 出站二次复核（4.4.20）', () => {
 
   it('白名单内主机正常出站', async () => {
     vi.stubEnv('BFF_ENDPOINT_ALLOWED_HOSTS', 'allowed.test');
-    vi.stubEnv('RAG_GO_RULES', '/api/v1/datasets=http://allowed.test:9382');
     mockFetch(
       fetchMock,
       () =>
@@ -197,7 +194,7 @@ describe('proxy 出站二次复核（4.4.20）', () => {
           headers: { 'Content-Type': 'application/json' },
         }),
     );
-    const app = createTestApp(createStores());
+    const app = createTestApp(createStores('http://allowed.test:9382'));
     const res = await app.request('/proxy/v1/datasets');
     expect(res.status).toBe(200);
     expect(

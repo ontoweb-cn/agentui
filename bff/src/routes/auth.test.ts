@@ -132,7 +132,6 @@ describe('auth 路由 (P4b US1)', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     delete process.env.BFF_RAG_SERVICE_TOKEN;
-    delete process.env.RAG_GO_RULES;
     delete process.env.BFF_PROFILE_SOURCE;
     delete process.env.BFF_PROFILE_WRITE;
     delete process.env.KB_PLATFORM_URL;
