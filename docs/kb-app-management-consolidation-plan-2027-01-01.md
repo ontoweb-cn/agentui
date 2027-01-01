@@ -758,6 +758,22 @@ CREATE INDEX IF NOT EXISTS idx_kb_user_preferences_updated_at ON kb_user_prefere
 
 **待发版（Phase 2 生效所需）**：kb-app **v0.42.49**（含 U6–U10 + 前批 U1/U2 及并行 model-gateway）+ rag-go 同列 v0.42.49（offboard 端点，需同 tag 四仓列车）+ agentui **v0.8.28**（U11 跳转 + 前批 U5/SEC-KBP-05）。
 
+
+### 7.7 Phase 3–4 细化方案与首批落地（v1.6，2027-01-01）
+
+**细化方案成文**：`docs/phase3-4-implementation-plan-2027-01-01.md`（v1.0）——把 P3-a–d 与 U18–U22 拆为 14 个工作包（WP），逐项给出目标接口、实现形态（A/B）、开关/灰度、验收、依赖、工期、回滚与风险；含实施顺序（4 个波次 + Phase 4 并行）、开关与回滚矩阵、验收用例矩阵（AC-MIG/P3A/P3C/P4）。
+
+**本批已落地（代码+测试+门禁全绿）**
+
+| WP | 实现 | 验收 |
+|---|---|---|
+| **P3-a1** 记忆管理缺口 | kb-app `internal/memory`：新增 `DELETE /api/v1/admin/messages/:memory_id/forgotten`（→ mem `PurgeForgotten`，data `{purged}`）、`GET /api/v1/admin/tasks`（转发 tenant_id/memory_id/state/limit/offset；items/total + `X-Total-Count`）、`GET /api/v1/admin/tasks/:task_id`（上游 404 → 业务码 404、上游 400 → 400）；沿用 `memAdminAuth` 门控 | `admin_tasks_test.go` 3 例 PASS（转发路径/查询/信封/404 映射） |
+| **P3-a2** `MEM_ADMIN_KEY` 接线 | `MemAdminKey()` 链 = `KB_MEM_ADMIN_KEY` → `MEM_ADMIN_KEY`（与 mem-server 同名可单配）；`memAdminAuth` 入站接受独立管理钥匙（AdminAPIKey 或 MemAdminKey 任一；皆空维持 parity / `KB_PLATFORM_MEM_ADMIN_STRICT=1` 503） | `admin_tasks_test.go` 2 例 + 既有 key 矩阵/专用钥匙测试全绿 |
+| **P3-a3** 任务取消接 adminkb | `allowedOperations["rag"] += "cancel"`；`RagAdapter.ValidateParams` cancel 分支（task_id+tenant_id+user_id）；`RagAdapter.submitCancel` → rag `POST /api/v1/tasks/{task_id}/cancel`（代租户身份头）→ Execution `state=canceled`；404→ErrNotFound(40401)、4xx→ErrRejected、5xx→ErrUnavailable | `rag_dsl_adapter_test.go` 新增 `TestRagAdapterCancel`/`TestRagAdapterCancelNotFound` PASS |
+| **U18-a** uid kb-app 应用契约 | `intellect-uid` `appContractRegistry` 增 `kb-app` 契约：`platform-admin`（kb-app 平台管理员，platform 档不可直授，IdP Role 壳 `kb-app-platform-admin`）、`ops-read`（运维只读，platform 档）；`GET /api/app-contracts` 契约数 2→3 | `TestListAppContracts` 更新（排序 ai-devops/aistack/kb-app + kb-app 2 perms platform/non-assignable）+ `TestAppContractRegistry_AllContractsValid/kb-app` PASS；`go test ./internal/app ./internal/api` 全绿 |
+
+**下一批（按细化方案 §4 波次）**：波次1 P3-a4 系统运行配置/P3-a5 mem admin 内网/U22 观测；波次2 P3-b1/b3/b2；波次3 P3-c1/c2/c3（模型中心适配层，遵守 ADR-D5）；波次4 P3-d1/d2/d3（退役，前置=U6 上产+对拍）；并行 U18-b/U19/U20/U21。
+
 ---
 
 ## 8. 证据索引（关键文件）
@@ -784,3 +800,4 @@ CREATE INDEX IF NOT EXISTS idx_kb_user_preferences_updated_at ON kb_user_prefere
 | v1.3 | 2027-01-01 | 代码质量与安全评审完成并两轮整改闭环：新增 §7.6（评审整改轮：P1×2 + P2×11 修复落地、SEC/QA 登记项、Phase 1 上线运维检查单含令牌同值/回填/审计/回滚）；§7.5.1 同步 avatar 白名单、请求体上限、审计 JSONL、401→502、语言菜单统一、ProfileUpdatePayload 类型收窄 |
 | v1.4 | 2027-01-01 | 按用户「U1–U4 + 一至六逐项实施」指令：§6.3 追加 D1–D10 决策记录（采纳推荐默认；D5 另见 `docs/ADR-D5-model-source-2027-01-01.md`）；§7.6.4 追加收尾执行（U1 回填修正/UNMATCHED 核对、U2 分支收敛 main=simon=7c23155、U3 回滚演练、U5 登录语言同步走 BFF）；SEC-KBP-05 Origin/Referer 校验落地 |
 | v1.5 | 2027-01-01 | Phase 2（U6–U13）实现落地：新增 §7.6.6 实施记录（U6 offboarding 级联 kb-app internal/offboard + rag `/internal/v1/users/offboard` + 持久队列 `kb_offboard_queue` + 开关 `KB_OFFBOARD_ENABLED` 默认 off；U7 Reconcile 报告/`apply` + `/internal/v1/identity/reconcile`；U8 tenantapi/searchapp 读迁 identity_user；U9 写面冻结 `KB_LEGACY_IDENTITY_ADMIN`；U10 `/internal/v1/identity/sync/*`；U11 旧入口跳 UID 门户；U12 KB 入口 key 命名；U13 D7 规划）；提交 kb-app c63f10a / rag e513f3b2b / agentui 0c6f6750 |
+| v1.6 | 2027-01-01 | Phase 3–4 细化方案成文（`docs/phase3-4-implementation-plan-2027-01-01.md`：P3-a–d + U18–U22 共 14 WP，含接口/形态/开关/验收/工期/回滚/风险）+ 首批落地（§7.7：P3-a1 memory admin 缺口路由、P3-a2 MEM_ADMIN_KEY 接线、P3-a3 adminkb rag cancel、U18-a uid kb-app 应用契约） |
