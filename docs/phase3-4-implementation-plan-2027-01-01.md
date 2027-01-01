@@ -178,3 +178,12 @@
 - 门禁：kb-app `go-gate` **rc=0**（lint 0、race 9 包、os_getenv 117/79 未增长、server.go 1424 行）；uid `internal/app`+`internal/api` 全绿；agentui type-check rc=0、BFF vitest 115 files/1863 PASS、portal jest 18 suites/243 PASS；Grafana JSON 校验通过。
 - 提交位：kb-app `0a68ccb` + 合并 `b57ca86`（main=simon）；uid `1b30614` + 合并 `2495492`（main）；agentui `ef479459`（main=simon）；rag `83651a401`（main，docs）。
 - R6：`REPORT-phase4-2027-01-01.md` §4（R6-P4-01..09：未发版、U18-b 生产前置、U20 遗留 API-only、旧控制台保留、sync-back 下版移除、U22 模板未 apply、测试边界、rag 仅 docs）。
+
+
+## 14. Phase 4 评审整改（2027-01-01，REVIEW-phase4-2027-01-01）
+
+- 用户令「根据评审意见修复代码，完善方案」；逐条权威处置见 `tests/e2e-tests/reports/REVIEW-phase4-2027-01-01.md` §5（P0=0/P1=0/P2×2/P3×15 → P2 全修、P3 修复 11/接受注记 4）。
+- **P2**：SEC-P4-01 `ops-read` 改封闭只读路由白名单（`internal/admin/dual.go`：`version`/`log_levels`/`configs`/`services`/`services/{id}` 的 GET/HEAD；`users`、`users/{email}/keys`、`variables`、`environments`、`sandbox/*`、`kb/executions`、`files/shares`、`/admin/v1/*`、路径穿越、OPTIONS 均拒绝）；QA-P4-01 `AdminAuthorizedLayout` 接受 uid kb-app 权限点会话（探针 `/api/bff/uid/api/me`）+ 门户 `kbApp` 入口按 `IS_ENTERPRISE` 过滤 `monitoring`。
+- **P3 代码修复**：uidperm `CheckRedirect` 拒绝重定向（SEC-P4-02）；负缓存 5s + uid 端点 `syncLimiter`（SEC-P4-03）；合成凭证 `IsSuperuser=false`/`AuthProvider=uid-assertion`（SEC-P4-05）；`isReadMethod` 去 OPTIONS（SEC-P4-07）；`project-detail` 人员加载条件含 `canTransferOwner`（QA-P4-02）；`legacyAdminLoginGate` 单测 + TC/REPORT 计数更正（QA-P4-03）；`RequireAdminSession` 复用 `authenticateAdminSession`（QA-P4-04）；obs 队列读取失败日志 + `kb_offboard_queue_scrape_failed` 指标 + `KbOffboardQueueScrapeFailed` 告警（QA-P4-05）；uid 权限端点 `subject` 通用参数 + `unified_id` 回退、kb-app 改发 `?subject=`（QA-P4-06）；补 `project-detail-u20`/`jobs-batch-retry`/`authorized-layout` 测试（QA-P4-08）；批量重试加确认弹窗（QA-P4-09）。
+- **接受注记**：断言 jti 重放窗口（SEC-P4-04，写入手册）、`/admin/v1` 未认证审计 stdout 行（SEC-P4-06）、均值指标 `_sum/_count` 命名（QA-P4-07，README）、`isLoopbackHost` 重复（QA-P4-10）；`person-detail`/`project-detail` 文件拆分留后续批（QA-P4-08 部分）。
+- 门禁：kb-app go-gate rc=0（整改后复跑）；uid `internal/app`+`internal/api` 全绿；agentui type-check rc=0；jest（portal+admin layout+locales）全绿；BFF vitest 全绿。

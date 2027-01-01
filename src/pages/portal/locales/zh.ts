@@ -744,6 +744,7 @@ export default {
     },
     jobs: {
       retryAllManual: '批量重试全部',
+      batchRetryConfirm: '确认重试全部人工队列任务？',
       batchRetrying: '重试中…',
       batchResult: '已重试 {{retried}} 条，跳过 {{skipped}} 条。',
       batchTruncated: '积压未清完，请再次执行。',

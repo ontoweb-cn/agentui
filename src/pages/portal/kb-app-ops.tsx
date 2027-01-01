@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { Routes } from '@/constants/routes';
+import { IS_ENTERPRISE } from '@/pages/admin/utils';
 
 import { PageHeader, Panel } from './components/page';
 import { ForbiddenState } from './components/state';
@@ -29,6 +30,11 @@ const OPS_ENTRIES: Array<{ key: string; to: string }> = [
   { key: 'tenantBindings', to: Routes.AdminTenantBindings },
   { key: 'monitoring', to: Routes.AdminMonitoring },
 ];
+
+// 监控页只在企业版构建注册（IS_ENTERPRISE）；非企业版不展示死链接（QA-P4-01）。
+const visibleEntries = IS_ENTERPRISE
+  ? OPS_ENTRIES
+  : OPS_ENTRIES.filter((entry) => entry.key !== 'monitoring');
 
 export default function KbAppOpsPage() {
   const { t } = useTranslation();
@@ -63,7 +69,7 @@ export default function KbAppOpsPage() {
           className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"
           data-testid="kb-app-ops-entries"
         >
-          {OPS_ENTRIES.map((entry) => (
+          {visibleEntries.map((entry) => (
             <li key={entry.key}>
               <Link
                 to={entry.to}

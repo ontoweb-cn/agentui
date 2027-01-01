@@ -755,6 +755,7 @@ export default {
     },
     jobs: {
       retryAllManual: 'Retry all',
+      batchRetryConfirm: 'Retry all manual queue items?',
       batchRetrying: 'Retrying…',
       batchResult: 'Retried {{retried}}, skipped {{skipped}}.',
       batchTruncated: 'Backlog not fully drained, run again.',

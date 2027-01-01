@@ -79,3 +79,46 @@
   4. **后续批**：U20 项目/批重试补组件测试与拆分（QA-P4-08/09）；断言 jti 防重放（SEC-P4-04）可选增强。
 
 > 评审边界说明：并行 model-gateway C 组（`c62828e`）为另一会话交付，本评审只覆盖 Phase 4 三仓提交（`0a68ccb`/`1b30614`/`ef479459`）与合并后的集成状态；未做生产写操作。
+
+## 5. 整改记录（2027-01-01，按本评审意见修复）
+
+用户令「根据评审意见修复代码，完善方案」。**P2×2 全部修复；P3×15 中 11 项代码修复、2 项文档/注记接受、2 项按接受注记**。整改提交：kb-app（本次整改提交，见报告尾部提交位）、uid（本次整改提交）、agentui（本次整改提交）。
+
+### 5.1 P2 项
+
+| 编号 | 处置 | 代码位置 | 验证证据 |
+|---|---|---|---|
+| SEC-P4-01 | `ops-read` 改为**封闭只读路由白名单**：仅 `GET/HEAD /api/v1/admin/version`、`/log_levels`、`/configs`、`/services`、`/services/{id}`；其余一律拒绝（`users`、`users/{email}/keys`、`variables`、`environments`、`sandbox/*`、`kb/executions`、`files/shares`、`/admin/v1/*` 等）；路径先 `path.Clean` 防穿越；OPTIONS 不再视为只读；`platform-admin`/`*` 仍全量 | `internal/admin/dual.go`（`opsReadAllowlist`、`uidOpsReadAllowed`、`UIDAdminPermission(perms, method, path)`、`isReadMethod` 去掉 OPTIONS） | `internal/admin/dual_test.go`：`TestUIDAdminPermissionForms` 路由矩阵（允许 6 条 / 拒绝 13 条）；`TestDualUIDAssertionChannel`（ops-read 仅允许路径 GET 200、写与未列路径拒绝） |
+| QA-P4-01 | ① `AdminAuthorizedLayout` 双会话门：legacy 超管会话 **或** UID 门户会话持 `app/kb-app:platform-admin`/`ops-read` 权限点（探针 `GET /api/bff/uid/api/me`，经 `kbAppAdminAccess` 判定）→ 放行控制台；控制台 API 由 BFF 管理代理附带 `X-UID-Assertion` 走 kb-app 双通道。② 门户 `kbApp` 入口按 `IS_ENTERPRISE` 过滤 `monitoring` 条目 | `src/pages/admin/layouts/authorized-layout.tsx`（改为从 `@/constants/routes` 引 Routes，避免测试加载路由树）；`src/pages/portal/kb-app-ops.tsx`（`visibleEntries`） | 新增 `src/pages/admin/layouts/__tests__/authorized-layout.test.tsx` 3 例（ops-read 放行 / 无权限回登录 / 401 回登录）；portal 既有套件回归 |
+
+### 5.2 P3 项
+
+| 编号 | 处置 | 代码位置 | 验证证据 |
+|---|---|---|---|
+| SEC-P4-02 | `uidperm` 默认 HTTP 客户端 `CheckRedirect` 返回 `http.ErrUseLastResponse`——3xx 视为错误、不跟随（避免 M2M secret/Bearer 被带往他处） | `internal/uidperm/client.go`（New 内 CheckRedirect） | `client_test.go` `TestAppPermissionsRejectsRedirects`（重定向目标 0 次命中） |
+| SEC-P4-03 | ① 失败/无权限查询短负缓存（`deniedTTL=5s`，缓存拒绝=空权限，fail-closed）；② uid `GET /api/sync/app-permissions` 接入 `syncLimiter`（10rps/burst20/并发5，429+Retry-After）；③ 30s 权限回收窗口与断言重放窗口写入手册 | `internal/uidperm/client.go`（`deniedTTL`/`storeDenied`）；`intellect-uid/internal/api/server_app_permissions.go`（syncLimiter）；`docs/kbapp-phase4-manual.md` §1.1 注记 | `client_test.go` 负缓存断言（同 subject 5s 内不再打 uid，过期后重查）；uid api 测试全绿（限流路径不破坏既有用例） |
+| SEC-P4-04 | **接受注记**：断言不校验 jti 一次性（继承用户面既有姿态，TTL≤60s）；窗口写入手册 §1.1 注记，后续可加 LRU 增强 | 无代码改动 | `docs/kbapp-phase4-manual.md` |
+| SEC-P4-05 | 合成凭证 `IsSuperuser: false`、`AuthProvider: "uid-assertion"`；权限权威只由权限点决定；`AuthChannel(c)` 标识通道 | `internal/admin/dual.go`（`uidActorCredential`） | `dual_test.go` 断言 `"superuser":false` |
+| SEC-P4-06 | **接受**：`/admin/v1` 认证前不再记审计 stdout 行，与 business 组既有姿态一致（未认证写仍不能落 JSONL 审计） | 无代码改动 | 报告注记 |
+| SEC-P4-07 | `isReadMethod` 仅 GET/HEAD（去掉 OPTIONS）；`HEAD` 仅镜像 GET 白名单规则 | `internal/admin/dual.go` | 矩阵拒绝 `OPTIONS /api/v1/admin/version`，允许 `HEAD /api/v1/admin/version` |
+| QA-P4-02 | 项目详情人员列表加载条件加入 `canTransferOwner`（`load` 依赖数组同步） | `src/pages/portal/project-detail.tsx` | `project-detail-u20.test.tsx` 新增「仅 project:transfer_owner（无 project:write）也加载人员下拉」用例 |
+| QA-P4-03 | 新增 `legacyAdminLoginGate` 单测（enabled 放行 / disabled POST login 401 / 非登录路由不受阻）；修正 TC/REPORT 数字与口径（dual 实为 4 个 Test 函数） | `internal/server/admin_dual_wiring_test.go`；`tests/e2e-tests/cases/kbapp-phase4/TC-PHASE4.md`；`tests/e2e-tests/reports/REPORT-phase4-2027-01-01.md` 追加 §7 更正 | `go test ./internal/server -run TestLegacyAdminLoginGate` ok |
+| QA-P4-04 | `RequireAdminSession` 复用 `authenticateAdminSession`（会话规则单点） | `internal/admin/middleware.go` | 既有 `TestRequireAdminSession` 等全绿 |
+| QA-P4-05 | 队列抓取失败：`log.Printf("obs: offboard queue scrape failed: ...")` + 指标 `kb_offboard_queue_scrape_failed`（0/1）；PrometheusRule 增 `KbOffboardQueueScrapeFailed` 告警；README/手册说明 | `internal/obs/metrics.go`（Handler/Render 签名 + flag）；`deploy/observability/kb-app-ops/{prometheus-rules.yaml,README.md}`；`docs/kbapp-phase4-manual.md` §5 | `obs` 新测 `TestHandlerQueueErrorFlagged` + `TestMetricsRender`（0/1） |
+| QA-P4-06 | uid 端点新增通用 `subject` 参数（先 unified_id 再 principal_uuid 回退，同 `PersonAuthState`）；kb-app `uidperm` 改发 `?subject=`；`unified_id`/`principal_uuid` 显式参数保留 | `intellect-uid/internal/api/server_app_permissions.go`；`internal/uidperm/client.go`（fetch URL） | uid `TestSyncAppPermissions` 增 `subject=principal_uuid`、`subject=unified_id` 两断言；kb-app `uidperm` 测试改 `subject=` |
+| QA-P4-07 | **接受注记**：`_sum/_count` 为均值口径（非 histogram 族），README 注明需分位另立直方图改造 | `deploy/observability/kb-app-ops/README.md` | 文档 |
+| QA-P4-08 | ① 补 U20 组件测试：`project-detail-u20.test.tsx`（关闭/转移负责人/黑名单/仅转移权限下拉）、`jobs-batch-retry.test.tsx`（批量重试确认与调用）、`authorized-layout.test.tsx`；② 文件拆分（person-detail 1780 行等）留后续批（登记） | 3 个新测试文件 | 8 例全 PASS；`type-check` rc=0 |
+| QA-P4-09 | 「批量重试全部」加 `confirmDialog` 确认（取消不调用），结果提示不变 | `src/pages/portal/jobs.tsx`；locales `batchRetryConfirm` zh/en | `jobs-batch-retry.test.tsx`（先取消不调用、确认后 `retryOutboxBatch({})` 并显示结果） |
+| QA-P4-10 | **接受注记**：`isLoopbackHost` 在 `uidperm` 与 `identity` 各一份（极小纯函数，避免新增跨域依赖） | 无代码改动 | 报告注记 |
+
+### 5.3 整改复跑门禁
+
+| 门禁 | 结果 |
+|---|---|
+| kb-app 定向单测 | `internal/admin` / `internal/uidperm` / `internal/obs` / `internal/server` / `internal/config` / `internal/userauth` / `internal/identity` 全 ok |
+| kb-app `scripts/go-gate.sh` | 见报告尾部（整改复跑 rc=0） |
+| uid `go test ./internal/app ./internal/api` | 全绿 |
+| agentui `npm run type-check` | rc=0 |
+| agentui jest（portal + admin layout + locales） | 见报告尾部（新增 3 套件 8 例 + 既有全绿） |
+| BFF vitest | 全绿（未改 BFF，回归复跑） |
+| 文档同步 | `docs/kbapp-phase4-manual.md`（ops-read 白名单/缓存/重放/控制台双会话/新指标）、`deploy/observability/kb-app-ops/README.md`、TC-PHASE4/REPORT 更正、方案/细化方案 §14/v2.1、记忆 |

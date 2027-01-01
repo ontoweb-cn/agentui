@@ -65,3 +65,18 @@
 
 - 用例 32 条：PASS 32 / FAIL 0 / 受限 0（生产部署与浏览器走查不在本批，见 R6）。
 - 缺陷：本节无功能缺陷（实现即验收）；评审遗留登记见 spec §4。
+
+## 整改补充（2027-01-01，按 REVIEW-phase4-2027-01-01）
+
+| 编号 | 场景 | 套件 | 期望 | 结果 |
+|---|---|---|---|---|
+| TC-P4-33 | ops-read 封闭只读白名单（SEC-P4-01） | `internal/admin` `TestUIDAdminPermissionForms`/`TestDualUIDAssertionChannel` | 仅 version/log_levels/configs/services/services/{id} 的 GET/HEAD 放行；users、keys、variables、environments、sandbox/*、kb/executions、files/shares、/admin/v1/*、路径穿越、OPTIONS 均拒绝 | PASS |
+| TC-P4-34 | 合成凭证非 legacy 超管（SEC-P4-05） | `TestDualUIDAssertionChannel` | `superuser=false`、`channel=uid-assertion`、`actor=email` | PASS |
+| TC-P4-35 | uidperm 不跟随重定向（SEC-P4-02） | `internal/uidperm` `TestAppPermissionsRejectsRedirects` | 3xx 报错，重定向目标 0 次命中 | PASS |
+| TC-P4-36 | uidperm 负缓存（SEC-P4-03） | `TestAppPermissionsFetchAndCache` | 未知主体 5s 内不重复请求；过期后重查 | PASS |
+| TC-P4-37 | obs 队列抓取失败可见（QA-P4-05） | `internal/obs` `TestHandlerQueueErrorFlagged` | `kb_offboard_queue_scrape_failed 1` | PASS |
+| TC-P4-38 | 登录门单测（QA-P4-03） | `internal/server` `TestLegacyAdminLoginGate` | enabled 200 / disabled 401 / 非登录路由 200 | PASS |
+| TC-P4-39 | uid 端点 `subject` 通用参数（QA-P4-06） | uid `internal/api` `TestSyncAppPermissions` | subject=principal_uuid 与 subject=unified_id 均 200 | PASS |
+| TC-P4-40 | 门户 U20 项目/批量重试/控制台双会话（QA-P4-01/02/08/09） | `project-detail-u20.test.tsx`（4）、`jobs-batch-retry.test.tsx`（1）、`authorized-layout.test.tsx`（3） | 8 例 PASS | PASS |
+
+> 更正（QA-P4-03）：`internal/admin/dual_test.go` 为 4 个 Test 函数（`TestDualLegacySessionAllowed`/`TestDualLegacySessionDisabled`/`TestDualUIDAssertionChannel`/`TestUIDAdminPermissionForms`），原 TC-P4-01..07 中「5 例」计数有误；TC-P4-17 的「登录门」断言由 `TestLegacyAdminLoginGate` 补测后成立。

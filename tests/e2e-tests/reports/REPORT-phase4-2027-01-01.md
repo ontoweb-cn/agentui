@@ -9,7 +9,7 @@
 
 | WP | 原缺口 | 实现 | 验收证据 |
 |---|---|---|---|
-| **U18-b** 运维管理身份接 UID 应用权限（D7） | kb-app 管理面只有 legacy 超管会话（`RequireLegacyAdminSession`/`RequireAdminSession`）；uid 断言不带权限点；BFF 管理代理不带 `X-UID-Assertion`；门户无 kb-app 应用权限点门控；`/admin/v1` 审计 tee 在认证前（actor 恒空） | kb-app：`internal/admin/dual.go` 双通道中间件（legacy ∨ uid 断言 + 权限点：`platform-admin` 全量 / `ops-read` 只读；`KB_LEGACY_ADMIN_SESSION` 开关）；`internal/userauth.AuthenticateUIDAssertion` 导出；`internal/uidperm` M2M 权限查询客户端（token/权限缓存、401 重试）；`admin_dual_wiring.go` 装配与 `EnsureDefaultAdmin`/登录门；`/admin/v1` 审计顺序修正 + uid 通道 actor=identity_user.email。uid：`GET /api/sync/app-permissions`（M2M `sync:read`，aud=调用应用；`AppPermissionsForSubject` 复用 loadPrincipal 平台档判定）。agentui：`admin-users.ts` 附带 `X-UID-Assertion`（IdP 会话存在时）；`kb-app-access.ts` + `kb-app-ops.tsx` + 运行维护 `kbApp` TAB（anyOf 门控） | kb-app `internal/admin` 5 例 + `internal/uidperm` 3 例 + `internal/config` 开关测试；uid `internal/app` + `internal/api` 新增 2 例全绿；BFF vitest 1863（+2）；portal jest 243（18 套件）；type-check rc=0 |
+| **U18-b** 运维管理身份接 UID 应用权限（D7） | kb-app 管理面只有 legacy 超管会话（`RequireLegacyAdminSession`/`RequireAdminSession`）；uid 断言不带权限点；BFF 管理代理不带 `X-UID-Assertion`；门户无 kb-app 应用权限点门控；`/admin/v1` 审计 tee 在认证前（actor 恒空） | kb-app：`internal/admin/dual.go` 双通道中间件（legacy ∨ uid 断言 + 权限点：`platform-admin` 全量 / `ops-read` 只读；`KB_LEGACY_ADMIN_SESSION` 开关）；`internal/userauth.AuthenticateUIDAssertion` 导出；`internal/uidperm` M2M 权限查询客户端（token/权限缓存、401 重试）；`admin_dual_wiring.go` 装配与 `EnsureDefaultAdmin`/登录门；`/admin/v1` 审计顺序修正 + uid 通道 actor=identity_user.email。uid：`GET /api/sync/app-permissions`（M2M `sync:read`，aud=调用应用；`AppPermissionsForSubject` 复用 loadPrincipal 平台档判定）。agentui：`admin-users.ts` 附带 `X-UID-Assertion`（IdP 会话存在时）；`kb-app-access.ts` + `kb-app-ops.tsx` + 运行维护 `kbApp` TAB（anyOf 门控） | kb-app `internal/admin` 4 个 Test 函数（9 例 assert 场景）+ `internal/uidperm` 3 例 + `internal/config` 开关测试；uid `internal/app` + `internal/api` 新增 2 例全绿；BFF vitest 1863（+2）；portal jest 243（18 套件）；type-check rc=0 |
 | **U19** 退役 local sync-back 路径 | `KB_IDENTITY_UID_SYNC_BACK` 未标 deprecated；无 `KB_BREAK_GLASS_ADMIN`；ops checklist 陈旧文案；无 local→uid 迁移说明 | config 注释标记 deprecated；启动日志 `WARNING KB_IDENTITY_UID_SYNC_BACK=true is deprecated (U19)`；`BreakGlassAdminDisabled`（`KB_BREAK_GLASS_ADMIN`，默认启用）：false → 跳过 `EnsureDefaultAdmin` + 拒绝 `POST /api/v1/admin/login`（401）；`KB_LEGACY_ADMIN_SESSION` 与之一并组成 legacy 通道开关；docs `tenant-identity-ops-checklist` §1 订正 + §9 迁移步骤；`env-vars-inventory` 新增三键 | config `TestLoadAdminDualAndBreakGlassSwitches`；`internal/server` 全量（含 `TestAdminSessionRoutesRemainMounted` 501 语义保持）；文档检视 |
 | **U20** UID 门户 API-only 页面补齐 | 7 项操作仅 API：人员状态、claim-idp、external-identity、项目关闭、项目负责人转移、黑名单、outbox 批量重试 | `services/uid/shared/{contract,resources}.ts` 新增 8 类型 + 10 方法（`setPersonStatus`/`claimPersonIDP`/`externalIdentities`/`bindExternalIdentity`/`unbindExternalIdentity`/`closeProject`/`transferProjectOwner`/`addProjectBlacklist`/`removeProjectBlacklist`/`retryOutboxBatch`）；`person-detail.tsx`：状态/claim-idp 按钮 + 外部身份面板 + 3 弹窗；`project-detail.tsx`：关闭/转移负责人/加入·移出黑名单 + 4 弹窗；`jobs.tsx`：人工队列「批量重试全部」按钮 + 结果提示（role:admin+校级显示）；i18n zh/en 全量词条 | `person-detail-u20.test.tsx` 6 例 + 既有 `person-detail-reset` 6 例全绿；portal jest 18 套件 243 例；type-check rc=0（含 locale 检查） |
 | **U21** 文档与台账 | cutover manual 仍 v1；rag ledger 无 Phase 3/4 注记；AgentUI 路由表停在旧 Admin 树、文档索引缺 Phase 3–4 | `kb-app docs/kbplatform-cutover-manual-2026-12-11.md` 重写 v2（nginx 静态分流/BFF 单上游/门面 5 类 location 归属表/`/api/v1/users` 归属订正/门面与 kb-platform 拓扑/运维口令含 metrics）；`intellect-rag docs/e5-route-equivalence-ledger-2026-12-03.md` 顶部指针注记（冻结快照，现行权威=v2 manual）；`agentui docs/frontend-architecture.md` 新增 §5.5 UID 门户路由（三分组 TAB 表含 kbApp anyOf / U20 入口 / 重定向清单）+ §20 索引 7 行 | 文档检视 |
@@ -19,7 +19,7 @@
 
 | 组 | 套件 | 结果 | 说明 |
 |---|---|---|---|
-| G1 U18-b | kb-app `internal/admin`（dual 5 例）、`internal/userauth`、`internal/uidperm`（3 例）、`internal/config`、`internal/server` 全量 | 全绿 | TC-P4-01..14 |
+| G1 U18-b | kb-app `internal/admin`（dual 4 个 Test 函数）、`internal/userauth`、`internal/uidperm`（3 例）、`internal/config`、`internal/server` 全量 | 全绿 | TC-P4-01..14 |
 | G1 U18-b | uid `go test ./internal/app ./internal/api` | 全绿（app 6.113s / api 2.313s） | TC-P4-09/10 |
 | G1 U18-b | BFF vitest 全量 | **115 files / 1863 tests PASS**（rc=0） | TC-P4-12（+2 新增） |
 | G1 U18-b | agentui portal jest（portal/locales/features uid） | **18 suites / 243 tests PASS**（rc=0） | TC-P4-13/19..21/24 |
@@ -78,3 +78,13 @@
 ## 6. 九步闭环声明
 
 步骤 1 调研（outline/kbapp-phase4-recon.md）→ 步骤 2 手册（docs/kbapp-phase4-manual.md）→ 步骤 3 手册↔代码双向检视（outline §2 差异清单 M-01..09 全部收口）→ 步骤 4 用例（cases/kbapp-phase4/TC-PHASE4.md 32 条）→ 步骤 5 执行与缺陷编号（spec §2 F-P4-01..10，全部本批修复）→ 步骤 6 修复（kb-app/uid/agentui/rag 代码与文档）→ 步骤 7 审查构建门禁（go-gate rc=0、type-check rc=0、BFF vitest 1863、portal jest 243、lint 0、race 9 包；未部署生产）→ 步骤 8 回归（全量套件复跑全绿；无 3 次失败项）→ 步骤 9 终检与归档（本报告 + 方案/细化方案/记忆更新 + 四仓提交推送）。
+
+
+## 7. 评审整改记录（2027-01-01，REVIEW-phase4-2027-01-01 全闭环）
+
+- 评审结论 P0=0/P1=0/P2×2/P3×15 → 用户令「根据评审意见修复代码，完善方案」→ 逐条处置见 `REVIEW-phase4-2027-01-01.md` §5：
+  - **P2 全修**：SEC-P4-01 `ops-read` 改封闭只读路由白名单（`internal/admin/dual.go`：version/log_levels/configs/services/services/{id}；密钥/PII 类 GET 拒绝）+ 路由矩阵测试；QA-P4-01 `AdminAuthorizedLayout` 接受 uid kb-app 权限点会话（探针 `/api/bff/uid/api/me`）+ 门户 `kbApp` 入口按 `IS_ENTERPRISE` 过滤 monitoring + 3 例组件测试。
+  - **P3 修复 11 项**：uidperm 禁重定向（SEC-P4-02）、负缓存 5s + uid 端点限流（SEC-P4-03）、合成凭证非超管（SEC-P4-05）、去 OPTIONS（SEC-P4-07）、转移负责人人员下拉加载条件（QA-P4-02）、登录门单测 + TC/REPORT 计数更正（QA-P4-03）、`RequireAdminSession` 复用 `authenticateAdminSession`（QA-P4-04）、obs 队列抓取失败日志 + `kb_offboard_queue_scrape_failed` 指标 + 告警（QA-P4-05）、uid 端点 `subject` 通用参数与 `unified_id` 回退（QA-P4-06）、补 3 个组件测试文件（QA-P4-08）、批量重试确认弹窗（QA-P4-09）。
+  - **接受注记 4 项**：断言 jti 重放窗口（SEC-P4-04，写入手册）、`/admin/v1` 未认证审计 stdout 行（SEC-P4-06）、均值指标命名（QA-P4-07，README）、`isLoopbackHost` 重复（QA-P4-10）。
+- 门禁复跑：kb-app go-gate rc=0（整改后复跑，见提交位）；uid `internal/app`+`internal/api` 全绿；agentui type-check rc=0；新增 jest 3 套件 8 例 + 既有 portal/admin 套件回归全绿；BFF vitest 全绿（未改 BFF）。
+- 提交位：见 §3 提交位段与 REVIEW §5.3 更新。

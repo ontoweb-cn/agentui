@@ -15,31 +15,31 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 let mockMeValue: Record<string, unknown> = {};
 let mockPersonValue: Record<string, unknown> = {};
 
-const mockSetPersonStatus = jest.fn(async () => ({
+const mockSetPersonStatus = jest.fn(async (..._args: unknown[]) => ({
   data: null,
   total: null,
   status: 204,
   etag: null,
 }));
-const mockClaimIdp = jest.fn(async () => ({
+const mockClaimIdp = jest.fn(async (..._args: unknown[]) => ({
   data: { matched_by: 'manual' },
   total: null,
   status: 200,
   etag: null,
 }));
-const mockBindExternal = jest.fn(async () => ({
+const mockBindExternal = jest.fn(async (..._args: unknown[]) => ({
   data: { id: 9 },
   total: null,
   status: 201,
   etag: null,
 }));
-const mockUnbindExternal = jest.fn(async () => ({
+const mockUnbindExternal = jest.fn(async (..._args: unknown[]) => ({
   data: null,
   total: null,
   status: 204,
   etag: null,
 }));
-const mockConfirm = jest.fn(async () => true);
+const mockConfirm = jest.fn(async (..._args: unknown[]) => true);
 
 jest.mock('../hooks', () => ({
   useMe: () => mockMeValue,

@@ -159,8 +159,8 @@ export default function ProjectDetailPage() {
         setMembers(null);
       }
 
-      if (canWrite || ownProject) {
-        // 直授选择器需要：已映射应用 + 目录 + 直授。persons 仅“添加成员”用，失败单独降级。
+      if (canWrite || ownProject || canTransferOwner) {
+        // 直授选择器需要：已映射应用 + 目录 + 直授；转移负责人（QA-P4-02）也需要人员下拉。persons 失败单独降级。
         // 没有「人员读取」就不发请求：路由门拦下的 403 会写一条 api.reject 审计。
         if (!canReadPersons) {
           setPersons([]);
@@ -265,6 +265,7 @@ export default function ProjectDetailPage() {
     canReadPersons,
     canWrite,
     ownWrite,
+    canTransferOwner,
     myId,
     projectId,
     t,

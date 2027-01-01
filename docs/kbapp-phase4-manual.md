@@ -16,7 +16,16 @@ kb-app 管理面（`/api/v1/admin/*`、`/admin/v1/*`）现在接受**两种身�
 
 - 权限点来自 uid 应用契约 `kb-app`（U18-a：`platform-admin` / `ops-read`，平台档）。
   kb-app 用既有 uid M2M 凭据（`KB_IDENTITY_UID_CLIENT_ID/SECRET`）调
-  `GET /api/sync/app-permissions?principal_uuid=<断言 sub>` 解析；查询失败=无权限（fail-closed）。
+  `GET /api/sync/app-permissions?subject=<断言 sub>` 解析（uid 侧按 `subject` 先查
+  `unified_id` 再回退 `principal_uuid`，同 `PersonAuthState` 口径；`unified_id`/
+  `principal_uuid` 显式参数保留）；查询失败=无权限（fail-closed）。
+- **`ops-read` 只读范围（评审 SEC-P4-01 收紧）**：仅允许下列 GET/HEAD 端点——
+  `GET /api/v1/admin/version`、`GET /api/v1/admin/log_levels`、`GET /api/v1/admin/configs`、
+  `GET /api/v1/admin/services`、`GET /api/v1/admin/services/{id}`；其余全部拒绝
+  （包括 `users/{email}/keys`、`variables`、`environments`、`sandbox/config`、
+  `kb/executions`、`files/shares` 与 `/admin/v1/*` 身份域）。
+- 权限缓存：成功结果缓存 30 秒（uid 侧回收权限后最多 30 秒生效，auth_version 强制下线
+  不受此限）；失败结果短负缓存 5 秒（避免无权限断言持有人在 uid 故障时放大请求）。
 - 拒绝口径：未认证=未认证信封（legacy 面 HTTP 200+code 401 / v2 面 401/40101）；
   断言有效但无权限点（或只读权限写操作）= 非管理员（legacy 面 400+code 100 / v2 面 403/40301）。
 - 审计：两种通道都落 `adminaudit` JSONL，actor=该管理员邮箱（uid 通道取 `identity_user.email`，
@@ -28,6 +37,8 @@ kb-app 管理面（`/api/v1/admin/*`、`/admin/v1/*`）现在接受**两种身�
   - 两项任一为 false 即关闭 legacy 会话通道；默认均为 true（保留 break-glass，回滚=置回 true）。
 - **BFF**：`/api/v1/admin/*` 管理代理在存在 IdP 会话时自动附带 `X-UID-Assertion`
   （aud=`BFF_UID_ASSERTION_AUD_RAG` 或 `kb-app`）；取不到断言时保持原有 legacy 会话透传。
+- 注记：kb-app 的断言验签不校验 `jti` 一次性（与用户面同款，接口 TTL 默认 30s/上限 60s），
+  被截获的断言在 TTL 内可重放——与 uid 用户面既有姿态一致，属已知窗口。
 
 ### 1.2 门户运维入口（按权限点门控）
 
@@ -35,7 +46,11 @@ kb-app 管理面（`/api/v1/admin/*`、`/admin/v1/*`）现在接受**两种身�
   `app/kb-app:platform-admin` 或 `app/kb-app:ops-read` 时可见（`kb-app-access.ts` 判定，`*` 视为全量）。
 - 页面列出 kb-app 运维控制台入口（服务状态/运行时配置/沙箱/平台目录/文件共享/Harness 后端/
   统一认证/租户绑定/监控）。`ops-read` 用户看到只读提示；写入最终由 kb-app 服务端按权限点拒绝。
-- 旧 `/admin/*` 控制台保留独立登录（break-glass），不强制改写；门户入口是权限点门控的 `kbApp` TAB。
+- 旧 `/admin/*` 控制台：`AdminAuthorizedLayout` 现接受两种会话——legacy 超管会话
+  （break-glass）**或** UID 门户会话持 `app/kb-app:platform-admin`/`app/kb-app:ops-read`
+  权限点（探针 `GET /api/bff/uid/api/me`）；后者由 BFF 管理代理携带 `X-UID-Assertion`
+  调 kb-app，写操作仍受 `ops-read` 服务端拒绝约束。
+- 门户 `kbApp` TAB 的入口链接按 `IS_ENTERPRISE` 过滤监控页（非企业版构建不显示死链）。
 
 ## 2. U19：sync-back 退役与本地模式
 
@@ -75,7 +90,8 @@ kb-app 管理面（`/api/v1/admin/*`、`/admin/v1/*`）现在接受**两种身�
   `X-Intellect-Service-Token` 或 Bearer；未配置 501/不符 401）。生产带路径前缀：
   `/intellect-kb/internal/v1/metrics`。
 - 指标：`kb_platform_http_requests_total{surface,status}`、`..._duration_seconds_sum/count{surface}`、
-  `kb_offboard_queue_items{status}`（抓取时查库）、`kb_reconcile_live|missing|orphans{object}`（最近报告）。
+  `kb_offboard_queue_items{status}`（抓取时查库）、`kb_offboard_queue_scrape_failed`
+  （抓取时队列读取失败=1，此时 queue=0 不可当健康）、`kb_reconcile_live|missing|orphans{object}`（最近报告）。
 - reconcile 周期留痕：`KB_RECONCILE_REPORT_INTERVAL`（默认 0=关；建议 24h）——后台只读报告 + 日志
   `reconcile: periodic …` + 刷新 gauges；手动 `GET /internal/v1/identity/reconcile` 同样记日志。
 - 部署资产：`kb-app deploy/observability/kb-app-ops/{prometheus-rules.yaml,grafana-dashboard.json,README.md}`

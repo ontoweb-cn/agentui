@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { IntellectSelect } from '@/components/ui/select';
 import {
   Table,
@@ -155,8 +156,15 @@ export default function JobsPage() {
   }
 
   // U20：批量重试全部 manual 队列（空体 {} = 全部 manual；truncated 需再执行）。
+  // QA-P4-09：破坏性批量操作先确认。
   async function retryAllManual() {
     if (!canBatchRetry) return;
+    const ok = await confirmDialog({
+      title: t('portal.jobs.batchRetryConfirm'),
+      okClassName:
+        'bg-state-error text-white hover:bg-state-error hover:text-white',
+    });
+    if (!ok) return;
     setBatchBusy(true);
     setBatchError(null);
     setBatchResult(null);
