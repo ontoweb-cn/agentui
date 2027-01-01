@@ -150,3 +150,9 @@
 | kb-app `scripts/go-gate.sh` | rc=0（见提交位） |
 | agentui `tsc --noEmit` / 受影响 jest（person-detail-u20、project-detail-u20、jobs-batch-retry、person-detail-reset） | rc=0 / 4 suites 17 passed |
 | 文档 | 本报告 §6、manual（jti 重放/日志/直方图）、observability README/rules/dashboard、TC-PHASE4 二次整改补充、细化方案 §15、方案 v2.2、REPORT §8 |
+
+### 6.2 第二轮提交位
+
+- kb-app：`d69d936` → main=simon（第二轮整改）；go-gate rc=0 复跑
+- agentui：`8318551e`（第二轮：拆分 + 文档）+ 后续提交位补录 → main=simon
+- uid / rag：本轮无代码改动（沿用 `93bdaa8` / `83651a401`）

@@ -98,4 +98,4 @@
   - **QA-P4-10 去重**：`internal/netutil.IsLoopbackHost` 共享叶子包（identity + uidperm 共用）。
   - **QA-P4-08 拆分**：person-detail 1780→1494 行（拆出 `person-detail-u20.tsx` 325 行、`person-detail-roles-dialog.tsx` 161 行）；project-detail 1054→895 行（拆出 `project-detail-modals.tsx` 267 行）。
 - 门禁：kb-app go-gate rc=0（本轮复跑）；`userauth`/`admin`/`obs`/`netutil`/`identity`/`server`/`config` 全绿；agentui `npm run type-check` rc=0；jest（portal+admin layouts）全绿；BFF 未改（沿用 1863 全绿）。
-- 提交位：见 REVIEW-phase4 §6.1 与 §6.2（本轮提交）。
+- 提交位：kb-app `d69d936`（main=simon）；agentui `8318551e`（main=simon）；uid/rag 本轮无改动。
