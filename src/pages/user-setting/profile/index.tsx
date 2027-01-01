@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useTranslate } from '@/hooks/common-hooks';
+import { useAuthMode } from '@/hooks/use-login-request';
 import { TimezoneList } from '@/pages/user-setting/constants';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { t } from 'i18next';
@@ -29,14 +30,24 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { ProfileSettingWrapperCard } from '../components/user-setting-header';
 import { NICKNAME_MAX_LENGTH, NICKNAME_PATTERN } from './constants';
-import { EditType, modalTitle, useProfile } from './hooks/use-profile';
+import { EditType, modalTitleKey, useProfile } from './hooks/use-profile';
 
-const timezoneOptions = TimezoneList.map(({ name }) => ({
-  value: name,
+const timezoneOptions = TimezoneList.map(({ id, name }) => ({
+  value: id,
   label: name,
 }));
 
-const baseSchema = z.object({
+// 资料展示框共用同一组尺寸类：flex-1 + min-w-0 保证各栏等宽，min-h-[34px]
+// 保证空值（如未设置昵称）时高度不塌陷，与时间/密码等栏保持一致。
+const displayFieldClassName =
+  'text-sm text-text-primary border border-border-button flex-1 min-w-0 rounded-md py-1.5 px-2 leading-5 min-h-[34px] truncate';
+const displayFieldSecondaryClassName =
+  'text-sm text-text-secondary border border-border-button flex-1 min-w-0 rounded-md py-1.5 px-2 leading-5 min-h-[34px]';
+
+// 每个弹窗只校验自己渲染的字段。旧实现把 userName + timeZone 都放在
+// baseSchema 里：用户名缺失时（企业版 /auth/me 曾不返回 nickname）连时区弹窗
+// 都会在校验阶段静默失败，时区选了也保存不了。
+const userNameSchema = z.object({
   userName: z
     .string()
     .trim()
@@ -47,20 +58,17 @@ const baseSchema = z.object({
     .regex(NICKNAME_PATTERN, {
       message: t('setting.usernameInvalidCharacters'),
     }),
+});
+
+const timeZoneSchema = z.object({
   timeZone: z
     .string()
     .trim()
     .min(1, { message: t('setting.timezonePlaceholder') }),
 });
 
-const nameSchema = baseSchema.extend({
-  currPasswd: z.string().optional(),
-  newPasswd: z.string().optional(),
-  confirmPasswd: z.string().optional(),
-});
-
-const passwordSchema = baseSchema
-  .extend({
+const passwordSchema = z
+  .object({
     currPasswd: z
       .string({
         required_error: t('setting.currentPasswordMessage'),
@@ -93,8 +101,17 @@ const passwordSchema = baseSchema
     }
   });
 
+const editSchemaByType = {
+  [EditType.editName]: userNameSchema,
+  [EditType.editTimeZone]: timeZoneSchema,
+  [EditType.editPassword]: passwordSchema,
+} as const;
+
 const ProfilePage: FC = () => {
   const { t } = useTranslate('setting');
+
+  const { authMode, sso } = useAuthMode();
+  const isEnterprise = authMode === 'intellect-enterprise';
 
   const {
     profile,
@@ -108,10 +125,8 @@ const ProfilePage: FC = () => {
     handleAvatarUpload,
   } = useProfile();
 
-  const form = useForm<z.infer<typeof baseSchema | typeof passwordSchema>>({
-    resolver: zodResolver(
-      editType === EditType.editPassword ? passwordSchema : nameSchema,
-    ),
+  const form = useForm<any>({
+    resolver: zodResolver(editSchemaByType[editType]),
     defaultValues: {
       userName: '',
       timeZone: '',
@@ -135,7 +150,7 @@ const ProfilePage: FC = () => {
   //   };
 
   const timezone = useMemo(() => {
-    const tz = TimezoneList.find((tz) => tz.name === profile.timeZone);
+    const tz = TimezoneList.find((tz) => tz.id === profile.timeZone);
     return tz?.name ?? '';
   }, [profile.timeZone]);
 
@@ -163,17 +178,25 @@ const ProfilePage: FC = () => {
             {t('username')}
           </label>
           <div className="flex-1 flex items-center gap-4 min-w-0">
-            <div className="text-sm text-text-primary border border-border-button flex-1 min-w-0 rounded-md py-1.5 px-2 truncate">
+            <div className={displayFieldClassName} title={profile.userName}>
               {profile.userName}
             </div>
 
-            <Button
-              variant="outline"
-              type="button"
-              onClick={() => handleEditClick(EditType.editName)}
-            >
-              <PenLine size={12} /> {t('edit')}
-            </Button>
+            {isEnterprise ? (
+              <span className="text-xs text-text-secondary whitespace-nowrap">
+                {sso.enabled
+                  ? t('usernameSsoManaged')
+                  : t('usernameEnterpriseManaged')}
+              </span>
+            ) : (
+              <Button
+                variant="outline"
+                type="button"
+                onClick={() => handleEditClick(EditType.editName)}
+              >
+                <PenLine size={12} /> {t('edit')}
+              </Button>
+            )}
           </div>
         </div>
 
@@ -194,8 +217,8 @@ const ProfilePage: FC = () => {
           <label className="w-[190px] text-sm font-medium">
             {t('timezone')}
           </label>
-          <div className="flex-1 flex items-center gap-4">
-            <div className="text-sm text-text-primary border border-border-button flex-1 rounded-md py-1.5 px-2 empty:before:content-['_'] empty:before:whitespace-pre">
+          <div className="flex-1 flex items-center gap-4 min-w-0">
+            <div className={displayFieldClassName} title={timezone}>
               {timezone}
             </div>
             <Button
@@ -226,17 +249,27 @@ const ProfilePage: FC = () => {
           <label className="w-[190px] text-sm font-medium">
             {t('password')}
           </label>
-          <div className="flex-1 flex items-center gap-4">
-            <div className="text-sm text-text-primary border border-border-button flex-1 rounded-md py-1.5 px-2">
-              <span className="inline-block translate-y-0.5">********</span>
-            </div>
-            <Button
-              variant="outline"
-              type="button"
-              onClick={() => handleEditClick(EditType.editPassword)}
-            >
-              <PenLine size={12} /> {t('edit')}
-            </Button>
+          <div className="flex-1 flex items-center gap-4 min-w-0">
+            {isEnterprise ? (
+              // 企业版（含 SSO）登录凭证由网关/统一身份认证持有，
+              // 这里的本地密码修改不会影响登录，直接展示管理方式提示。
+              <div className={displayFieldSecondaryClassName}>
+                {sso.enabled
+                  ? t('passwordSsoManaged')
+                  : t('passwordEnterpriseManaged')}
+              </div>
+            ) : (
+              <>
+                <div className={displayFieldClassName}>********</div>
+                <Button
+                  variant="outline"
+                  type="button"
+                  onClick={() => handleEditClick(EditType.editPassword)}
+                >
+                  <PenLine size={12} /> {t('edit')}
+                </Button>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -257,7 +290,7 @@ const ProfilePage: FC = () => {
           >
             <DialogHeader>
               <DialogTitle className="text-base">
-                {modalTitle[editType]}
+                {t(modalTitleKey[editType])}
               </DialogTitle>
             </DialogHeader>
             {/* <ModalContent /> */}
@@ -266,7 +299,7 @@ const ProfilePage: FC = () => {
                 onSubmit={form.handleSubmit((data) => handleSave(data as any))}
                 className="flex flex-col mt-6 mb-8 ml-2 space-y-6 "
               >
-                {editType === EditType.editName && (
+                {editType === EditType.editName && !isEnterprise && (
                   <FormField
                     control={form.control}
                     name="userName"
@@ -305,7 +338,7 @@ const ProfilePage: FC = () => {
                           </FormLabel>
                           <SelectWithSearch
                             options={timezoneOptions}
-                            placeholder="Select a timeZone"
+                            placeholder={t('timezonePlaceholder')}
                             onChange={field.onChange}
                             value={field.value}
                           />

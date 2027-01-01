@@ -131,6 +131,12 @@ describe('auth 路由 (P4b US1)', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    delete process.env.BFF_RAG_SERVICE_TOKEN;
+    delete process.env.RAG_GO_RULES;
+    delete process.env.BFF_PROFILE_SOURCE;
+    delete process.env.BFF_PROFILE_WRITE;
+    delete process.env.KB_PLATFORM_URL;
+    delete process.env.KB_PLATFORM_SELF_URL;
   });
 
   // -------------------------------------------------------------------------
@@ -645,6 +651,806 @@ describe('auth 路由 (P4b US1)', () => {
     expect(body.data.email).toBe('alice@enterprise.com');
   });
 
+  // -------------------------------------------------------------------------
+  // GET /auth/me — 企业版 profile 合并（F-PROFILE-01）
+  // -------------------------------------------------------------------------
+
+  function createProfileMergeFixtures() {
+    const tenant: BffTenant = {
+      ...enterpriseTenant,
+      canvasBackendId: 'mock-rag-profile',
+    };
+    const enterpriseBackendWithTenant: HarnessBackend = {
+      ...enterpriseBackend,
+      intellectTenantId: 'tenant-zero-0000',
+    };
+    const ragBackend: HarnessBackend = {
+      id: 'mock-rag-profile',
+      name: 'Mock RAG',
+      type: 'intellect-rag',
+      endpoint: 'http://mock-rag:9380',
+      adminTokenEnvVar: 'HARNESS_MOCK_RAG_TOKEN',
+      adminToken: '',
+      capabilities: {
+        canvas: true,
+        knowledgeBase: true,
+        memory: false,
+        mcp: false,
+        multiTenant: false,
+        modelManagement: false,
+      },
+    };
+    return {
+      backendStore: createMockBackendStore([tenant]),
+      harnessStore: createMockHarnessStore([
+        enterpriseBackendWithTenant,
+        ragBackend,
+      ]),
+    };
+  }
+
+  it('US1:企业版 /auth/me 合并 rag profile 字段并把合成昵称回退为 display_name', async () => {
+    const { backendStore, harnessStore } = createProfileMergeFixtures();
+    const session: AuthSession = {
+      token: 'imt_abc123',
+      backendId: 'tenant-enterprise',
+      authMode: 'intellect-enterprise',
+    };
+    const app = createApp(backendStore, session, harnessStore);
+    process.env.BFF_RAG_SERVICE_TOKEN = 'svc-test-token';
+
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 'mem_abc123',
+            display_name: 'Alice',
+            role: 'admin',
+            enabled: 1,
+            email: 'alice@enterprise.com',
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: 0,
+            message: 'success',
+            data: {
+              id: 'mem_abc123',
+              nickname: 'mem_abc123',
+              email: 'mem_abc123@team.local',
+              avatar: 'data:image/png;base64,AAAA',
+              timezone: 'Asia/Shanghai',
+              language: 'zh',
+              color_schema: 'dark',
+            },
+          }),
+          { status: 200 },
+        ),
+      );
+
+    const resp = await app.request('/auth/me', {
+      method: 'GET',
+      headers: { 'X-Backend-Id': 'tenant-enterprise' },
+    });
+
+    expect(resp.status).toBe(200);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      'http://mock-rag:9380/api/v1/users/me',
+      expect.objectContaining({
+        method: 'GET',
+        headers: expect.objectContaining({
+          'X-Intellect-User': 'mem_abc123',
+          'X-Intellect-Tenant': 'tenant-zero-0000',
+          'X-Intellect-Role': 'admin',
+          'X-Intellect-Service-Token': 'svc-test-token',
+        }),
+      }),
+    );
+    const body = await resp.json();
+    expect(body.data.member_id).toBe('mem_abc123');
+    expect(body.data.display_name).toBe('Alice');
+    expect(body.data.email).toBe('alice@enterprise.com');
+    expect(body.data.nickname).toBe('Alice');
+    expect(body.data.avatar).toBe('data:image/png;base64,AAAA');
+    expect(body.data.timezone).toBe('Asia/Shanghai');
+    expect(body.data.language).toBe('zh');
+    expect(body.data.color_schema).toBe('dark');
+  });
+
+  it('US1:企业版 /auth/me 保留用户自定义 nickname，profile 不可用则降级回 gateway 字段', async () => {
+    const { backendStore, harnessStore } = createProfileMergeFixtures();
+    const session: AuthSession = {
+      token: 'imt_abc123',
+      backendId: 'tenant-enterprise',
+      authMode: 'intellect-enterprise',
+    };
+    const app = createApp(backendStore, session, harnessStore);
+    process.env.BFF_RAG_SERVICE_TOKEN = 'svc-test-token';
+
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 'mem_abc123',
+            display_name: 'Alice',
+            role: 'member',
+            email: 'alice@enterprise.com',
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: 0,
+            data: {
+              id: 'mem_abc123',
+              nickname: '自定义用户名',
+              email: 'alice@enterprise.com',
+              avatar: null,
+              timezone: null,
+            },
+          }),
+          { status: 200 },
+        ),
+      );
+
+    const resp = await app.request('/auth/me', {
+      method: 'GET',
+      headers: { 'X-Backend-Id': 'tenant-enterprise' },
+    });
+    const body = await resp.json();
+    expect(body.data.nickname).toBe('自定义用户名');
+    expect(body.data.avatar).toBeNull();
+
+    // Second round: the rag profile call fails -> gateway fields still returned.
+    const app2 = createApp(
+      createMockBackendStore([
+        { ...enterpriseTenant, canvasBackendId: 'mock-rag-profile' },
+      ]),
+      session,
+      harnessStore,
+    );
+    vi.restoreAllMocks();
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 'mem_abc123',
+            display_name: 'Alice',
+            role: 'member',
+            email: 'alice@enterprise.com',
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockRejectedValueOnce(new Error('rag unreachable'));
+    const resp2 = await app2.request('/auth/me', {
+      method: 'GET',
+      headers: { 'X-Backend-Id': 'tenant-enterprise' },
+    });
+    expect(resp2.status).toBe(200);
+    const body2 = await resp2.json();
+    expect(body2.data.member_id).toBe('mem_abc123');
+    expect(body2.data.nickname).toBe('Alice');
+    expect(body2.data.avatar).toBeNull();
+  });
+
+  // -------------------------------------------------------------------------
+  // kbapp-profile Phase 1: GET /auth/me — kb-app profile source + rollback
+  // -------------------------------------------------------------------------
+
+  it('kbapp-profile: BFF_PROFILE_SOURCE=kbapp 调 kb-app /api/v1/users/me 合并偏好', async () => {
+    const { backendStore, harnessStore } = createProfileMergeFixtures();
+    const session: AuthSession = {
+      token: 'imt_abc123',
+      backendId: 'tenant-enterprise',
+      authMode: 'intellect-enterprise',
+    };
+    const app = createApp(backendStore, session, harnessStore);
+    process.env.BFF_RAG_SERVICE_TOKEN = 'svc-test-token';
+    process.env.BFF_PROFILE_SOURCE = 'kbapp';
+    process.env.KB_PLATFORM_URL = 'http://mock-kb-admin:9381/kb/admin';
+
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 'mem_abc123',
+            display_name: 'Alice',
+            role: 'admin',
+            email: 'alice@enterprise.com',
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: 0,
+            message: 'success',
+            data: {
+              id: 'local-abc123',
+              nickname: 'Alice',
+              display_name: 'Alice',
+              email: 'alice@enterprise.com',
+              avatar: 'data:image/png;base64,AAAA',
+              timezone: 'Asia/Shanghai',
+              language: 'zh',
+              color_schema: 'dark',
+            },
+          }),
+          { status: 200 },
+        ),
+      );
+
+    const resp = await app.request('/auth/me', {
+      method: 'GET',
+      headers: { 'X-Backend-Id': 'tenant-enterprise' },
+    });
+    expect(resp.status).toBe(200);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      'http://mock-kb-admin:9381/kb/admin/api/v1/users/me',
+      expect.objectContaining({
+        method: 'GET',
+        headers: expect.objectContaining({
+          'X-Intellect-User': 'mem_abc123',
+          'X-Intellect-Tenant': 'tenant-zero-0000',
+          'X-Intellect-Role': 'admin',
+          'X-Intellect-Service-Token': 'svc-test-token',
+        }),
+      }),
+    );
+    const body = await resp.json();
+    expect(body.data.member_id).toBe('mem_abc123');
+    expect(body.data.display_name).toBe('Alice');
+    expect(body.data.nickname).toBe('Alice');
+    expect(body.data.avatar).toBe('data:image/png;base64,AAAA');
+    expect(body.data.timezone).toBe('Asia/Shanghai');
+    expect(body.data.language).toBe('zh');
+    expect(body.data.color_schema).toBe('dark');
+  });
+
+  it('kbapp-profile: kb-app profile 失败时降级回 gateway 身份字段', async () => {
+    const { backendStore, harnessStore } = createProfileMergeFixtures();
+    const session: AuthSession = {
+      token: 'imt_abc123',
+      backendId: 'tenant-enterprise',
+      authMode: 'intellect-enterprise',
+    };
+    const app = createApp(backendStore, session, harnessStore);
+    process.env.BFF_RAG_SERVICE_TOKEN = 'svc-test-token';
+    process.env.BFF_PROFILE_SOURCE = 'kbapp';
+    process.env.KB_PLATFORM_URL = 'http://mock-kb-admin:9381/kb/admin';
+
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 'mem_abc123',
+            display_name: 'Alice',
+            role: 'member',
+            email: 'alice@enterprise.com',
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockRejectedValueOnce(new Error('kb-app unreachable'));
+
+    const resp = await app.request('/auth/me', {
+      method: 'GET',
+      headers: { 'X-Backend-Id': 'tenant-enterprise' },
+    });
+    expect(resp.status).toBe(200);
+    const body = await resp.json();
+    expect(body.data.member_id).toBe('mem_abc123');
+    expect(body.data.nickname).toBe('Alice');
+    expect(body.data.avatar).toBeNull();
+    expect(body.data.timezone).toBeNull();
+  });
+
+  it('kbapp-profile: 未设 BFF_PROFILE_SOURCE 时回退 rag 旧来源（默认回滚）', async () => {
+    const { backendStore, harnessStore } = createProfileMergeFixtures();
+    const session: AuthSession = {
+      token: 'imt_abc123',
+      backendId: 'tenant-enterprise',
+      authMode: 'intellect-enterprise',
+    };
+    const app = createApp(backendStore, session, harnessStore);
+    process.env.BFF_RAG_SERVICE_TOKEN = 'svc-test-token';
+    process.env.KB_PLATFORM_URL = 'http://mock-kb-admin:9381/kb/admin';
+
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 'mem_abc123',
+            display_name: 'Alice',
+            role: 'member',
+            email: 'alice@enterprise.com',
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: 0,
+            data: { nickname: 'Alice', timezone: 'Asia/Shanghai' },
+          }),
+          { status: 200 },
+        ),
+      );
+
+    const resp = await app.request('/auth/me', {
+      method: 'GET',
+      headers: { 'X-Backend-Id': 'tenant-enterprise' },
+    });
+    expect(resp.status).toBe(200);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      'http://mock-rag:9380/api/v1/users/me',
+      expect.objectContaining({ method: 'GET' }),
+    );
+    const body = await resp.json();
+    expect(body.data.timezone).toBe('Asia/Shanghai');
+  });
+
+  // -------------------------------------------------------------------------
+  // kbapp-profile Phase 1: PATCH /auth/me
+  // -------------------------------------------------------------------------
+
+  it('kbapp-profile: 企业 PATCH + BFF_PROFILE_WRITE=kbapp 走 kb-app 白名单写', async () => {
+    const { backendStore, harnessStore } = createProfileMergeFixtures();
+    const session: AuthSession = {
+      token: 'imt_abc123',
+      backendId: 'tenant-enterprise',
+      authMode: 'intellect-enterprise',
+    };
+    const app = createApp(backendStore, session, harnessStore);
+    process.env.BFF_RAG_SERVICE_TOKEN = 'svc-test-token';
+    process.env.BFF_PROFILE_WRITE = 'kbapp';
+    process.env.KB_PLATFORM_URL = 'http://mock-kb-admin:9381/kb/admin';
+
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 'mem_abc123',
+            display_name: 'Alice',
+            role: 'admin',
+            email: 'alice@enterprise.com',
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: 0,
+            message: 'success',
+            data: { timezone: 'Asia/Shanghai', avatar: null },
+          }),
+          { status: 200 },
+        ),
+      );
+
+    const resp = await app.request('/auth/me', {
+      method: 'PATCH',
+      headers: {
+        'X-Backend-Id': 'tenant-enterprise',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        avatar: 'data:image/png;base64,AAAA',
+        timezone: 'Asia/Shanghai',
+      }),
+    });
+    expect(resp.status).toBe(200);
+    const body = await resp.json();
+    expect(body.code).toBe(0);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      'http://mock-kb-admin:9381/kb/admin/api/v1/users/me',
+      expect.objectContaining({
+        method: 'PATCH',
+        headers: expect.objectContaining({
+          'X-Intellect-User': 'mem_abc123',
+          'X-Intellect-Tenant': 'tenant-zero-0000',
+          'X-Intellect-Role': 'admin',
+          'X-Intellect-Service-Token': 'svc-test-token',
+          'Content-Type': 'application/json',
+        }),
+        body: JSON.stringify({
+          avatar: 'data:image/png;base64,AAAA',
+          timezone: 'Asia/Shanghai',
+        }),
+      }),
+    );
+  });
+
+  it('kbapp-profile: 企业 PATCH 默认/rag 开关走 rag 回退路径', async () => {
+    const { backendStore, harnessStore } = createProfileMergeFixtures();
+    const session: AuthSession = {
+      token: 'imt_abc123',
+      backendId: 'tenant-enterprise',
+      authMode: 'intellect-enterprise',
+    };
+    const app = createApp(backendStore, session, harnessStore);
+    process.env.BFF_RAG_SERVICE_TOKEN = 'svc-test-token';
+    process.env.KB_PLATFORM_URL = 'http://mock-kb-admin:9381/kb/admin';
+
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 'mem_abc123',
+            display_name: 'Alice',
+            role: 'member',
+            email: 'alice@enterprise.com',
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ code: 0, message: 'success', data: true }),
+          {
+            status: 200,
+          },
+        ),
+      );
+
+    const resp = await app.request('/auth/me', {
+      method: 'PATCH',
+      headers: {
+        'X-Backend-Id': 'tenant-enterprise',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ timezone: 'Asia/Shanghai' }),
+    });
+    expect(resp.status).toBe(200);
+    expect((await resp.json()).code).toBe(0);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      'http://mock-rag:9380/api/v1/users/me',
+      expect.objectContaining({ method: 'PATCH' }),
+    );
+  });
+
+  it('kbapp-profile: 企业 PATCH 拒绝身份/密码字段（400，不调用上游）', async () => {
+    const { backendStore, harnessStore } = createProfileMergeFixtures();
+    const session: AuthSession = {
+      token: 'imt_abc123',
+      backendId: 'tenant-enterprise',
+      authMode: 'intellect-enterprise',
+    };
+    const app = createApp(backendStore, session, harnessStore);
+    process.env.BFF_RAG_SERVICE_TOKEN = 'svc-test-token';
+    process.env.BFF_PROFILE_WRITE = 'kbapp';
+    process.env.KB_PLATFORM_URL = 'http://mock-kb-admin:9381/kb/admin';
+    const fetchMock = vi.spyOn(globalThis, 'fetch');
+
+    for (const payload of [
+      { display_name: 'x' },
+      { nickname: 'x' },
+      { email: 'x@y.com' },
+      { password: 'x', new_password: 'y' },
+      { role: 'admin' },
+      { timezone: 'Asia/Shanghai', display_name: 'x' },
+    ]) {
+      const resp = await app.request('/auth/me', {
+        method: 'PATCH',
+        headers: {
+          'X-Backend-Id': 'tenant-enterprise',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+      expect(resp.status).toBe(400);
+      const body = await resp.json();
+      expect(body.code).toBe(400);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('kbapp-profile: 企业 PATCH 无 session / 空 body / 非法 JSON → 401/400', async () => {
+    const { backendStore, harnessStore } = createProfileMergeFixtures();
+    const noSessionApp = createApp(backendStore, undefined, harnessStore);
+    const resp401 = await noSessionApp.request('/auth/me', {
+      method: 'PATCH',
+      headers: { 'X-Backend-Id': 'tenant-enterprise' },
+      body: JSON.stringify({ timezone: 'Asia/Shanghai' }),
+    });
+    expect(resp401.status).toBe(401);
+
+    const session: AuthSession = {
+      token: 'imt_abc123',
+      backendId: 'tenant-enterprise',
+      authMode: 'intellect-enterprise',
+    };
+    const app = createApp(backendStore, session, harnessStore);
+    const resp400 = await app.request('/auth/me', {
+      method: 'PATCH',
+      headers: {
+        'X-Backend-Id': 'tenant-enterprise',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({}),
+    });
+    expect(resp400.status).toBe(400);
+
+    const respBadJson = await app.request('/auth/me', {
+      method: 'PATCH',
+      headers: {
+        'X-Backend-Id': 'tenant-enterprise',
+        'Content-Type': 'application/json',
+      },
+      body: 'null',
+    });
+    expect(respBadJson.status).toBe(400);
+  });
+
+  it('kbapp-profile: 企业 PATCH kb-app 返回业务错误码时原样透传', async () => {
+    const { backendStore, harnessStore } = createProfileMergeFixtures();
+    const session: AuthSession = {
+      token: 'imt_abc123',
+      backendId: 'tenant-enterprise',
+      authMode: 'intellect-enterprise',
+    };
+    const app = createApp(backendStore, session, harnessStore);
+    process.env.BFF_RAG_SERVICE_TOKEN = 'svc-test-token';
+    process.env.BFF_PROFILE_WRITE = 'kbapp';
+    process.env.KB_PLATFORM_URL = 'http://mock-kb-admin:9381/kb/admin';
+
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 'mem_abc123',
+            display_name: 'Alice',
+            role: 'member',
+            email: 'alice@enterprise.com',
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: 101,
+            message: 'invalid timezone',
+            data: false,
+          }),
+          { status: 200 },
+        ),
+      );
+
+    const resp = await app.request('/auth/me', {
+      method: 'PATCH',
+      headers: {
+        'X-Backend-Id': 'tenant-enterprise',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ timezone: 'Mars/Olympus' }),
+    });
+    expect(resp.status).toBe(200);
+    const body = await resp.json();
+    expect(body.code).toBe(101);
+    expect(body.message).toBe('invalid timezone');
+  });
+
+  it('kbapp-profile: 企业 PATCH BFF_PROFILE_WRITE 未设时跟随 BFF_PROFILE_SOURCE=kbapp', async () => {
+    const { backendStore, harnessStore } = createProfileMergeFixtures();
+    const session: AuthSession = {
+      token: 'imt_abc123',
+      backendId: 'tenant-enterprise',
+      authMode: 'intellect-enterprise',
+    };
+    const app = createApp(backendStore, session, harnessStore);
+    process.env.BFF_RAG_SERVICE_TOKEN = 'svc-test-token';
+    process.env.BFF_PROFILE_SOURCE = 'kbapp';
+    process.env.KB_PLATFORM_URL = 'http://mock-kb-admin:9381/kb/admin';
+
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 'mem_abc123',
+            display_name: 'Alice',
+            role: 'member',
+            email: 'alice@enterprise.com',
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ code: 0, message: 'success', data: true }),
+          {
+            status: 200,
+          },
+        ),
+      );
+
+    const resp = await app.request('/auth/me', {
+      method: 'PATCH',
+      headers: {
+        'X-Backend-Id': 'tenant-enterprise',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ timezone: 'Asia/Shanghai' }),
+    });
+    expect(resp.status).toBe(200);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      'http://mock-kb-admin:9381/kb/admin/api/v1/users/me',
+      expect.objectContaining({ method: 'PATCH' }),
+    );
+  });
+
+  it('kbapp-profile: 企业 PATCH 超限 body → 413，字段过多/超长字段名 → 400', async () => {
+    const { backendStore, harnessStore } = createProfileMergeFixtures();
+    const session: AuthSession = {
+      token: 'imt_abc123',
+      backendId: 'tenant-enterprise',
+      authMode: 'intellect-enterprise',
+    };
+    const app = createApp(backendStore, session, harnessStore);
+    process.env.BFF_RAG_SERVICE_TOKEN = 'svc-test-token';
+    process.env.BFF_PROFILE_WRITE = 'kbapp';
+    process.env.KB_PLATFORM_URL = 'http://mock-kb-admin:9381/kb/admin';
+    const fetchMock = vi.spyOn(globalThis, 'fetch');
+
+    const hugeBody = JSON.stringify({
+      avatar: 'data:image/png;base64,' + 'A'.repeat(512 * 1024),
+    });
+    const resp413 = await app.request('/auth/me', {
+      method: 'PATCH',
+      headers: {
+        'X-Backend-Id': 'tenant-enterprise',
+        'Content-Type': 'application/json',
+      },
+      body: hugeBody,
+    });
+    expect(resp413.status).toBe(413);
+    expect((await resp413.json()).code).toBe(413);
+
+    const many = JSON.stringify(
+      Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`f${i}`, 'x'])),
+    );
+    const respMany = await app.request('/auth/me', {
+      method: 'PATCH',
+      headers: {
+        'X-Backend-Id': 'tenant-enterprise',
+        'Content-Type': 'application/json',
+      },
+      body: many,
+    });
+    expect(respMany.status).toBe(400);
+
+    const longName = 'x'.repeat(100);
+    const respLong = await app.request('/auth/me', {
+      method: 'PATCH',
+      headers: {
+        'X-Backend-Id': 'tenant-enterprise',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ [longName]: 'v' }),
+    });
+    expect(respLong.status).toBe(400);
+    const longMsg = (await respLong.json()).message as string;
+    expect(longMsg.length).toBeLessThan(200);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('kbapp-profile: 企业 PATCH kb-app 上游 401（服务令牌配置错）→ 502 而非 401', async () => {
+    const { backendStore, harnessStore } = createProfileMergeFixtures();
+    const session: AuthSession = {
+      token: 'imt_abc123',
+      backendId: 'tenant-enterprise',
+      authMode: 'intellect-enterprise',
+    };
+    const app = createApp(backendStore, session, harnessStore);
+    process.env.BFF_RAG_SERVICE_TOKEN = 'svc-test-token';
+    process.env.BFF_PROFILE_WRITE = 'kbapp';
+    process.env.KB_PLATFORM_URL = 'http://mock-kb-admin:9381/kb/admin';
+
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 'mem_abc123',
+            display_name: 'Alice',
+            role: 'member',
+            email: 'alice@enterprise.com',
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: 401,
+            data: null,
+            message: "<Unauthorized '401: Unauthorized'>",
+          }),
+          { status: 401 },
+        ),
+      );
+
+    const resp = await app.request('/auth/me', {
+      method: 'PATCH',
+      headers: {
+        'X-Backend-Id': 'tenant-enterprise',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ timezone: 'Asia/Shanghai' }),
+    });
+    expect(resp.status).toBe(502);
+    const body = await resp.json();
+    expect(body.code).toBe(502);
+  });
+
+  it('kbapp-profile: 社区 PATCH 带 Authorization 透传 rag /api/v1/users/me', async () => {
+    const backendStore = createMockBackendStore([ragTenant]);
+    const app = createApp(backendStore);
+
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({ code: 0, message: 'success', data: true }),
+        {
+          status: 200,
+        },
+      ),
+    );
+    const resp = await app.request('/auth/me', {
+      method: 'PATCH',
+      headers: {
+        'X-Backend-Id': 'tenant-rag',
+        Authorization: 'Bearer community-token',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ nickname: 'New Name', timezone: 'Asia/Shanghai' }),
+    });
+    expect(resp.status).toBe(200);
+    expect((await resp.json()).code).toBe(0);
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://mock-rag:9380/api/v1/users/me',
+      expect.objectContaining({
+        method: 'PATCH',
+        headers: expect.objectContaining({
+          Authorization: 'Bearer community-token',
+        }),
+        body: JSON.stringify({
+          nickname: 'New Name',
+          timezone: 'Asia/Shanghai',
+        }),
+      }),
+    );
+
+    const noAuthResp = await app.request('/auth/me', {
+      method: 'PATCH',
+      headers: {
+        'X-Backend-Id': 'tenant-rag',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ timezone: 'Asia/Shanghai' }),
+    });
+    expect(noAuthResp.status).toBe(401);
+  });
+
   it('US1:企业版 /auth/me 无 cookie(session 缺失)→ 401', async () => {
     const backendStore = createMockBackendStore([enterpriseTenant]);
     const app = createApp(backendStore); // 不注入 session
@@ -784,13 +1590,11 @@ describe('auth 路由 (P4b US1)', () => {
     const backendStore = createMockBackendStore([enterpriseTenant]);
     const app = createApp(backendStore);
 
-    const fetchMock = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ message: 'Missing invite code' }), {
-          status: 400,
-        }),
-      );
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(JSON.stringify({ message: 'Missing invite code' }), {
+        status: 400,
+      }),
+    );
 
     const resp = await app.request('/auth/register', {
       method: 'POST',
@@ -1451,14 +2255,12 @@ describe('auth 路由 (P4b US1)', () => {
     try {
       const backendStore = createMockBackendStore([enterpriseTenant]);
       const app = createApp(backendStore);
-      const fetchMock = vi
-        .spyOn(globalThis, 'fetch')
-        .mockResolvedValue(
-          new Response(null, {
-            status: 302,
-            headers: { Location: 'https://x/auth?state=s' },
-          }),
-        );
+      const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+        new Response(null, {
+          status: 302,
+          headers: { Location: 'https://x/auth?state=s' },
+        }),
+      );
 
       // 第一次请求:触发告警,仍按配置值使用(最终由 IdP 白名单 fail-closed)
       await app.request('/auth/login/github', {

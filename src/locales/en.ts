@@ -1957,6 +1957,16 @@ export default {
       timezone: 'Time zone',
       timezoneMessage: 'Please input your timezone!',
       timezonePlaceholder: 'select your timezone',
+      editNameTitle: 'Edit Name',
+      editTimeZoneTitle: 'Edit Time Zone',
+      editPasswordTitle: 'Edit Password',
+      usernameSsoManaged: 'Username is managed by Single Sign-On',
+      usernameEnterpriseManaged:
+        'Username is managed by the enterprise authentication service',
+      passwordSsoManaged:
+        'You are signed in with Single Sign-On; your password is managed by the identity provider.',
+      passwordEnterpriseManaged:
+        'Your password is managed by the enterprise authentication service.',
       email: 'Email',
       emailDescription: 'Once registered, E-mail cannot be changed',
       currentPassword: 'Current password',

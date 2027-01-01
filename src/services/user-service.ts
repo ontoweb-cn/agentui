@@ -31,6 +31,10 @@ const methods = {
     url: setting,
     method: 'patch',
   },
+  profile: {
+    url: userInfo,
+    method: 'patch',
+  },
   userInfo: {
     url: userInfo,
     method: 'get',

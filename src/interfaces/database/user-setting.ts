@@ -16,6 +16,8 @@ export interface IUserInfo {
   last_login_time: string;
   login_channel: string;
   nickname: string;
+  /** 企业版 /auth/me 的 gateway display_name（nickname 缺省时的兜底）。 */
+  display_name?: string;
   password: string;
   status: string;
   timezone: string;

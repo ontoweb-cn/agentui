@@ -1,0 +1,24 @@
+{
+  "code": 0,
+  "data": {
+    "avatar": null,
+    "color_schema": null,
+    "display_name": "E2E Ensure Member",
+    "email": "e2e-ens-member@local.test",
+    "id": "2a6794d7fc806ba573ad2d8da4bd4d2b",
+    "identity_source": "team",
+    "language": null,
+    "member_id": "mem_05431a2397d5af5d",
+    "nickname": "E2E Ensure Member",
+    "password_editable": false,
+    "preferences": {
+      "avatar": null,
+      "color_schema": null,
+      "language": null,
+      "timezone": null
+    },
+    "timezone": null,
+    "updated_at": null
+  },
+  "message": "success"
+}

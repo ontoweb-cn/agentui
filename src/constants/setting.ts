@@ -55,6 +55,9 @@ export const TimezoneList = Object.freeze(
 );
 
 const navigatorTz = new Intl.DateTimeFormat().resolvedOptions().timeZone;
-export const DEFAULT_TIMEZONE = TimezoneList.find(
-  (tz) => tz.name === navigatorTz,
-)!;
+// name 是展示串（如 "GMT+08:00 Asia/Shanghai"），navigatorTz 是 IANA id
+// （如 "Asia/Shanghai"）；按 name 比较永不命中，默认时区会恒为 undefined。
+export const DEFAULT_TIMEZONE =
+  TimezoneList.find((tz) => tz.id === navigatorTz) ??
+  TimezoneList.find((tz) => tz.offset === 0) ??
+  TimezoneList[0];

@@ -57,6 +57,7 @@ import {
   removeImtSessions,
 } from '../services/imt-session-map';
 import { memberIdCache } from '../services/member-id-cache';
+import { resolveRagBackendId } from '../services/rag-plugin-backend';
 import { loadSsoConfig } from '../services/sso-config';
 import {
   buildIdpChainLoginUrl,
@@ -78,6 +79,7 @@ import {
 } from '../types/auth';
 import type { BackendStore, HarnessStore } from '../types/stores';
 import type { AuthMode } from '../types/tenant';
+import { getKbPlatformBaseUrl } from '../utils/kb-platform-base-url';
 import { resolveRagBaseUrl } from '../utils/rag-base-url';
 
 // 兼容：历史上这些 helper 定义在本文件并被外部 import；现真源在 services/frontend-base。
@@ -233,6 +235,164 @@ export function getEnterpriseBackend(
     baseUrl: backend.endpoint,
     apiServerKey: backend.adminToken,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Enterprise /auth/me profile merge (F-PROFILE-01 / kbapp-profile Phase 1)
+// ---------------------------------------------------------------------------
+// The enterprise session identity (member_id/display_name/role/email) comes
+// from the gateway, while application-level preferences (avatar / timezone /
+// language / color_schema) live in kb-app's kb_user_preferences table (new
+// source, BFF_PROFILE_SOURCE=kbapp) or the legacy rag-go user row (rollback
+// default). Any failure degrades to the gateway fields so session probing and
+// login never break because a profile is unavailable.
+
+interface EnterpriseProfileRow {
+  id?: string;
+  nickname?: string | null;
+  email?: string | null;
+  avatar?: string | null;
+  timezone?: string | null;
+  language?: string | null;
+  color_schema?: string | null;
+}
+
+export type ProfileSource = 'kbapp' | 'rag';
+
+/** Read-source switch for /auth/me profile fields (default rag = rollback). */
+export function resolveProfileSource(
+  env: NodeJS.ProcessEnv = process.env,
+): ProfileSource {
+  return (env.BFF_PROFILE_SOURCE ?? '').trim().toLowerCase() === 'kbapp'
+    ? 'kbapp'
+    : 'rag';
+}
+
+/** Write-source switch; unset follows BFF_PROFILE_SOURCE, default rag. */
+export function resolveProfileWriteSource(
+  env: NodeJS.ProcessEnv = process.env,
+): ProfileSource {
+  const raw = (env.BFF_PROFILE_WRITE ?? '').trim().toLowerCase();
+  if (raw) return raw === 'kbapp' ? 'kbapp' : 'rag';
+  return resolveProfileSource(env);
+}
+
+/** True for the synthetic placeholders EnsureUserShell writes on projection. */
+function isSyntheticProfileField(
+  value: string,
+  memberId: string,
+  profileId?: string,
+): boolean {
+  if (!value) return true;
+  const bare = memberId.startsWith('mem_') ? memberId.slice(4) : memberId;
+  if (value === memberId || value === bare) return true;
+  if (profileId && value === profileId) return true;
+  return /^mem_[0-9a-f]+$/i.test(value);
+}
+
+/**
+ * Identity headers injected into downstream profile calls. Uses the same
+ * tenant-header source as proxy.ts: the instance-level
+ * HarnessBackend.intellectTenantId (not BffTenant.intellectTenantId, which is
+ * the legacy team id). Returns null when the tenant/backend is incomplete.
+ */
+function enterpriseIdentityHeaders(
+  c: Context<{ Variables: AuthVariables }>,
+  tenantId: string,
+  memberId: string,
+  role: string | undefined,
+): Record<string, string> | null {
+  const backendStore = c.get('backendStore');
+  const harnessStore = c.get('harnessStore');
+  if (!backendStore || !harnessStore) return null;
+  const tenant = backendStore.getBackend(tenantId);
+  const mainBackend = tenant
+    ? harnessStore.get(tenant.intellectBackendId)
+    : undefined;
+  const intellectTenantId = mainBackend?.intellectTenantId?.trim() ?? '';
+  if (!intellectTenantId) return null;
+
+  const headers: Record<string, string> = {
+    'X-Intellect-User': memberId,
+    'X-Intellect-Tenant': intellectTenantId,
+  };
+  if (role) headers['X-Intellect-Role'] = role;
+  const serviceToken = process.env.BFF_RAG_SERVICE_TOKEN?.trim();
+  if (serviceToken) headers['X-Intellect-Service-Token'] = serviceToken;
+  return headers;
+}
+
+function enterpriseRagProfileBase(
+  c: Context<{ Variables: AuthVariables }>,
+  tenantId: string,
+): string | null {
+  const backendStore = c.get('backendStore');
+  const harnessStore = c.get('harnessStore');
+  if (!backendStore || !harnessStore) return null;
+  const tenant = backendStore.getBackend(tenantId);
+  const ragBackendId = resolveRagBackendId(tenant, tenantId, harnessStore);
+  if (!ragBackendId) return null;
+  const ragBackend = harnessStore.get(ragBackendId);
+  if (!ragBackend?.endpoint) return null;
+  return resolveRagBaseUrl('/api/v1/users/me', ragBackend.endpoint);
+}
+
+async function fetchEnterpriseProfile(
+  url: string,
+  headers: Record<string, string>,
+  logLabel: string,
+): Promise<EnterpriseProfileRow | null> {
+  try {
+    const resp = await fetch(url, {
+      method: 'GET',
+      headers,
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!resp.ok) return null;
+    const body = (await resp.json()) as {
+      code?: number;
+      data?: EnterpriseProfileRow;
+    };
+    if (body?.code !== 0 || !body.data) return null;
+    return body.data;
+  } catch (err) {
+    console.warn(
+      `[auth] ${logLabel} profile merge skipped:`,
+      (err as Error).message,
+    );
+    return null;
+  }
+}
+
+async function fetchEnterpriseRagProfile(
+  c: Context<{ Variables: AuthVariables }>,
+  tenantId: string,
+  memberId: string,
+  role: string | undefined,
+): Promise<EnterpriseProfileRow | null> {
+  const headers = enterpriseIdentityHeaders(c, tenantId, memberId, role);
+  const baseUrl = enterpriseRagProfileBase(c, tenantId);
+  if (!headers || !baseUrl) return null;
+  return fetchEnterpriseProfile(
+    `${baseUrl}/api/v1/users/me`,
+    headers,
+    'enterprise /auth/me',
+  );
+}
+
+async function fetchEnterpriseKbAppProfile(
+  c: Context<{ Variables: AuthVariables }>,
+  tenantId: string,
+  memberId: string,
+  role: string | undefined,
+): Promise<EnterpriseProfileRow | null> {
+  const headers = enterpriseIdentityHeaders(c, tenantId, memberId, role);
+  if (!headers) return null;
+  return fetchEnterpriseProfile(
+    `${getKbPlatformBaseUrl()}/api/v1/users/me`,
+    headers,
+    'enterprise /auth/me kb-app',
+  );
 }
 
 // BFF_OAUTH_CALLBACK_PATH 由 services/frontend-base.ts 定义并在此 re-export，
@@ -688,16 +848,321 @@ authRoutes.get('/auth/me', async (c) => {
   }
 
   const data = (await resp.json()) as MemberInfoResponse;
-  // intellect-team /api/members/me 返回 {id, display_name, role, email}
-  // 映射为前端期望的 {member_id, display_name, role, email}
+  // 企业版 /auth/me 返回 member 身份（member_id/display_name/role/email）+
+  // rag profile 字段（nickname/avatar/timezone/language/color_schema）：
+  // 资料页与顶栏/侧栏头像昵称都读 /auth/me，缺后者会让用户名/头像/时区恒空。
+  const profile =
+    resolveProfileSource() === 'kbapp'
+      ? await fetchEnterpriseKbAppProfile(c, tenantId, data.id, data.role)
+      : await fetchEnterpriseRagProfile(c, tenantId, data.id, data.role);
+  const profileNickname =
+    typeof profile?.nickname === 'string' ? profile.nickname.trim() : '';
+  const nicknameIsSynthetic = isSyntheticProfileField(
+    profileNickname,
+    data.id,
+    profile?.id,
+  );
+  const profileEmail =
+    typeof profile?.email === 'string' ? profile.email.trim() : '';
+  const emailIsSynthetic = !profileEmail || /@team\.local$/i.test(profileEmail);
   return c.json(
     ok({
+      id: profile?.id ?? data.id,
       member_id: data.id,
       display_name: data.display_name,
       role: data.role,
-      email: data.email,
+      // gateway email is authoritative; fall back to a real profile email
+      email: data.email ?? (emailIsSynthetic ? null : profileEmail),
+      // a user-edited nickname wins; synthetic mem_<hex> placeholders fall back
+      nickname: nicknameIsSynthetic ? data.display_name : profileNickname,
+      avatar: profile?.avatar ?? null,
+      timezone: profile?.timezone ?? null,
+      language: profile?.language ?? null,
+      color_schema: profile?.color_schema ?? null,
     }),
   );
+});
+
+// ---------------------------------------------------------------------------
+// PATCH /api/bff/auth/me — 更新个人偏好（头像/时区/语言/配色）
+// ---------------------------------------------------------------------------
+// Enterprise mode: identity fields (display_name/nickname/email/password/role)
+// are owned by the identity provider and rejected here (400). Only the four
+// preference keys are accepted and forwarded to kb-app (BFF_PROFILE_WRITE=kbapp)
+// or rag-go (rollback). Community mode forwards the legacy payload (nickname/
+// password etc.) to rag /api/v1/users/me with the caller's Authorization.
+const PROFILE_WRITABLE_FIELDS = new Set([
+  'avatar',
+  'timezone',
+  'language',
+  'color_schema',
+]);
+const MAX_PROFILE_BODY_BYTES = 512 * 1024;
+const MAX_PROFILE_FIELDS = 8;
+const MAX_PROFILE_FIELD_NAME = 64;
+
+type ProfileBodyRead =
+  | { kind: 'too-large' }
+  | { kind: 'invalid' }
+  | { kind: 'ok'; value: Record<string, unknown> };
+
+/** Read and parse the profile body while enforcing the size cap during the
+ * read (Content-Length alone is bypassable with chunked bodies). */
+async function readProfileBody(req: Request): Promise<ProfileBodyRead> {
+  const declared = req.headers.get('content-length');
+  if (declared !== null) {
+    const declaredBytes = Number(declared);
+    if (
+      Number.isFinite(declaredBytes) &&
+      declaredBytes > MAX_PROFILE_BODY_BYTES
+    ) {
+      return { kind: 'too-large' };
+    }
+  }
+  const stream = req.body;
+  if (!stream) return { kind: 'invalid' };
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || value.byteLength === 0) continue;
+      total += value.byteLength;
+      if (total > MAX_PROFILE_BODY_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        return { kind: 'too-large' };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch {
+      // already released by cancel()
+    }
+  }
+  if (total === 0) return { kind: 'invalid' };
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(new TextDecoder().decode(merged));
+  } catch {
+    return { kind: 'invalid' };
+  }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { kind: 'invalid' };
+  }
+  return { kind: 'ok', value: parsed as Record<string, unknown> };
+}
+
+authRoutes.patch('/auth/me', async (c) => {
+  const tenantId = c.req.header('X-Backend-Id') || '0';
+  const revokedCheck = getCookie(c, AUTH_COOKIE_NAME);
+  if (revokedCheck && isImtSessionRevoked(revokedCheck)) {
+    return c.json(fail(401, 'Unauthorized'), 401);
+  }
+
+  const bodyRead = await readProfileBody(c.req.raw);
+  if (bodyRead.kind === 'too-large') {
+    return c.json(fail(413, 'Profile payload too large'), 413);
+  }
+  if (bodyRead.kind === 'invalid') {
+    return c.json(fail(400, 'Request body must be a JSON object'), 400);
+  }
+  const body = bodyRead.value;
+
+  const backendStore = c.get('backendStore');
+  const authMode = getAuthMode(backendStore, c.get('harnessStore'), tenantId);
+
+  if (authMode !== 'intellect-enterprise') {
+    // Community mode: keep the legacy rag-go profile write path.
+    const authHeader = c.req.header('Authorization');
+    if (!authHeader) {
+      return c.json(
+        fail(401, 'Unauthorized: missing Authorization header'),
+        401,
+      );
+    }
+    const ragBaseUrl = resolveRagBaseUrl('/api/v1/users/me');
+    let resp: Response;
+    try {
+      resp = await fetch(`${ragBaseUrl}/api/v1/users/me`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: authHeader,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+      });
+    } catch (err) {
+      console.error(
+        '[auth] intellect-rag profile patch fetch error:',
+        (err as Error).message,
+      );
+      return c.json(fail(502, 'intellect-rag unreachable'), 502);
+    }
+    const text = await resp.text().catch(() => '');
+    let parsed: unknown = null;
+    try {
+      parsed = text ? JSON.parse(text) : null;
+    } catch {
+      parsed = null;
+    }
+    if (resp.ok && parsed && typeof parsed === 'object') {
+      return c.json(parsed as Record<string, unknown>, 200);
+    }
+    if (resp.status === 401) {
+      return c.json(fail(401, 'Unauthorized'), 401);
+    }
+    return c.json(
+      fail(resp.status || 502, 'intellect-rag profile update failed'),
+      (resp.status || 502) as 400 | 401 | 403 | 502 | 503,
+    );
+  }
+
+  const session = getAuthSession(c);
+  if (!session) {
+    return c.json(fail(401, 'Unauthorized: no valid session cookie'), 401);
+  }
+
+  const keys = Object.keys(body);
+  if (keys.length === 0) {
+    return c.json(fail(400, 'No profile fields to update'), 400);
+  }
+  if (keys.length > MAX_PROFILE_FIELDS) {
+    return c.json(fail(400, 'Too many profile fields'), 400);
+  }
+  const rejected = keys.filter((k) => !PROFILE_WRITABLE_FIELDS.has(k));
+  if (rejected.length > 0) {
+    const shown = rejected
+      .map((k) =>
+        k.length > MAX_PROFILE_FIELD_NAME
+          ? `${k.slice(0, MAX_PROFILE_FIELD_NAME)}…`
+          : k,
+      )
+      .join(', ');
+    return c.json(fail(400, `Field(s) not editable: ${shown}`), 400);
+  }
+  const payload: Record<string, unknown> = {};
+  for (const key of keys) payload[key] = body[key];
+
+  // Validate the session and resolve the member id/role from the gateway.
+  const backend = getEnterpriseBackend(
+    backendStore,
+    c.get('harnessStore'),
+    tenantId,
+  );
+  if (!backend) {
+    return c.json(
+      fail(502, 'Enterprise backend not configured for tenant'),
+      502,
+    );
+  }
+  let meResp: Response;
+  try {
+    meResp = await fetch(`${backend.baseUrl}/api/members/me`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${session.token}`,
+        'Content-Type': 'application/json',
+      },
+    });
+  } catch (err) {
+    console.error(
+      '[auth] intellect-team /me fetch error:',
+      (err as Error).message,
+    );
+    return c.json(fail(502, 'intellect-team unreachable'), 502);
+  }
+  if (meResp.status === 401) {
+    invalidateImtSessionToken(session.token);
+    memberIdCache.invalidate(session.backendId || tenantId, session.token);
+    return c.json(fail(401, 'Unauthorized'), 401);
+  }
+  if (!meResp.ok) {
+    const text = await meResp.text().catch(() => '');
+    console.error(`[auth] intellect-team /me failed: ${meResp.status}`, text);
+    return c.json(fail(502, 'intellect-team /me failed'), 502);
+  }
+  let me: MemberInfoResponse;
+  try {
+    me = (await meResp.json()) as MemberInfoResponse;
+  } catch (err) {
+    console.error(
+      '[auth] intellect-team /me JSON parse error:',
+      (err as Error).message,
+    );
+    return c.json(fail(502, 'intellect-team /me invalid response'), 502);
+  }
+  const headers = enterpriseIdentityHeaders(c, tenantId, me.id, me.role);
+  if (!headers) {
+    return c.json(
+      fail(502, 'Enterprise backend not configured for tenant'),
+      502,
+    );
+  }
+
+  const source = resolveProfileWriteSource();
+  const url =
+    source === 'kbapp'
+      ? `${getKbPlatformBaseUrl()}/api/v1/users/me`
+      : (() => {
+          const base = enterpriseRagProfileBase(c, tenantId);
+          return base ? `${base}/api/v1/users/me` : null;
+        })();
+  if (!url) {
+    return c.json(fail(502, 'Enterprise profile backend not configured'), 502);
+  }
+  let upResp: Response;
+  try {
+    upResp = await fetch(url, {
+      method: 'PATCH',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(5000),
+    });
+  } catch (err) {
+    console.error(
+      `[auth] enterprise profile update (${source}) fetch error:`,
+      (err as Error).message,
+    );
+    return c.json(fail(502, 'Profile update failed'), 502);
+  }
+  const upBody = (await upResp.json().catch(() => null)) as {
+    code?: number;
+    message?: string;
+    data?: unknown;
+  } | null;
+  if (!upResp.ok) {
+    // A 401 from kb-app means BFF's service token / identity headers were
+    // rejected (configuration error), not that the user's session expired:
+    // surface it as 502 so the enterprise frontend does not treat it as a
+    // session failure and re-probe /auth/me (SEC-KBP-08).
+    if (source === 'kbapp' && upResp.status === 401) {
+      console.error(
+        '[auth] enterprise profile update (kbapp) credential rejected (401) — check BFF_RAG_SERVICE_TOKEN and identity headers',
+      );
+      return c.json(fail(502, 'Profile service unavailable'), 502);
+    }
+    return c.json(
+      fail(upResp.status, upBody?.message ?? 'Profile update failed'),
+      upResp.status as 400 | 401 | 403 | 502,
+    );
+  }
+  if (upBody && upBody.code === 0) {
+    return c.json(ok(upBody.data ?? true));
+  }
+  if (upBody) {
+    return c.json(upBody);
+  }
+  return c.json(fail(502, 'Profile update failed'), 502);
 });
 
 // ---------------------------------------------------------------------------

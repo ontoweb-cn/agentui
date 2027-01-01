@@ -1,0 +1,24 @@
+{
+  "code": 0,
+  "data": {
+    "avatar": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "color_schema": "dark",
+    "display_name": "E2E Ensure Member",
+    "email": "e2e-ens-member@local.test",
+    "id": "2a6794d7fc806ba573ad2d8da4bd4d2b",
+    "identity_source": "team",
+    "language": "zh",
+    "member_id": "mem_05431a2397d5af5d",
+    "nickname": "E2E Ensure Member",
+    "password_editable": false,
+    "preferences": {
+      "avatar": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+      "color_schema": "dark",
+      "language": "zh",
+      "timezone": "Asia/Shanghai"
+    },
+    "timezone": "Asia/Shanghai",
+    "updated_at": "2027-01-01T06:22:57Z"
+  },
+  "message": "success"
+}

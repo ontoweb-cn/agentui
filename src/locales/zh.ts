@@ -1860,6 +1860,15 @@ NER：使用 spaCy NER 和基于规则的关键词提取来抽取实体和关系
       timezone: '时区',
       timezoneMessage: '请选择时区',
       timezonePlaceholder: '请选择时区',
+      editNameTitle: '编辑用户名',
+      editTimeZoneTitle: '编辑时区',
+      editPasswordTitle: '编辑密码',
+      usernameSsoManaged: '用户名由统一身份认证管理',
+      usernameEnterpriseManaged: '用户名由企业认证服务管理',
+      passwordSsoManaged:
+        '当前通过统一身份认证登录，密码由统一身份认证服务管理。',
+      passwordEnterpriseManaged:
+        '当前为企业版登录模式，密码由企业认证服务管理。',
       email: '邮箱',
       emailDescription: '一旦注册，电子邮件将无法更改。',
       currentPassword: '当前密码',

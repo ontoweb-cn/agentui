@@ -29,7 +29,7 @@ import {
 import { v4 as uuid } from 'uuid';
 import { useTranslate } from './common-hooks';
 import { useSetPaginationParams } from './route-hook';
-import { useSaveSetting } from './use-user-setting-request';
+import { useUpdateProfile } from './use-user-setting-request';
 
 export function usePrevious<T>(value: T) {
   const ref = useRef<T | undefined>(undefined);
@@ -50,14 +50,18 @@ export const useSetSelectedRecord = <T = IKnowledgeFile>() => {
 };
 
 export const useChangeLanguage = () => {
-  const { saveSetting } = useSaveSetting();
+  const { updateProfile } = useUpdateProfile();
 
   const changeLanguage = useCallback(
     (lng: string) => {
       changeLanguageAsync(lng);
-      saveSetting({ language: lng });
+      // kbapp-profile Phase 1 (QA-KBP-07): one preference write entry — BFF
+      // PATCH /auth/me. Enterprise routes by BFF_PROFILE_WRITE (kb-app/rag);
+      // community forwards to rag with the caller's Authorization. Failures
+      // are already toasted by the request layer; swallow the rejection here.
+      void updateProfile({ language: lng }).catch(() => undefined);
     },
-    [saveSetting],
+    [updateProfile],
   );
 
   return changeLanguage;

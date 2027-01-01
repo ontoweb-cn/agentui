@@ -1,0 +1,35 @@
+ok  	gitee.com/wustbd/intellect-kb-app/cmd/kb-platform	0.590s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/admin	1.267s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/adminaudit	0.415s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/adminauth	3.944s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/adminconfig	0.401s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/adminfileshare	0.421s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/adminkb	0.462s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/adminsandbox	0.383s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/adminservice	0.393s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/adminuser	0.909s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/agentflow	0.587s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/apierr	0.360s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/auth	0.354s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/canvasdsl	0.267s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/canvasstore	0.420s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/catalog	0.370s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/config	0.322s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/dao	0.387s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/identity	1.050s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/issuance	3.535s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/kbgate	0.372s
+?   	gitee.com/wustbd/intellect-kb-app/internal/logging	[no test files]
+ok  	gitee.com/wustbd/intellect-kb-app/internal/mcpapi	0.428s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/mcpclient	0.327s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/mcpserver	0.940s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/memory	0.562s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/platform	0.387s
+?   	gitee.com/wustbd/intellect-kb-app/internal/probe	[no test files]
+ok  	gitee.com/wustbd/intellect-kb-app/internal/profile	0.567s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/searchapp	0.547s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/server	0.547s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/svctoken	0.314s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/tenantapi	0.477s
+ok  	gitee.com/wustbd/intellect-kb-app/internal/userauth	0.378s
+?   	gitee.com/wustbd/intellect-kb-app/tests/e2e-tests/scripts/e5-audit	[no test files]

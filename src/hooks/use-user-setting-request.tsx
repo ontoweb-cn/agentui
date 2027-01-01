@@ -24,6 +24,7 @@ export const enum UserSettingApiAction {
   UserInfo = 'userInfo',
   TenantInfo = 'tenantInfo',
   SaveSetting = 'saveSetting',
+  ProfileUpdate = 'profileUpdate',
   // system tokens hooks 已随 tokens 面退役移除（D-PYF-05）
   ListTenantUser = 'listTenantUser',
   AddTenantUser = 'addTenantUser',
@@ -170,6 +171,43 @@ export const useSaveSetting = (silent = false) => {
   });
 
   return { data, loading, saveSetting: mutateAsync };
+};
+
+/** Writable profile payload (kbapp-profile Phase 1). Enterprise mode only
+ * accepts avatar/timezone/language/color_schema; community mode also allows
+ * nickname/password/new_password via the legacy rag path. */
+export type ProfileUpdatePayload = Partial<
+  Pick<
+    IUserInfo,
+    | 'avatar'
+    | 'timezone'
+    | 'language'
+    | 'color_schema'
+    | 'nickname'
+    | 'password'
+  >
+> & { new_password?: string };
+
+export const useUpdateProfile = () => {
+  const queryClient = useQueryClient();
+  const { t } = useTranslation();
+  const {
+    data,
+    isPending: loading,
+    mutateAsync,
+  } = useMutation({
+    mutationKey: [UserSettingApiAction.ProfileUpdate],
+    mutationFn: async (profile: ProfileUpdatePayload) => {
+      const { data } = await userService.profile(profile);
+      if (data?.code === 0) {
+        message.success(t('message.modified'));
+        queryClient.invalidateQueries({ queryKey: ['userInfo'] });
+      }
+      return data?.code;
+    },
+  });
+
+  return { data, loading, updateProfile: mutateAsync };
 };
 
 export const useFetchSystemVersion = () => {

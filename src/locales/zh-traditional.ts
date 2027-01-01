@@ -755,6 +755,15 @@ export default {
       timezone: '時區',
       timezoneMessage: '請選擇時區',
       timezonePlaceholder: '請選擇時區',
+      editNameTitle: '編輯使用者名稱',
+      editTimeZoneTitle: '編輯時區',
+      editPasswordTitle: '編輯密碼',
+      usernameSsoManaged: '使用者名稱由統一身份認證管理',
+      usernameEnterpriseManaged: '使用者名稱由企業認證服務管理',
+      passwordSsoManaged:
+        '目前透過統一身份認證登入，密碼由統一身份認證服務管理。',
+      passwordEnterpriseManaged:
+        '目前為企業版登入模式，密碼由企業認證服務管理。',
       email: '郵箱地址',
       emailDescription: '一旦註冊，電子郵件將無法更改。',
       currentPassword: '當前密碼',

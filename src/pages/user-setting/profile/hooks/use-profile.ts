@@ -2,7 +2,8 @@
 import { DEFAULT_TIMEZONE } from '@/constants/setting';
 import {
   useFetchUserInfo,
-  useSaveSetting,
+  useUpdateProfile,
+  type ProfileUpdatePayload,
 } from '@/hooks/use-user-setting-request';
 import { TimezoneList } from '@/pages/user-setting/constants';
 import { rsaPsw } from '@/utils';
@@ -26,18 +27,28 @@ export const EditType = {
 
 export type IEditType = keyof typeof EditType;
 
-export const modalTitle = {
-  [EditType.editName]: 'Edit Name',
-  [EditType.editTimeZone]: 'Edit Time Zone',
-  [EditType.editPassword]: 'Edit Password',
-} as const;
+/** 弹窗标题的 i18n key（setting 命名空间）；原英文常量在中文界面原样显示。 */
+export const modalTitleKey: Record<IEditType, string> = {
+  [EditType.editName]: 'editNameTitle',
+  [EditType.editTimeZone]: 'editTimeZoneTitle',
+  [EditType.editPassword]: 'editPasswordTitle',
+};
 
-const normalizeTimezone = (tz: string | undefined): string => {
+/**
+ * 规范化时区为 IANA id（如 "Asia/Shanghai"）。
+ *
+ * 兼容三种历史值：后端旧格式 "UTC+8\tAsia/Shanghai"、前端展示名
+ * "GMT+08:00 Asia/Shanghai"、以及 IANA id 本体。返回空串表示无法识别。
+ */
+export const normalizeTimezoneId = (tz: string | undefined): string => {
   if (!tz) return '';
-  // Support both backend format "UTC+8\tAsia/Shanghai" and frontend format "GMT+08:00 Asia/Shanghai"
-  const parts = tz.split(/\t|\s+/);
-  const ianaName = parts.length > 1 ? parts[parts.length - 1] : tz;
-  return TimezoneList.find((item) => item.id === ianaName)?.name ?? '';
+  const parts = tz
+    .trim()
+    .split(/\t|\s+/)
+    .filter(Boolean);
+  const ianaName = parts.length > 1 ? parts[parts.length - 1] : parts[0];
+  if (!ianaName) return '';
+  return TimezoneList.some((item) => item.id === ianaName) ? ianaName : '';
 };
 
 export const useProfile = () => {
@@ -54,20 +65,22 @@ export const useProfile = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [editForm, setEditForm] = useState<Partial<ProfileData>>({});
   const {
-    saveSetting,
+    updateProfile: saveSetting,
     loading: submitLoading,
     data: saveSettingData,
-  } = useSaveSetting();
+  } = useUpdateProfile();
 
   useEffect(() => {
-    const profile = {
-      userName: userInfo.nickname,
-      timeZone: normalizeTimezone(userInfo.timezone) || DEFAULT_TIMEZONE?.name,
+    const nextProfile = {
+      // 企业版 /auth/me 现在同样返回 nickname；display_name 作为老响应兜底。
+      userName: userInfo.nickname || userInfo.display_name || '',
+      timeZone:
+        normalizeTimezoneId(userInfo.timezone) || DEFAULT_TIMEZONE?.id || '',
       avatar: userInfo.avatar || '',
       email: userInfo.email,
       currPasswd: userInfo.password,
     };
-    setProfile(profile);
+    setProfile(nextProfile);
   }, [userInfo, setProfile]);
 
   useEffect(() => {
@@ -76,7 +89,21 @@ export const useProfile = () => {
       setEditForm({});
     }
   }, [saveSettingData]);
-  const onSubmit = (newProfile: ProfileData) => {
+
+  const persist = useCallback(
+    async (patch: ProfileUpdatePayload) => {
+      try {
+        // kbapp-profile Phase 1: BFF /auth/me PATCH (kb-app or rag by switch).
+        return await saveSetting(patch);
+      } catch {
+        // 拦截器已提示错误；返回非 0 让调用方保持原状态。
+        return undefined;
+      }
+    },
+    [saveSetting],
+  );
+
+  const onSubmit = async (newProfile: ProfileData) => {
     const payload: Partial<{
       nickname: string;
       password: string;
@@ -99,19 +126,19 @@ export const useProfile = () => {
       payload.new_password = rsaPsw(newProfile.newPasswd!) as string;
     }
     if (editType === EditType.editName && payload.nickname) {
-      saveSetting({ nickname: payload.nickname });
-      setProfile(newProfile);
+      const code = await persist({ nickname: payload.nickname });
+      if (code === 0) setProfile(newProfile);
     }
     if (editType === EditType.editTimeZone && payload.timezone) {
-      saveSetting({ timezone: payload.timezone });
-      setProfile(newProfile);
+      const code = await persist({ timezone: payload.timezone });
+      if (code === 0) setProfile(newProfile);
     }
     if (editType === EditType.editPassword && payload.password) {
-      saveSetting({
+      const code = await persist({
         password: payload.password,
         new_password: payload.new_password,
       });
-      setProfile(newProfile);
+      if (code === 0) setProfile(newProfile);
     }
   };
 
@@ -135,10 +162,17 @@ export const useProfile = () => {
     onSubmit(newProfile);
   };
 
-  const handleAvatarUpload = (avatar: string) => {
-    setProfile((prev) => ({ ...prev, avatar }));
-    saveSetting({ avatar });
-  };
+  const handleAvatarUpload = useCallback(
+    async (avatar: string) => {
+      const previousAvatar = profile.avatar;
+      setProfile((prev) => ({ ...prev, avatar }));
+      const code = await persist({ avatar });
+      if (code !== 0) {
+        setProfile((prev) => ({ ...prev, avatar: previousAvatar }));
+      }
+    },
+    [persist, profile.avatar],
+  );
 
   return {
     profile,
