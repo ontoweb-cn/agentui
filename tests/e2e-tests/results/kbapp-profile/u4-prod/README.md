@@ -18,7 +18,7 @@
 | 7 | 语言菜单切换（写 BFF `/auth/me` → kb-app） | 顶栏 Language → English | UI 切英文；DB `language=en` | ✅ 页面切英文（导航/资料页全英文：Account/Name/Time zone/Edit 等）；DB `language=en` | （英文界面快照见运行记录；截图未单存） |
 | 8 | 英文界面文案核对 | 英文资料页 | 英文标题「Edit Time Zone」「Username is managed by Single Sign-On」「You are signed in with Single Sign-On…」 | ✅ 文案本地化正确 | 运行记录（domSnapshot） |
 | 9 | 时区还原 | 选回 `GMT+08:00 Asia/Shanghai` → 保存 | DB 还原 Asia/Shanghai；toast（英文界面「Modified」） | ✅ DB `timezone=Asia/Shanghai` | `06-timezone-reverted-shanghai.png` |
-| 10 | 语言还原 + 刷新持久化 | 语言切回简体中文 → 刷新页面 | 界面中文；时区/头像/语言均从 kb-app 偏好持久回显（刷新后头像仍在） | ✅ 刷新后中文界面、头像仍在（`avatar` 持久化生效）、时区 Asia/Shanghai | `07-language-reverted-zh.png` |
+| 10 | 语言还原 + 刷新持久化 | 语言切回简体中文 → 刷新页面 | 界面中文；时区/头像/语言均从 kb-app 偏好持久回显（刷新后头像仍在） | ✅ 刷新后中文界面、头像仍在（`avatar` 持久化生效）、时区 Asia/Shanghai。复测真实指针点击 English→简体中文**即时生效**（合成 click 曾仅更新按钮/存储/DB 需刷新，确认为自动化合成事件时序，非缺陷） | `07-language-reverted-zh.png` |
 | 11 | 头像移除（恢复初始态） | 点头像右上「×」移除 | toast「更新成功」；头像清空、顶栏/侧栏回退字母头像；DB avatar 空 | ✅ 已还原（顶栏/侧栏恢复「S」圆形头像） | `08-avatar-removed-restored.png` |
 
 ## 数据库与审计核查（只读）
