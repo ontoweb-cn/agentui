@@ -29,9 +29,16 @@ metadata:
     app: agentui
 spec:
   replicas: 1
-  # RWO PVC 不能跨节点多挂载，滚动更新会卡在 Multi-Attach；用 Recreate 先停旧 Pod
+  # 滚动更新：新 Pod 通过 readinessProbe(/api/bff/plugins) 后才停旧 Pod，消除 Recreate
+  # 的 20–30s 全断窗（2027-01-01 用户 502 根因，F-RCR-06）。agentui-data 虽声明 RWO，
+  # 但底层是 in-tree NFS PV（无 CSI attach 控制器），同型 RWO NFS PVC intellect-shared-data
+  # 已由 gateway 两副本并发挂载；新旧 Pod 同挂 /app/data 只读为主，写操作仅 BFF 状态
+  # JSON（低频），overlap 仅 readiness 期间。
   strategy:
-    type: Recreate
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   selector:
     matchLabels:
       app: agentui
