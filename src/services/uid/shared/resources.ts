@@ -129,6 +129,14 @@ export interface CreateProjectBody {
   max_members?: number;
 }
 
+export interface ProjectDeleteResult {
+  project_id: number;
+  project_code: string;
+  uid_project_code: string;
+  deleted: boolean;
+  outbox_enqueued: number;
+}
+
 export interface CreateClassBody {
   class_code: string;
   name: string;
@@ -926,6 +934,14 @@ export function createResources(c: UIDClient) {
       return c.requestJSON<null>(
         `/api/projects/${encodeURIComponent(String(id))}/close`,
         { method: 'POST' },
+      );
+    },
+
+    /** P2-1 阶段4：删除已关闭项目（服务端仅允许 closed，并级联清理从属数据/派发 tombstone）。 */
+    deleteProject(id: number): Promise<ApiResult<ProjectDeleteResult>> {
+      return c.requestJSON<ProjectDeleteResult>(
+        `/api/projects/${encodeURIComponent(String(id))}`,
+        { method: 'DELETE' },
       );
     },
 

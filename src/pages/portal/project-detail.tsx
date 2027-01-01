@@ -9,7 +9,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -47,6 +47,7 @@ import {
   BlacklistAddDialog,
   BlacklistRemoveDialog,
   CloseProjectDialog,
+  DeleteProjectDialog,
   TransferOwnerDialog,
 } from './project-detail-modals';
 
@@ -69,6 +70,7 @@ export default function ProjectDetailPage() {
   const me = useMe();
   const params = useParams<{ id: string }>();
   const projectId = Number(params.id ?? '');
+  const navigate = useNavigate();
   // 页内权限门控:anyOf(project:read | project:read:own | project:write:own),对齐源仓路由门。
   const canReadAny =
     hasPermission(me.permissions, 'project:read') ||
@@ -106,6 +108,9 @@ export default function ProjectDetailPage() {
 
   // U20：项目关闭 / 转移负责人 / 黑名单（原先仅 API-only）。
   const [closeOpen, setCloseOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState('');
+  const [deleteError, setDeleteError] = useState('');
   const [transferOpen, setTransferOpen] = useState(false);
   const [transferOwnerId, setTransferOwnerId] = useState('');
   const [transferError, setTransferError] = useState('');
@@ -376,6 +381,22 @@ export default function ProjectDetailPage() {
     }
   }
 
+  // P2-1 阶段4：删除已关闭项目（服务端二次校验 closed/权限；成功后返回项目列表）。
+  async function deleteProject() {
+    if (!project || deleteConfirm.trim() !== project.project_code) return;
+    setBusy(true);
+    setDeleteError('');
+    try {
+      await api.deleteProject(projectId);
+      setDeleteOpen(false);
+      navigate(PROJECTS_BASE);
+    } catch (err) {
+      setDeleteError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   // U20：转移项目负责人（新负责人须为同组织在职教职工）。
   async function transferOwner() {
     setTransferError('');
@@ -543,6 +564,20 @@ export default function ProjectDetailPage() {
                   {t('portal.projectDetail.closeProject')}
                 </Button>
               </>
+            ) : null}
+            {canManage && project.status === 'closed' ? (
+              <Button
+                size="sm"
+                variant="outline"
+                className="text-state-error"
+                onClick={() => {
+                  setDeleteConfirm('');
+                  setDeleteError('');
+                  setDeleteOpen(true);
+                }}
+              >
+                {t('portal.projectDetail.deleteProject')}
+              </Button>
             ) : null}
             {canTransferOwner && project.status === 'active' ? (
               <Button
@@ -844,6 +879,20 @@ export default function ProjectDetailPage() {
             if (!busy) setCloseOpen(false);
           }}
           onConfirm={() => void closeProject()}
+        />
+      ) : null}
+
+      {deleteOpen ? (
+        <DeleteProjectDialog
+          busy={busy}
+          projectCode={project.project_code}
+          confirmCode={deleteConfirm}
+          error={deleteError}
+          onConfirmCodeChange={setDeleteConfirm}
+          onClose={() => {
+            if (!busy) setDeleteOpen(false);
+          }}
+          onConfirm={() => void deleteProject()}
         />
       ) : null}
 

@@ -1221,6 +1221,11 @@ export default {
       closeProjectConfirm: 'Confirm close project',
       closeProjectHint:
         'Closing is irreversible: members are set to left, grants are revoked and apps are notified.',
+      deleteProject: 'Delete project',
+      deleteProjectConfirm: 'Confirm delete',
+      deleteProjectHint:
+        'Deletion is irreversible: members, blacklist, invitations and project-scope app grants are cleared, and linked apps are notified to delete the project asynchronously. If an app still has linked resources (notebooks, workflows, etc.), it will reject the deletion and retry in the background; clean them up first.',
+      deleteProjectCodeLabel: 'Enter project code {{code}} to confirm deletion',
       transferOwner: 'Transfer owner',
       transferOwnerConfirm: 'Confirm transfer owner',
       transferOwnerLabel: 'New owner',

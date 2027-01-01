@@ -1,6 +1,6 @@
 /**
  * 项目详情 U20 弹窗（从 project-detail.tsx 拆出，评审 QA-P4-08）：
- * 关闭项目 / 转移负责人 / 加入黑名单 / 移出黑名单。
+ * 关闭项目 / 删除项目 / 转移负责人 / 加入黑名单 / 移出黑名单。
  * 纯展示组件：状态与 API 调用仍由 project-detail.tsx 持有。
  */
 
@@ -76,6 +76,79 @@ export function CloseProjectDialog({
       <p className="text-sm text-text-secondary">
         {t('portal.projectDetail.closeProjectHint')}
       </p>
+    </AppModal>
+  );
+}
+
+export function DeleteProjectDialog({
+  busy,
+  projectCode,
+  confirmCode,
+  error,
+  onConfirmCodeChange,
+  onClose,
+  onConfirm,
+}: {
+  busy: boolean;
+  projectCode: string;
+  confirmCode: string;
+  error: string;
+  onConfirmCodeChange: (value: string) => void;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  const { t } = useTranslation();
+  const matched = confirmCode.trim() === projectCode;
+  return (
+    <AppModal
+      title={t('portal.projectDetail.deleteProject')}
+      onClose={onClose}
+      footer={
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onClose}
+            disabled={busy}
+          >
+            {t('common.cancel')}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            loading={busy}
+            disabled={!matched}
+            className="bg-state-error text-white hover:bg-state-error hover:text-white"
+            onClick={onConfirm}
+          >
+            {t('portal.projectDetail.deleteProjectConfirm')}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-3">
+        <p
+          role="alert"
+          className="rounded-md bg-bg-secondary px-3 py-2 text-sm text-text-secondary"
+        >
+          {t('portal.projectDetail.deleteProjectHint')}
+        </p>
+        <Field
+          label={t('portal.projectDetail.deleteProjectCodeLabel', {
+            code: projectCode,
+          })}
+        >
+          <Input
+            value={confirmCode}
+            onChange={(event) => onConfirmCodeChange(event.target.value)}
+            disabled={busy}
+            autoComplete="off"
+            placeholder={projectCode}
+          />
+        </Field>
+        {error ? <p className="text-sm text-state-error">{error}</p> : null}
+      </div>
     </AppModal>
   );
 }

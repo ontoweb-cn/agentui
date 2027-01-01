@@ -1177,6 +1177,11 @@ export default {
       closeProjectConfirm: '确认关闭项目',
       closeProjectHint:
         '关闭后项目不可恢复：成员置离职、直授撤销并通知应用侧。',
+      deleteProject: '删除项目',
+      deleteProjectConfirm: '确认删除',
+      deleteProjectHint:
+        '删除后不可恢复：将清除本项目的成员、黑名单、邀请及项目档应用直授，并通知已映射应用异步删除项目。应用若仍有关联资源（Notebook、任务流等），应用侧会拒绝删除并在后台重试，需先清理后重试。',
+      deleteProjectCodeLabel: '请输入项目编码 {{code}} 以确认删除',
       transferOwner: '转移负责人',
       transferOwnerConfirm: '确认转移负责人',
       transferOwnerLabel: '新负责人',
