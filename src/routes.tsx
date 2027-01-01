@@ -11,6 +11,7 @@ import { LegacyOntowebRedirect } from './ee/features/kg/legacy-redirect';
 import { collectRoutes } from './features/_registry';
 import type { LazyRouteConfig } from './features/_types';
 import { IS_ENTERPRISE } from './pages/admin/utils';
+import PortalMigrated from './pages/portal/migrated';
 import { LEGACY_TAB_REDIRECTS } from './pages/portal/nav-groups';
 import authorizationUtil from './utils/authorization-util';
 import AuthWrapper from './wrappers/auth';
@@ -173,8 +174,12 @@ const routeConfigOptions = [
             Component: () => import('@/pages/user-setting/setting-model'),
           },
           {
+            // Phase 2 U11（2026-01-01）：团队/成员管理已由 UID 门户接管，
+            // 旧路径给出迁移提示后自动跳转门户人员管理。
             path: `${Routes.UserSetting}/team`,
-            Component: () => import('@/pages/user-setting/setting-team'),
+            element: (
+              <PortalMigrated to={`${Routes.PortalOrgPeople}?tab=persons`} />
+            ),
           },
           // setting-api（API 令牌页）已随 system tokens 面退役移除（D-PYF-05，
           // pyexit-final 2026-12-12）：rag-go W6 删 tokens 面后该页 404。
@@ -346,8 +351,11 @@ const routeConfigOptions = [
         Component: () => import('@/pages/admin/layouts/authorized-layout'),
         children: [
           {
+            // Phase 2 U11: 身份用户详情已迁 UID 门户（/uid/persons/:id）。
             path: `${Routes.AdminUserManagement}/:id`,
-            Component: () => import('@/pages/admin/user-detail'),
+            element: (
+              <PortalMigrated to={`${Routes.PortalOrgPeople}?tab=persons`} />
+            ),
           },
           {
             Component: () => import('@/pages/admin/layouts/navigation-layout'),
@@ -357,8 +365,13 @@ const routeConfigOptions = [
                 Component: () => import('@/pages/admin/service-status'),
               },
               {
+                // Phase 2 U11: 用户管理已由 UID 门户接管。
                 path: Routes.AdminUserManagement,
-                Component: () => import('@/pages/admin/users'),
+                element: (
+                  <PortalMigrated
+                    to={`${Routes.PortalOrgPeople}?tab=persons`}
+                  />
+                ),
               },
               // 知识「文件」共享范围切片 4（R6-FS-09）：管理端共享审计。
               {
@@ -388,13 +401,18 @@ const routeConfigOptions = [
                 Component: () => import('@/ee/pages/sso-settings'),
               },
               // Multi-Harness P5 (US1/US2/US3):Team/Project/Tenant-binding Admin 页面。
+              // Phase 2 U11: teams/projects 已迁 UID 门户（人员/单位）与开发专区。
               {
                 path: Routes.AdminTeams,
-                Component: () => import('@/pages/admin/teams'),
+                element: (
+                  <PortalMigrated
+                    to={`${Routes.PortalOrgPeople}?tab=persons`}
+                  />
+                ),
               },
               {
                 path: Routes.AdminProjects,
-                Component: () => import('@/pages/admin/projects'),
+                element: <PortalMigrated to={Routes.DevProjects} />,
               },
               {
                 path: Routes.AdminTenantBindings,

@@ -1383,6 +1383,12 @@ NER：使用 spaCy NER 和基于规则的关键词提取来抽取实体和关系
       metadataFieldsTip: '选择每个块要显示的元数据字段',
     },
     setting: {
+      portalMigrated: {
+        title: '此功能已迁移至 UID 门户',
+        description:
+          '人员、团队、租户等统一身份管理已由 intellect-uid 接管，即将跳转到门户对应页面。',
+        go: '立即前往门户',
+      },
       Verify: '验证',
       keyValid: '你的 API 密钥有效。',
       keyInvalid: '你的 API 密钥无效。',

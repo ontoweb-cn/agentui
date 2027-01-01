@@ -1437,6 +1437,12 @@ export default {
         'Select which metadata fields to display with each chunk',
     },
     setting: {
+      portalMigrated: {
+        title: 'This feature has moved to the UID portal',
+        description:
+          'Unified identity management (persons, teams, tenants) is now owned by intellect-uid. Redirecting to the portal...',
+        go: 'Go to portal now',
+      },
       Verify: 'Verify',
       keyValid: 'Your API Key is valid.',
       keyInvalid: 'Your API Key is invalid.',

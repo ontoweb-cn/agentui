@@ -618,6 +618,12 @@ export default {
       metadataFieldsTip: '選擇要與每個區塊一起顯示的中繼資料欄位',
     },
     setting: {
+      portalMigrated: {
+        title: '此功能已遷移至 UID 門戶',
+        description:
+          '人員、團隊、租戶等統一身份管理已由 intellect-uid 接管，即將跳轉到門戶對應頁面。',
+        go: '立即前往門戶',
+      },
       profile: '概述',
       avatar: '头像',
       avatarTip: '這會在你的個人主頁展示',
