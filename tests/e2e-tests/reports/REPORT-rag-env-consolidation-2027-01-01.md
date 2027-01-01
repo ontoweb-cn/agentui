@@ -75,3 +75,51 @@
 
 - agentui：`bff/src/utils/rag-base-url.ts:1-30`；`nginx/default.conf:87-110`；`nginx/source.conf:61-78`；`deploy/k8s/agentui.yaml:98-102`；`vite.config.ts:52-63`。
 - kb-app：`internal/config/config.go:274-279,476-505`；`internal/server/server.go:599-617,1092-1105`；`helm/templates/facade-configmap.yaml:424-440`；`helm/values-aiwust.yaml:77-82,166-175`。
+
+---
+
+## 7. 二轮收口（2027-01-01，`KB_RAG_SHELL_URL` + `KB_INTERNAL_BASE` 退役）
+
+- 触发：用户追问「`INTELLECT_RAG_URL` / `KB_RAG_SHELL_URL` / `KB_INTERNAL_BASE_URL` 三变量作用」→ 分析结论 → 用户指令「按推荐方式来」：
+  1. `KB_INTERNAL_BASE`：生产从未配置、纯默认推导 → 删除 env 读取，固定为 `http://127.0.0.1:9380` + `INTELLECT_BASE_PATH`。
+  2. `KB_RAG_SHELL_URL`：kb-app 出站 rag-go 默认改走**同 pod 门面回环内部腿** `/kb/internal/rag/`；helm 删除该 env；rag-go 地址只存在于 chart 的 `facade.ragGoUpstream` 一处。
+  3. `INTELLECT_RAG_URL`：保留（BFF 唯一全局上游 / 无租户上下文兜底），不改。
+
+### 7.1 关键设计修正（必须记的坑）
+
+- 原拟「internal 模式 `RagAPIBase = {InternalBaseURL}`（门面默认 location → ragGoUpstream）」**不可行**：门面本轮新增的 `kbManagementPathRegex` 等正则会先命中 `/api/v1/connectors|providers|models|...`，kb-app 出站请求经默认 location 会绕回 kb-platform → 自环。因此新增**独立 `/kb/internal/rag/` 回环腿**（与 `/kb/internal/mem|dsl/` 同构：`allow 127.0.0.1; deny all; auth_request _legacy_auth; rewrite 剥前缀→ragGoUpstream`），kb-app 出站 base = `{InternalBaseURL}/kb/internal/rag`，路径天然绕开全部 `/api/v1` 正则。
+- 内部 rag 腿**原样透传** kb-app 的 `X-Intellect-Service-Token` + `X-Intellect-User/Tenant` + `X-UID-Assertion`（gatewayKeyOK 双通道 + 与直连时逐字相同）；只清 `X-Auth-Scopes`/`X-KB-Key|Tenant|User`。
+- `KB_INTERNAL_BASE` 退役后 `internalTransportBase()` 常量推导；单测不再依赖该 env（构造后把 `c.BaseURL` 指到 httptest 桩）。
+
+### 7.2 变更
+
+**kb-app**（`/tmp/kbapp-profile-wt`）
+- `internal/config/config.go`：`InternalBaseURL` 固定 `http://127.0.0.1:9380 + BasePath`（删 `KB_INTERNAL_BASE` 读取与 `loopbackBaseURL`，去 `net/url` 依赖）；`RagAPIBase` 链 = `KB_RAG_SHELL_URL` 显式覆盖 → `internal` 模式 `{InternalBaseURL}/kb/internal/rag` → `KB_OFFBOARD_RAG_URL` → 空（server 侧 catalog `kind=rag` → 503）。
+- `internal/memory/client.go`：`internalTransportBase()` 常量推导；`isLoopbackBase` 保留（构造期兜底判断）。
+- `internal/config/config_test.go`：`TestLoadInternalTransportValidation` 更新（`KB_INTERNAL_BASE` 被忽略）；`TestRagAPIBaseResolutionChain`（direct 空、internal 回环腿、`KB_RAG_SHELL_URL` 覆盖、`KB_OFFBOARD_RAG_URL` 次选）。
+- `internal/memory/internal_transport_test.go`：常量 base 断言 + 传输层用 httptest 桩；`KB_INTERNAL_BASE` 忽略回归。
+- `internal/server/server.go` / `searchapp` / `connectors` / `modelcenter`：注释与 503 文案（`set KB_INTERNAL_TRANSPORT=internal or KB_RAG_SHELL_URL`）同步。
+- `helm/templates/facade-configmap.yaml`：新增 `location {prefix}/kb/internal/rag/` 回环腿。
+- `helm/values-aiwust.yaml`：删除 `KB_RAG_SHELL_URL`（env 现无任何 kb-app 出站 rag-go 键；注释说明回环腿）。
+- `tests/e2e-tests/scripts/kb-management-facade-helm-assert.sh`：T6 扩为三键退役断言；T7 回环腿五要素（loopback/门禁/rewrite/ragGoUpstream）；T8 rag-go 地址仅在 `facade.ragGoUpstream`（11 断言全 PASS）。
+- `docs/env-vars-inventory-2026-12-27.md`：`KB_RAG_SHELL_URL` 改「可选覆盖（生产不配）」，新增 `KB_INTERNAL_BASE` 退役行。
+
+**agentui**：无代码改动（`INTELLECT_RAG_URL` 保留；本报告追加本节 + 方案/细化方案同步）。
+
+### 7.3 验证
+
+| 组 | 命令 | 结果 |
+|---|---|---|
+| kb-app 定向单测 | `go test ./internal/config ./internal/memory ./internal/server ./internal/searchapp ./internal/connectors ./internal/modelcenter ./internal/agentflow` | 全绿 |
+| kb-app 全量门禁 | `bash scripts/go-gate.sh`（merge origin/main 后复跑） | **rc=0 全绿**（gofmt/build/vet/全量 test/契约/分层/存量基线/lint 0/race 9 包） |
+| helm 断言 | `kb-management-facade-helm-assert.sh`（11/11）、`rag-auth-contract` 7/7、`kb-legs` ALL、`model-gateway` 27/27、`mem-env` 6/6 | 全 PASS |
+| 门面 nginx 语法 | 渲染 `nginx.conf` 替换 envsubst + 主机名后 `nginx -t` | syntax ok |
+| 门面功能路由（mock 上游） | nginx(:19380) + mock kb/rag/mem/dsl 上游 10 条探测 | 10/10 PASS（`/kb/internal/rag/api/v1/*` → rag-go 且剥前缀+透传 svc/user/tenant；管理面 `/api/v1/connectors|chat-channels` → kb-platform；`/api/v1/datasets`→rag-go；OAuth callback→rag-go；`/api/v1/system/version`→rag-go；`/api/v1/admin` 404） |
+
+### 7.4 提交位与 R6 追加
+
+- 提交位：kb-app `64fb884`（main=simon；功能提交 `eb14a8b`，merge 5482185）；agentui 本批为文档提交（见下列表）。
+- R6-ENV-09：**未发版**（并入下一列车）。
+- R6-ENV-10：`KB_RAG_SHELL_URL` 仍作为 `config.RagShellURL`（ensure-shell）与 `RagAPIBase` 的**可选显式覆盖**键保留在代码中（非门面部署/dev 用）；生产 helm 不再配置。
+- R6-ENV-11：二轮后生产 kb-app 出站 rag-go 链路多一跳同 pod 门面回环（127.0.0.1:9380 → rewrite → 9382）；依赖门面 sidecar 在 Pod 内可用（与 memory/dsl 内部通道同前置），`_legacy_auth` 比对值=RagServiceToken（kb-app 出站已带）。
+- R6-ENV-12：`kbManagementPathRegex` 管理面 location 与内部 rag 腿顺序：`/kb/internal/rag/` 为前缀 location，不受 `/api/v1` 正则影响（nginx 正则只在前缀之外按序匹配，但 `/intellect-kb/kb/internal/rag/...` 不匹配任何 `^/intellect-kb/api/v1/...` 正则）。

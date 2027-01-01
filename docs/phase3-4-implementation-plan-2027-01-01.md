@@ -149,3 +149,11 @@
 - kb-app：`config.RagAPIBase` = `KB_RAG_SHELL_URL` → `KB_OFFBOARD_RAG_URL`（不再读 `KB_RAG_API_BASE`），server 侧空值再回落 catalog `kind=rag` 在线实例；`helm/values-aiwust.yaml` 用 `KB_RAG_SHELL_URL` 同值替换 `KB_RAG_API_BASE`，并新增 `facade.kbManagementPathRegex`；`helm/templates/facade-configmap.yaml` 新增管理面 regex location（OAuth callback 在更前，仍直连 rag-go）。
 - 新增回归：agentui BFF vitest（1861 全绿）+ nginx -t/功能路由 11/11 + type-check rc=0；kb-app go-gate rc=0 + 新 helm 断言 `kb-management-facade-helm-assert.sh` 8/8 + 既有 rag-auth 7/7 / model-gateway 22+4 / kb-legs ALL PASS。
 - 报告：`tests/e2e-tests/reports/REPORT-rag-env-consolidation-2027-01-01.md`（R6-ENV-01..08）。
+
+## 11. 二轮收口（2027-01-01，`KB_RAG_SHELL_URL` + `KB_INTERNAL_BASE` 退役）
+
+- `KB_INTERNAL_BASE`：env 读取删除，`InternalBaseURL` 固定 `http://127.0.0.1:9380` + `INTELLECT_BASE_PATH`（`memory/client.go` `internalTransportBase` 同）。
+- `KB_RAG_SHELL_URL`：kb-app 出站 rag-go 默认改走门面回环内部腿 `{InternalBaseURL}/kb/internal/rag`（`helm/templates/facade-configmap.yaml` 新增 `location /kb/internal/rag/`：loopback-only + `_legacy_auth` + rewrite 剥前缀 → `facade.ragGoUpstream`）；`helm/values-aiwust.yaml` 删除 `KB_RAG_SHELL_URL`；`config.RagAPIBase` 链 = 显式覆盖 → internal 回环腿 → `KB_OFFBOARD_RAG_URL` → catalog；rag-go 地址仅存在于 chart `facade.ragGoUpstream`。
+- 设计修正：「internal 模式直接走门面默认 location」不可行（`kbManagementPathRegex` 正则会拦截 `/api/v1/connectors|providers|models` 造成自环）→ 独立 `/kb/internal/rag/` 腿。
+- 验证：kb-app 定向测试全绿 + go-gate rc=0；helm 断言 `kb-management-facade-helm-assert.sh` 11/11 + 既有 4 脚本全 PASS；渲染门面 nginx -t syntax ok；门面功能路由 10/10（mock 上游）。
+- 详见 `REPORT-rag-env-consolidation-2027-01-01.md` §7（R6-ENV-09..12）。
