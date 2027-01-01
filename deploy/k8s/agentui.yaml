@@ -289,6 +289,12 @@ spec:
             # 旗代码已在 prod v0.8.15（77e0233f），本块 env 注入即生效，无需发版链。
             - name: BFF_MODEL_MGMT_SERVICE_TOKEN
               value: 'true'
+            # kbapp-profile Phase 1（2027-01-01）灰度开关：资料偏好来源/写路径。
+            # source=kbapp 读 kb-app kb_user_preferences（含身份字段仍由 uid 投影）；
+            # 缺省或 rag=旧 rag user 行（回滚路径）。write 未设时跟随 source，
+            # 也可单独设 BFF_PROFILE_WRITE=rag/kbapp。灰度顺序：先读（本键）→验证→写。
+            - name: BFF_PROFILE_SOURCE
+              value: 'kbapp'
             # 插件安装 token 从 Secret 注入(见 README 创建命令)
             - name: BFF_PLUGIN_INSTALL_TOKEN
               valueFrom:
