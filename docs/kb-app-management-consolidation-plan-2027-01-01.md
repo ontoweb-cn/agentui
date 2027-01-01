@@ -693,7 +693,45 @@ CREATE INDEX IF NOT EXISTS idx_kb_user_preferences_updated_at ON kb_user_prefere
 | A7 生产实测 | 从 agentui pod 用 `X-Intellect-User: mem_a4e3d7e16e2ad0cb` + 服务令牌直连门面 `/intellect-kb/kb/admin/api/v1/users/me`：GET→code0（id=f818a3a8…、language=zh-Hans、password_editable=false）；PATCH nickname→code101「field nickname is not editable」；PATCH language/timezone=Asia/Shanghai→GET 回读一致→PATCH timezone="" 还原（终态 timezone=null、language=zh-Hans）；GET mem_495c…→`02a06f3e…`何中凯 zh-Hans；GET mem_2195…→code102 | API 级通过；生产浏览器 UI 走查受 SSO 挡自动化（R6-KBPROF-02 保留） |
 | A8 审计核查 | `/tmp/intellect-kb-app/admin-audit.log`：3 条 JSONL `{"request_id":"a7-kbprof-verify-1","actor":"f818a3a8…","method":"PATCH","path":"/api/v1/users/me","status":200,"code":0}`（被拒 101 请求不写） | 通过 |
 
-**回滚**：`BFF_PROFILE_SOURCE`/`BFF_PROFILE_WRITE` 改 `rag`（或删键回落 rag）并 argocd sync agentui；kb-app 表/路由保留无副作用。**待跟进**：2 个 UNMATCHED 账号人工核对（如补 identity_link 可幂等重跑回填）；kb-app `simon` 分支与 main 收敛（不覆盖并行会话提交）；生产浏览器 UI 走查。
+**回滚**：`BFF_PROFILE_SOURCE`/`BFF_PROFILE_WRITE` 改 `rag`（或删键）并 argocd sync agentui；kb-app 表/路由保留无副作用。**待跟进**：2 个 UNMATCHED 账号人工核对（如补 identity_link 可幂等重跑回填）；kb-app `simon` 分支与 main 收敛（不覆盖并行会话提交）；生产浏览器 UI 走查。
+
+### 7.6.5 收尾与分阶段实施状态台账（2027-01-01，U1–U5 + 一至六逐项）
+
+**本批已完成（代码/操作/文档均已推送）**
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| U1 回填 UNMATCHED 核对 | ✅ | · `mem_2195dd817a4832fa` → team identity `wust-sso provider_id=1390901` → `identity_user.unified_id=1390901` → 郑策 `2df558a1…`。根因：team 别名桥只查 `identity_link`（external_id=登录名 cezhengwust），工号只在 unified_id。修：`resolveTeamAlias` 未命中回落 `ResolveUserID` 三键（commit `7c23155` + 测试 `TestResolverTeamAliasBridgeFallsBackToUnifiedID`）；回填脚本加 unified_id 分支并重跑 → 终态 3 行 `kb_user_preferences`（f818a3a8/02a06f3e/2df558a1，language=zh-Hans，updated_by=backfill）。<br>· `2b0cdab…`（admin@intellect.ontoweb.cn，`is_superuser=t`）= rag legacy 超级管理员（`RAG_IDENTITY_HEADERS` 固定运营账号），不在 `identity_user`/`identity_link`，不经 `/auth/me` 用户面 → **登记不回填**（如未来需要，另建 identity_link）。<br>· 生效需 kb-app v0.42.48 发版（见下）。 |
+| U2 kb-app 分支收敛 | ✅ | origin/simon（`664cacb` model-gateway + kb-legs 收尾）与 origin/main（`a23ae3b` profile/回填/CI bump）合并 + U1 修复 → **main=simon=`7c23155`**（fast-forward 双推，无覆盖）；`go build ./...` + identity/profile/modelgateway/adminaudit/dao 测试全绿 |
+| U3 回滚演练 | ✅ | 切 `BFF_PROFILE_SOURCE/WRITE=rag`（`b4da67b7`）→ sync → pod env 确认 + rollout 成功 + rag leg 直连 `/intellect-kb/api/v1/users/me` 200（code0，language=zh-Hans，id=mem_a4e3…）→ 翻回 `kbapp`（`75820a97`）→ sync → 两键 kbapp + rollout 成功。记录：SSO 挡登录态，端到端登录会话的 `/auth/me` 未在演练中实测（R6） |
+| U4 生产浏览器走查 | ⚠️ R6 | IAB 打开 `https://ai.wust.edu.cn/setting/profile` → 302 到 `/auth/login/oauth/authorize?...client_id=f42c9d8c9edd28818e8a...`（Intellect-Auth 登录页，密码/CAS 两个入口）——自动化无生产凭据，**停在登录页**；已 `markHandoff` 留页给用户自助登录后走查。走查清单：企业用户名只读 + 提示、头像上传保存、时区/语言保存、密码区 SSO 提示、顶栏/侧栏头像同步（P1-01/02） |
+| U5 登录语言同步走 BFF | ✅ | `use-login-request.ts` 改 `useUpdateProfile(true)` → `PATCH /api/bff/auth/me`（企业按开关落 kb-app，社区透传 rag）；`useUpdateProfile(silent)` 新增；`tsc` 0、相关 jest 16 例通过；commit `a288be96`（需 agentui v0.8.27 上线生效） |
+| 二 D1–D10 | ✅ | 采纳推荐默认值，记录见 §6.3；D5 单独成文 `docs/ADR-D5-model-source-2027-01-01.md`（唯一管理真源=RAG DB 模型中心；运行时统一经 modelGateway 三模式出口；不建第四套源；Phase 3-c 开工门解除） |
+| 六 SEC-KBP-05 | ✅ | `PATCH /auth/me` 增加 Origin/Referer 允许来源校验（`resolveAllowedProfileOrigins`/`isProfileRequestOriginAllowed`，白名单=CORS_ALLOWED_ORIGINS，回落本地默认；无 Origin/Referer 的非浏览器客户端放行；跨站 403）；`auth.test.ts` 89 例全绿（新增跨站 Origin/Referer 403 + 允许来源放行例）；commit `42ae24b6`（需 agentui v0.8.27） |
+| 六 SEC-KBP-07/09/10、QA-KBP-08 | 登记关闭 | 07=生产已配 `KB_PLATFORM_HEADER_TRUST_TOKEN`（A5 同值）；09=D3 不启用 `nickname_override`；10=头像 https 外链仅本人可见（自读）；08=`updated_at` 新增字段前端未消费、向后兼容 |
+
+**下一批（Phase 2，代码勘察已完成，可直接开工）**
+
+| # | 任务 | 勘察结论（文件/行）→ 实施要点 |
+|---|---|---|
+| U6 | **offboarding 级联** | kb-app `internal/identity/sync.go`：`syncUsers` 的 `Deleted`（L383-390）与非投影停用（L391-404）只做 `enabled_upstream=0`+`auth_version`+tombstone，**无级联**；`disableMissingUsers` 同理。缺：post-commit 钩子、`api_token` 吊销（`internal/adminuser/keys.go`，tenant_id=legacy user id）、legacy `user.is_active` 停用、rag 内部级联端点（rag-go 只有 admin 会话的 `DELETE /api/v1/admin/users/{email}`，级联在 `internal/adminusers/{delete_user,cascade,cascade_related}.go`；`adminusers.Store.PrecheckUser` 拒活跃账号与超管）、mem 清理（kb-app `internal/memory` 有批量删除路由 L719-747 无调用方）。映射：legacy user id = team `member_id`（如 `mem_a4e3…`）；team 别名反向 + `identity_link` 可解。建议：新增 `internal/offboard` 包（开关 `KB_OFFBOARD_ENABLED` 默认 off）+ `Syncer.SetOffboardHook`（事务提交后触发，幂等）+ rag-go `POST /internal/v1/users/offboard`（X-Intellect-Service-Token=`isServiceCredential`，内部调 `UserDeleter.DeleteUser`）。另修两处残留：`explicitTenantRoles`/`MembershipsByUser` 未过滤 `enabled_upstream`。估算 400-600 行含测试。 |
+| U7 | **全量对账补洞** | uid `/api/sync/*` 支持 `snapshot`+`since_seq` 分页（`intellect-uid/internal/api/server_sync.go:94-199`）但只有变更日志，无「当前全量 ID」端点 → kb-app `UIDSource` 忽略 since（`uid_source.go:161-249`），`UpstreamIDs` 返回 nil（L245-249），`Full==Incremental`（24h ticker 空转）。建议二选一：(a) uid 增 `GET /api/sync/persons/ids`（+teams/projects/memberships，scope sync:read，返回当前未删 ID 集）→ kb-app `UIDSource.UpstreamIDs`/`FullMembershipSnapshot` 实现真对账；(b) kb-app 独立 `Reconcile`（从 seq 0 重放 snapshot 计算存活集，diff `identity_user`/`identity_team`/`identity_project`/membership，只读报告 + `?apply=true` 停用缺失项），暴露 `/internal/v1/identity/reconcile`。推荐 (a)+(b) 只读报告先行。 |
+| U8 | **旧共享表读取迁移** | `internal/tenantapi/store.go`：`ListTenantsForUser`(L91-120)/`ListMembersOfTenant`(L124-158) `JOIN "user" u`；`UserByID`(L202-218)/`UserByEmail`(L221-237) 直读 `"user"`；`internal/searchapp/dao.go`：`listByTenants`(L171-174)/`detailByTenant`(L249-252) `LEFT JOIN "user" u ON u.id = s.tenant_id`。k-app `identity_user` 与 legacy `user` 是两个 id 空间（uid 本地 id 32hex vs legacy mem_*）→ 迁到 `identity_user`（nickname←display_name、email、is_active←enabled_upstream、update_date←updated_at、avatar 置空/null），社区/本地模式双读回落。改后补 `/api/v1/tenants*` + searchapp 回归（含 uid owner 租户 254da… 成员可见）。 |
+| U9/U10 | **写面冻结 + sync 迁内部** | kb-app `internal/server/server.go` 挂 `/admin/v1/*`（identity handler）与 `/api/v1/admin/users*`（adminuser handler）；加 `KB_LEGACY_IDENTITY_ADMIN` 开关（默认 true，uid 模式生产配 false 后写路由 403/404）；`/admin/v1/sync/*` 迁 `/internal/v1/identity/sync`（service token=`KB_IDENTITY_SERVICE_TOKEN`，已有 `RegisterInternalRoutes` 同款 authorize），保留定时器。 |
+| U11/U12/U13 | **UI/命名/身份规划** | `src/routes.tsx:176-179` `/setting/team`、`:349-362` `/admin/users`；uid 门户 `/uid/org?tab=persons`/`/uid/persons/*` 已有 → `/setting/team` 与 `/admin/users` 跳 `/uid` 并提示；`adminuser` `/admin/users/{email}/keys*` 更名 KB key 管理；D7 运维会话规划（Phase 4）。 |
+
+**Phase 3 / Phase 4（未开工，按方案 §4 + D5 ADR）**
+
+- P3-a：mem `forgotten`/`admin/tasks` 补 kb-app + `MEM_ADMIN_KEY` 接线（R-P2-02）；系统运行配置补齐（storage config、stats/status、oceanbase、app permissions）；任务取消接 `adminkb`。
+- P3-b：聊天渠道 → kb-app；数据源连接器 → kb-app（含 OAuth 回调/sync-due 消费方盘点 R-P1-08）；Langfuse 凭据。
+- P3-c：模型配置/供应商/默认模型 → kb-app 适配层（按 D5 ADR：读写 RAG DB 模型中心表，不建第四套源）。
+- P3-d：rag `/api/v1/admin/*` 退役（Phase 2 级联 + 各域对拍后）。
+- Phase 4：kb-app 运维登录接 UID 应用权限（D7/U18）；uid 注册 `kb-app` 应用契约与平台档权限点（R-P2-05）；退役 `KB_IDENTITY_MODE=local` sync-back（U19）；UID 门户 API-only 页面（U20）；文档台账（U21）；观测面板/告警（U22）。
+
+**待发版（本批代码生效所需）**
+
+- kb-app **v0.42.48**：U1 resolver unified_id 回落 + U2 合并（含 model-gateway）+ 回填脚本更新。
+- agentui **v0.8.27**：U5 登录语言同步 + SEC-KBP-05 Origin 校验 + 切流开关维持 `kbapp`。
 
 ---
 
@@ -719,3 +757,4 @@ CREATE INDEX IF NOT EXISTS idx_kb_user_preferences_updated_at ON kb_user_prefere
 | v1.1 | 2027-01-01 | 按 uid 能力清查与 kb-app 身份面清查结果完善：补 uid 定位澄清（非登录服务/无偏好字段/应用授权模型/同步面）、kb-app 旧共享表读取消费方（R-P0-05）、uid 无全量对账与 identity_link 约束（R-P1-09）、部署租户单例概念（R-P1-10/D9）、kb-app 应用契约缺失（R-P2-05）、UID 门户 API-only 缺口（R-P2-06）、旧共享表退场决策 D10；评审计数更新为 P0×5 / P1×10 / P2×6 |
 | v1.2 | 2027-01-01 | 新增 §7.5 评审意见响应清单（R-* → 方案回写点/实施任务/放行状态）与 §7.5.1 Phase 1 实施规格冻结；按用户指令启动九步交付实施 kbapp-profile（kb-app 偏好域 + BFF/前端接线） |
 | v1.3 | 2027-01-01 | 代码质量与安全评审完成并两轮整改闭环：新增 §7.6（评审整改轮：P1×2 + P2×11 修复落地、SEC/QA 登记项、Phase 1 上线运维检查单含令牌同值/回填/审计/回滚）；§7.5.1 同步 avatar 白名单、请求体上限、审计 JSONL、401→502、语言菜单统一、ProfileUpdatePayload 类型收窄 |
+| v1.4 | 2027-01-01 | 按用户「U1–U4 + 一至六逐项实施」指令：§6.3 追加 D1–D10 决策记录（采纳推荐默认；D5 另见 `docs/ADR-D5-model-source-2027-01-01.md`）；§7.6.4 追加收尾执行（U1 回填修正/UNMATCHED 核对、U2 分支收敛 main=simon=7c23155、U3 回滚演练、U5 登录语言同步走 BFF）；SEC-KBP-05 Origin/Referer 校验落地 |

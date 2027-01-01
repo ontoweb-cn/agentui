@@ -96,3 +96,18 @@
 | A8 审计核查 | 通过 | `/tmp/intellect-kb-app/admin-audit.log` 3 条 JSONL：`request_id=a7-kbprof-verify-1`、`actor=f818a3a8…`、`method=PATCH`、`path=/api/v1/users/me`、`status=200`、`code=0` |
 
 回滚：`BFF_PROFILE_SOURCE`/`BFF_PROFILE_WRITE` 改 `rag`（或删键）并 argocd sync agentui。R6 状态更新：R6-KBPROF-01（生产部署）→ 已执行；R6-KBPROF-03（回填脚本）→ 已实现并执行（`scripts/backfill-profile-preferences.sql`）；R6-KBPROF-07（上线检查单）→ 已执行；R6-KBPROF-05（rag 修复）→ 已由并行会话合入 rag main `febb8790b` 随 v0.42.47 上线。
+
+## 8. 收尾批执行记录（U1–U5 + 一至六，2027-01-01）
+
+| 项 | 结论 | 证据 / 提交 |
+|---|---|---|
+| U1 UNMATCHED 核对 | ✅ | `mem_2195dd817a4832fa` → 郑策 `2df558a1…`（unified_id=1390901，team 别名桥回落 `ResolveUserID` 三键，kb-app `7c23155` + 单测）；回填脚本加 unified_id 分支重跑 → 3 行偏好（+2df558a1）；`2b0cdab…`=rag legacy superuser 登记不回填 |
+| U2 分支收敛 | ✅ | kb-app `main=simon=7c23155`（merge `9e8f7f1` + U1 fix，fast-forward 双推） |
+| U3 回滚演练 | ✅ | `rag` 开关（`b4da67b7`）→ sync/env/rollout/rag leg 200 → 翻回 `kbapp`（`75820a97`）→ sync/验证 |
+| U4 浏览器走查 | ⚠️ R6 | IAB 访问 `/setting/profile` 302 → Intellect-Auth 登录页（SSO 挡自动化，无凭据）；页签已 handoff 留人工登录后走查（清单见方案 §7.6.5） |
+| U5 登录语言同步 | ✅ | `use-login-request.ts` → `useUpdateProfile(true)` `PATCH /api/bff/auth/me`；`tsc` 0；相关 jest 16 例通过；commit `a288be96` |
+| 二 D1–D10 | ✅ | 方案 §6.3 决策记录 + `docs/ADR-D5-model-source-2027-01-01.md` |
+| 六 SEC-KBP-05 | ✅ | `PATCH /auth/me` Origin/Referer 允许来源校验（跨站 403）；auth.test 89 例全绿；commit `42ae24b6` |
+| 六 其余 | 登记关闭 | SEC-KBP-07/09/10、QA-KBP-08（见方案 §7.6.5） |
+
+状态台账（Phase 2 勘察结论 + 下一批清单 + 待发版）见方案 `docs/kb-app-management-consolidation-plan-2027-01-01.md` §7.6.5。
