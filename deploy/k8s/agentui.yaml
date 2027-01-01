@@ -89,6 +89,12 @@ spec:
             # 5s 同步窗口 + 202 受理语义见 bff/src/routes/admin-users.ts。
             - name: KB_PLATFORM_RAG_URL
               value: http://intellect-rag-rag-go.intellect.svc.cluster.local:9382
+            # C10（v2 §3.6 B2 / D-KBC-13）：BFF 管理面/平台面（/api/v1/admin/* 等）
+            # 统一经门面 /kb/admin/ 服务令牌腿进入 kb-platform（EX-04 退场，9381 封口）。
+            # BFF 请求已由 v0.8.25 补 X-Intellect-Service-Token 过 _legacy_auth；
+            # 门面 rewrite 把 {prefix}/kb/admin/(.*) → {prefix}/$1。
+            - name: KB_PLATFORM_URL
+              value: http://intellect-rag.intellect.svc.cluster.local/intellect-kb/kb/admin
             # D10 灰度切流（G5 RAG_GO_RULES 形态，前缀=上游，最长前缀胜出）：
             # 2026-12-05 P0#3 首批探针（version/ping）→ 2026-12-09/10 T5 跟切
             # config/models/datasets → 2026-12-10 E5 批次 B③ 扩 chats/connectors
