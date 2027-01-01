@@ -87,7 +87,10 @@ export async function* parseIntellectEnterpriseRunEventsSSE(
         }
         // 流自然结束但未见终态事件 → 产出 error(Constitution Principle IV 容错)
         if (!sawTerminal && producedAny) {
-          yield { type: 'error', message: 'stream interrupted: no terminal event' };
+          yield {
+            type: 'error',
+            message: 'stream interrupted: no terminal event',
+          };
         } else if (!sawTerminal && !producedAny) {
           // 整个流无任何产出,也产出 error(避免前端无限等待)
           yield { type: 'error', message: 'stream interrupted: empty stream' };
@@ -115,6 +118,13 @@ export async function* parseIntellectEnterpriseRunEventsSSE(
       }
     }
   } finally {
+    // SEC-CSI-04: 提前 return/取消时释放底层 fetch 响应流(否则连接保持到上游终态);
+    // cancel 幂等,正常读完后的 cancel 是无害 no-op。
+    try {
+      await reader.cancel();
+    } catch {
+      // 流已关闭/被锁:cancel 失败不影响 releaseLock
+    }
     reader.releaseLock();
   }
 }
@@ -151,9 +161,7 @@ function synthesizeToolId(vocab: VocabState, toolName: string): string {
 }
 
 function correlateToolId(vocab: VocabState, toolName: string): string {
-  const existing = toolName
-    ? vocab.lastToolIdByName.get(toolName)
-    : undefined;
+  const existing = toolName ? vocab.lastToolIdByName.get(toolName) : undefined;
   if (existing) {
     vocab.lastToolIdByName.delete(toolName);
     return existing;
@@ -386,7 +394,10 @@ function mapEventToChunks(
           type: 'approval_request',
           toolName,
           arguments: args,
-          choices: choices.length > 0 ? choices : ['once', 'session', 'always', 'deny'],
+          choices:
+            choices.length > 0
+              ? choices
+              : ['once', 'session', 'always', 'deny'],
           runId,
         },
       ];
@@ -438,7 +449,8 @@ function mapEventToChunks(
         return [
           {
             type: 'error',
-            message: 'clarify event missing required field (question or clarify_id)',
+            message:
+              'clarify event missing required field (question or clarify_id)',
           },
         ];
       }
@@ -459,11 +471,17 @@ function mapEventToChunks(
       // Gateway 返回 input_tokens/output_tokens（兼容 prompt_tokens/completion_tokens）
       // 注意:使用三元运算符而非 && 短路,避免 0 值被误判为 falsy 而跳过
       const promptTokens =
-        typeof usage.input_tokens === 'number' ? usage.input_tokens :
-        typeof usage.prompt_tokens === 'number' ? usage.prompt_tokens : 0;
+        typeof usage.input_tokens === 'number'
+          ? usage.input_tokens
+          : typeof usage.prompt_tokens === 'number'
+            ? usage.prompt_tokens
+            : 0;
       const completionTokens =
-        typeof usage.output_tokens === 'number' ? usage.output_tokens :
-        typeof usage.completion_tokens === 'number' ? usage.completion_tokens : 0;
+        typeof usage.output_tokens === 'number'
+          ? usage.output_tokens
+          : typeof usage.completion_tokens === 'number'
+            ? usage.completion_tokens
+            : 0;
       const usageChunk: StreamChunk = {
         type: 'usage',
         usage: {

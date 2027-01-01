@@ -89,6 +89,9 @@ function toIsoString(v: unknown): string {
  */
 const MAX_TRACKED_RUNS = 512;
 
+/** Gateway RunStatusEnum 终态(snake_case)。 */
+const TERMINAL_RUN_STATUSES = new Set(['completed', 'failed', 'cancelled']);
+
 /**
  * sessionRuns 的租户作用域键(S1 加固):`<backendId>:<sessionId>`。
  * 同一 adapter 实例可能被多个租户共享(Registry 按 harness backendId 缓存),
@@ -108,12 +111,15 @@ export class IntellectEnterpriseAdapter implements IHarnessAdapter {
   private readonly httpClient: IntellectEnterpriseHttpClient;
   private readonly capabilities: HarnessCapabilities;
   /**
-   * sessionId → 最近一次 run_id(cancelMessage → POST /v1/runs/{run_id}/stop 用)。
-   * S1 加固:键含 BackendContext.backendId(租户作用域)。AdapterRegistry 按 harness
-   * backendId 缓存实例,多租户绑定同一后端时共享实例——不带租户前缀会导致
-   * 跨租户可停他人 run(评审 S1)。
+   * sessionId → 最近一次 run 信息(cancelMessage / active-run 恢复用)。
+   * S1 加固:键含 BackendContext.backendId(租户作用域)。
+   * SEC-CSI-01:值携带 memberId(服务端解析的成员身份);同租户其他成员查询
+   * 该 session 时不得返回 runId、不得删除映射、不得代发 stop。
    */
-  private readonly sessionRuns = new Map<string, string>();
+  private readonly sessionRuns = new Map<
+    string,
+    { runId: string; memberId?: string }
+  >();
   /**
    * clarifyId → run 信息(社区版 clarify 提交走 /v1/runs/{run_id}/clarify,需要 run_id)。
    * S1 加固:值携带 ownerBackendId,submitClarify 时校验租户一致才走社区分支。
@@ -308,12 +314,129 @@ export class IntellectEnterpriseAdapter implements IHarnessAdapter {
     ctx: BackendContext,
     _agentId: string,
     sessionId: string,
+    options?: { limit?: number; afterSeq?: number },
   ): Promise<unknown[]> {
+    const query = new URLSearchParams();
+    if (typeof options?.limit === 'number' && options.limit > 0) {
+      query.set('limit', String(Math.min(Math.floor(options.limit), 10000)));
+    }
+    if (typeof options?.afterSeq === 'number' && options.afterSeq >= 0) {
+      query.set('after_seq', String(Math.floor(options.afterSeq)));
+    }
+    const qs = query.toString();
+    const path = `/api/sessions/${encodeURIComponent(sessionId)}/messages${qs ? `?${qs}` : ''}`;
     const data = await this.httpClient.request<
-      { messages?: unknown[] } | unknown[]
-    >('GET', `/api/sessions/${encodeURIComponent(sessionId)}/messages`, ctx);
+      | {
+          messages?: unknown[];
+          has_more?: boolean;
+          next_cursor?: string | null;
+        }
+      | unknown[]
+    >('GET', path, ctx);
     // Gateway 返回 { messages: [...] },兼容裸数组
     return Array.isArray(data) ? data : (data?.messages ?? []);
+  }
+
+  // -----------------------------------------------------------------------
+  // Active run recovery (F-CSI-02)
+  // -----------------------------------------------------------------------
+
+  /**
+   * 查询会话当前活跃 run:先用 sendMessage 记录的 session→run 映射,
+   * 再向网关 GET /v1/runs/{run_id} 校验是否仍在执行。
+   *
+   * SEC-CSI-01:
+   * - 映射按成员隔离:映射记录的 memberId 与调用方不一致时直接返回 inactive,
+   *   不调用网关、不返回 runId、不删除映射(防同租户跨成员探测/DoS);
+   * - 网关 404 不返回 runId、不删除映射(非 owner 404 与 run 不存在不可区分,
+   *   删除映射会破坏真正 owner 的恢复/停止能力);
+   * - 仅 owner 查询到终态时清理映射并回传 runId/status(供前端收尾)。
+   */
+  async getActiveRun(
+    ctx: BackendContext,
+    _agentId: string,
+    sessionId: string,
+  ): Promise<{ active: boolean; runId?: string; status?: string }> {
+    const key = sessionRunKey(ctx.backendId, sessionId);
+    const entry = this.sessionRuns.get(key);
+    if (!entry) return { active: false };
+    if (entry.memberId && entry.memberId !== ctx.intellectUserId) {
+      return { active: false };
+    }
+    try {
+      const status = await this.getRunStatus(ctx, entry.runId);
+      if (TERMINAL_RUN_STATUSES.has(status.status)) {
+        if (this.sessionRuns.get(key)?.runId === entry.runId) {
+          this.sessionRuns.delete(key);
+        }
+        return { active: false, runId: entry.runId, status: status.status };
+      }
+      return { active: true, runId: entry.runId, status: status.status };
+    } catch (err) {
+      if (err instanceof IntellectNotFoundError) {
+        // 不删除映射、不回传 runId(不可区分「非 owner」与「run 已清理」)
+        return { active: false, status: 'not_found' };
+      }
+      throw err;
+    }
+  }
+
+  /** 查询 run 状态(Gateway GET /v1/runs/{run_id})。 */
+  async getRunStatus(
+    ctx: BackendContext,
+    runId: string,
+  ): Promise<{ runId: string; status: string; sessionId?: string }> {
+    const data = await this.httpClient.request<{
+      run_id?: string;
+      status?: string;
+      session_id?: string;
+    }>('GET', `/v1/runs/${encodeURIComponent(runId)}`, ctx);
+    const status =
+      typeof data?.status === 'string' ? data.status.toLowerCase() : 'unknown';
+    return {
+      runId: typeof data?.run_id === 'string' ? data.run_id : runId,
+      status,
+      ...(typeof data?.session_id === 'string'
+        ? { sessionId: data.session_id }
+        : {}),
+    };
+  }
+
+  /**
+   * 重连活跃 run 的事件流(GET /v1/runs/{run_id}/events)。
+   * 仅订阅当前时刻之后的事件;若增量事件缺失,parser 的 run.completed
+   * output 兜底会把最终正文作为 delta 产出。
+   */
+  async resumeRunEvents(
+    ctx: BackendContext,
+    runId: string,
+    signal?: AbortSignal,
+  ): Promise<StreamIterable> {
+    const stream = signal
+      ? await this.httpClient.requestGetStream(
+          `/v1/runs/${encodeURIComponent(runId)}/events`,
+          ctx,
+          signal,
+        )
+      : await this.httpClient.requestGetStream(
+          `/v1/runs/${encodeURIComponent(runId)}/events`,
+          ctx,
+        );
+    const clarifyRuns = this.clarifyRuns;
+    const ownerBackendId = ctx.backendId;
+    const inner = parseIntellectEnterpriseRunEventsSSE(stream);
+    return (async function* () {
+      for await (const chunk of inner) {
+        if (chunk.type === 'clarify_request' && chunk.clarifyId) {
+          clarifyRuns.set(chunk.clarifyId, { runId, ownerBackendId });
+          if (clarifyRuns.size > MAX_TRACKED_RUNS) {
+            const oldest = clarifyRuns.keys().next().value;
+            if (oldest !== undefined) clarifyRuns.delete(oldest);
+          }
+        }
+        yield chunk;
+      }
+    })();
   }
 
   // -----------------------------------------------------------------------
@@ -387,9 +510,13 @@ export class IntellectEnterpriseAdapter implements IHarnessAdapter {
       );
     }
 
-    // 记录 session → 最近 run(cancelMessage 停止生成用),租户作用域 + 容量上限防泄漏
+    // 记录 session → 最近 run(cancelMessage / active-run 恢复用),
+    // 租户作用域 + 成员归属 + 容量上限防泄漏(SEC-CSI-01)
     if (req.sessionId) {
-      this.sessionRuns.set(sessionRunKey(ctx.backendId, req.sessionId), runId);
+      this.sessionRuns.set(sessionRunKey(ctx.backendId, req.sessionId), {
+        runId,
+        memberId: ctx.intellectUserId,
+      });
       if (this.sessionRuns.size > MAX_TRACKED_RUNS) {
         const oldest = this.sessionRuns.keys().next().value;
         if (oldest !== undefined) this.sessionRuns.delete(oldest);
@@ -406,7 +533,15 @@ export class IntellectEnterpriseAdapter implements IHarnessAdapter {
     const clarifyRuns = this.clarifyRuns;
     const ownerBackendId = ctx.backendId;
     const inner = parseIntellectEnterpriseRunEventsSSE(stream);
+    const runStartedSessionId = req.sessionId || runResponse.session_id;
     return (async function* () {
+      // v1.5.0: 先产出 run_started(含 runId),前端据此持久化用于刷新/重挂恢复。
+      // 不依赖网关 run.started SSE 事件:本地广播路径订阅前的 run.started 会丢失。
+      yield {
+        type: 'run_started',
+        runId,
+        ...(runStartedSessionId ? { sessionId: runStartedSessionId } : {}),
+      } as const;
       for await (const chunk of inner) {
         if (chunk.type === 'clarify_request' && chunk.clarifyId) {
           clarifyRuns.set(chunk.clarifyId, { runId, ownerBackendId });
@@ -424,8 +559,8 @@ export class IntellectEnterpriseAdapter implements IHarnessAdapter {
     // 停止生成:社区版与企业版均提供 POST /v1/runs/{run_id}/stop
     // (社区版实证:community adapter.py:4674;仅断开客户端 SSE 时网关侧 run 会继续跑完)
     const key = sessionRunKey(ctx.backendId, sessionId);
-    const runId = this.sessionRuns.get(key);
-    if (!runId) {
+    const entry = this.sessionRuns.get(key);
+    if (!entry) {
       // 无映射:常见于 BFF 重启丢内存态、registry 未就绪的每请求 adapter 兜底路径,
       // 或其他租户上下文的会话(租户隔离,评审 S1)。回退为仅断开客户端流。
       console.warn(
@@ -433,7 +568,14 @@ export class IntellectEnterpriseAdapter implements IHarnessAdapter {
       );
       return;
     }
-    this.sessionRuns.delete(key);
+    // SEC-CSI-01:跨成员不得代发 stop(也不删除映射)
+    if (entry.memberId && entry.memberId !== ctx.intellectUserId) {
+      console.warn(
+        `[IntellectEnterpriseAdapter] cancelMessage: actor mismatch for ${key} (ignored)`,
+      );
+      return;
+    }
+    const { runId } = entry;
     try {
       await this.httpClient.request<unknown>(
         'POST',
@@ -441,8 +583,22 @@ export class IntellectEnterpriseAdapter implements IHarnessAdapter {
         ctx,
         {},
       );
+      // 网关接受 stop 后才清理映射(409 已停止/404 已结束时同样视为终态)
+      if (this.sessionRuns.get(key)?.runId === runId) {
+        this.sessionRuns.delete(key);
+      }
     } catch (err) {
-      // stop 失败(404 run 已结束/409 已停止)不影响客户端取消流程,记日志即可
+      const status =
+        err instanceof IntellectNotFoundError
+          ? 404
+          : (err as { status?: number })?.status;
+      if (status === 404 || status === 409) {
+        if (this.sessionRuns.get(key)?.runId === runId) {
+          this.sessionRuns.delete(key);
+        }
+        return;
+      }
+      // 其他错误(5xx/网络):保留映射,允许用户重试停止/恢复
       console.warn(
         `[IntellectEnterpriseAdapter] cancelMessage stop run ${runId} failed: ${(err as Error).message}`,
       );

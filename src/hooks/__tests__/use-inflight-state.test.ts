@@ -224,3 +224,68 @@ describe('use-inflight-state', () => {
     });
   });
 });
+
+describe('mergeInflightTailMessages — 内容去重边界(F-CSI-02 P2 评审)', () => {
+  it('用户再次发送相同内容(继续)不被误去重:仅与列表末尾比对', () => {
+    const base = [
+      makeMessage('b1', MessageType.User, '继续'),
+      makeMessage('b2', MessageType.Assistant, '上一轮回答'),
+    ];
+    const inflight = [
+      makeMessage('i1', MessageType.User, '继续'),
+      makeMessage('i2', MessageType.Assistant, '新回答', true),
+    ];
+    const merged = mergeInflightTailMessages(base, inflight);
+    expect(merged).toHaveLength(4);
+    expect(merged[2].content).toBe('继续');
+    expect(merged[3].content).toBe('新回答');
+  });
+
+  it('服务端已持久化当前 user(列表末尾为同一 user)→ 内容去重仅移除该条', () => {
+    const base = [
+      makeMessage('b1', MessageType.User, '继续'),
+      makeMessage('b2', MessageType.Assistant, '上一轮回答'),
+      makeMessage('b3', MessageType.User, '继续'),
+    ];
+    const inflight = [
+      makeMessage('i1', MessageType.User, '继续'),
+      makeMessage('i2', MessageType.Assistant, '新回答', true),
+    ];
+    const merged = mergeInflightTailMessages(base, inflight);
+    expect(merged).toHaveLength(4);
+    expect(merged[3].id).toBe('i2');
+  });
+});
+
+describe('mergeInflightTailMessages — QA-CSI-05 历史滞后保留尾部回答', () => {
+  it('服务端历史仅到 user(assistant 尚未落库)时,inflight 的 assistant 回答追加保留', () => {
+    const base = [
+      makeMessage('b1', MessageType.User, '历史问题'),
+      makeMessage('b2', MessageType.User, '本轮问题'),
+    ];
+    const inflight = [
+      makeMessage('i1', MessageType.User, '本轮问题'),
+      makeMessage('i2', MessageType.Assistant, '本轮完整回答', true),
+    ];
+    const merged = mergeInflightTailMessages(base, inflight);
+    // 尾部从最后一条 user 起:i1 与 base 末尾内容相同被去重,i2 回答保留
+    expect(merged.map((m) => m.content)).toEqual([
+      '历史问题',
+      '本轮问题',
+      '本轮完整回答',
+    ]);
+  });
+
+  it('历史末尾已是同内容 assistant 且 inflight 仅含 live assistant 时去重不重复', () => {
+    const base = [
+      makeMessage('b1', MessageType.User, '问题'),
+      makeMessage('b2', MessageType.Assistant, '最终回答'),
+    ];
+    const inflight = [
+      makeMessage('i2', MessageType.Assistant, '最终回答', true),
+    ];
+    const merged = mergeInflightTailMessages(base, inflight);
+    expect(merged).toHaveLength(2);
+    expect(merged[1].content).toBe('最终回答');
+  });
+});

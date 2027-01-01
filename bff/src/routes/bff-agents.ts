@@ -31,7 +31,12 @@ import {
 import type { IAdapterRegistry } from '../services/adapter-registry-types';
 import { IntellectEnterpriseAdapter } from '../services/adapters/intellect-enterprise/intellect-enterprise-adapter';
 import { IntellectRagAdapter } from '../services/adapters/intellect-rag/intellect-rag-adapter';
-import { registerRun, verifyRunOwnership } from '../services/run-registry';
+import {
+  markRunCompleted,
+  registerRun,
+  verifyRunOwnership,
+  verifyRunReadAccess,
+} from '../services/run-registry';
 import type { BackendStore, HarnessStore } from '../types';
 import type { IHarnessAdapter } from '../types/adapter';
 import type { BackendContext } from '../types/tenant';
@@ -474,6 +479,8 @@ bffAgentRoutes.patch('/agents/:agentId/sessions/:sessionId', async (c) => {
 });
 
 // GET /agents/:agentId/sessions/:sessionId/messages — 获取会话消息历史
+// F-CSI-03: 支持 ?limit= / ?after_seq= 透传 Gateway(默认 1000,上限 10000),
+// 长会话含大量 tool 行时前端可请求足够大的窗口避免截断。
 bffAgentRoutes.get(
   '/agents/:agentId/sessions/:sessionId/messages',
   async (c) => {
@@ -483,12 +490,36 @@ bffAgentRoutes.get(
     }
     const agentId = c.req.param('agentId');
     const sessionId = c.req.param('sessionId');
+    const rawLimit = c.req.query('limit');
+    const rawAfterSeq = c.req.query('after_seq');
+    const limit = rawLimit !== undefined ? Number(rawLimit) : undefined;
+    const afterSeq =
+      rawAfterSeq !== undefined ? Number(rawAfterSeq) : undefined;
+    const options: { limit?: number; afterSeq?: number } = {};
+    if (typeof limit === 'number' && Number.isFinite(limit) && limit > 0) {
+      options.limit = limit;
+    }
+    if (
+      typeof afterSeq === 'number' &&
+      Number.isFinite(afterSeq) &&
+      afterSeq >= 0
+    ) {
+      options.afterSeq = afterSeq;
+    }
     try {
-      const messages = await adapter.getSessionMessages(
-        resolveBackendContext(c),
-        agentId,
-        sessionId,
-      );
+      const messages =
+        Object.keys(options).length > 0
+          ? await adapter.getSessionMessages(
+              resolveBackendContext(c),
+              agentId,
+              sessionId,
+              options,
+            )
+          : await adapter.getSessionMessages(
+              resolveBackendContext(c),
+              agentId,
+              sessionId,
+            );
       return c.json({ messages });
     } catch (err) {
       return handleAdapterError(
@@ -499,6 +530,120 @@ bffAgentRoutes.get(
     }
   },
 );
+
+// GET /agents/:agentId/sessions/:sessionId/active-run — 查询会话活跃 run(F-CSI-02)
+// 刷新/重新挂载后恢复流式输出:返回 { active, runId?, status? }。
+bffAgentRoutes.get(
+  '/agents/:agentId/sessions/:sessionId/active-run',
+  async (c) => {
+    const adapter = getAdapter(c);
+    if (!adapter) {
+      return c.json({ code: 503, message: 'No backend configured' }, 503);
+    }
+    if (typeof adapter.getActiveRun !== 'function') {
+      return c.json({ active: false });
+    }
+    const agentId = c.req.param('agentId');
+    const sessionId = c.req.param('sessionId');
+    try {
+      const result = await adapter.getActiveRun(
+        resolveBackendContext(c),
+        agentId,
+        sessionId,
+      );
+      return c.json(result);
+    } catch (err) {
+      return handleAdapterError(
+        c,
+        err,
+        'GET /agents/:agentId/sessions/:sessionId/active-run',
+      );
+    }
+  },
+);
+
+// 运行 id 格式校验:网关 run_<uuid>,社区适配器可能为其它安全字符;拒绝路径分隔符等
+const RUN_ID_PATTERN = /^[A-Za-z0-9_.:-]{1,128}$/;
+
+/** SEC-CSI-03: run 读接口归属校验(跨成员/跨租户/无成员身份未注册 一律 404)。 */
+function checkRunReadAccess(c: import('hono').Context, runId: string): boolean {
+  const ctx = resolveBackendContext(c);
+  const access = verifyRunReadAccess(runId, ctx.backendId, ctx.intellectUserId);
+  if (!access.allowed) {
+    console.warn(
+      `[bff-agents] run read denied (${access.reason ?? 'unknown'})`,
+    );
+  }
+  return access.allowed;
+}
+
+// GET /agents/:agentId/runs/:runId — run 状态查询(F-CSI-02,刷新恢复)
+bffAgentRoutes.get('/agents/:agentId/runs/:runId', async (c) => {
+  const adapter = getAdapter(c);
+  if (!adapter) {
+    return c.json({ code: 503, message: 'No backend configured' }, 503);
+  }
+  if (typeof adapter.getRunStatus !== 'function') {
+    return c.json(
+      { code: 501, message: 'Run status not supported by current backend' },
+      501,
+    );
+  }
+  const runId = c.req.param('runId');
+  if (!runId) {
+    return c.json({ code: 400, message: 'Missing runId' }, 400);
+  }
+  if (!RUN_ID_PATTERN.test(runId)) {
+    return c.json({ code: 400, message: 'Invalid runId' }, 400);
+  }
+  if (!checkRunReadAccess(c, runId)) {
+    return c.json({ code: 404, message: 'Not found' }, 404);
+  }
+  try {
+    const status = await adapter.getRunStatus(resolveBackendContext(c), runId);
+    return c.json(status);
+  } catch (err) {
+    return handleAdapterError(c, err, 'GET /agents/:agentId/runs/:runId');
+  }
+});
+
+// GET /agents/:agentId/runs/:runId/events — 重连活跃 run 事件流(F-CSI-02)
+bffAgentRoutes.get('/agents/:agentId/runs/:runId/events', async (c) => {
+  const adapter = getAdapter(c);
+  if (!adapter) {
+    return c.json({ code: 503, message: 'No backend configured' }, 503);
+  }
+  if (typeof adapter.resumeRunEvents !== 'function') {
+    return c.json(
+      { code: 501, message: 'Run events not supported by current backend' },
+      501,
+    );
+  }
+  const runId = c.req.param('runId');
+  if (!runId) {
+    return c.json({ code: 400, message: 'Missing runId' }, 400);
+  }
+  if (!RUN_ID_PATTERN.test(runId)) {
+    return c.json({ code: 400, message: 'Invalid runId' }, 400);
+  }
+  if (!checkRunReadAccess(c, runId)) {
+    return c.json({ code: 404, message: 'Not found' }, 404);
+  }
+  try {
+    const iterable = await adapter.resumeRunEvents(
+      resolveBackendContext(c),
+      runId,
+      c.req.raw.signal,
+    );
+    return streamChunksAsSSE(c, iterable);
+  } catch (err) {
+    return handleAdapterError(
+      c,
+      err,
+      'GET /agents/:agentId/runs/:runId/events',
+    );
+  }
+});
 
 // --- Agent chat completions (US2: 流式经 Adapter + parseCanvasWorkflowSSE) ---
 bffAgentRoutes.post('/agents/chat/completions', async (c) => {
@@ -802,9 +947,12 @@ export async function streamChunksAsSSE(
   // 此处做容错:getBackendContext 在 c.get 不存在时返回 undefined,backendIdForRegister 为空字符串,
   // registerRun 因 backendId 为空被跳过(不影响 streamChunksAsSSE 主流程)。
   let backendIdForRegister = '';
+  let memberIdForRegister: string | undefined;
+  let lastRunIdForRegister: string | undefined;
   try {
     const ctx = getBackendContext(c);
     backendIdForRegister = ctx?.backendId ?? '';
+    memberIdForRegister = ctx?.intellectUserId;
   } catch {
     // 测试场景下 c.get 可能不存在,静默跳过 runId 注册
   }
@@ -834,6 +982,21 @@ export async function streamChunksAsSSE(
           ) {
             continue;
           }
+          // SEC-CSI-03: run 创建时立即登记 runId 归属(backend + member),
+          // 供 run 状态/事件读取路由校验;approval 路由的 verifyRunOwnership 仍保留。
+          if (
+            chunk.type === 'run_started' &&
+            chunk.runId &&
+            backendIdForRegister
+          ) {
+            lastRunIdForRegister = chunk.runId;
+            registerRun(
+              chunk.runId,
+              backendIdForRegister,
+              agentIdForRegister,
+              memberIdForRegister,
+            );
+          }
           // approval_request 到达后设置过滤标志,并注册 runId 归属
           if (chunk.type === 'approval_request') {
             hasApproval = true;
@@ -843,6 +1006,7 @@ export async function streamChunksAsSSE(
                 chunk.runId,
                 backendIdForRegister,
                 agentIdForRegister,
+                memberIdForRegister,
               );
             }
             lastApprovalRunId = chunk.runId;
@@ -858,6 +1022,12 @@ export async function streamChunksAsSSE(
             controller.enqueue(encoder.encode(frame));
           }
           if (chunk.type === 'done' || chunk.type === 'error') {
+            if (lastRunIdForRegister) {
+              markRunCompleted(
+                lastRunIdForRegister,
+                chunk.type === 'error' ? 'failed' : 'completed',
+              );
+            }
             break;
           }
         }
@@ -936,6 +1106,16 @@ export function serializeChunk(
 ): string | null {
   let payload: unknown;
   switch (chunk.type) {
+    case 'run_started': {
+      payload = {
+        event: 'run_started',
+        data: {
+          run_id: chunk.runId,
+          ...(chunk.sessionId ? { session_id: chunk.sessionId } : {}),
+        },
+      };
+      break;
+    }
     case 'delta': {
       const d = chunk as import('../types/stream').StreamDelta & {
         metadata?: unknown;

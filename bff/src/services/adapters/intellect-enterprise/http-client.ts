@@ -330,6 +330,7 @@ export class IntellectEnterpriseHttpClient {
   async requestGetStream(
     path: string,
     ctx: BackendContext,
+    signal?: AbortSignal,
   ): Promise<ReadableStream<Uint8Array>> {
     // 方案 2:per-request tenant 校验(带 TTL 缓存),覆盖 SSE 流式请求
     await this.ensureTenantValid(ctx);
@@ -338,6 +339,8 @@ export class IntellectEnterpriseHttpClient {
     const response = await fetch(url, {
       method: 'GET',
       headers: this.buildHeaders(ctx),
+      // SEC-CSI-04: 下游断开(浏览器取消/SSE 取消)时中止上游请求
+      ...(signal ? { signal } : {}),
     });
 
     if (!response.ok || !response.body) {

@@ -1,19 +1,16 @@
 // Multi-Harness P3 US1: IntellectEnterpriseAdapter 单元测试。
 // Constitution Principle VII (Test-First) + V (Tenant Isolation) + VIII (API_SERVER_KEY)。
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { IntellectEnterpriseAdapter } from './intellect-enterprise-adapter';
-import {
-  IntellectNotFoundError,
-  IntellectBackendError,
-} from './http-client';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HarnessBackend } from '../../../types/harness';
-import type { BackendContext } from '../../../types/tenant';
 import type { StreamChunk } from '../../../types/stream';
+import type { BackendContext } from '../../../types/tenant';
 import {
   makeStream,
   runEventsCommunityInteractiveFrames,
 } from './fixtures/sse-streams';
+import { IntellectBackendError, IntellectNotFoundError } from './http-client';
+import { IntellectEnterpriseAdapter } from './intellect-enterprise-adapter';
 
 function toReadableStream(chunks: Uint8Array[]): ReadableStream<Uint8Array> {
   return new ReadableStream({
@@ -223,7 +220,11 @@ describe('IntellectEnterpriseAdapter', () => {
         session_id: 'sess-python-1',
         title: 'Python 对齐格式',
       });
-      const res = await adapter.createSession(ctx, 'agent-1', 'Python 对齐格式');
+      const res = await adapter.createSession(
+        ctx,
+        'agent-1',
+        'Python 对齐格式',
+      );
       expect(res.id).toBe('sess-python-1');
       expect(res.title).toBe('Python 对齐格式');
       expect(res.agentId).toBe('agent-1');
@@ -263,7 +264,9 @@ describe('IntellectEnterpriseAdapter', () => {
 
     // X-T1 P1-1: 响应缺少 id/session_id → 兜底为空字符串(防御性)
     it('X-T1: POST 响应既无 id 也无 session_id → 兜底空字符串', async () => {
-      httpClientMock.request.mockResolvedValueOnce({ object: 'intellect.session' });
+      httpClientMock.request.mockResolvedValueOnce({
+        object: 'intellect.session',
+      });
       const res = await adapter.createSession(ctx, 'agent-1');
       expect(res.id).toBe('');
     });
@@ -430,26 +433,40 @@ describe('IntellectEnterpriseAdapter', () => {
     });
 
     it('title 为 undefined 时 body 不含 title 字段', async () => {
-      httpClientMock.request.mockResolvedValueOnce({ id: 'sess-1', title: 't' });
+      httpClientMock.request.mockResolvedValueOnce({
+        id: 'sess-1',
+        title: 't',
+      });
       await adapter.updateSession(ctx, 'agent-1', 'sess-1', {});
       const [, , , body] = httpClientMock.request.mock.calls[0];
       expect(body).toEqual({});
     });
 
     it('T2.10:kbIds/promptConfig → 透传为 snake_case kb_ids/prompt_config', async () => {
-      httpClientMock.request.mockResolvedValueOnce({ id: 'sess-1', title: 't' });
+      httpClientMock.request.mockResolvedValueOnce({
+        id: 'sess-1',
+        title: 't',
+      });
       await adapter.updateSession(ctx, 'agent-1', 'sess-1', {
         kbIds: ['kb-1'],
         promptConfig: { system: 'sys', web_search: { provider: 'tavily' } },
       });
-      expect(httpClientMock.request).toHaveBeenCalledWith('PATCH', '/api/sessions/sess-1', ctx, {
-        kb_ids: ['kb-1'],
-        prompt_config: { system: 'sys', web_search: { provider: 'tavily' } },
-      });
+      expect(httpClientMock.request).toHaveBeenCalledWith(
+        'PATCH',
+        '/api/sessions/sess-1',
+        ctx,
+        {
+          kb_ids: ['kb-1'],
+          prompt_config: { system: 'sys', web_search: { provider: 'tavily' } },
+        },
+      );
     });
 
     it('T4.2: 只发一次 PATCH,空白 key 去掉,非空 key 留给 Gateway', async () => {
-      httpClientMock.request.mockResolvedValueOnce({ id: 'sess-1', title: 't' });
+      httpClientMock.request.mockResolvedValueOnce({
+        id: 'sess-1',
+        title: 't',
+      });
       await adapter.updateSession(ctx, 'agent-1', 'sess-1', {
         promptConfig: {
           web_search_provider: 'tavily',
@@ -474,7 +491,10 @@ describe('IntellectEnterpriseAdapter', () => {
     });
 
     it('T4.2: 仅空白 key 时 PATCH 不含该字段,也不另发 PUT', async () => {
-      httpClientMock.request.mockResolvedValueOnce({ id: 'sess-1', title: 't' });
+      httpClientMock.request.mockResolvedValueOnce({
+        id: 'sess-1',
+        title: 't',
+      });
       await adapter.updateSession(ctx, 'agent-1', 'sess-1', {
         promptConfig: {
           web_search_provider: 'tavily',
@@ -525,9 +545,7 @@ describe('IntellectEnterpriseAdapter', () => {
     });
 
     it('响应为数组格式也兼容', async () => {
-      httpClientMock.request.mockResolvedValueOnce([
-        { id: 's1', title: 't1' },
-      ]);
+      httpClientMock.request.mockResolvedValueOnce([{ id: 's1', title: 't1' }]);
       const res = await adapter.listSessions(ctx, 'agent-1');
       expect(res).toHaveLength(1);
       expect(res[0].id).toBe('s1');
@@ -609,12 +627,53 @@ describe('IntellectEnterpriseAdapter', () => {
         ctx,
       );
 
-      // 消费迭代器,应产出 usage + done chunks
+      // 消费迭代器:run_started(v1.5.0) + usage + done chunks
       const chunks: unknown[] = [];
       for await (const c of iterable) chunks.push(c);
-      expect(chunks).toHaveLength(2);
-      expect((chunks[0] as { type: string }).type).toBe('usage');
-      expect((chunks[1] as { type: string }).type).toBe('done');
+      expect(chunks).toHaveLength(3);
+      expect(chunks[0]).toMatchObject({
+        type: 'run_started',
+        runId: 'run-abc',
+        sessionId: 'sess-1',
+      });
+      expect((chunks[1] as { type: string }).type).toBe('usage');
+      expect((chunks[2] as { type: string }).type).toBe('done');
+    });
+
+    it('F-CSI-02: sendMessage 首 chunk 为 run_started(含 runId/sessionId)', async () => {
+      httpClientMock.request.mockResolvedValueOnce({
+        run_id: 'run-head',
+        status: 'started',
+        session_id: 'sess-head',
+      });
+      const sseBytes = new TextEncoder().encode(
+        `data: ${JSON.stringify({
+          event: 'run.completed',
+          run_id: 'run-head',
+          timestamp: 2.0,
+        })}\n\n`,
+      );
+      httpClientMock.requestGetStream.mockResolvedValueOnce(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(sseBytes);
+            controller.close();
+          },
+        }),
+      );
+      const iterable = await adapter.sendMessage(ctx, {
+        sessionId: 'sess-head',
+        content: 'hi',
+      });
+      const iterator = (iterable as AsyncIterable<unknown>)[
+        Symbol.asyncIterator
+      ]();
+      const first = (await iterator.next()).value;
+      expect(first).toEqual({
+        type: 'run_started',
+        runId: 'run-head',
+        sessionId: 'sess-head',
+      });
     });
 
     it('POST /v1/runs 响应缺 run_id → 抛 IntellectBackendError', async () => {
@@ -861,7 +920,11 @@ describe('IntellectEnterpriseAdapter', () => {
         choice: 'session',
       });
 
-      const res = await adapter.submitApproval(ctx, 'run-no-resolved', 'session');
+      const res = await adapter.submitApproval(
+        ctx,
+        'run-no-resolved',
+        'session',
+      );
       expect(res.resolved).toBe(0);
     });
   });
@@ -933,7 +996,9 @@ describe('IntellectEnterpriseAdapter', () => {
 
     it('响应 status 为非 string 类型(如 null/object)→ 抛 IntellectBackendError(不掩盖上游错误)', async () => {
       // M9 修复:非 string status 表示上游异常,不应兜底为 "ok" 掩盖错误
-      httpClientMock.request.mockResolvedValueOnce({ status: { error: 'internal' } });
+      httpClientMock.request.mockResolvedValueOnce({
+        status: { error: 'internal' },
+      });
 
       await expect(
         adapter.submitClarify(ctx, 'sess-1', 'sess-1:1', 'answer'),
@@ -949,7 +1014,10 @@ describe('IntellectEnterpriseAdapter', () => {
 describe('IntellectEnterpriseAdapter cancelMessage/submitClarify 加固', () => {
   let adapter: IntellectEnterpriseAdapter;
   const ctxB: BackendContext = { backendId: 'tenant-001', userId: 'user-001' };
-  const ctxOther: BackendContext = { backendId: 'tenant-002', userId: 'user-002' };
+  const ctxOther: BackendContext = {
+    backendId: 'tenant-002',
+    userId: 'user-002',
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -1067,6 +1135,285 @@ describe('IntellectEnterpriseAdapter cancelMessage/submitClarify 加固', () => 
       '/v1/chat/completions/sess-9/clarify',
       ctxB,
       { clarify_id: 'no-such-id', answer: '答案' },
+    );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// F-CSI-02: active run 恢复(getRunStatus/getActiveRun/resumeRunEvents)+ 消息窗口
+// ---------------------------------------------------------------------------
+describe('IntellectEnterpriseAdapter active-run recovery', () => {
+  let adapter: IntellectEnterpriseAdapter;
+  // SEC-CSI-01:企业版成员上下文(服务端解析的 intellectUserId)
+  const ownerCtx: BackendContext = {
+    ...ctx,
+    intellectUserId: 'mem_owner',
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    adapter = new IntellectEnterpriseAdapter(backend);
+  });
+
+  async function startRun(
+    sessionId: string,
+    runId: string,
+    sendCtx: BackendContext = ownerCtx,
+  ): Promise<void> {
+    httpClientMock.request.mockResolvedValueOnce({
+      run_id: runId,
+      status: 'started',
+      session_id: sessionId,
+    });
+    const sseBytes = new TextEncoder().encode(
+      `data: ${JSON.stringify({
+        event: 'run.completed',
+        run_id: runId,
+        timestamp: 2.0,
+      })}\n\n`,
+    );
+    httpClientMock.requestGetStream.mockResolvedValueOnce(
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(sseBytes);
+          controller.close();
+        },
+      }),
+    );
+    const iterable = await adapter.sendMessage(sendCtx, {
+      sessionId,
+      content: 'hi',
+    });
+    for await (const _chunk of iterable) {
+      // 消费完(同时注册 sessionRuns 映射)
+    }
+  }
+
+  it('getRunStatus 归一化 Gateway RunStatus(小写 state)与 session_id', async () => {
+    httpClientMock.request.mockResolvedValueOnce({
+      object: 'intellect.run',
+      run_id: 'run-1',
+      status: 'waiting_for_approval',
+      session_id: 'sess-1',
+    });
+    const res = await adapter.getRunStatus(ctx, 'run-1');
+    expect(httpClientMock.request).toHaveBeenCalledWith(
+      'GET',
+      '/v1/runs/run-1',
+      ctx,
+    );
+    expect(res).toEqual({
+      runId: 'run-1',
+      status: 'waiting_for_approval',
+      sessionId: 'sess-1',
+    });
+  });
+
+  it('getActiveRun:运行中 → active:true 带 runId;终态 → active:false 并清理映射(仅 owner)', async () => {
+    await startRun('sess-active', 'run-active');
+    httpClientMock.request.mockResolvedValueOnce({
+      run_id: 'run-active',
+      status: 'running',
+      session_id: 'sess-active',
+    });
+    const running = await adapter.getActiveRun(ownerCtx, 'chat', 'sess-active');
+    expect(running).toEqual({
+      active: true,
+      runId: 'run-active',
+      status: 'running',
+    });
+
+    httpClientMock.request.mockResolvedValueOnce({
+      run_id: 'run-active',
+      status: 'completed',
+      session_id: 'sess-active',
+    });
+    const done = await adapter.getActiveRun(ownerCtx, 'chat', 'sess-active');
+    expect(done).toEqual({
+      active: false,
+      runId: 'run-active',
+      status: 'completed',
+    });
+
+    // 映射已清理:再次查询不再发请求
+    httpClientMock.request.mockClear();
+    const again = await adapter.getActiveRun(ownerCtx, 'chat', 'sess-active');
+    expect(again).toEqual({ active: false });
+    expect(httpClientMock.request).not.toHaveBeenCalled();
+  });
+
+  it('getActiveRun:无映射 → active:false 且不发请求', async () => {
+    const res = await adapter.getActiveRun(ownerCtx, 'chat', 'sess-unknown');
+    expect(res).toEqual({ active: false });
+    expect(httpClientMock.request).not.toHaveBeenCalled();
+  });
+
+  it('SEC-CSI-01: getActiveRun 网关 404 → active:false,不回传 runId 且不删除映射', async () => {
+    await startRun('sess-gone', 'run-gone');
+    httpClientMock.request.mockRejectedValueOnce(
+      new IntellectNotFoundError('GET /v1/runs/run-gone → 404'),
+    );
+    const res = await adapter.getActiveRun(ownerCtx, 'chat', 'sess-gone');
+    expect(res).toEqual({ active: false, status: 'not_found' });
+    // runId 不得泄漏(即使 404 也不返回)
+    expect(res.runId).toBeUndefined();
+    // 映射保留:owner 可重试恢复(再次查询仍会请求网关状态)
+    httpClientMock.request.mockClear();
+    httpClientMock.request.mockResolvedValueOnce({
+      run_id: 'run-gone',
+      status: 'running',
+      session_id: 'sess-gone',
+    });
+    const again = await adapter.getActiveRun(ownerCtx, 'chat', 'sess-gone');
+    expect(again).toEqual({
+      active: true,
+      runId: 'run-gone',
+      status: 'running',
+    });
+    expect(httpClientMock.request).toHaveBeenCalledWith(
+      'GET',
+      '/v1/runs/run-gone',
+      ownerCtx,
+    );
+  });
+
+  it('SEC-CSI-01: getActiveRun 跨成员(同租户不同 memberId)返回 inactive,不请求网关、不泄漏 runId、不删映射', async () => {
+    await startRun('sess-owner', 'run-owner');
+    const otherCtx: BackendContext = {
+      ...ctx,
+      intellectUserId: 'mem_other_member',
+    };
+    httpClientMock.request.mockClear();
+    const res = await adapter.getActiveRun(otherCtx, 'chat', 'sess-owner');
+    expect(res).toEqual({ active: false });
+    expect(httpClientMock.request).not.toHaveBeenCalled();
+    // 原 owner 的映射仍在:owner 查询仍正常
+    httpClientMock.request.mockResolvedValueOnce({
+      run_id: 'run-owner',
+      status: 'running',
+      session_id: 'sess-owner',
+    });
+    const ownerRes = await adapter.getActiveRun(ownerCtx, 'chat', 'sess-owner');
+    expect(ownerRes).toEqual({
+      active: true,
+      runId: 'run-owner',
+      status: 'running',
+    });
+  });
+
+  it('SEC-CSI-01: cancelMessage 跨成员不代发 stop 且不删除 owner 映射', async () => {
+    await startRun('sess-cancel', 'run-cancel');
+    const otherCtx: BackendContext = {
+      ...ctx,
+      intellectUserId: 'mem_other_member',
+    };
+    httpClientMock.request.mockClear();
+    await adapter.cancelMessage(otherCtx, 'sess-cancel');
+    expect(httpClientMock.request).not.toHaveBeenCalled();
+    // owner 映射仍在
+    httpClientMock.request.mockResolvedValueOnce({
+      run_id: 'run-cancel',
+      status: 'running',
+      session_id: 'sess-cancel',
+    });
+    const ownerRes = await adapter.getActiveRun(
+      ownerCtx,
+      'chat',
+      'sess-cancel',
+    );
+    expect(ownerRes.active).toBe(true);
+  });
+
+  it('SEC-CSI-01: cancelMessage 仅在 stop 成功/404/409 后删除映射;5xx 保留映射可重试', async () => {
+    await startRun('sess-stop', 'run-stop');
+    httpClientMock.request.mockRejectedValueOnce(
+      new IntellectBackendError('POST stop → 502', 502),
+    );
+    await adapter.cancelMessage(ownerCtx, 'sess-stop');
+    // 5xx 保留映射
+    httpClientMock.request.mockResolvedValueOnce({
+      run_id: 'run-stop',
+      status: 'stopping',
+      session_id: 'sess-stop',
+    });
+    const still = await adapter.getActiveRun(ownerCtx, 'chat', 'sess-stop');
+    expect(still).toEqual({
+      active: true,
+      runId: 'run-stop',
+      status: 'stopping',
+    });
+    // stop 成功 → 删除映射
+    httpClientMock.request.mockResolvedValueOnce({});
+    await adapter.cancelMessage(ownerCtx, 'sess-stop');
+    httpClientMock.request.mockClear();
+    const after = await adapter.getActiveRun(ownerCtx, 'chat', 'sess-stop');
+    expect(after).toEqual({ active: false });
+    expect(httpClientMock.request).not.toHaveBeenCalled();
+  });
+
+  it('resumeRunEvents:GET /v1/runs/{id}/events,无 delta 时 run.completed.output 兜底为 delta', async () => {
+    const sseBytes = new TextEncoder().encode(
+      `data: ${JSON.stringify({
+        event: 'run.completed',
+        run_id: 'run-resume',
+        timestamp: 2.0,
+        output: '最终完整回答',
+        usage: { input_tokens: 3, output_tokens: 4 },
+      })}\n\n`,
+    );
+    httpClientMock.requestGetStream.mockResolvedValueOnce(
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(sseBytes);
+          controller.close();
+        },
+      }),
+    );
+    const iterable = await adapter.resumeRunEvents(ctx, 'run-resume');
+    expect(httpClientMock.requestGetStream).toHaveBeenCalledWith(
+      '/v1/runs/run-resume/events',
+      ctx,
+    );
+    const chunks: StreamChunk[] = [];
+    for await (const chunk of iterable) chunks.push(chunk);
+    expect(chunks.map((c) => c.type)).toEqual(['delta', 'usage', 'done']);
+    expect(chunks[0]).toMatchObject({ type: 'delta', content: '最终完整回答' });
+    expect(chunks[1]).toMatchObject({
+      type: 'usage',
+      usage: { promptTokens: 3, completionTokens: 4 },
+    });
+  });
+
+  it('getSessionMessages:limit/afterSeq 透传为 Gateway 查询参数', async () => {
+    httpClientMock.request.mockResolvedValueOnce({
+      messages: [{ id: 1, role: 'user', content: 'hi' }],
+    });
+    const msgs = await adapter.getSessionMessages(ctx, 'chat', 'sess-1', {
+      limit: 10000,
+      afterSeq: 5,
+    });
+    expect(httpClientMock.request).toHaveBeenCalledWith(
+      'GET',
+      '/api/sessions/sess-1/messages?limit=10000&after_seq=5',
+      ctx,
+    );
+    expect(msgs).toHaveLength(1);
+  });
+
+  it('getSessionMessages:limit 超过 10000 时夹到上限;无选项时路径不带 query', async () => {
+    httpClientMock.request.mockResolvedValueOnce({ messages: [] });
+    await adapter.getSessionMessages(ctx, 'chat', 'sess-1', { limit: 99999 });
+    expect(httpClientMock.request).toHaveBeenLastCalledWith(
+      'GET',
+      '/api/sessions/sess-1/messages?limit=10000',
+      ctx,
+    );
+    httpClientMock.request.mockResolvedValueOnce({ messages: [] });
+    await adapter.getSessionMessages(ctx, 'chat', 'sess-1');
+    expect(httpClientMock.request).toHaveBeenLastCalledWith(
+      'GET',
+      '/api/sessions/sess-1/messages',
+      ctx,
     );
   });
 });

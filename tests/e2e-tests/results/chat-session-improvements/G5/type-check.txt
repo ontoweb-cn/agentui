@@ -1,0 +1,5 @@
+== 步骤7 类型检查 ==
+frontend tsc: PASS (exit 0, 2027-01-02)
+bff tsc: PASS (exit 0, 2027-01-02)
+frontend npm run type-check(includes token/skin/locale gates): PASS
+bff build: PASS (esbuild 175ms, dist/index.mjs 1.6mb)

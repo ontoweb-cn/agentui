@@ -1,6 +1,6 @@
 import { FileUploadProps } from '@/components/file-upload';
 import message from '@/components/ui/message';
-import { ChatSearchParams, MessageType, SharedFrom } from '@/constants/chat';
+import { ChatSearchParams, SharedFrom } from '@/constants/chat';
 import {
   IClientConversation,
   IConversation,
@@ -19,7 +19,7 @@ import gatewayChatService, {
 import chatService from '@/services/next-chat-service';
 import api from '@/utils/api';
 import { buildMessageListWithUuid } from '@/utils/chat';
-import { getMessageCreatedAt } from '@/utils/message-time';
+import { normalizeGatewayHistoryMessages } from '@/utils/gateway-chat-history';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from 'ahooks';
 import { has } from 'lodash';
@@ -234,6 +234,45 @@ export const useCreateChat = () => {
   });
 
   return { data, loading, createChat: mutateAsync };
+};
+
+/**
+ * 新建 Gateway 会话并返回新 session id(F-CSI-01)。
+ *
+ * Sessions 栏「+」直接用真实 Gateway session 替代旧 RAG 临时会话
+ * (随机 temp conversationId + isNew=true)。不写 chat_app_name_<id> localStorage,
+ * 让 Gateway 首轮对话自动生成标题自然生效。
+ */
+export const useCreateGatewaySession = () => {
+  const queryClient = useQueryClient();
+  const { t } = useTranslation();
+
+  const { mutateAsync, isPending: loading } = useMutation({
+    mutationKey: [ChatApiAction.CreateChat, 'gateway-session'],
+    mutationFn: async (params: { name?: string } = {}) => {
+      let defaultWorkspace: string | undefined;
+      try {
+        const stored = localStorage.getItem('chat_workspace_default');
+        if (stored && stored.trim()) defaultWorkspace = stored.trim();
+      } catch {
+        // localStorage 不可用:忽略默认工作区
+      }
+      const { data: session } = await gatewayChatService.createGatewayChat({
+        name: params.name || t('chat.newConversation'),
+        ...(defaultWorkspace ? { workspace: defaultWorkspace } : {}),
+      });
+      const sessionId = typeof session?.id === 'string' ? session.id : '';
+      if (sessionId) {
+        queryClient.invalidateQueries({
+          exact: false,
+          queryKey: [ChatApiAction.FetchChatList],
+        });
+      }
+      return sessionId;
+    },
+  });
+
+  return { createSession: mutateAsync, loading };
 };
 
 export const useUpdateChat = () => {
@@ -453,226 +492,38 @@ export function useFetchSessionManually() {
     mutationFn: async (sessionId) => {
       // Gateway session = chat,sessionId 等于 chatId。
       // 调 BFF GET /agents/:agentId/sessions/:sessionId/messages 获取历史。
+      // F-CSI-03:请求上限窗口(limit=10000,网关最大),避免工具行密集的长会话
+      // 被默认 1000 行截断;历史按 turn 级归一化(见 normalizeGatewayHistoryMessages)。
+      const targetSessionId = chatId || sessionId;
+      const messagesUrl = `${api.fetchAgentSessionMessages(
+        GATEWAY_CHAT_AGENT_ID,
+        targetSessionId,
+      )}?limit=10000`;
       const { data: resp } = await gatewayChatService.getGatewaySessionMessages(
         {
-          url: api.fetchAgentSessionMessages(
-            GATEWAY_CHAT_AGENT_ID,
-            chatId || sessionId,
-          ),
+          url: messagesUrl,
           // L-CSL-02:会话加载失败由 chat 页 loadError 呈现,跳过全局 toast。
           skipErrorNotification: true,
         },
         true,
       );
 
-      // BFF 返回 { messages: [...] },每条消息 { id, role, content, tool_call_id, tool_calls, tool_name, timestamp, finish_reason }
-      // Gateway 消息有三种 role:
-      // - user: 用户消息
-      // - assistant: Agent 回复,可能含 content(文本) 和 tool_calls(工具调用数组)
-      // - tool: 工具执行结果,含 content(结果)、tool_call_id、tool_name
-      //
-      // 前端展示需求:
-      // - user/assistant 消息作为气泡渲染
-      // - assistant 的 tool_calls 映射为 ToolCallRecord[] 渲染 ToolCallCard
-
-      // 兜底:Gateway 部分版本不保存 user 消息,导致历史会话只有 assistant/tool。
-      // 当首条消息不是 user 时,用 session title 作为占位 user 消息插入开头,
-      // 让用户至少能看到自己提问的内容。
-      let sessionTitle: string | undefined;
-      if (
-        Array.isArray(resp?.messages) &&
-        resp.messages.length > 0 &&
-        resp.messages[0].role !== 'user'
-      ) {
-        try {
-          const sessionResp = await gatewayChatService.getGatewayChat(
-            {
-              url: api.fetchAgentSessionById(
-                GATEWAY_CHAT_AGENT_ID,
-                chatId || sessionId,
-              ),
-            },
-            true,
-          );
-          // BFF GET /agents/:agentId/sessions/:sessionId 返回 Session 域对象
-          // {id, agentId, title, createdAt, updatedAt}(无 {data, session} 信封),
-          // 因此直接从 data.title 读取。
-          sessionTitle = sessionResp?.data?.title;
-        } catch {
-          // 取不到 title 时静默,不影响主流程
-        }
-      }
-      // - tool 消息不单独渲染,其结果合并到对应 assistant 消息的 toolCalls[].result
-      // - finish_reason="tool_calls" 且 content 为空的 assistant 消息仍保留(展示工具调用卡片)
-      const rawMsgs: any[] = resp?.messages ?? [];
-
-      // 1. 收集 tool 消息结果,按 tool_call_id 索引,供后续合并到 assistant 消息
-      const toolResultByCallId = new Map<
-        string,
-        { content: unknown; toolName: string }
-      >();
-      for (const m of rawMsgs) {
-        if (m.role === 'tool' && m.tool_call_id) {
-          let parsed: unknown = m.content;
-          // 尝试 JSON 解析 tool content(可能是字符串化的 JSON)
-          if (typeof m.content === 'string') {
-            try {
-              parsed = JSON.parse(m.content);
-            } catch {
-              // 非 JSON,保留原始字符串
-            }
-          }
-          toolResultByCallId.set(String(m.tool_call_id), {
-            content: parsed,
-            toolName: String(m.tool_name ?? ''),
-          });
-        }
-      }
-
-      // 2. 过滤并映射 user/assistant 消息,合并 tool 结果到 assistant 的 toolCalls
-      const messages = rawMsgs
-        .filter((m) => m.role === 'user' || m.role === 'assistant')
-        .map((m) => {
-          const base: any = {
-            id: m.id != null ? String(m.id) : undefined,
-            content: String(m.content ?? ''),
-            role: m.role === 'user' ? MessageType.User : MessageType.Assistant,
-            createdAt: getMessageCreatedAt(m),
-          };
-
-          // 映射 assistant 的 tool_calls 为 ToolCallRecord[]
-          // clarify 工具调用特殊处理:构建 pendingClarify 而非 ToolCallRecord,
-          // 使历史会话中的 clarify 请求也能渲染为可交互的 ClarifyCard。
-          if (
-            m.role === 'assistant' &&
-            Array.isArray(m.tool_calls) &&
-            m.tool_calls.length > 0
-          ) {
-            const timestamp = Number(m.timestamp ?? 0);
-            const toolCalls: any[] = [];
-            let pendingClarify: any = null;
-            for (const tc of m.tool_calls) {
-              const callId = String(tc.call_id ?? tc.id ?? '');
-              const fn = tc.function ?? {};
-              const toolName = String(fn.name ?? '');
-              // 解析 arguments(可能是字符串化的 JSON)
-              let args: unknown = fn.arguments;
-              if (typeof args === 'string') {
-                try {
-                  args = JSON.parse(args);
-                } catch {
-                  // 保留原始字符串
-                }
-              }
-              // 合并对应的 tool 消息结果
-              const toolResult = toolResultByCallId.get(callId);
-
-              // clarify 工具调用:构建 pendingClarify,不加入 toolCalls 数组
-              // (避免同时渲染 ToolCallCard 和 ClarifyCard)
-              if (toolName === 'clarify' && args && typeof args === 'object') {
-                const clarifyArgs = args as {
-                  question?: string;
-                  choices?: string[];
-                };
-                // tool 结果存在表示 clarify 已被响应(用户提交或超时),
-                // 否则仍为 pending(等待用户输入)
-                const hasResult = !!toolResult;
-                // 从 tool 结果中提取用户回答文本
-                // intellect-team clarify tool 结果格式:
-                // {"response":"<用户回答或超时提示>"} 或 {"response":"The user did not respond..."}
-                let submittedAnswer: string | undefined;
-                if (hasResult && toolResult?.content) {
-                  const result = toolResult.content as {
-                    response?: string;
-                  };
-                  if (typeof result.response === 'string') {
-                    submittedAnswer = result.response;
-                  }
-                }
-                pendingClarify = {
-                  question: String(clarifyArgs.question ?? ''),
-                  choices: Array.isArray(clarifyArgs.choices)
-                    ? clarifyArgs.choices.map(String)
-                    : [],
-                  // clarifyId 格式 session_id:timestamp_ms(与实时 SSE 事件一致)
-                  clarifyId: `${chatId || sessionId}:${timestamp}`,
-                  sessionId: String(chatId || sessionId),
-                  status: hasResult ? 'submitted' : 'pending',
-                  ...(submittedAnswer !== undefined && {
-                    submittedAnswer,
-                  }),
-                  ...(hasResult && { submittedAt: timestamp }),
-                };
-                // 跳过加入 toolCalls
-                continue;
-              }
-
-              toolCalls.push({
-                toolCallId: callId,
-                toolName: String(fn.name ?? toolResult?.toolName ?? ''),
-                args,
-                result: toolResult?.content,
-                status: 'completed' as const,
-                startedAt: timestamp,
-              });
-            }
-            if (toolCalls.length > 0) {
-              base.toolCalls = toolCalls;
-            }
-            if (pendingClarify) {
-              base.pendingClarify = pendingClarify;
-            }
-          }
-
-          return base;
-        });
-
-      const messageList = buildMessageListWithUuid(messages);
-
-      // 兜底:若历史中首条不是 user 消息(Gateway 部分版本不保存 user 消息),
-      // 用 session title 作为占位 user 消息插入开头,保证用户提问可见。
-      let finalMessageList = messageList;
-      if (
-        sessionTitle &&
-        messageList.length > 0 &&
-        messageList[0].role !== MessageType.User
-      ) {
-        const placeholderUser: IMessage = {
-          id: `placeholder-user-${chatId || sessionId}`,
-          content: sessionTitle,
-          role: MessageType.User,
-        } as unknown as IMessage;
-        finalMessageList = [placeholderUser, ...messageList];
-      }
-
-      // 兜底:Gateway 不持久化 user 消息,历史会话刷新后 messages 数组可能含连续 assistant 消息。
-      // single-chat-box.tsx 的 isContinuation 规则为 `i > 0 && prev.role === cur.role`,
-      // 连续 assistant 消息会从第 2 条起被误判为 continuation 隐藏头像。
-      // 扫描 finalMessageList,在每对相邻 assistant 消息之间插入占位 user 消息触发 role 转换。
-      if (finalMessageList.length > 1) {
-        const patched: IMessage[] = [];
-        for (let i = 0; i < finalMessageList.length; i++) {
-          patched.push(finalMessageList[i]);
-          if (
-            i < finalMessageList.length - 1 &&
-            finalMessageList[i].role === MessageType.Assistant &&
-            finalMessageList[i + 1].role === MessageType.Assistant
-          ) {
-            patched.push({
-              id: `placeholder-user-${chatId || sessionId}-${i}`,
-              content: '',
-              role: MessageType.User,
-            } as unknown as IMessage);
-          }
-        }
-        finalMessageList = patched;
-      }
+      // BFF 返回 { messages: [...] },每条消息 { id, role, content, tool_call_id,
+      // tool_calls, tool_name, timestamp, finish_reason, reasoning_content? }。
+      // - 实时流式态:一个 turn = 1 user + 1 assistant(文本 + 聚合 toolCalls + reasoning)
+      // - 历史持久化:按 LLM step 落 assistant(tool_calls)/tool/assistant(final) 多行
+      // 归一化后与实时态同构,不再插入空 user 占位消息(F-CSI-03)。
+      const rawMsgs = Array.isArray(resp?.messages) ? resp.messages : [];
+      const normalized = normalizeGatewayHistoryMessages(rawMsgs, {
+        sessionId: targetSessionId,
+      });
+      const messageList = buildMessageListWithUuid(normalized as any);
 
       return {
-        id: chatId || sessionId,
-        chat_id: chatId || sessionId,
+        id: targetSessionId,
+        chat_id: targetSessionId,
         name: 'Default',
-        messages: finalMessageList,
+        messages: messageList as IMessage[],
         reference: [],
         avatar: '',
         is_new: true,

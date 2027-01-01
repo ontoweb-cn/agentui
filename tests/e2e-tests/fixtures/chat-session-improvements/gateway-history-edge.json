@@ -1,0 +1,70 @@
+{
+  "messages": [
+    {
+      "id": 101,
+      "role": "assistant",
+      "content": "开场白：你好，我是助手。",
+      "timestamp": 1767243400
+    },
+    {
+      "id": 102,
+      "role": "tool",
+      "tool_call_id": "orphan_call",
+      "tool_name": "orphan_tool",
+      "content": "ignored",
+      "timestamp": 1767243401
+    },
+    {
+      "id": 103,
+      "role": "user",
+      "content": "帮我查一下知识库",
+      "timestamp": 1767243410
+    },
+    {
+      "id": 104,
+      "role": "assistant",
+      "content": "",
+      "tool_calls": [
+        {
+          "call_id": "call_missing_result",
+          "function": {
+            "name": "search_knowledge",
+            "arguments": "not-json"
+          }
+        },
+        {
+          "call_id": "call_clarify",
+          "function": {
+            "name": "clarify",
+            "arguments": "{\"question\":\"要查哪个知识库?\",\"choices\":[\"A\",\"B\"]}"
+          }
+        }
+      ],
+      "timestamp": 1767243411
+    },
+    {
+      "id": 105,
+      "role": "assistant",
+      "content": "",
+      "timestamp": 1767243412
+    },
+    {
+      "id": 106,
+      "role": "assistant",
+      "content": "请稍等，我先确认一下范围。",
+      "timestamp": 1767243413
+    },
+    {
+      "id": 107,
+      "role": "user",
+      "content": "第二个",
+      "timestamp": 1767243420
+    },
+    {
+      "id": 108,
+      "role": "assistant",
+      "content": "好的，已按 B 知识库查询。",
+      "timestamp": 1767243421
+    }
+  ]
+}

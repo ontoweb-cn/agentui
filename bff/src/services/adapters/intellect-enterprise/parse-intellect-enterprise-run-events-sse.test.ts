@@ -2,33 +2,33 @@
 // Constitution Principle IV (v1.3.0) + VII (Test-First)。
 // 验证 intellect-team /v1/runs/{run_id}/events SSE 事件 → StreamChunk 映射。
 
-import { describe, it, expect, vi } from 'vitest';
-import { parseIntellectEnterpriseRunEventsSSE } from './parse-intellect-enterprise-run-events-sse';
+import { describe, expect, it, vi } from 'vitest';
 import type { StreamChunk } from '../../../types/stream';
 import {
-  runEventsFullConversationFrames,
-  runEventsToolCallFrames,
+  makeStream,
   runEventsApprovalFrames,
-  runEventsErrorFrames,
   runEventsCancelledFrames,
-  runEventsMalformedFrames,
-  runEventsUnknownEventFrames,
-  runEventsStreamClosedPrematurelyFrames,
-  runEventsKeepaliveFrames,
-  runEventsGatewayActualFrames,
-  runEventsGatewayToolCallFrames,
-  runEventsOutputOnlyFrames,
   runEventsClarifyFrames,
-  runEventsClarifySplitFrames,
   runEventsClarifyMissingQuestionFrames,
   runEventsClarifyMixedChoicesFrames,
-  runEventsCommunityFullFrames,
-  runEventsCommunityToolFailedFrames,
-  runEventsCommunityFailedFrames,
-  runEventsCommunityInteractiveFrames,
+  runEventsClarifySplitFrames,
   runEventsCommunityContextLengthFrames,
-  makeStream,
+  runEventsCommunityFailedFrames,
+  runEventsCommunityFullFrames,
+  runEventsCommunityInteractiveFrames,
+  runEventsCommunityToolFailedFrames,
+  runEventsErrorFrames,
+  runEventsFullConversationFrames,
+  runEventsGatewayActualFrames,
+  runEventsGatewayToolCallFrames,
+  runEventsKeepaliveFrames,
+  runEventsMalformedFrames,
+  runEventsOutputOnlyFrames,
+  runEventsStreamClosedPrematurelyFrames,
+  runEventsToolCallFrames,
+  runEventsUnknownEventFrames,
 } from './fixtures/sse-streams';
+import { parseIntellectEnterpriseRunEventsSSE } from './parse-intellect-enterprise-run-events-sse';
 
 function toReadableStream(chunks: Uint8Array[]): ReadableStream<Uint8Array> {
   return new ReadableStream({
@@ -49,7 +49,9 @@ async function collect(
 
 describe('parseIntellectEnterpriseRunEventsSSE', () => {
   it('完整正常流:reasoning + delta + usage + done', async () => {
-    const stream = toReadableStream(makeStream(runEventsFullConversationFrames));
+    const stream = toReadableStream(
+      makeStream(runEventsFullConversationFrames),
+    );
     const chunks = await collect(parseIntellectEnterpriseRunEventsSSE(stream));
 
     // run.started 不产出
@@ -66,7 +68,9 @@ describe('parseIntellectEnterpriseRunEventsSSE', () => {
   });
 
   it('message.delta + type:"reasoning.delta" → StreamReasoning', async () => {
-    const stream = toReadableStream(makeStream(runEventsFullConversationFrames));
+    const stream = toReadableStream(
+      makeStream(runEventsFullConversationFrames),
+    );
     const chunks = await collect(parseIntellectEnterpriseRunEventsSSE(stream));
     const reasoning = chunks.find((c) => c.type === 'reasoning');
     expect(reasoning).toBeDefined();
@@ -179,7 +183,9 @@ describe('parseIntellectEnterpriseRunEventsSSE', () => {
   });
 
   it('run.started 不产出 StreamChunk(内部状态)', async () => {
-    const stream = toReadableStream(makeStream(runEventsFullConversationFrames));
+    const stream = toReadableStream(
+      makeStream(runEventsFullConversationFrames),
+    );
     const chunks = await collect(parseIntellectEnterpriseRunEventsSSE(stream));
     // 第一个产出应是 reasoning(run.started 被跳过)
     expect(chunks[0].type).toBe('reasoning');
@@ -238,9 +244,11 @@ describe('parseIntellectEnterpriseRunEventsSSE', () => {
     ];
     const stream = toReadableStream(makeStream(frames));
     const chunks = await collect(parseIntellectEnterpriseRunEventsSSE(stream));
-    const req = chunks.find((c) => c.type === 'approval_request') as {
-      choices: string[];
-    } | undefined;
+    const req = chunks.find((c) => c.type === 'approval_request') as
+      | {
+          choices: string[];
+        }
+      | undefined;
     expect(req).toBeDefined();
     expect(req?.choices).toEqual(['once', 'session', 'always', 'deny']);
   });
@@ -376,19 +384,25 @@ describe('parseIntellectEnterpriseRunEventsSSE', () => {
   });
 
   it('clarify 事件(缺失 question)→ 产出 error chunk 而非静默跳过(M11 修复)', async () => {
-    const stream = toReadableStream(makeStream(runEventsClarifyMissingQuestionFrames));
+    const stream = toReadableStream(
+      makeStream(runEventsClarifyMissingQuestionFrames),
+    );
     const chunks = await collect(parseIntellectEnterpriseRunEventsSSE(stream));
 
     // M11 修复:缺失关键字段时产出 error chunk,让前端能清理 pending 状态
     const errorChunk = chunks.find((c) => c.type === 'error');
     expect(errorChunk).toBeDefined();
-    expect((errorChunk as { message: string }).message).toMatch(/missing required field/);
+    expect((errorChunk as { message: string }).message).toMatch(
+      /missing required field/,
+    );
     // 不应产出 clarify_request chunk
     expect(chunks.find((c) => c.type === 'clarify_request')).toBeUndefined();
   });
 
   it('clarify 事件(choices 含非 string 元素)→ 过滤后仅保留有效项', async () => {
-    const stream = toReadableStream(makeStream(runEventsClarifyMixedChoicesFrames));
+    const stream = toReadableStream(
+      makeStream(runEventsClarifyMixedChoicesFrames),
+    );
     const chunks = await collect(parseIntellectEnterpriseRunEventsSSE(stream));
 
     const clarifyChunk = chunks.find((c) => c.type === 'clarify_request');
@@ -409,7 +423,10 @@ describe('parseIntellectEnterpriseRunEventsSSE 社区版词汇归一化', () => 
     const chunks = await collect(parseIntellectEnterpriseRunEventsSSE(stream));
 
     const deltaChunks = chunks.filter((c) => c.type === 'delta');
-    expect(deltaChunks.map((c) => (c as { content: string }).content)).toEqual(['终端', '完成']);
+    expect(deltaChunks.map((c) => (c as { content: string }).content)).toEqual([
+      '终端',
+      '完成',
+    ]);
 
     const toolStart = chunks.find((c) => c.type === 'tool_start') as {
       toolName: string;
@@ -429,7 +446,10 @@ describe('parseIntellectEnterpriseRunEventsSSE 社区版词汇归一化', () => 
     expect(toolComplete.toolCallId).toBe(toolStart.toolCallId);
 
     const reasoning = chunks.find((c) => c.type === 'reasoning');
-    expect(reasoning).toMatchObject({ type: 'reasoning', content: '主目录共 119 项,可分成四类' });
+    expect(reasoning).toMatchObject({
+      type: 'reasoning',
+      content: '主目录共 119 项,可分成四类',
+    });
 
     // run.completed → usage(input_tokens/output_tokens)+ done
     const usage = chunks.find((c) => c.type === 'usage');
@@ -441,7 +461,9 @@ describe('parseIntellectEnterpriseRunEventsSSE 社区版词汇归一化', () => 
   });
 
   it('社区版 tool.failed → 带 error 标记的 tool_complete,流继续到 run.completed', async () => {
-    const stream = toReadableStream(makeStream(runEventsCommunityToolFailedFrames));
+    const stream = toReadableStream(
+      makeStream(runEventsCommunityToolFailedFrames),
+    );
     const chunks = await collect(parseIntellectEnterpriseRunEventsSSE(stream));
 
     const toolComplete = chunks.find((c) => c.type === 'tool_complete') as {
@@ -459,13 +481,17 @@ describe('parseIntellectEnterpriseRunEventsSSE 社区版词汇归一化', () => 
     const stream = toReadableStream(makeStream(runEventsCommunityFailedFrames));
     const chunks = await collect(parseIntellectEnterpriseRunEventsSSE(stream));
 
-    const errorChunk = chunks.find((c) => c.type === 'error') as { message: string };
+    const errorChunk = chunks.find((c) => c.type === 'error') as {
+      message: string;
+    };
     expect(errorChunk).toBeDefined();
     expect(errorChunk.message).toContain("invalid model ''");
   });
 
   it('社区版 clarify.request / approval.request(command 回退)/ subagent_progress', async () => {
-    const stream = toReadableStream(makeStream(runEventsCommunityInteractiveFrames));
+    const stream = toReadableStream(
+      makeStream(runEventsCommunityInteractiveFrames),
+    );
     const chunks = await collect(parseIntellectEnterpriseRunEventsSSE(stream));
 
     const clarify = chunks.find((c) => c.type === 'clarify_request') as {
@@ -502,11 +528,17 @@ describe('parseIntellectEnterpriseRunEventsSSE 社区版词汇归一化', () => 
   });
 
   it('P1-4: run.completed usage 携带 context_length 时防御性透传', async () => {
-    const stream = toReadableStream(makeStream(runEventsCommunityContextLengthFrames));
+    const stream = toReadableStream(
+      makeStream(runEventsCommunityContextLengthFrames),
+    );
     const chunks = await collect(parseIntellectEnterpriseRunEventsSSE(stream));
 
     const usage = chunks.find((c) => c.type === 'usage') as {
-      usage: { promptTokens: number; completionTokens: number; contextLength?: number };
+      usage: {
+        promptTokens: number;
+        completionTokens: number;
+        contextLength?: number;
+      };
     };
     expect(usage).toBeDefined();
     expect(usage.usage).toMatchObject({
@@ -514,5 +546,47 @@ describe('parseIntellectEnterpriseRunEventsSSE 社区版词汇归一化', () => 
       completionTokens: 5,
       contextLength: 65536,
     });
+  });
+});
+
+describe('parseIntellectEnterpriseRunEventsSSE — SEC-CSI-04 取消释放', () => {
+  it('消费方提前 break/return 时取消底层 reader(cancel 回调触发)', async () => {
+    let cancelled = false;
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        // 推两帧(第二帧终态之前 break)后保持打开,模拟长连接
+        controller.enqueue(
+          encoder.encode(
+            `data: ${JSON.stringify({
+              event: 'message.delta',
+              type: 'assistant.delta',
+              text: '第一段',
+            })}\n\n`,
+          ),
+        );
+        controller.enqueue(
+          encoder.encode(
+            `data: ${JSON.stringify({
+              event: 'message.delta',
+              type: 'assistant.delta',
+              text: '第二段',
+            })}\n\n`,
+          ),
+        );
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const chunks: StreamChunk[] = [];
+    for await (const chunk of parseIntellectEnterpriseRunEventsSSE(stream)) {
+      chunks.push(chunk);
+      break; // 提前中断
+    }
+    // 让 finally 的 reader.cancel() 微任务完成
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(chunks.length).toBe(1);
+    expect(cancelled).toBe(true);
   });
 });

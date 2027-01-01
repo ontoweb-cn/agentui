@@ -1,0 +1,11 @@
+== 评审整改二轮终量门禁(2027-01-02) ==
+前端全量 jest: 188 suites / 1578 tests passed (G5/full-jest.txt)
+BFF 全量 vitest: 116 files / 1903 tests passed (G5/full-bff-vitest.txt)
+前端定向 jest(评审整改新增/受影响 8 套件): 126 tests passed (G5/targeted-jest.txt)
+前端 tsc --noEmit: PASS(exit 0)
+BFF tsc --noEmit: PASS(exit 0)
+前端 eslint(改动文件): PASS
+前端 prettier --check(改动文件): PASS
+BFF build(esbuild): PASS(dist/index.mjs 1.6mb, 142ms)
+Rust: 本轮无改动(cargo check/test message_resp/build 前轮通过)
+R6 注记:本地 PG 5432 未运行/IdP 登录不可用→浏览器 UI 走查与截图仍待环境恢复(R6-1);本地运行中网关进程未重启(R6-2);改动未 commit/push(R6-5)。

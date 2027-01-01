@@ -1,0 +1,21 @@
+// F-CSI-04: 聊天内容列(消息列表 + 输入框共用同一列宽)
+//
+// - 宽屏(聊天区 ≥ 1024px):占聊天区宽度 80%,左右自动居中(各留 10%)
+// - 窄屏(容器 < 1024px):突破 80%,占满可用宽度(外层 p-5 提供左右安全留白)
+// 用容器查询而非视口媒体查询:会话侧栏展开/收起、右侧设置/工作区面板打开都会
+// 改变聊天区宽度,容器查询按真实聊天区宽度响应。
+.chatBox {
+  container-type: inline-size;
+}
+
+.contentColumn {
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+@container (min-width: 1024px) {
+  .contentColumn {
+    width: 80%;
+  }
+}

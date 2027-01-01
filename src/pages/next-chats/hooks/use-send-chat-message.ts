@@ -33,7 +33,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import { toast } from 'sonner';
 import { v4 as uuid } from 'uuid';
+import {
+  applyGatewayLiveState,
+  hasGatewayLiveActivity,
+} from '../chat-stream/message-merge';
+import { recoverGatewayRun } from '../chat-stream/runner';
 import { useCreateConversationBeforeSendMessage } from './use-chat-url';
+import { useIsGatewayChat } from './use-is-gateway-chat';
 import { useFindPrologueFromDialogList } from './use-select-conversation-list';
 import { useUploadFile } from './use-upload-file';
 
@@ -52,13 +58,12 @@ export const useSelectNextMessages = () => {
   const { isNew, conversationId } = useGetChatSearchParams();
   const { id: dialogId } = useParams();
   const prologue = useFindPrologueFromDialogList();
+  const isGatewayChat = useIsGatewayChat();
 
   const addPrologue = useCallback(() => {
     // Gateway chat: conversationId === dialogId, prologue 恒为空,跳过。
     // isNew=true 是 intellect-rag 延迟创建语义,对 Gateway chat 无效,
-    // 且会覆盖正在加载的服务端消息,导致 chat 内容不显示。
-    // conversationId 为空时回退到 dialogId（与 useSendMessage 中 isGatewayChat 一致）。
-    const isGatewayChat = (conversationId || dialogId) === dialogId;
+    // 且会覆盖正在加载的服务端消息,导致 chat 内容不显示(F-CSI-01 统一判定)。
     if (dialogId !== '' && isNew === 'true' && !isGatewayChat) {
       const nextMessage = {
         role: MessageType.Assistant,
@@ -69,7 +74,14 @@ export const useSelectNextMessages = () => {
 
       setDerivedMessages([nextMessage]);
     }
-  }, [conversationId, dialogId, isNew, prologue, setDerivedMessages]);
+  }, [
+    conversationId,
+    dialogId,
+    isNew,
+    isGatewayChat,
+    prologue,
+    setDerivedMessages,
+  ]);
 
   useEffect(() => {
     addPrologue();
@@ -88,7 +100,10 @@ export const useSelectNextMessages = () => {
   };
 };
 
-export const useSendMessage = (controller: AbortController) => {
+export const useSendMessage = (
+  controller: AbortController,
+  options?: { onStreamFinished?: () => void },
+) => {
   const { conversationId, isNew } = useGetChatSearchParams();
   const { handleInputChange, value, setValue } = useHandleMessageInputChange();
 
@@ -101,7 +116,11 @@ export const useSendMessage = (controller: AbortController) => {
   // useSendMessageWithSse 保持原样服务 RAG 增强路径（envelope-wrapped 格式），零回归。
   // useSendAgentMessageWithSse 服务 gateway 路径（BFF {event, data} 格式），按 event 路由避免 answer 被污染。
   const ragSse = useSendMessageWithSse();
-  const gatewaySse = useSendAgentMessageWithSse();
+  const isGatewayChat = useIsGatewayChat();
+  // F-CSI-02: 订阅当前会话的模块级流状态(卸载后 reader 仍在模块层继续消费)
+  const gatewaySse = useSendAgentMessageWithSse(
+    isGatewayChat ? chatId : conversationId || chatId,
+  );
   const {
     scrollRef,
     messageContainerRef,
@@ -114,17 +133,9 @@ export const useSendMessage = (controller: AbortController) => {
     setDerivedMessages,
   } = useSelectNextMessages();
 
-  // Gateway chat: conversationId === chatId（URL 结构特征）。
-  // Gateway session ID 同时作为 route :id 和 query conversationId；
-  // RAG chat 的 conversationId 是 chat 内部对话 ID，与 chatId 不同。
-  // 注：曾用 chatListData?.chats.find(...)?.source === 'gateway' 判断，
-  // 但 useFetchChatList 的 queryKey 含 pagination/search 参数且 gcTime=0，
-  // 导致此处 getQueryData([FetchChatList]) 恒为 undefined，isGatewayChat 恒为 false。
-  //
-  // conversationId 为空时（页面直接加载/刷新，URL 无 ?conversationId= 参数），
-  // 回退到 chatId 判断：Gateway chat 的 session 就是 chat 本身，chatId 即 session ID。
-  // 与 chat/index.tsx 的 fetchConversation 中 effectiveConversationId 模式保持一致。
-  const isGatewayChat = (conversationId || chatId) === chatId;
+  const gatewayLive = gatewaySse.liveState;
+  const onStreamFinishedRef = useRef(options?.onStreamFinished);
+  onStreamFinishedRef.current = options?.onStreamFinished;
 
   // P0-3: gateway 会话级模型选择。
   // 网关侧无 user-model 持久化字段(PATCH 仅 title),与 chat_app_name_<id> 同款
@@ -179,7 +190,21 @@ export const useSendMessage = (controller: AbortController) => {
       currentConversationId?: string;
       messages?: IMessage[];
     } & NextMessageInputOnPressEnterParameter) => {
-      const sessionId = currentConversationId ?? conversationId;
+      const sessionId = currentConversationId || conversationId || chatId || '';
+
+      // QA-CSI-05: optimistic INFLIGHT 在发送前落盘(含 user 向量消息)。
+      // 原实现在 await send 之后保存:若流快速完成并触发 clearInflight,
+      // 过期闭包会把旧快照写回,导致下次挂载复活陈旧/重复消息。
+      if (sessionId) {
+        saveInflight({
+          sessionId,
+          messages: [...(derivedMessages ?? []), message],
+          toolCalls: [],
+          reasoning: '',
+          uploadedFiles: [],
+          updatedAt: Date.now(),
+        });
+      }
 
       const send = isGatewayChat ? gatewaySse.send : ragSse.send;
 
@@ -199,7 +224,9 @@ export const useSendMessage = (controller: AbortController) => {
               // session 行/项目工作区/config 基线)。
               ...(isGatewayChat && workspace ? { workspace } : {}),
             },
-            controller,
+            // F-CSI-02: Gateway 流由模块级 store 管理生命周期,不受共享
+            // controller 影响(切会话/切菜单不中断后台流;显式停止走 store abort)。
+            undefined,
           )
         : await send(
             api.completionUrl,
@@ -229,19 +256,7 @@ export const useSendMessage = (controller: AbortController) => {
         // cancel loading
         setValue(message.content);
         removeLatestMessage();
-      }
-
-      // P2：发送后立即保存 INFLIGHT 状态（包含 user 乐观消息），用于会话切换/页面刷新恢复
-      // 注：updatedAt 由 saveInflight 内部覆盖，此处不传避免冗余（Q13）
-      if (sessionId) {
-        saveInflight({
-          sessionId,
-          messages: [...(derivedMessages ?? []), message],
-          toolCalls: [],
-          reasoning: '',
-          uploadedFiles: [],
-          updatedAt: Date.now(),
-        });
+        if (sessionId) clearInflight(sessionId);
       }
     },
     [
@@ -337,101 +352,57 @@ export const useSendMessage = (controller: AbortController) => {
   );
 
   useEffect(() => {
-    //  #1289
-    // Gateway chat: conversationId === chatId，isNew=true 是 URL 参数遗留，
-    // 不应阻止 answer 显示（Gateway session 已存在，非 intellect-rag 延迟创建语义）。
-    const skipNew = isNew === 'true' && !isGatewayChat;
+    // RAG 兼容路径(answer 驱动 replace 最后一条);Gateway 改用下面的
+    // 模块级 store 快照 + applyGatewayLiveState 统一合并(F-CSI-02)。
+    if (isGatewayChat) return;
+    const skipNew = isNew === 'true';
     if (answer.answer && conversationId && !skipNew) {
       addNewestAnswer(answer);
     }
   }, [answer, addNewestAnswer, conversationId, isNew, isGatewayChat]);
 
-  // P1：gateway 路径实时接线 toolCalls/reasoning/liveReasoning/usage 到最新 assistant 消息
-  // 仅在 gateway 路径且流式进行中（derivedMessages 最后一条为 assistant）时生效
-  // P2-Q7 修复:pendingApproval 用语义比较(status+runId+submittedChoice)而非引用比较,
-  // 避免每次 forceRender 创建新对象触发链式 effect。
+  // F-CSI-02: Gateway 路径实时合并 answer/reasoning/toolCalls/usage/审批状态到
+  // derivedMessages 尾部。状态源为模块级 store(卸载后仍持续更新,重挂后读回),
+  // 合并逻辑由纯函数 applyGatewayLiveState 处理(占位/历史部分消息/新追加)。
   useEffect(() => {
     if (!isGatewayChat) return;
-    if (!derivedMessages || derivedMessages.length === 0) return;
-    const lastMsg = derivedMessages[derivedMessages.length - 1];
-    if (lastMsg.role !== MessageType.Assistant) return;
+    const sid = chatId || conversationId;
+    if (!sid) return;
+    if (!hasGatewayLiveActivity(gatewayLive)) return;
+    setDerivedMessages((prev) => applyGatewayLiveState(prev, gatewayLive, sid));
+  }, [isGatewayChat, chatId, conversationId, gatewayLive, setDerivedMessages]);
 
-    const patch = {
-      toolCalls: gatewaySse.toolCalls,
-      reasoning: gatewaySse.reasoning,
-      usage: gatewaySse.usage ?? undefined,
-      // P3: 透传 errorDetails 到最新 assistant 消息，供 ProviderErrorDetails 渲染
-      errorDetails: gatewaySse.errorDetails,
-      // v1.3.0: 透传 pendingApproval 到最新 assistant 消息,供 ApprovalCard 渲染
-      // 注意:pendingApproval 为 null 时也写入(清除上一 turn 的残留状态)
-      pendingApproval: gatewaySse.pendingApproval ?? undefined,
-      // clarify: 透传 pendingClarify 到最新 assistant 消息,供 ClarifyCard 渲染
-      // 注意:pendingClarify 为 null 时也写入(清除上一 turn 的残留状态)
-      pendingClarify: gatewaySse.pendingClarify ?? undefined,
-    };
-    // 浅比较避免无变化时无谓 setState（forceRender 触发的 render 仍会执行此 effect）
-    // P2-Q7: pendingApproval 用语义比较(因 ref.current 每次读取返回新对象引用)
-    const pendingApprovalEqual = (() => {
-      const a = lastMsg.pendingApproval;
-      const b = patch.pendingApproval;
-      if (a === b) return true;
-      if (!a || !b) return a === b; // 一方为 undefined/null
-      return (
-        a.status === b.status &&
-        a.runId === b.runId &&
-        a.submittedChoice === b.submittedChoice &&
-        a.toolName === b.toolName
-      );
-    })();
-    // clarify: 同样用语义比较(因 ref.current 每次读取返回新对象引用)
-    const pendingClarifyEqual = (() => {
-      const a = lastMsg.pendingClarify;
-      const b = patch.pendingClarify;
-      if (a === b) return true;
-      if (!a || !b) return a === b; // 一方为 undefined/null
-      return (
-        a.status === b.status &&
-        a.clarifyId === b.clarifyId &&
-        a.submittedAnswer === b.submittedAnswer &&
-        a.question === b.question
-      );
-    })();
-    if (
-      lastMsg.toolCalls === patch.toolCalls &&
-      lastMsg.reasoning === patch.reasoning &&
-      lastMsg.usage === patch.usage &&
-      lastMsg.errorDetails === patch.errorDetails &&
-      pendingApprovalEqual &&
-      pendingClarifyEqual
-    ) {
-      return;
-    }
-    setDerivedMessages((pre) => {
-      if (!pre || pre.length === 0) return pre;
-      const last = pre[pre.length - 1];
-      if (last.role !== MessageType.Assistant) return pre;
-      return [...pre.slice(0, -1), { ...last, ...patch }];
+  // F-CSI-02: 页面挂载/刷新后恢复活跃 run(runId → status → 重连 events SSE)。
+  // 若已在流式(菜单切换返回,模块 store 仍 streaming)则由 store 直接续上,
+  // recoverGatewayRun 内部会立即返回 true。
+  useEffect(() => {
+    if (!isGatewayChat || !chatId) return;
+    let cancelled = false;
+    void recoverGatewayRun(chatId, undefined, {
+      // P1 评审修复:恢复探测到终态(completed/failed/cancelled/404)时
+      // store 不经历 streaming,不会触发 done 过渡;显式重拉历史。
+      onTerminal: () => {
+        if (!cancelled) onStreamFinishedRef.current?.();
+      },
+    }).then((resumed) => {
+      if (cancelled || !resumed) return;
+      // 恢复中的流在 done 从 false→true 时由下方过渡 effect 统一刷新历史
     });
-  }, [
-    isGatewayChat,
-    gatewaySse.toolCalls,
-    gatewaySse.reasoning,
-    gatewaySse.usage,
-    gatewaySse.errorDetails,
-    gatewaySse.pendingApproval,
-    gatewaySse.pendingClarify,
-    derivedMessages,
-    setDerivedMessages,
-  ]);
+    return () => {
+      cancelled = true;
+    };
+  }, [isGatewayChat, chatId]);
 
   // P2：流式进行中节流保存 INFLIGHT 状态（2s 节流，token 增量场景）
+  // 作为模块级 store 失忆(整页刷新后 store 为空且 run 已结束/不可恢复)时的兜底。
   useEffect(() => {
-    if (!isGatewayChat || !conversationId) return;
+    const sid = chatId || conversationId;
+    if (!isGatewayChat || !sid) return;
     if (!gatewaySse.isStreaming) return;
     if (!derivedMessages || derivedMessages.length === 0) return;
     saveInflight(
       {
-        sessionId: conversationId,
+        sessionId: sid,
         messages: derivedMessages,
         toolCalls: gatewaySse.toolCalls,
         reasoning: gatewaySse.reasoning,
@@ -442,6 +413,7 @@ export const useSendMessage = (controller: AbortController) => {
     );
   }, [
     isGatewayChat,
+    chatId,
     conversationId,
     gatewaySse.isStreaming,
     gatewaySse.toolCalls,
@@ -453,16 +425,16 @@ export const useSendMessage = (controller: AbortController) => {
   // 同时兼容 RAG 路径（done 转为 true 时清除）
   // 并触发 chat list / chat 详情缓存刷新,让 Gateway 自动生成的 session title
   // 同步到左侧 Sessions 列表和顶部标题(useFetchSessionList 依赖 useFetchChat 缓存)。
+  // F-CSI-02: 额外回调 onStreamFinished,由父级重新拉取会话历史(归一化后替换
+  // 本地流式 overlay,实时态与历史态一致)。
   const prevDoneRef = useRef(done);
   useEffect(() => {
     const prevDone = prevDoneRef.current;
     prevDoneRef.current = done;
     // done 从 false → true 表示流完成
-    if (prevDone === false && done === true && conversationId) {
-      clearInflight(conversationId);
-      // Gateway chat:刷新 chat 列表和当前 chat 详情,同步 session title。
-      // useFetchChatList 重新拉取会更新 IDialog.name(来自 Gateway session.title),
-      // useFetchChat 缓存失效后 useFetchSessionList 也会重新读取最新 title。
+    if (prevDone === false && done === true) {
+      const sid = chatId || conversationId;
+      if (sid) clearInflight(sid);
       if (isGatewayChat && chatId) {
         queryClient.invalidateQueries({
           queryKey: [ChatApiAction.FetchChatList],
@@ -470,18 +442,15 @@ export const useSendMessage = (controller: AbortController) => {
         queryClient.invalidateQueries({
           queryKey: [ChatApiAction.FetchChat, chatId],
         });
+        onStreamFinishedRef.current?.();
       }
     }
-  }, [done, conversationId, isGatewayChat, chatId, queryClient]);
+  }, [done, conversationId, chatId, isGatewayChat, queryClient]);
 
   // P2：会话切换时加载 INFLIGHT 状态并合并到 derivedMessages
-  // 合并时序参考方案 §4.1.3：server-side messages 加载完成后，append inflight tail（用 id 去重）
-  //
-  // Q1 修复：原实现依赖 [conversationId, isNew]，当 server-side messages 异步加载完成
-  // （derivedMessages 从 [] 变为 [m1, m2]）时 effect 不会重新触发，导致 inflight tail 永不合并。
-  // 修复：加入 derivedMessages 作为依赖，配合 mergedRef 避免重复合并。
-  // - mergedRef 记录已合并的 sessionId，conversationId 变化时由下面 effect 清空
-  // - 合并成功或确认无 inflight 后标记，避免 derivedMessages 后续变化重复触发
+  // 合并时序参考方案 §4.1.3：server-side messages 加载完成后，append inflight tail
+  // Q1 修复 + F-CSI-02:加入 derivedMessages 作为依赖,配合 mergedRef 避免重复合并;
+  // Gateway 会话不再因 isNew=true 跳过恢复。
   const inflightMergedRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     // 切换会话时清空 mergedRef 中本会话的标记，允许新会话的 inflight 合并
@@ -489,23 +458,31 @@ export const useSendMessage = (controller: AbortController) => {
   }, [conversationId]);
   useEffect(() => {
     if (!conversationId) return;
-    if (isNew === 'true') return; // 新会话无 inflight
+    if (isNew === 'true' && !isGatewayChat) return; // 仅旧 RAG 新会话无 inflight
     if (inflightMergedRef.current.has(conversationId)) return;
     const inflight = loadInflight(conversationId);
     if (!inflight || inflight.messages.length === 0) {
-      // 无 inflight，标记已处理避免后续 derivedMessages 变化重复触发
       inflightMergedRef.current.add(conversationId);
       return;
     }
-    // 仅在 derivedMessages 已加载（非空且包含 server 数据）时合并
-    // 避免在 prologue 阶段误触发
-    if (!derivedMessages || derivedMessages.length === 0) return;
+    if (!derivedMessages || derivedMessages.length === 0) {
+      // 历史尚未到达/为空:先用 inflight 快照上屏,待历史到达后覆盖合并
+      inflightMergedRef.current.add(conversationId);
+      setDerivedMessages(inflight.messages);
+      return;
+    }
     inflightMergedRef.current.add(conversationId);
     setDerivedMessages((prev) => {
       if (!prev || prev.length === 0) return prev;
       return mergeInflightTailMessages(prev, inflight.messages);
     });
-  }, [conversationId, isNew, derivedMessages, setDerivedMessages]);
+  }, [
+    conversationId,
+    isNew,
+    isGatewayChat,
+    derivedMessages,
+    setDerivedMessages,
+  ]);
 
   // P3: 提前计算 isStreaming / contextPromptTokens 等，供 Slash 命令上下文使用
   const isStreaming = isGatewayChat ? gatewaySse.isStreaming : !done;

@@ -189,7 +189,37 @@ export interface IHarnessAdapter {
     ctx: BackendContext,
     agentId: string,
     sessionId: string,
+    options?: { limit?: number; afterSeq?: number },
   ): Promise<unknown[]>;
+
+  /**
+   * 查询会话当前活跃 run(仅 IntellectEnterpriseAdapter 实现)。
+   * 刷新页面/重新挂载后用于恢复流式输出。
+   */
+  getActiveRun?(
+    ctx: BackendContext,
+    agentId: string,
+    sessionId: string,
+  ): Promise<{ active: boolean; runId?: string; status?: string }>;
+
+  /**
+   * 查询 run 状态(仅 IntellectEnterpriseAdapter 实现)。
+   * 前端刷新后凭 runId 判断 run 是否仍在执行。
+   */
+  getRunStatus?(
+    ctx: BackendContext,
+    runId: string,
+  ): Promise<{ runId: string; status: string; sessionId?: string }>;
+
+  /**
+   * 重连活跃 run 的事件流(仅 IntellectEnterpriseAdapter 实现)。
+   * 从当前时刻订阅 /v1/runs/{run_id}/events,直到终态事件。
+   */
+  resumeRunEvents?(
+    ctx: BackendContext,
+    runId: string,
+    signal?: AbortSignal,
+  ): Promise<StreamIterable>;
 
   /**
    * T4.2/M3: providers that already have a Gateway-stored secret for this

@@ -314,15 +314,25 @@ export default {
   deleteAgent: (agentId: string) => `${bffCanvas}/${agentId}`,
   agentChatCompletion: `${bffAgents}/chat/completions`,
   canvasAgentChatCompletion: `${bffCanvas}/chat/completions`,
+  // 路径参数统一编码(SEC-CSI-05:防 sessionStorage 篡改/特殊字符改变路径)
   // v1.3.0 工具审批:POST /api/bff/agents/:agentId/runs/:runId/approval
   agentRunApproval: (agentId: string, runId: string) =>
-    `${bffAgents}/${agentId}/runs/${runId}/approval`,
+    `${bffAgents}/${encodeURIComponent(agentId)}/runs/${encodeURIComponent(runId)}/approval`,
   // clarify 澄清:POST /api/bff/agents/:agentId/sessions/:sessionId/clarify
   agentSessionClarify: (agentId: string, sessionId: string) =>
-    `${bffAgents}/${agentId}/sessions/${sessionId}/clarify`,
+    `${bffAgents}/${encodeURIComponent(agentId)}/sessions/${encodeURIComponent(sessionId)}/clarify`,
   // 停止生成:POST /api/bff/agents/:agentId/sessions/:sessionId/stop(网关侧取消 run)
   agentSessionStop: (agentId: string, sessionId: string) =>
-    `${bffAgents}/${agentId}/sessions/${sessionId}/stop`,
+    `${bffAgents}/${encodeURIComponent(agentId)}/sessions/${encodeURIComponent(sessionId)}/stop`,
+  // F-CSI-02 活跃 run 恢复:GET /api/bff/agents/:agentId/sessions/:sessionId/active-run
+  agentSessionActiveRun: (agentId: string, sessionId: string) =>
+    `${bffAgents}/${encodeURIComponent(agentId)}/sessions/${encodeURIComponent(sessionId)}/active-run`,
+  // F-CSI-02 run 状态查询:GET /api/bff/agents/:agentId/runs/:runId
+  agentRunStatus: (agentId: string, runId: string) =>
+    `${bffAgents}/${encodeURIComponent(agentId)}/runs/${encodeURIComponent(runId)}`,
+  // F-CSI-02 run 事件重连:GET /api/bff/agents/:agentId/runs/:runId/events(SSE)
+  agentRunEvents: (agentId: string, runId: string) =>
+    `${bffAgents}/${encodeURIComponent(agentId)}/runs/${encodeURIComponent(runId)}/events`,
   // P0-3: gateway 可选模型列表(GET /api/bff/agents → adapter /v1/models)
   gatewayModels: `${bffAgents}`,
   resetAgent: (agentId: string) => `${bffCanvas}/${agentId}/reset`,

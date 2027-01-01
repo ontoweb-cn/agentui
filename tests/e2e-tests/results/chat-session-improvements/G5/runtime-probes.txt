@@ -1,0 +1,31 @@
+== 2027-01-02 runtime probes ==
+vite chat-stream/store.ts HTTP=200
+vite store marker count=13
+vite single-chat-box marker(visibleAvatar)=0
+bff /active-run(no auth, 401=route registered)=401
+bff /runs/:id(no auth, 401=route registered)=401
+bff /runs/:id/events(no auth, 401=route registered)=401
+bff /messages?limit(no auth, 401=route registered)=401
+gateway /health=200
+gateway binary mtime=Jan 2 00:50
+== served module markers (2027-01-02) ==
+visibleAvatar: false
+2
+1
+== local env note ==
+PG 5432: 0 listeners (0=本地DB未运行, 浏览器登录/E2E 受限)
+gateway health: 200
+== production dist markers (2027-01-02) ==
+gateway-live- chunk: dist/chunk/js/index-D2u7QPQn.js
+run_started chunk: dist/chunk/js/index-D2u7QPQn.js
+visibleAvatar chunk: dist/chunk/js/index-BgwJgm5n.js
+== post-restart probe (2027-01-02) ==
+bff /active-run=401
+bff messages limit=401
+vite new module=200
+vite visibleAvatar: false marker=1
+== final build & css container probe (2027-01-02) ==
+vite served styles.chatBox markers=1
+dist css contentColumn class=_contentColumn_6z86c_96
+dist css @container rule=@container (min-width: 1024px){._contentColumn_6z86c_96{width:80%}}
+dist css chatBox class=_chatBox_6z86c_93 (container-type:inline-size)

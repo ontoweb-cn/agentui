@@ -36,6 +36,11 @@ export type RunStatus = 'running' | 'completed' | 'cancelled' | 'failed';
 interface RunEntry {
   backendId: string;
   agentId: string;
+  /**
+   * 创建该 run 的成员身份(ctx.intellectUserId,服务端解析,非客户端头)。
+   * 设置后同租户其他成员不能读取该 run 的状态/事件(SEC-CSI-03)。
+   */
+  memberId?: string;
   expiresAt: number;
   status: RunStatus;
 }
@@ -54,6 +59,7 @@ export function registerRun(
   runId: string,
   backendId: string,
   agentId: string,
+  memberId?: string,
 ): void {
   if (!runId || !backendId) return;
 
@@ -82,11 +88,14 @@ export function registerRun(
     }
   }
 
+  const existing = runRegistry.get(runId);
   runRegistry.set(runId, {
     backendId,
     agentId,
+    // 二次注册(approval_request)不得清空已记录的成员归属
+    memberId: memberId ?? existing?.memberId,
     expiresAt: Date.now() + RUN_TTL_MS,
-    status: 'running',
+    status: existing?.status ?? 'running',
   });
 }
 
@@ -126,6 +135,62 @@ export function verifyRunOwnership(
   }
 
   return { valid: true };
+}
+
+/**
+ * run 状态/事件读取的访问校验(SEC-CSI-03)。
+ *
+ * - 已注册:backendId 必须一致;条目带 memberId 时调用方 memberId 必须一致
+ *   (跨成员/跨租户一律拒绝)。
+ * - 未注册(BFF 重启丢内存表 / 其他副本):仅当调用方携带服务端解析的
+ *   memberId 时放行,由网关按 X-Intellect-User 做权威 owner 校验;无 memberId
+ *   的调用方拒绝(避免 profile 无身份降级读取任意 run)。
+ */
+export function verifyRunReadAccess(
+  runId: string,
+  backendId: string,
+  memberId?: string,
+): { allowed: boolean; reason?: string; registered: boolean } {
+  if (!runId || !backendId) {
+    return {
+      allowed: false,
+      reason: 'missing runId or backendId',
+      registered: false,
+    };
+  }
+  let entry = runRegistry.get(runId);
+  if (entry && entry.expiresAt <= Date.now()) {
+    runRegistry.delete(runId);
+    entry = undefined;
+  }
+  if (!entry) {
+    return memberId
+      ? {
+          allowed: true,
+          reason: 'unregistered; gateway enforces member ownership',
+          registered: false,
+        }
+      : {
+          allowed: false,
+          reason: 'runId not registered and caller has no member identity',
+          registered: false,
+        };
+  }
+  if (entry.backendId !== backendId) {
+    return {
+      allowed: false,
+      reason: 'runId belongs to another backend',
+      registered: true,
+    };
+  }
+  if (entry.memberId && entry.memberId !== memberId) {
+    return {
+      allowed: false,
+      reason: 'runId belongs to another member',
+      registered: true,
+    };
+  }
+  return { allowed: true, registered: true };
 }
 
 // ---------------------------------------------------------------------------

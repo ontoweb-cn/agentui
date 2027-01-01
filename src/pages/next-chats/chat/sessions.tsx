@@ -6,7 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { SearchInput } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import { Routes } from '@/constants/routes';
 import {
+  useCreateGatewaySession,
   useFetchChat,
   useGetChatSearchParams,
   useRemoveSessions,
@@ -21,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
 import { useChatUrlParams } from '../hooks/use-chat-url';
 import { useHandleClickConversationCard } from '../hooks/use-click-card';
 import { useSelectDerivedConversationList } from '../hooks/use-select-conversation-list';
@@ -141,7 +144,6 @@ function SessionPanel({
   const { t } = useTranslation();
   const {
     list: conversationList,
-    addTemporaryConversation,
     removeTemporaryConversation,
     handleInputChange,
     searchString,
@@ -150,6 +152,29 @@ function SessionPanel({
   const { removeSessions } = useRemoveSessions();
   const { setConversationBoth } = useChatUrlParams();
   const { conversationId } = useGetChatSearchParams();
+  const navigate = useNavigate();
+  const { createSession, loading: creatingSession } = useCreateGatewaySession();
+
+  // F-CSI-01:新建会话直接创建真实 Gateway session 并跳转,不再使用旧 RAG
+  // 临时 conversationId(那会让 isGatewayChat 判定翻 false → 模型芯片消失、
+  // 首条消息误走 RAG 接口报错)。
+  const handleCreateSession = useCallback(async () => {
+    if (creatingSession) return;
+    try {
+      const newSessionId = await createSession({});
+      if (!newSessionId) return;
+      if (closeOnSelect) onVisibleChange(false);
+      navigate(`${Routes.Chat}/${encodeURIComponent(newSessionId)}`);
+    } catch {
+      // 全局 errorHandler 已弹出错误提示;停留当前页
+    }
+  }, [
+    creatingSession,
+    createSession,
+    closeOnSelect,
+    onVisibleChange,
+    navigate,
+  ]);
 
   // Selection mode state
   const [selectionMode, setSelectionMode] = useState(false);
@@ -302,10 +327,8 @@ function SessionPanel({
             <Button
               variant="ghost"
               size="icon-xs"
-              onClick={() => {
-                addTemporaryConversation();
-                if (closeOnSelect) onVisibleChange(false);
-              }}
+              disabled={creatingSession}
+              onClick={handleCreateSession}
               data-testid="chat-detail-session-new"
             >
               <LucidePlus className="h-4 w-4" />

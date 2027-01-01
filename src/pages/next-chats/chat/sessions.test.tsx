@@ -3,14 +3,14 @@
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 
 import { TooltipProvider } from '@/components/ui/tooltip';
 
 import { Sessions } from './sessions';
 
 const mockMobileState = { value: true };
-const mockAddTemporaryConversation = jest.fn();
+const mockCreateSession = jest.fn();
 
 jest.mock('@/components/hooks/use-mobile', () => ({
   useIsMobile: () => mockMobileState.value,
@@ -20,7 +20,6 @@ jest.mock('../hooks/use-select-conversation-list', () => ({
   useSelectDerivedConversationList: () => ({
     // 当前会话恒有一条:Gateway 里会话即聊天本身
     list: [{ id: 's1', name: '会话 1', is_new: true, messages: [] }],
-    addTemporaryConversation: mockAddTemporaryConversation,
     removeTemporaryConversation: jest.fn(),
     handleInputChange: jest.fn(),
     searchString: '',
@@ -31,6 +30,10 @@ jest.mock('@/hooks/use-chat-request', () => ({
   useFetchChat: () => ({ data: { icon: '', name: '测试聊天' } }),
   useGetChatSearchParams: () => ({ conversationId: 's1', isNew: 'true' }),
   useRemoveSessions: () => ({ removeSessions: jest.fn() }),
+  useCreateGatewaySession: () => ({
+    createSession: mockCreateSession,
+    loading: false,
+  }),
 }));
 
 jest.mock('../hooks/use-chat-url', () => ({
@@ -96,7 +99,8 @@ function SessionsHarness() {
 describe('Sessions 会话栏壳', () => {
   beforeEach(() => {
     mockMobileState.value = true;
-    mockAddTemporaryConversation.mockClear();
+    mockCreateSession.mockReset();
+    mockCreateSession.mockResolvedValue('s-new');
     (window as unknown as { ResizeObserver: unknown }).ResizeObserver =
       ResizeObserverStub;
   });
@@ -129,8 +133,9 @@ describe('Sessions 会话栏壳', () => {
     expect(onVisibleChange).toHaveBeenLastCalledWith(false);
 
     fireEvent.click(screen.getByTestId('chat-detail-session-new'));
-    expect(mockAddTemporaryConversation).toHaveBeenCalledTimes(1);
-    expect(onVisibleChange).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(mockCreateSession).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(onVisibleChange).toHaveBeenCalledTimes(2));
+    expect(onVisibleChange).toHaveBeenLastCalledWith(false);
   });
 
   it('窄屏:点关闭按钮关闭抽屉', async () => {
@@ -193,5 +198,54 @@ describe('Sessions 会话栏壳', () => {
     expect(
       screen.queryByTestId('chat-detail-sessions'),
     ).not.toBeInTheDocument();
+  });
+
+  it('QA-CSI-10: 新建会话成功后跳转到 /chat/<newId>(并编码特殊字符)', async () => {
+    mockMobileState.value = false;
+    mockCreateSession.mockResolvedValueOnce('new session/1');
+    function LocationProbe() {
+      const location = useLocation();
+      return <span data-testid="location-path">{location.pathname}</span>;
+    }
+    render(
+      <MemoryRouter initialEntries={['/chat/s1']}>
+        <TooltipProvider delayDuration={0}>
+          <Routes>
+            <Route
+              path="/chat/:id"
+              element={
+                <>
+                  <Sessions
+                    visible
+                    onVisibleChange={jest.fn()}
+                    handleConversationCardClick={jest.fn()}
+                  />
+                  <LocationProbe />
+                </>
+              }
+            />
+          </Routes>
+        </TooltipProvider>
+      </MemoryRouter>,
+    );
+    await screen.findByTestId('chat-detail-sessions');
+    fireEvent.click(screen.getByTestId('chat-detail-session-new'));
+    await waitFor(() =>
+      expect(screen.getByTestId('location-path').textContent).toBe(
+        '/chat/new%20session%2F1',
+      ),
+    );
+  });
+
+  it('QA-CSI-10: 新建会话失败 → 不跳转、不关闭抽屉、无空会话', async () => {
+    mockMobileState.value = true;
+    mockCreateSession.mockRejectedValueOnce(new Error('create failed'));
+    const { onVisibleChange } = renderSessions();
+    await screen.findByTestId('chat-detail-sessions');
+    fireEvent.click(screen.getByTestId('chat-detail-session-new'));
+    await waitFor(() => expect(mockCreateSession).toHaveBeenCalledTimes(1));
+    // 失败后抽屉保持打开(未调用 onVisibleChange(false))
+    expect(onVisibleChange).not.toHaveBeenCalled();
+    expect(screen.getByTestId('chat-detail-sessions')).toBeInTheDocument();
   });
 });

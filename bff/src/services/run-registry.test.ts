@@ -6,15 +6,16 @@
 // - verifyRunOwnership 回归(P0-S1 不变)
 // - 多 backend 隔离
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  registerRun,
-  verifyRunOwnership,
-  hasActiveRuns,
+  _clearRunRegistryForTests,
   getActiveRunCount,
+  hasActiveRuns,
   hasRunsForBackend,
   markRunCompleted,
-  _clearRunRegistryForTests,
+  registerRun,
+  verifyRunOwnership,
+  verifyRunReadAccess,
 } from './run-registry';
 
 const B1 = 'backend-1';
@@ -192,5 +193,59 @@ describe('RunRegistry — D2 软阻断扩展', () => {
       expect(verifyRunOwnership('', B1).valid).toBe(false);
       expect(verifyRunOwnership('run-1', '').valid).toBe(false);
     });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// SEC-CSI-03: verifyRunReadAccess — run 状态/事件读取归属校验
+// ---------------------------------------------------------------------------
+describe('RunRegistry — verifyRunReadAccess', () => {
+  beforeEach(() => {
+    _clearRunRegistryForTests();
+  });
+
+  it('已注册且同 backend 同 member → allowed', () => {
+    registerRun('run-a', B1, '', 'mem_alice');
+    const res = verifyRunReadAccess('run-a', B1, 'mem_alice');
+    expect(res.allowed).toBe(true);
+    expect(res.registered).toBe(true);
+  });
+
+  it('已注册但 member 不同(同租户跨成员) → 拒绝', () => {
+    registerRun('run-a', B1, '', 'mem_alice');
+    const res = verifyRunReadAccess('run-a', B1, 'mem_bob');
+    expect(res.allowed).toBe(false);
+    expect(res.reason).toContain('another member');
+  });
+
+  it('已注册但 backend 不同(跨租户) → 拒绝', () => {
+    registerRun('run-a', B1, '', 'mem_alice');
+    const res = verifyRunReadAccess('run-a', B2, 'mem_alice');
+    expect(res.allowed).toBe(false);
+    expect(res.reason).toContain('another backend');
+  });
+
+  it('未注册(BFF 重启)且调用方带 memberId → 放行由网关校验 owner', () => {
+    const res = verifyRunReadAccess('run-unregistered', B1, 'mem_alice');
+    expect(res.allowed).toBe(true);
+    expect(res.registered).toBe(false);
+  });
+
+  it('未注册且调用方无 memberId(profile 无身份) → 拒绝', () => {
+    const res = verifyRunReadAccess('run-unregistered', B1, undefined);
+    expect(res.allowed).toBe(false);
+    expect(res.reason).toContain('no member identity');
+  });
+
+  it('二次注册(如 approval_request)保留原 memberId', () => {
+    registerRun('run-a', B1, '', 'mem_alice');
+    registerRun('run-a', B1, '');
+    expect(verifyRunReadAccess('run-a', B1, 'mem_alice').allowed).toBe(true);
+    expect(verifyRunReadAccess('run-a', B1, 'mem_bob').allowed).toBe(false);
+  });
+
+  it('缺少 runId/backendId → 拒绝', () => {
+    expect(verifyRunReadAccess('', B1, 'mem_alice').allowed).toBe(false);
+    expect(verifyRunReadAccess('run-a', '', 'mem_alice').allowed).toBe(false);
   });
 });

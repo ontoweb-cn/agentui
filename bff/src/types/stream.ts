@@ -89,6 +89,7 @@ export interface TokenUsage {
  * BFF 解析后透传到前端 ClarifyCard 组件)。
  */
 export type StreamChunk =
+  | StreamRunStarted
   | StreamDelta
   | StreamReasoning
   | StreamToolStart
@@ -100,6 +101,21 @@ export type StreamChunk =
   | StreamApprovalRequest
   | StreamApprovalResponded
   | StreamClarifyRequest;
+
+/**
+ * run 已创建(v1.5.0 扩展,仅 IntellectEnterpriseAdapter /v1/runs 主通道产出)。
+ *
+ * adapter 在 POST /v1/runs 拿到 run_id 后、开始转发事件流之前立即产出本 chunk,
+ * 让前端持久化 runId(sessionStorage),用于页面刷新/重新挂载后的 active-run 恢复。
+ * Gateway 的 run.started 事件在本地广播路径可能早于 SSE 订阅而丢失,不能作为唯一来源。
+ */
+export interface StreamRunStarted {
+  readonly type: 'run_started';
+  /** Gateway run id(POST /v1/runs 响应 run_id) */
+  runId: string;
+  /** 关联 session id(请求 session_id 或网关返回的 session_id) */
+  sessionId?: string;
+}
 
 export interface StreamDelta {
   /** 增量内容(模型输出文本) */

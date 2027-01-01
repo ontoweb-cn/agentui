@@ -1,0 +1,25 @@
+warning: function `not_found_err` is never used
+  --> intellect-gateway/src/platform/members_api/teams_api.rs:30:4
+   |
+30 | fn not_found_err(msg: impl Into<String>) -> (StatusCode, Json<ErrorResp>) {
+   |    ^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `bad_request_err` is never used
+  --> intellect-gateway/src/platform/members_api/teams_api.rs:50:4
+   |
+50 | fn bad_request_err(msg: impl Into<String>) -> (StatusCode, Json<ErrorResp>) {
+   |    ^^^^^^^^^^^^^^^
+
+warning: `intellect-gateway` (lib) generated 2 warnings
+warning: `intellect-gateway` (lib test) generated 2 warnings (2 duplicates)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 05s
+     Running unittests src/lib.rs (target/debug/deps/intellect_gateway-ed6b9a850cb5c9e3)
+
+running 2 tests
+test platform::api_server::tests::message_resp::message_resp_omits_reasoning_when_absent ... ok
+test platform::api_server::tests::message_resp::message_resp_serializes_reasoning_fields_when_present ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1632 filtered out; finished in 0.00s
+

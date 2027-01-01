@@ -1,0 +1,10 @@
+ RUN  v3.2.6 /Users/simon/workspace/agentui/bff
+
+ ✓ src/services/adapters/intellect-enterprise/parse-intellect-enterprise-run-events-sse.test.ts (28 tests) 20ms
+ ✓ src/routes/bff-agents.test.ts (73 tests) 198ms
+
+ Test Files  2 passed (2)
+      Tests  101 passed (101)
+   Start at  00:37:24
+   Duration  845ms (transform 241ms, setup 28ms, collect 308ms, tests 218ms, environment 0ms, prepare 198ms)
+

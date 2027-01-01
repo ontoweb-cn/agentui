@@ -133,7 +133,13 @@ export interface ClarifyRequestData {
   sessionId: string;
 }
 
+export interface RunStartedData {
+  runId: string;
+  sessionId?: string;
+}
+
 export type SseFrame =
+  | { event: 'run_started'; data: RunStartedData }
   | { event: 'message'; data: MessageData }
   | { event: 'tool_start'; data: ToolStartData }
   | { event: 'tool_complete'; data: ToolCompleteData }
@@ -150,6 +156,11 @@ export type SseFrame =
 // ---------------------------------------------------------------------------
 
 export interface SseEventHandlers {
+  /**
+   * v1.5.0: 收到 run_started 事件(BFF adapter 在 /v1/runs 创建后立即产出,
+   * 携带 runId 用于刷新/重挂后的 active-run 恢复)。可选,旧调用方无需实现。
+   */
+  onRunStarted?: (data: RunStartedData) => void;
   /** 收到 delta 文本增量（`message` 事件且非 reasoning） */
   onDelta: (content: string, metadata?: { reference?: unknown }) => void;
   /** 收到 reasoning 增量（`message` 事件且 startToThink/endToThink） */
@@ -369,6 +380,18 @@ export function dispatchSseFrame(
   const rawDataObj = (parsed.data ?? {}) as Record<string, unknown>;
 
   switch (event) {
+    case 'run_started': {
+      const runId = String(rawDataObj.run_id ?? '');
+      if (!runId) return false;
+      handlers.onRunStarted?.({
+        runId,
+        ...(rawDataObj.session_id !== undefined
+          ? { sessionId: String(rawDataObj.session_id) }
+          : {}),
+      });
+      return false;
+    }
+
     case 'message': {
       const data = convertMessageData(rawDataObj);
 

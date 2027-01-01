@@ -15,7 +15,6 @@ import {
 import { IClientConversation, IMessage } from '@/interfaces/database/chat';
 import { RootLayoutContainer } from '@/layouts/root-layout';
 import { cn } from '@/lib/utils';
-import { useMount } from 'ahooks';
 import { isEmpty } from 'lodash';
 import {
   LucideArrowBigLeft,
@@ -104,30 +103,29 @@ export default function Chat() {
     return chatData?.name || t('chat.newConversation');
   }, [chatData, t]);
 
+  // QA-CSI-01: 历史加载请求序号。快速切换会话(A→B)或旧回调(流结束刷新)
+  // 晚到时,仅最新请求的响应允许写入状态,避免旧会话内容覆盖当前会话。
+  const conversationRequestRef = useRef(0);
   const fetchConversation: typeof handleConversationCardClick = useCallback(
-    async (conversationId, isNew) => {
-      // Gateway chat: conversationId === chatId (route :id), session 始终存在于服务端,
-      // 即使 URL 残留 isNew=true 也必须加载消息（isNew 是 intellect-rag 延迟创建语义,对 Gateway 无效）。
-      // 此外,刷新页面时 URL 中可能没有 conversationId 查询参数（只有路由 :id）,
-      // 此时若 chatId 存在应直接用 chatId 加载(Gateway session = chat)。
+    async (conversationId) => {
+      // Gateway chat: route :id 即 session id,URL 残留 isNew=true 是旧 RAG 语义,
+      // 对 Gateway 无效;刷新时 query conversationId 可能缺失,直接用 chatId 加载。
       const effectiveConversationId = conversationId || chatId;
-      const isGatewayChat =
-        !!effectiveConversationId && effectiveConversationId === chatId;
-      if (effectiveConversationId && (!isNew || isGatewayChat)) {
-        setLoadError(null);
-        try {
-          const conversation = await fetchSessionManually(
-            effectiveConversationId,
-          );
-          if (!isEmpty(conversation)) {
-            setCurrentConversation(conversation);
-          }
-        } catch (err) {
-          // 进入本分支即意味着需要加载会话(!isNew 或 Gateway)。Gateway URL 可能残留
-          // isNew=true(对 Gateway 无效),失败时仍须展示错误态,不能静默成空聊天。
-          console.debug('[chat] fetchSessionManually failed:', err);
-          setLoadError(isSessionNotFoundError(err) ? 'notFound' : 'generic');
+      if (!effectiveConversationId) return;
+      const requestId = ++conversationRequestRef.current;
+      setLoadError(null);
+      try {
+        const conversation = await fetchSessionManually(
+          effectiveConversationId,
+        );
+        if (requestId !== conversationRequestRef.current) return;
+        if (!isEmpty(conversation)) {
+          setCurrentConversation(conversation);
         }
+      } catch (err) {
+        if (requestId !== conversationRequestRef.current) return;
+        console.debug('[chat] fetchSessionManually failed:', err);
+        setLoadError(isSessionNotFoundError(err) ? 'notFound' : 'generic');
       }
     },
     [fetchSessionManually, chatId],
@@ -141,9 +139,26 @@ export default function Chat() {
     [fetchConversation, handleConversationCardClick],
   );
 
-  useMount(() => {
-    fetchConversation(conversationId, isNew === 'true');
-  });
+  // F-CSI-01/03:按 chatId 重新加载会话(替换 useMount):
+  // - 从列表/新会话按钮导航到另一 /chat/:id 时组件复用,必须重置并拉新会话;
+  // - 旧实现 useMount 只跑一次,切换 id 后残留上一个会话的消息。
+  useEffect(() => {
+    if (!chatId) return;
+    setCurrentConversation({} as IClientConversation);
+    setLoadError(null);
+    void fetchConversation(chatId, false);
+    return () => {
+      // 卸载/切换会话时使在途请求失效
+      conversationRequestRef.current += 1;
+    };
+  }, [chatId, fetchConversation]);
+
+  // F-CSI-02:流式结束(含恢复结束)后由子组件回调,重拉服务端权威历史
+  // (归一化后替换流式 overlay)。
+  const refreshConversation = useCallback(() => {
+    if (!chatId) return;
+    void fetchConversation(chatId, false);
+  }, [chatId, fetchConversation]);
 
   if (isDebugMode) {
     return (
@@ -332,11 +347,13 @@ export default function Chat() {
                   </div>
                 ) : (
                   <SingleChatBox
+                    key={chatId ?? 'chat'}
                     controller={controller}
                     stopOutputMessage={stopOutputMessage}
                     conversation={currentConversation}
                     workspaceOpen={workspaceOpen}
                     onMessagesChange={setWorkspaceMessages}
+                    onRefreshConversation={refreshConversation}
                   />
                 )}
               </CardContent>

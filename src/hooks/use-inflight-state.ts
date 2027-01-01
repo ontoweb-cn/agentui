@@ -279,8 +279,31 @@ function findTailStart(messages: IMessage[]): number {
   return 0;
 }
 
+/**
+ * 判断两条消息是否为同一转录消息(F-CSI-02)。
+ * 乐观消息 id(uuid)与服务端 DB id 必然不同,仅按 id 去重会重复追加:
+ * 参考 webui `_sameTranscriptMessage`,补充 role+内容相同判定。
+ */
+function sameTranscriptMessage(a: IMessage, b: IMessage): boolean {
+  if (a.role !== b.role) return false;
+  if (a.id && b.id && a.id === b.id) return true;
+  const ta = String(a.content ?? '').trim();
+  const tb = String(b.content ?? '').trim();
+  return ta.length > 0 && ta === tb;
+}
+
 function dedupeAndAppend(base: IMessage[], tail: IMessage[]): IMessage[] {
-  const baseIds = new Set(base.map((m) => m.id).filter(Boolean));
-  const dedupedTail = tail.filter((m) => !m.id || !baseIds.has(m.id));
-  return [...base, ...dedupedTail];
+  const merged = [...base];
+  for (const message of tail) {
+    // id 命中:服务端已持久化的同一条消息
+    const existsById =
+      Boolean(message.id) && merged.some((m) => m.id === message.id);
+    // 内容命中:仅与「当前列表最后一条」比对(乐观 uuid 与服务端 DB id 不同);
+    // 不做整窗内容匹配,避免合法的重复消息(如再次发送「继续」)被误删。
+    const last = merged[merged.length - 1];
+    const duplicate =
+      existsById || (last ? sameTranscriptMessage(last, message) : false);
+    if (!duplicate) merged.push(message);
+  }
+  return merged;
 }

@@ -13,6 +13,7 @@ import type { IAdapterRegistry } from '../services/adapter-registry-types';
 import {
   _clearRunRegistryForTests,
   registerRun,
+  verifyRunReadAccess,
 } from '../services/run-registry';
 import type { IHarnessAdapter } from '../types/adapter';
 import type { HarnessBackend, HarnessCapabilities } from '../types/harness';
@@ -1927,5 +1928,254 @@ describe('workspace-wire forwarding', () => {
       expect.anything(),
       expect.objectContaining({ workspace: '/tmp/e2e-ws-demo' }),
     );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// F-CSI-02: run_started 序列化 + active-run/status/events 路由 + messages limit 透传
+// ---------------------------------------------------------------------------
+describe('F-CSI-02 run_started & active-run routes', () => {
+  it('serializeChunk StreamRunStarted → {event:"run_started", data:{run_id, session_id?}}', () => {
+    const frame = serializeChunk({
+      type: 'run_started',
+      runId: 'run-1',
+      sessionId: 'sess-1',
+    });
+    expect(frame).not.toBeNull();
+    expect(JSON.parse(frame!.slice(6, -2))).toEqual({
+      event: 'run_started',
+      data: { run_id: 'run-1', session_id: 'sess-1' },
+    });
+  });
+
+  it('serializeChunk StreamRunStarted 无 sessionId → data 仅含 run_id', () => {
+    const frame = serializeChunk({ type: 'run_started', runId: 'run-2' });
+    expect(JSON.parse(frame!.slice(6, -2))).toEqual({
+      event: 'run_started',
+      data: { run_id: 'run-2' },
+    });
+  });
+
+  let mocks: MockSetup;
+  let app: Hono<{ Variables: TestVariables }>;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks = createMocks();
+    app = createApp(mocks);
+  });
+
+  it('GET /agents/:agentId/sessions/:sessionId/active-run → adapter.getActiveRun 结果', async () => {
+    (mocks.adapter as { getActiveRun?: unknown }).getActiveRun = vi
+      .fn()
+      .mockResolvedValueOnce({
+        active: true,
+        runId: 'run-active',
+        status: 'running',
+      });
+    const res = await app.request('/agents/chat/sessions/sess-1/active-run', {
+      headers: { 'X-Backend-Id': 'tenant-1', 'X-User-Id': 'user-1' },
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      active: true,
+      runId: 'run-active',
+      status: 'running',
+    });
+    expect(
+      (
+        mocks.adapter as unknown as {
+          getActiveRun: ReturnType<typeof vi.fn>;
+        }
+      ).getActiveRun,
+    ).toHaveBeenCalledWith(expect.anything(), 'chat', 'sess-1');
+  });
+
+  it('GET .../active-run:adapter 未实现 → {active:false}', async () => {
+    const res = await app.request('/agents/chat/sessions/sess-1/active-run', {
+      headers: { 'X-Backend-Id': 'tenant-1', 'X-User-Id': 'user-1' },
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ active: false });
+  });
+
+  it('GET /agents/:agentId/runs/:runId → run 状态', async () => {
+    (mocks.adapter as { getRunStatus?: unknown }).getRunStatus = vi
+      .fn()
+      .mockResolvedValueOnce({
+        runId: 'run-1',
+        status: 'completed',
+        sessionId: 'sess-1',
+      });
+    const res = await app.request('/agents/chat/runs/run-1', {
+      headers: { 'X-Backend-Id': 'tenant-1', 'X-User-Id': 'user-1' },
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      runId: 'run-1',
+      status: 'completed',
+      sessionId: 'sess-1',
+    });
+  });
+
+  it('GET /agents/:agentId/runs/:runId:adapter 未实现 → 501', async () => {
+    const res = await app.request('/agents/chat/runs/run-1', {
+      headers: { 'X-Backend-Id': 'tenant-1', 'X-User-Id': 'user-1' },
+    });
+    expect(res.status).toBe(501);
+  });
+
+  it('GET /agents/:agentId/runs/:runId/events → SSE 透传 delta + done', async () => {
+    async function* resumed() {
+      yield { type: 'delta' as const, content: '恢复内容' };
+      yield { type: 'done' as const };
+    }
+    (mocks.adapter as { resumeRunEvents?: unknown }).resumeRunEvents = vi
+      .fn()
+      .mockResolvedValueOnce(resumed());
+    const res = await app.request('/agents/chat/runs/run-1/events', {
+      headers: { 'X-Backend-Id': 'tenant-1', 'X-User-Id': 'user-1' },
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toContain('text/event-stream');
+    const text = await res.text();
+    expect(text).toContain('"event":"message"');
+    expect(text).toContain('恢复内容');
+    expect(text).toContain('"event":"workflow_finished"');
+  });
+
+  it('GET .../messages?limit=10000 → 作为 options 第四参透传 adapter', async () => {
+    (
+      mocks.adapter.getSessionMessages as ReturnType<typeof vi.fn>
+    ).mockResolvedValueOnce([{ id: 1, role: 'user', content: 'hi' }]);
+    const res = await app.request(
+      '/agents/chat/sessions/sess-1/messages?limit=10000&after_seq=3',
+      {
+        headers: { 'X-Backend-Id': 'tenant-1', 'X-User-Id': 'user-1' },
+      },
+    );
+    expect(res.status).toBe(200);
+    expect(mocks.adapter.getSessionMessages).toHaveBeenCalledWith(
+      expect.anything(),
+      'chat',
+      'sess-1',
+      { limit: 10000, afterSeq: 3 },
+    );
+  });
+
+  it('GET .../messages 无 query → 沿用三参数调用(兼容既有 fake adapter 断言)', async () => {
+    (
+      mocks.adapter.getSessionMessages as ReturnType<typeof vi.fn>
+    ).mockResolvedValueOnce([]);
+    const res = await app.request('/agents/chat/sessions/sess-1/messages', {
+      headers: { 'X-Backend-Id': 'tenant-1', 'X-User-Id': 'user-1' },
+    });
+    expect(res.status).toBe(200);
+    expect(mocks.adapter.getSessionMessages).toHaveBeenCalledWith(
+      expect.anything(),
+      'chat',
+      'sess-1',
+    );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// SEC-CSI-03: run 状态/事件路由归属校验 + streamChunksAsSSE run_started 注册
+// ---------------------------------------------------------------------------
+describe('SEC-CSI-03 run read ownership', () => {
+  let mocks: MockSetup;
+  let app: Hono<{ Variables: TestVariables }>;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    _clearRunRegistryForTests();
+    mocks = createMocks();
+    (mocks.adapter as unknown as { getRunStatus?: unknown }).getRunStatus =
+      vi.fn();
+    (
+      mocks.adapter as unknown as { resumeRunEvents?: unknown }
+    ).resumeRunEvents = vi.fn();
+    app = createApp(mocks);
+  });
+
+  it('未注册 run + 无成员身份(profile 无身份) → 404,不调用 adapter', async () => {
+    const res = await app.request('/agents/chat/runs/run_unknown_1', {
+      headers: { 'X-Backend-Id': 'tenant-1', 'X-User-Id': 'user-1' },
+    });
+    expect(res.status).toBe(404);
+    expect(
+      (mocks.adapter as unknown as { getRunStatus: ReturnType<typeof vi.fn> })
+        .getRunStatus,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('未注册 run + 事件流 → 404,不调用 adapter.resumeRunEvents', async () => {
+    const res = await app.request('/agents/chat/runs/run_unknown_2/events', {
+      headers: { 'X-Backend-Id': 'tenant-1', 'X-User-Id': 'user-1' },
+    });
+    expect(res.status).toBe(404);
+    expect(
+      (
+        mocks.adapter as unknown as {
+          resumeRunEvents: ReturnType<typeof vi.fn>;
+        }
+      ).resumeRunEvents,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('非法 runId(含非法字符)→ 400', async () => {
+    const res = await app.request('/agents/chat/runs/bad!run', {
+      headers: { 'X-Backend-Id': 'tenant-1', 'X-User-Id': 'user-1' },
+    });
+    expect(res.status).toBe(400);
+    expect(
+      (mocks.adapter as unknown as { getRunStatus: ReturnType<typeof vi.fn> })
+        .getRunStatus,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('已注册且同 backend 的 run(无 member 记录)→ 路由可调用 adapter(既有兼容路径)', async () => {
+    registerRun('run_known_1', 'tenant-1', '');
+    (
+      mocks.adapter as unknown as { getRunStatus: ReturnType<typeof vi.fn> }
+    ).getRunStatus.mockResolvedValueOnce({
+      runId: 'run_known_1',
+      status: 'completed',
+    });
+    const res = await app.request('/agents/chat/runs/run_known_1', {
+      headers: { 'X-Backend-Id': 'tenant-1', 'X-User-Id': 'user-1' },
+    });
+    expect(res.status).toBe(200);
+  });
+
+  it('streamChunksAsSSE 收到 run_started 时登记 run(含 memberId),跨成员读取被拒', async () => {
+    const chunks: StreamChunk[] = [
+      { type: 'run_started', runId: 'run_reg_1', sessionId: 'sess-1' },
+      { type: 'done' },
+    ];
+    const mockContext = {
+      req: { raw: { signal: new AbortController().signal } },
+      get: (key: string) =>
+        key === 'backendContext'
+          ? { backendId: 'tenant-1', userId: 'u', intellectUserId: 'mem_alice' }
+          : undefined,
+    } as unknown as Parameters<typeof streamChunksAsSSE>[0];
+    async function* gen(): AsyncIterable<StreamChunk> {
+      for (const c of chunks) yield c;
+    }
+    const response = await streamChunksAsSSE(mockContext, gen());
+    await response.text();
+    // 同成员可读
+    expect(
+      verifyRunReadAccess('run_reg_1', 'tenant-1', 'mem_alice').allowed,
+    ).toBe(true);
+    // 跨成员被拒
+    expect(
+      verifyRunReadAccess('run_reg_1', 'tenant-1', 'mem_bob').allowed,
+    ).toBe(false);
+    // 跨租户被拒
+    expect(
+      verifyRunReadAccess('run_reg_1', 'tenant-2', 'mem_alice').allowed,
+    ).toBe(false);
   });
 });

@@ -11,6 +11,7 @@ import { backendContextMiddleware } from './middleware/backend-context';
 import { errorHandler } from './middleware/error';
 import { requireValidImtSession } from './middleware/imt-session-guard';
 import { kgGate } from './middleware/kg-gate';
+import { requireEnterpriseMemberIdentity } from './middleware/require-enterprise-member';
 import { tgcAihubGate } from './middleware/tgc-aihub-gate';
 import { uidGate } from './middleware/uid-gate';
 import { adminRoutes } from './routes/admin';
@@ -327,7 +328,10 @@ const enableImtCanvasAgents = isImtCanvasAgentsEnabled();
 
 app.use('/agents/*', authMiddleware);
 app.use('/agents/*', requireValidImtSession);
-if (enableImtCanvasAgents) app.use('/agents/*', authSessionMiddleware);
+app.use('/agents/*', authSessionMiddleware);
+// SEC-CSI-02: 企业版成员身份 fail-closed —— 解析不到 member_id 时 401/503,
+// 绝不能降级为网关 Profile 无身份调用(否则可读同实例任意 run)。
+app.use('/agents/*', requireEnterpriseMemberIdentity);
 app.use('/agents/*', backendContextMiddleware);
 app.route('/', bffAgentRoutes);
 
