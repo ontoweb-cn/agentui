@@ -80,7 +80,7 @@
 
 ## 6. 整改记录（2027-01-01，按本评审意见修复）
 
-提交位：kb-app `fix(phase3a)` 评审整改批；rag-go `e98aa4e3b`；uid `e4bac04`；agentui 本文档批。复跑门禁：kb-app `scripts/go-gate.sh` rc=0（gofmt/build/vet/全量 test/契约/分层/存量计数/golangci-lint/race）；rag `scripts/lint_gate.sh` 0 问题 + `go test ./internal/httpapi ./internal/adminusers` 绿；uid `go test ./internal/app ./internal/api` 绿。
+提交位：kb-app `14538f9`（合并远端 CI 提版后 `ebd8c51`，main=simon）；rag-go `e98aa4e3b`；uid `e4bac04`；agentui `b5cd4020`（本文档批）。复跑门禁：kb-app `scripts/go-gate.sh` rc=0（gofmt/build/vet/全量 test/契约/分层/存量计数/golangci-lint/race）；rag `scripts/lint_gate.sh` 0 问题 + `go test ./internal/httpapi ./internal/adminusers` 绿；uid `go test ./internal/app ./internal/api` 绿。
 
 | 编号 | 级别 | 处置 | 证据 |
 |---|---|---|---|
