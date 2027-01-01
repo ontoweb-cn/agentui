@@ -311,6 +311,46 @@ describe('uid 断言代理路由', () => {
     expect(headers.get('X-Request-Id')).toBe('bff-generated-id');
   });
 
+  it('PATCH 方法放行并转发请求体（应用编辑/自动建链设置）', async () => {
+    const { calls, fetchImpl } = createFetchMock();
+    const app = createApp({ fetchImpl });
+
+    const res = await app.request('/api/bff/uid/api/apps/ai-devops', {
+      method: 'PATCH',
+      headers: {
+        Cookie: `${AUTH_COOKIE_NAME}=imt_valid_token`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ auto_link_projects: true }),
+    });
+
+    expect(res.status).toBe(200);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe('http://uid.test/api/apps/ai-devops');
+    expect(calls[0].init?.method).toBe('PATCH');
+    expect(calls[0].init?.body).toBeTruthy();
+    const headers = new Headers(calls[0].init?.headers);
+    expect(headers.get('Content-Type')).toBe('application/json');
+    expect(headers.get('X-UID-Assertion')).toBeTruthy();
+  });
+
+  it('不在白名单的 OPTIONS 方法 → 405 且不转发', async () => {
+    const { calls, fetchImpl } = createFetchMock();
+    const app = createApp({ fetchImpl });
+
+    const res = await app.request('/api/bff/uid/api/apps/ai-devops', {
+      method: 'OPTIONS',
+      headers: { Cookie: `${AUTH_COOKIE_NAME}=imt_valid_token` },
+    });
+
+    expect(res.status).toBe(405);
+    await expect(res.json()).resolves.toMatchObject({
+      code: 405,
+      error: 'METHOD_NOT_ALLOWED',
+    });
+    expect(calls).toHaveLength(0);
+  });
+
   it('无 session → 401 + auth.reject(missing_session)', async () => {
     const auditEvents: UidAuthRejectEvent[] = [];
     const app = createApp({

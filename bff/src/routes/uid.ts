@@ -47,8 +47,15 @@ const UID_PATH_PREFIXES = ['/api/bff/uid', '/uid'] as const;
 /** 客户端可传入的 X-Request-Id 合法形态(防止超长/控制字符注入响应/日志) */
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
 
-/** 允许代理的方法;其余(如 OPTIONS/TRACE)直接拒绝 */
-const ALLOWED_METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'DELETE']);
+/** 允许代理的方法;其余(如 OPTIONS/TRACE)直接拒绝。PATCH 用于应用主档/自动建链编辑。 */
+const ALLOWED_METHODS = new Set([
+  'GET',
+  'HEAD',
+  'POST',
+  'PUT',
+  'PATCH',
+  'DELETE',
+]);
 
 /**
  * If-Match 白名单形态（RFC 7232）：

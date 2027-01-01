@@ -40,6 +40,7 @@ import {
   type AppBindings,
   type AppContract,
   type AppGrantView,
+  type AppPermImportResult,
   type AppPermission,
   type AppReconcileReport,
   type AppRegistry,
@@ -53,6 +54,11 @@ import {
 } from '@/services/uid/api';
 import { formatDateTime, hasPermission } from '@/services/uid/format';
 import type { TFunction } from 'i18next';
+import { EditAppModal } from './app-detail-edit';
+import {
+  PermImportDialog,
+  RoleMapSeedsSection,
+} from './app-detail-perm-extras';
 import {
   contractCandidates,
   formFromContract,
@@ -178,6 +184,7 @@ export default function AppDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<TabKey>('overview');
+  const [editOpen, setEditOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -244,10 +251,17 @@ export default function AppDetailPage() {
           time: formatDateTime(app.synced_at),
         })}
         actions={
-          <AppStatusBadge
-            status={app.status}
-            activeLabel={t('portal.appDetail.statusManaged')}
-          />
+          <>
+            <AppStatusBadge
+              status={app.status}
+              activeLabel={t('portal.appDetail.statusManaged')}
+            />
+            {canAdmin && app.status === 'active' ? (
+              <Button type="button" size="sm" onClick={() => setEditOpen(true)}>
+                {t('portal.appDetail.edit.button')}
+              </Button>
+            ) : null}
+          </>
         }
       />
 
@@ -304,6 +318,16 @@ export default function AppDetailPage() {
           <ReconcileTab appCode={app.app_code} me={me} />
         </TabsContent>
       </Tabs>
+      {editOpen ? (
+        <EditAppModal
+          app={app}
+          onClose={() => setEditOpen(false)}
+          onSaved={() => {
+            setEditOpen(false);
+            void load();
+          }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -597,6 +621,8 @@ function PermsTab({
   const [busy, setBusy] = useState(false);
   // 撤销目录行（评审 #11）：upsert 为整行替换，需带全量现有字段 + status=revoked。
   const [revokeTarget, setRevokeTarget] = useState<AppPermission | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const [notice, setNotice] = useState('');
   // 内置权限契约（与 uid-portal 同源：GET /api/app-contracts）。三态区分加载中 /
   // 加载失败 / 真实无契约，避免把接口故障误报成"未登记契约"。
   const [contract, setContract] = useState<AppContract | undefined>(undefined);
@@ -656,6 +682,20 @@ function PermsTab({
   else if (contractError)
     addPermTitle = t('portal.appDetail.perms.contractFailedTitle');
   const registered = registeredStatuses(perms);
+  // 同码可跨 kind 各一行：seed 下拉与直授引用按 perm_code 去重（platform 优先）。
+  const activePermCodes = (() => {
+    const byCode = new Map<string, AppPermission>();
+    for (const permission of perms) {
+      if (permission.status !== 'active') continue;
+      const hit = byCode.get(permission.perm_code);
+      if (!hit || (permission.kind === 'platform' && hit.kind !== 'platform')) {
+        byCode.set(permission.perm_code, permission);
+      }
+    }
+    return Array.from(byCode.values()).map(
+      (permission) => permission.perm_code,
+    );
+  })();
   const selectedIndex = candidates.findIndex(
     (permission) =>
       permission.perm_code === form.perm_code && permission.kind === form.kind,
@@ -722,6 +762,17 @@ function PermsTab({
     }
   }
 
+  function handleImported(result: AppPermImportResult) {
+    setImportOpen(false);
+    setNotice(
+      t('portal.appDetail.perms.importedNotice', {
+        imported: result.imported,
+        revoked: result.revoked,
+      }),
+    );
+    void load();
+  }
+
   return (
     <Panel className="overflow-hidden" bodyClassName="p-0">
       <div className="flex flex-wrap items-start justify-between gap-2 px-4 py-3">
@@ -729,23 +780,39 @@ function PermsTab({
           {t('portal.appDetail.perms.intro')}
         </p>
         {active && canAdmin ? (
-          <Button
-            size="sm"
-            disabled={addPermDisabled}
-            aria-describedby={
-              addPermDisabled ? 'perm-contract-hint' : undefined
-            }
-            title={addPermTitle}
-            onClick={() => {
-              setForm(EMPTY_PERM);
-              setFormError('');
-              setOpen(true);
-            }}
-          >
-            {t('portal.appDetail.perms.addPerm')}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setImportOpen(true);
+                setNotice('');
+              }}
+            >
+              {t('portal.appDetail.perms.import')}
+            </Button>
+            <Button
+              size="sm"
+              disabled={addPermDisabled}
+              aria-describedby={
+                addPermDisabled ? 'perm-contract-hint' : undefined
+              }
+              title={addPermTitle}
+              onClick={() => {
+                setForm(EMPTY_PERM);
+                setFormError('');
+                setOpen(true);
+              }}
+            >
+              {t('portal.appDetail.perms.addPerm')}
+            </Button>
+          </div>
         ) : null}
       </div>
+      {notice ? (
+        <p className="px-4 pb-3 text-xs text-text-secondary">{notice}</p>
+      ) : null}
       {contractLoading || contractError || manualCode ? (
         <div className="px-4 pb-3">
           {contractLoading ? (
@@ -1057,6 +1124,22 @@ function PermsTab({
             ) : null}
           </div>
         </AppModal>
+      ) : null}
+
+      <RoleMapSeedsSection
+        appCode={appCode}
+        active={active}
+        canAdmin={canAdmin}
+        activePermCodes={activePermCodes}
+      />
+
+      {importOpen ? (
+        <PermImportDialog
+          appCode={appCode}
+          contract={contract}
+          onClose={() => setImportOpen(false)}
+          onImported={handleImported}
+        />
       ) : null}
     </Panel>
   );

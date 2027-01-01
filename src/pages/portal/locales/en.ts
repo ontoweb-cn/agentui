@@ -23,6 +23,46 @@ export default {
       loadingApp: 'Loading app...',
       notFound: 'App not found',
       syncSummary: 'Distribution mode {{mode}} · Last synced {{time}}',
+      edit: {
+        button: 'Edit',
+        title: 'Edit app',
+        displayNameLabel: 'Display name *',
+        displayNameRequired: 'Please enter a display name',
+        scopeChannelLabel: 'Project/team distribution (scope_channel)',
+        scopeChannelNone: 'Registration only (default, no distribution)',
+        scopeChannelApiPush: 'Direct API push',
+        platformChannelLabel: 'Platform distribution (platform_channel)',
+        platformChannelNone: 'None (default)',
+        platformChannelIdpRole: 'IdP role',
+        apiBaseLabel: 'API URL',
+        apiBasePlaceholder: 'Required only for direct API push (scope_channel)',
+        m2mClientIdLabel: 'M2M Client ID',
+        m2mClientIdPlaceholder:
+          'Required only for direct API push; secret comes from environment variables',
+        apiPushHint:
+          'When direct API push is enabled, the server performs tenant handshake validation (mismatched org binding is rejected; missing peer handshake endpoint degrades to a warning); API URL and M2M Client ID are required.',
+        disableApiPushHint:
+          'After disabling direct API push, existing project/team direct grants and mappings will no longer be distributed to the app (reconciliation dimension 1 stops pulling). Re-enabling restores distribution without clearing authorization data.',
+        channelPrerequisiteHint:
+          'Enabling direct API push requires both an API URL and an M2M Client ID (the secret comes from environment variables)',
+        preflightBlocked:
+          'Channel prerequisite preflight failed: {{items}} — fix the failed checks below first',
+        immutableNote:
+          'Read-only: app code {{code}} · status {{status}} · IdP app name {{idpRef}} (lifecycle via deregister/purge; anchors cannot be edited online).',
+      },
+      preflight: {
+        hint: 'Channel preflight (read-only probes, no changes; failed P1/P2/P4 checks block enabling direct API push)',
+        rerun: 'Run preflight again',
+        running: 'Checking...',
+        notRun: 'Preflight has not run yet.',
+        pass: 'Pass',
+        warn: 'Warning',
+        fail: 'Fail',
+        colId: 'Check',
+        colName: 'Name',
+        colStatus: 'Result',
+        colDetail: 'Detail',
+      },
       tabs: {
         label: 'App detail sections',
         perms: 'Permission catalog',
@@ -87,6 +127,55 @@ export default {
         kindFromCode: 'Kind (carried in from the code)',
         ownerOnlyField:
           'Owner restriction (owner_only: only the project owner may hold it)',
+        import: 'Batch import',
+        importTitle: 'Batch import permission catalog',
+        importIntro:
+          'Single transaction for the whole batch: any invalid row rejects the entire batch (errors include row numbers) and no partial catalog is left; existing rows with the same code are updated (idempotent replay).',
+        importFillTemplate:
+          'Fill built-in contract template ({{count}} permissions)',
+        importJsonLabel:
+          'Catalog JSON array (fields: perm_code / display_name / kind / assignable? / owner_only? / sort? / description?)',
+        importSubmit: 'Import',
+        importBusy: 'Importing...',
+        importedNotice:
+          'Imported {{imported}} rows (disabled {{revoked}}); the role editor catalog cache refreshes in about 30 seconds.',
+        importErrJson: 'Not valid JSON',
+        importErrNotArray: 'Must be a JSON array',
+        importErrEmpty: 'The array is empty',
+        importErrCode:
+          'Row {{row}}: permission code must be 2-31 lowercase letters/digits/hyphens',
+        importErrKind: 'Row {{row}}: kind must be platform/project/team',
+        importErrDuplicate:
+          'Row {{row}}: duplicate perm_code/kind {{key}} in batch',
+        importErrDisplayName: 'Row {{row}}: display_name is required',
+        importErrDescription:
+          'Row {{row}}: description must be at most 200 characters',
+        importErrSort: 'Row {{row}}: sort must be an integer in [-9999, 9999]',
+        seedsIntro:
+          'Default role mapping seeds (app_role_map seed): project/team members without direct grants fall back to the app-side default kind (P10: members without a matching seed get no row; team local_role is an open enum matched exactly against the IdP group role).',
+        seedAddRow: 'Add row',
+        seedSave: 'Save (replace all)',
+        seedEdit: 'Edit',
+        seedLoading: 'Loading default role mappings...',
+        seedColEntity: 'Scope',
+        seedColLocalRole: 'Local role',
+        seedColAppRole: 'App role (active catalog row)',
+        seedSelectAppRole: '(select a catalog row)',
+        seedRemove: 'Remove',
+        seedSaved: 'Saved (replaced all; this table is now authoritative).',
+        seedEmpty:
+          'No seeds registered: default kinds such as project owner→creator and member→dev do not take effect (P10: no row without a seed).',
+        seedEmptyDraft:
+          'No seeds: saving will clear all seeds (members no longer automatically receive default kinds under P10).',
+        seedErrEntity: 'Row {{row}}: entity must be project/team',
+        seedErrProjectRole:
+          'Row {{row}}: project local_role only allows owner/member (structured derivation)',
+        seedErrTeamRole:
+          'Row {{row}}: team local_role must be a 1-32 character identifier starting with a letter (open enum)',
+        seedErrAppRole:
+          'Row {{row}}: app_role {{role}} is not an active catalog row',
+        seedErrDuplicate: 'Row {{row}}: duplicate entity/local_role in batch',
+        seedEmptyRole: '(empty)',
       },
       bindings: {
         loading: 'Loading references...',

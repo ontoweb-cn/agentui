@@ -54,6 +54,46 @@ export default {
       loadingApp: '正在加载应用…',
       notFound: '应用不存在',
       syncSummary: '分发模式 {{mode}} · 最近同步 {{time}}',
+      edit: {
+        button: '编辑',
+        title: '编辑应用',
+        displayNameLabel: '显示名称 *',
+        displayNameRequired: '请填写显示名称',
+        scopeChannelLabel: '项目/团队档分发（scope_channel）',
+        scopeChannelNone: '仅登记（默认，零分发）',
+        scopeChannelApiPush: 'API 直连',
+        platformChannelLabel: '平台档分发（platform_channel）',
+        platformChannelNone: '无（默认）',
+        platformChannelIdpRole: 'IdP 角色',
+        apiBaseLabel: 'API 地址',
+        apiBasePlaceholder: '仅 API 直连（scope_channel）需要',
+        m2mClientIdLabel: 'M2M Client ID',
+        m2mClientIdPlaceholder:
+          '仅 API 直连（scope_channel）需要；secret 走环境变量',
+        apiPushHint:
+          '开启 API 直连时服务端做租户握手校验（org 绑定不一致将被拒绝；对端未部署握手端点则降级为告警）；须填写 API 地址与 M2M Client ID。',
+        disableApiPushHint:
+          '关闭 API 直连后，存量项目/团队直授与映射将不再向应用侧分发（对账维度① 不再拉取）；如需恢复，重新开启即可，授权数据不会被清除。',
+        channelPrerequisiteHint:
+          '开启「API 直连」需同时填写 API 地址与 M2M Client ID（secret 走环境变量）',
+        preflightBlocked:
+          '通道前置预检未通过：{{items}}——请先修复下方预检清单中的失败项',
+        immutableNote:
+          '不可改：应用编码 {{code}} · 状态 {{status}} · IdP 应用名 {{idpRef}}（生命周期走注销/清除；关联锚点不可在线修改）。',
+      },
+      preflight: {
+        hint: '通道开启预检（只读探测，不产生变更；P1/P2/P4 存在失败项时将阻断开启 API 直连）',
+        rerun: '重新预检',
+        running: '检测中…',
+        notRun: '预检尚未运行。',
+        pass: '通过',
+        warn: '告警',
+        fail: '失败',
+        colId: '项',
+        colName: '名称',
+        colStatus: '结果',
+        colDetail: '明细',
+      },
       tabs: {
         label: '应用详情分区',
         perms: '权限目录',
@@ -111,6 +151,51 @@ export default {
         displayNameLabel: '显示名称 *',
         kindFromCode: '档位（随编码带出）',
         ownerOnlyField: '负责人限定（owner_only：仅项目负责人可持）',
+        import: '批量导入',
+        importTitle: '批量导入权限目录',
+        importIntro:
+          '整批单事务：任一行校验失败将整批拒绝（错误带行号），不会留下半套目录；已存在的同编码行会被更新（幂等可重放）。',
+        importFillTemplate: '填入内置契约模板（权限点 {{count}} 行）',
+        importJsonLabel:
+          '目录行 JSON（数组；字段 perm_code / display_name / kind / assignable? / owner_only? / sort? / description?）',
+        importSubmit: '导入',
+        importBusy: '导入中…',
+        importedNotice:
+          '已导入 {{imported}} 行（其中停用 {{revoked}} 行）；角色编辑器目录缓存约 30 秒，稍候生效。',
+        importErrJson: '不是合法 JSON',
+        importErrNotArray: '须为 JSON 数组',
+        importErrEmpty: '数组为空',
+        importErrCode:
+          '第 {{row}} 行：权限编码须为小写字母/数字/连字符，2~31 位',
+        importErrKind: '第 {{row}} 行：kind 须为 platform/project/team',
+        importErrDuplicate: '第 {{row}} 行：perm_code/kind {{key}} 批内重复',
+        importErrDisplayName: '第 {{row}} 行：display_name 必填',
+        importErrDescription: '第 {{row}} 行：description 须为 ≤200 字符',
+        importErrSort: '第 {{row}} 行：sort 须为 [-9999, 9999] 内的整数',
+        seedsIntro:
+          '默认角色映射（app_role_map seed）：无直授的项目/团队成员按此落到应用侧默认档（P10：无 seed 成员不落行；team 档 local_role 为开放枚举，与 IdP 组角色精确匹配）。',
+        seedAddRow: '添加行',
+        seedSave: '保存（全量替换）',
+        seedEdit: '编辑',
+        seedLoading: '正在加载默认角色映射…',
+        seedColEntity: '维度',
+        seedColLocalRole: '本地角色',
+        seedColAppRole: '应用侧角色（active 目录行）',
+        seedSelectAppRole: '（选择目录行）',
+        seedRemove: '移除',
+        seedSaved: '已保存（全量替换，以本表为准）。',
+        seedEmpty:
+          '未登记 seed：项目 owner→creator、成员→dev 等默认档不生效（P10 无 seed 不落行）。',
+        seedEmptyDraft:
+          '暂无 seed：保存后即为「清空全部 seed」状态（P10 下成员不再自动落默认档）。',
+        seedErrEntity: '第 {{row}} 行：entity 须为 project/team',
+        seedErrProjectRole:
+          '第 {{row}} 行：project 档 local_role 仅允许 owner/member（结构化推导）',
+        seedErrTeamRole:
+          '第 {{row}} 行：team 档 local_role 须为字母开头的 1~32 位标识（开放枚举）',
+        seedErrAppRole: '第 {{row}} 行：app_role {{role}} 不是 active 目录行',
+        seedErrDuplicate: '第 {{row}} 行：entity/local_role 批内重复',
+        seedEmptyRole: '（空）',
       },
       bindings: {
         loading: '正在加载引用关系…',

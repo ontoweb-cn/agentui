@@ -19,6 +19,7 @@ jest.mock('@/services/uid/api', () => ({
     app: jest.fn(),
     appPermissions: jest.fn(),
     appContracts: jest.fn(),
+    appRoleMap: jest.fn(),
     upsertAppPermission: jest.fn(),
   },
 }));
@@ -43,6 +44,7 @@ const mockApi = api as unknown as {
   app: jest.Mock;
   appPermissions: jest.Mock;
   appContracts: jest.Mock;
+  appRoleMap: jest.Mock;
   upsertAppPermission: jest.Mock;
 };
 
@@ -112,6 +114,7 @@ function Layout() {
 async function openAddPermDialog(contracts: AppContract[] | Error) {
   mockApi.app.mockResolvedValue(ok(app));
   mockApi.appPermissions.mockResolvedValue(ok(perms));
+  mockApi.appRoleMap.mockResolvedValue(ok([]));
   if (contracts instanceof Error) {
     mockApi.appContracts.mockRejectedValue(contracts);
   } else {
@@ -184,7 +187,8 @@ describe('新增权限点：权限编码从契约选择', () => {
     // 这里只认错误提示那个 <p>。
     const errorText = await within(dialog).findByText(
       (_, element) =>
-        element?.tagName === 'P' && element.textContent === 'portal.appDetail.perms.selectCode',
+        element?.tagName === 'P' &&
+        element.textContent === 'portal.appDetail.perms.selectCode',
     );
     expect(errorText).toBeTruthy();
     expect(mockApi.upsertAppPermission).not.toHaveBeenCalled();
