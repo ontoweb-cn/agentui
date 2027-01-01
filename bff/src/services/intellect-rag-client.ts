@@ -158,12 +158,39 @@ export async function proxy(
     if (req.uidAssertion) {
       headers.set('X-UID-Assertion', req.uidAssertion);
     }
-  } else if (req.ragAdminToken) {
+  } else if (req.forceServiceToken && req.ragAdminToken) {
     // P1-b(§4.1): 服务令牌显式 Authorization,走 fetchWithRagToken 的既有
     // explicit 分支(不覆盖、不重试,见 rag-fetch.ts token 优先级)。
     // 调用方不变式(评审 #4):forceServiceToken=true 必须伴随 ragAdminToken
     // (proxy.ts 以 !!ragAdminToken 保证)。若未来调用方违反,此处静默回落
     // session 分支会造成"成员令牌+身份头已剥离"的半态——改前先读本注释。
+    headers.set('Authorization', `Bearer ${req.ragAdminToken}`);
+    // SEC-P3R-05（2027-01-01 评审）：kb-app 的 providers/models 管理面归
+    // userauth 的 header-trust 通道（X-Intellect-User/Tenant + 服务令牌），
+    // 不再认 api-token Bearer。故强制服务令牌分支除 Authorization（rag-go
+    // api-token 回退仍可用）外，同时下发已解析的身份头与
+    // X-Intellect-Service-Token（BFF_RAG_SERVICE_TOKEN，缺省回落 ragAdminToken），
+    // 使 RAG 模式 + 服务令牌模式的部署切到 kb-app 后不被 401。
+    if (req.intellectUserId) {
+      headers.set('X-Intellect-User', req.intellectUserId);
+    }
+    if (req.intellectRole) {
+      headers.set('X-Intellect-Role', req.intellectRole);
+    }
+    if (req.intellectTeamId) {
+      headers.set('X-Intellect-Team', req.intellectTeamId);
+    }
+    if (req.intellectProjectId) {
+      headers.set('X-Intellect-Project', req.intellectProjectId);
+    }
+    if (req.intellectTenantId) {
+      headers.set('X-Intellect-Tenant', req.intellectTenantId);
+    }
+    const serviceToken = process.env.BFF_RAG_SERVICE_TOKEN?.trim();
+    if (serviceToken) {
+      headers.set('X-Intellect-Service-Token', serviceToken);
+    }
+  } else if (req.ragAdminToken) {
     headers.set('Authorization', `Bearer ${req.ragAdminToken}`);
   }
 

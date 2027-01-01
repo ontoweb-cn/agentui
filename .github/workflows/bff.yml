@@ -68,6 +68,12 @@ jobs:
       - name: Type check
         run: npm run type-check
 
+      # QA-P3R-02: /api/v1/* 静态分流（RAG_GO_RULES 退役后）的入库回归；
+      # 结构断言 + 宿主有 nginx 时模板代入 nginx -t。
+      - name: Nginx route assertions
+        working-directory: .
+        run: sh tests/nginx-routes.test.sh
+
   admin-e2e:
     name: admin-e2e
     # 只在手动触发且配了口令时运行；普通 push 不会因为没有浏览器而变红。

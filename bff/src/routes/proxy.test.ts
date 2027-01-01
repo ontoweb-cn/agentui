@@ -403,7 +403,7 @@ describe('proxy 服务令牌强制与写门控 (P1-b)', () => {
     expect(h.get('X-Intellect-Role')).toBe('admin');
   });
 
-  it('flag 开 + 模型路径 GET:服务令牌鉴权,跳过全部身份头注入', async () => {
+  it('flag 开 + 模型路径 GET:服务令牌鉴权,同时下发身份头（SEC-P3R-05：kb-app header-trust）', async () => {
     process.env.BFF_MODEL_MGMT_SERVICE_TOKEN = 'true';
     routeFetch(upstream200());
     const app = createTestApp(createStores(), { session: true });
@@ -411,9 +411,8 @@ describe('proxy 服务令牌强制与写门控 (P1-b)', () => {
     expect(res.status).toBe(200);
     const h = upstreamHeaders('rag.test');
     expect(h.get('Authorization')).toBe('Bearer rag-api-key');
-    expect(h.get('X-Intellect-User')).toBeNull();
-    expect(h.get('X-Intellect-Role')).toBeNull();
-    expect(h.get('X-Intellect-Tenant')).toBeNull();
+    expect(h.get('X-Intellect-User')).toBe('mem-1');
+    expect(h.get('X-Intellect-Role')).toBe('admin');
   });
 
   it('flag 开 + 模型路径写 + admin 角色:放行并携带服务令牌', async () => {
@@ -640,7 +639,7 @@ describe('proxy 服务令牌 read-only 模式 (D2 回退档)', () => {
     delete process.env.BFF_MODEL_MGMT_SERVICE_TOKEN;
   });
 
-  it('read-only + GET models:服务令牌强制,身份头跳过', async () => {
+  it('read-only + GET models:服务令牌强制,同时下发身份头（SEC-P3R-05）', async () => {
     process.env.BFF_MODEL_MGMT_SERVICE_TOKEN = 'read-only';
     routeFetch(upstream200());
     const app = createTestApp(createStores(), { session: true });
@@ -648,8 +647,8 @@ describe('proxy 服务令牌 read-only 模式 (D2 回退档)', () => {
     expect(res.status).toBe(200);
     const h = upstreamHeaders();
     expect(h.get('Authorization')).toBe('Bearer rag-api-key');
-    expect(h.get('X-Intellect-User')).toBeNull();
-    expect(h.get('X-Intellect-Role')).toBeNull();
+    expect(h.get('X-Intellect-User')).toBe('mem-1');
+    expect(h.get('X-Intellect-Role')).toBe('admin');
   });
 
   it('read-only + PATCH models(member 角色):不门控不强制——成员令牌透传上游', async () => {
