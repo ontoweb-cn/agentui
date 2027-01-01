@@ -225,6 +225,38 @@ export default {
       unitOption: '{{name}}（{{code}}）',
       conflictError:
         '{{message}}。数据已被其他用户修改，请关闭弹窗并重新加载后再试。',
+      status: {
+        action: '变更状态',
+        title: '变更人员状态 · {{name}}',
+        hint: '离职/暂停立即生效：登录被禁止、应用直授被吊销；API 不提供恢复在职操作。',
+        left: '离职（left）',
+        suspended: '暂停（suspended）',
+        busy: '提交中…',
+        confirm: '确认变更',
+      },
+      claimIdp: {
+        action: '认领 IdP 账号',
+        title: '认领 IdP 账号 · {{name}}',
+        hint: '把待开通人员绑定到已有 IdP 账号（仅 pending_account 且未绑定 IdP 的人员可用）。',
+        idpName: 'IdP 名称',
+        writeCas: '同步写入 CAS',
+        confirmMerge: '确认合并（无证据时允许绑定）',
+        nameRequired: '请填写 IdP 名称',
+        busy: '提交中…',
+        confirm: '确认认领',
+      },
+      externalIdentity: {
+        title: '外部身份绑定',
+        provider: '提供方',
+        externalId: '外部身份 ID',
+        empty: '暂无外部身份绑定。',
+        bind: '绑定外部身份',
+        bindTitle: '绑定外部身份',
+        unbind: '解绑',
+        unbindConfirm: '确认解绑外部身份 {{externalId}}？',
+        externalIdRequired: '请填写外部身份 ID',
+        busy: '提交中…',
+      },
       reset: {
         action: '重置密码',
         title: '重置密码 · {{name}}',
@@ -686,7 +718,35 @@ export default {
       formRequired: '字典类型、编码与名称为必填项',
       attrsInvalidJson: '附加属性必须是合法 JSON',
     },
+    kbAppOps: {
+      title: 'kb-app 运维',
+      description:
+        'kb-app 运维管理面的统一入口：按 UID 应用权限点门控（kb-app:platform-admin 全量 / kb-app:ops-read 只读）。',
+      forbiddenDetail:
+        '当前账号缺少 kb-app 运维权限点（app/kb-app:platform-admin 或 app/kb-app:ops-read）。',
+      readOnlyHint:
+        '当前为运维只读权限（app/kb-app:ops-read）：可查看，写操作将被 kb-app 服务端拒绝。',
+      consoleTitle: '运维控制台页面',
+      consoleHint:
+        '以下页面由 kb-app 运维控制台提供；进入后仍受同一权限点约束。',
+      open: '打开',
+      entries: {
+        services: '服务状态',
+        runtimeConfig: '运行时配置',
+        sandbox: '沙箱设置',
+        platformCatalog: '平台目录',
+        fileShares: '文件共享',
+        harnessBackends: 'Harness 后端',
+        ssoSettings: '统一认证',
+        tenantBindings: '租户绑定',
+        monitoring: '监控告警',
+      },
+    },
     jobs: {
+      retryAllManual: '批量重试全部',
+      batchRetrying: '重试中…',
+      batchResult: '已重试 {{retried}} 条，跳过 {{skipped}} 条。',
+      batchTruncated: '积压未清完，请再次执行。',
       headerDescShort: '查看 IdP 投影任务进度、人工队列与失败明细。',
       forbiddenMessage: '无权限访问同步任务',
       forbiddenDetail: '当前账号缺少 sync:write 权限。',
@@ -1112,6 +1172,21 @@ export default {
       forbiddenDetail: '需要 project:read 或 project:read:own 权限。',
     },
     projectDetail: {
+      closeProject: '关闭项目',
+      closeProjectConfirm: '确认关闭项目',
+      closeProjectHint:
+        '关闭后项目不可恢复：成员置离职、直授撤销并通知应用侧。',
+      transferOwner: '转移负责人',
+      transferOwnerConfirm: '确认转移负责人',
+      transferOwnerLabel: '新负责人',
+      transferOwnerHint:
+        '新负责人须为同组织在职教职工（原负责人的 owner-only 直授会被撤销）。',
+      blacklistAdd: '加入黑名单',
+      blacklistRemove: '移出黑名单',
+      blacklistRemoveConfirm: '确认移出黑名单',
+      blacklistReason: '原因（可选）',
+      blacklistHint:
+        '黑名单阻止该人员后续被邀请或加入项目（后端未提供黑名单列表查询接口）。',
       forbiddenMessage: '无权限访问项目详情',
       forbiddenDetail: '需要 project:read 或 project:read:own 权限。',
       invalidProjectId: '无效的项目 ID',

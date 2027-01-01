@@ -134,6 +134,15 @@ jest.mock('../imports', () => ({
       'pane-imports',
     ),
 }));
+jest.mock('../kb-app-ops', () => ({
+  __esModule: true,
+  default: () =>
+    (jest.requireActual('react') as typeof import('react')).createElement(
+      'p',
+      { 'data-testid': 'pane-kbApp' },
+      'pane-kbApp',
+    ),
+}));
 
 import OperationsPage from '../operations';
 import OrgPeoplePage from '../org-people';
@@ -328,5 +337,45 @@ describe('运行维护分组页（门户 D5 后续；导入导出并入 + 运维
     renderAt('/uid/ops?tab=jobs', <OperationsPage />, '/uid/ops');
     expect(screen.getByTestId('pane-imports')).toBeInTheDocument();
     expect(screen.queryByTestId(tabId('ops', 'jobs'))).not.toBeInTheDocument();
+  });
+});
+
+describe('U18-b kb-app 运维 TAB 权限点门控', () => {
+  it('持 app/kb-app:ops-read 或 platform-admin 可见；无该权限点不可见（深链回落）', () => {
+    mockMeValue = {
+      ...mockAdmin,
+      permissions: ['app/kb-app:ops-read'],
+      scopes: [],
+    };
+    const { unmount } = renderAt(
+      '/uid/ops?tab=kbApp',
+      <OperationsPage />,
+      '/uid/ops',
+    );
+    expect(screen.getByTestId(tabId('ops', 'kbApp'))).toBeInTheDocument();
+    expect(screen.getByTestId('pane-kbApp')).toBeInTheDocument();
+    unmount();
+
+    mockMeValue = {
+      ...mockAdmin,
+      permissions: ['app/kb-app:platform-admin'],
+      scopes: [],
+    };
+    const second = renderAt(
+      '/uid/ops?tab=kbApp',
+      <OperationsPage />,
+      '/uid/ops',
+    );
+    expect(screen.getByTestId('pane-kbApp')).toBeInTheDocument();
+    second.unmount();
+
+    // 其它管理权限点不等于 kb-app 运维权限：TAB 不可见，深链回落默认 TAB。
+    mockMeValue = {
+      ...mockAdmin,
+      permissions: ['role:admin', 'sync:write'],
+      scopes: [{ name: '校级', all: true }],
+    };
+    renderAt('/uid/ops?tab=kbApp', <OperationsPage />, '/uid/ops');
+    expect(screen.queryByTestId(tabId('ops', 'kbApp'))).not.toBeInTheDocument();
   });
 });

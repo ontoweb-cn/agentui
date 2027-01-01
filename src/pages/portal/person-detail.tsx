@@ -43,6 +43,7 @@ import {
   api,
   errorMessage,
   isApiError,
+  type ExternalIdentity,
   type PasswordResetResult,
   type Person,
   type PersonChange,
@@ -102,7 +103,10 @@ type DialogState =
   | { kind: 'transfer' }
   | { kind: 'roles' }
   | { kind: 'reset' }
-  | { kind: 'end'; relation: PersonRelation };
+  | { kind: 'end'; relation: PersonRelation }
+  | { kind: 'status' }
+  | { kind: 'claimIdp' }
+  | { kind: 'extBind' };
 
 interface EditForm {
   name: string;
@@ -170,6 +174,8 @@ export default function PersonDetailPage() {
   // 部门级 role:admin 可在人员详情只读查看范围内分配；写操作要求校级。
   const canViewRoles = hasPermission(me.permissions, 'role:admin');
   const canManageRoles = canViewRoles && isOrgScope;
+  // U20：外部身份绑定管理（后端 role:admin + 校级范围）。
+  const canManageExternal = canViewRoles && isOrgScope;
   const canReadUnits = hasPermission(me.permissions, 'unit:read');
   // 管理员重置成员密码（uid 后端 POST /api/persons/{id}/password-reset；F-UPR-01）。
   // 三条件与后端校验同构：权限点 person:password:reset + 仅 active + 自重置拒绝（S3）。
@@ -214,6 +220,20 @@ export default function PersonDetailPage() {
     end_date: today(),
   });
   const [endDate, setEndDate] = useState(today());
+  // U20：人员状态 / claim-idp / 外部身份绑定（原先仅 API-only）。
+  const [statusTarget, setStatusTarget] = useState<'left' | 'suspended'>(
+    'left',
+  );
+  const [claimForm, setClaimForm] = useState({
+    idp_name: '',
+    write_cas: false,
+    confirm_merge: false,
+  });
+  const [externalRows, setExternalRows] = useState<ExternalIdentity[]>([]);
+  const [extForm, setExtForm] = useState({
+    provider: 'intellect',
+    external_id: '',
+  });
 
   const load = useCallback(async () => {
     const seq = requestSeq.current + 1;
@@ -273,6 +293,22 @@ export default function PersonDetailPage() {
       } else {
         setRoleRows([]);
       }
+      // U20：外部身份绑定（role:admin + 校级；按当前人员过滤）。
+      if (canManageExternal) {
+        try {
+          const extResult = await api.externalIdentities();
+          if (requestSeq.current !== seq) return;
+          setExternalRows(
+            (extResult.data ?? []).filter(
+              (item) => item.person_id === personId,
+            ),
+          );
+        } catch {
+          setExternalRows([]);
+        }
+      } else {
+        setExternalRows([]);
+      }
     } catch (err) {
       if (requestSeq.current !== seq) return;
       setError({
@@ -286,7 +322,15 @@ export default function PersonDetailPage() {
     } finally {
       if (requestSeq.current === seq) setLoading(false);
     }
-  }, [canRead, personId, validId, canViewRoles, canManageRoles, t]);
+  }, [
+    canRead,
+    personId,
+    validId,
+    canViewRoles,
+    canManageRoles,
+    canManageExternal,
+    t,
+  ]);
 
   useEffect(() => {
     void load();
@@ -520,6 +564,115 @@ export default function PersonDetailPage() {
     }
   }
 
+  // U20：人员状态变更（left 离职 / suspended 暂停；API 无恢复 active）。
+  function openStatusDialog() {
+    if (!person) return;
+    setStatusTarget('left');
+    setFormError(null);
+    setDialog({ kind: 'status' });
+  }
+
+  async function submitStatus() {
+    if (!person) return;
+    setBusy(true);
+    setFormError(null);
+    try {
+      await api.setPersonStatus(person.id, { status: statusTarget });
+      closeDialog();
+      await load();
+    } catch (err) {
+      setFormError(writeErrorMessage(err, t));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // U20：认领 IdP 账号（待开通 + 未绑定 IdP）。
+  function openClaimIdpDialog() {
+    setClaimForm({ idp_name: '', write_cas: false, confirm_merge: false });
+    setFormError(null);
+    setDialog({ kind: 'claimIdp' });
+  }
+
+  async function submitClaimIdp() {
+    if (!person) return;
+    const idpName = claimForm.idp_name.trim();
+    if (!idpName) {
+      setFormError(t('portal.personDetail.claimIdp.nameRequired'));
+      return;
+    }
+    setBusy(true);
+    setFormError(null);
+    try {
+      await api.claimPersonIDP(person.id, {
+        idp_name: idpName,
+        write_cas: claimForm.write_cas,
+        confirm_merge: claimForm.confirm_merge,
+      });
+      closeDialog();
+      await load();
+    } catch (err) {
+      setFormError(writeErrorMessage(err, t));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // U20：外部身份绑定/解绑（role:admin + 校级）。
+  function openExtBindDialog() {
+    setExtForm({ provider: 'intellect', external_id: '' });
+    setFormError(null);
+    setDialog({ kind: 'extBind' });
+  }
+
+  async function submitExtBind() {
+    if (!person) return;
+    const externalId = extForm.external_id.trim();
+    if (!externalId) {
+      setFormError(
+        t('portal.personDetail.externalIdentity.externalIdRequired'),
+      );
+      return;
+    }
+    setBusy(true);
+    setFormError(null);
+    try {
+      await api.bindExternalIdentity({
+        person_id: person.id,
+        provider: extForm.provider.trim() || 'intellect',
+        external_id: externalId,
+      });
+      closeDialog();
+      await load();
+    } catch (err) {
+      setFormError(writeErrorMessage(err, t));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function unbindExternal(row: ExternalIdentity) {
+    if (!person) return;
+    const ok = await confirmDialog({
+      title: t('portal.personDetail.externalIdentity.unbindConfirm', {
+        externalId: row.external_id,
+      }),
+      okClassName:
+        'bg-state-error text-white hover:bg-state-error hover:text-white',
+    });
+    if (!ok) return;
+    setBusy(true);
+    setFormError(null);
+    try {
+      await api.unbindExternalIdentity(row.id);
+      await load();
+    } catch (err) {
+      setFormError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (!canRead) {
     return (
       <div className="flex flex-col gap-4">
@@ -535,6 +688,18 @@ export default function PersonDetailPage() {
   const activeRelations = relations.filter(
     (relation) => relation.status === 'active',
   );
+  // U20：状态变更（active 可暂停/离职；suspended 可离职）与 claim-idp /
+  // 外部身份绑定（后端 role:admin + 校级范围，见 uid SetPersonStatus / claimIDP）。
+  const canChangeStatus =
+    canWrite &&
+    !!person &&
+    (person.status === 'active' || person.status === 'suspended');
+  const canClaimIdp =
+    canViewRoles &&
+    isOrgScope &&
+    !!person &&
+    person.status === 'pending_account' &&
+    !person.idp_user_uuid;
 
   const roleNameByCode = new Map(
     roleOptions.map((role) => [role.code, role.name]),
@@ -568,6 +733,16 @@ export default function PersonDetailPage() {
                   {t('portal.personDetail.transfer.action')}
                 </Button>
               </>
+            ) : null}
+            {person && canChangeStatus ? (
+              <Button variant="outline" onClick={openStatusDialog}>
+                {t('portal.personDetail.status.action')}
+              </Button>
+            ) : null}
+            {person && canClaimIdp ? (
+              <Button variant="outline" onClick={openClaimIdpDialog}>
+                {t('portal.personDetail.claimIdp.action')}
+              </Button>
             ) : null}
             {person &&
             canResetPassword &&
@@ -643,6 +818,63 @@ export default function PersonDetailPage() {
               </InfoItem>
             </dl>
           </Panel>
+
+          {canManageExternal ? (
+            <Panel
+              title={t('portal.personDetail.externalIdentity.title')}
+              extra={
+                <Button variant="outline" size="sm" onClick={openExtBindDialog}>
+                  {t('portal.personDetail.externalIdentity.bind')}
+                </Button>
+              }
+            >
+              {externalRows.length === 0 ? (
+                <p className="text-sm text-text-secondary">
+                  {t('portal.personDetail.externalIdentity.empty')}
+                </p>
+              ) : (
+                <Table rootClassName="rounded-none bg-transparent">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>
+                        {t('portal.personDetail.externalIdentity.provider')}
+                      </TableHead>
+                      <TableHead>
+                        {t('portal.personDetail.externalIdentity.externalId')}
+                      </TableHead>
+                      <TableHead>
+                        {t('portal.personDetail.field.status')}
+                      </TableHead>
+                      <TableHead>{t('common.action')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {externalRows.map((row) => (
+                      <TableRow key={row.id}>
+                        <TableCell>{row.provider}</TableCell>
+                        <TableCell>
+                          <code className="text-xs">{row.external_id}</code>
+                        </TableCell>
+                        <TableCell>
+                          <StatusBadge status={row.status} />
+                        </TableCell>
+                        <TableCell>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => void unbindExternal(row)}
+                          >
+                            {t('portal.personDetail.externalIdentity.unbind')}
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </Panel>
+          ) : null}
 
           <Panel
             title={t('portal.personDetail.sections.relations')}
@@ -884,6 +1116,178 @@ export default function PersonDetailPage() {
             )}
           </Panel>
         </>
+      ) : null}
+
+      {dialog?.kind === 'status' && person ? (
+        <AppModal
+          title={t('portal.personDetail.status.title', { name: person.name })}
+          onClose={closeDialog}
+          footer={
+            <>
+              <Button variant="outline" onClick={closeDialog} disabled={busy}>
+                {t('common.cancel')}
+              </Button>
+              <Button
+                onClick={() => void submitStatus()}
+                disabled={busy}
+                className="bg-state-error text-white hover:bg-state-error hover:text-white"
+              >
+                {busy
+                  ? t('portal.personDetail.status.busy')
+                  : t('portal.personDetail.status.confirm')}
+              </Button>
+            </>
+          }
+        >
+          <div className="space-y-3">
+            <p className="text-sm text-text-secondary">
+              {t('portal.personDetail.status.hint')}
+            </p>
+            <div className="flex flex-col gap-2">
+              <label className="flex items-center gap-2 text-sm text-text-primary">
+                <input
+                  type="radio"
+                  name="person-status-target"
+                  checked={statusTarget === 'left'}
+                  onChange={() => setStatusTarget('left')}
+                />
+                {t('portal.personDetail.status.left')}
+              </label>
+              {person.status === 'active' ? (
+                <label className="flex items-center gap-2 text-sm text-text-primary">
+                  <input
+                    type="radio"
+                    name="person-status-target"
+                    checked={statusTarget === 'suspended'}
+                    onChange={() => setStatusTarget('suspended')}
+                  />
+                  {t('portal.personDetail.status.suspended')}
+                </label>
+              ) : null}
+            </div>
+            {formError ? (
+              <p className="text-sm text-state-error">{formError}</p>
+            ) : null}
+          </div>
+        </AppModal>
+      ) : null}
+
+      {dialog?.kind === 'claimIdp' && person ? (
+        <AppModal
+          title={t('portal.personDetail.claimIdp.title', { name: person.name })}
+          onClose={closeDialog}
+          footer={
+            <>
+              <Button variant="outline" onClick={closeDialog} disabled={busy}>
+                {t('common.cancel')}
+              </Button>
+              <Button onClick={() => void submitClaimIdp()} disabled={busy}>
+                {busy
+                  ? t('portal.personDetail.claimIdp.busy')
+                  : t('portal.personDetail.claimIdp.confirm')}
+              </Button>
+            </>
+          }
+        >
+          <div className="space-y-3">
+            <p className="text-sm text-text-secondary">
+              {t('portal.personDetail.claimIdp.hint')}
+            </p>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-medium text-text-secondary">
+                {t('portal.personDetail.claimIdp.idpName')}
+              </span>
+              <Input
+                value={claimForm.idp_name}
+                onChange={(event) =>
+                  setClaimForm({ ...claimForm, idp_name: event.target.value })
+                }
+                placeholder="intellect"
+              />
+            </label>
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="claim-write-cas"
+                checked={claimForm.write_cas}
+                onCheckedChange={(checked) =>
+                  setClaimForm({
+                    ...claimForm,
+                    write_cas: checked === true,
+                  })
+                }
+              />
+              <Label htmlFor="claim-write-cas">
+                {t('portal.personDetail.claimIdp.writeCas')}
+              </Label>
+            </div>
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="claim-confirm-merge"
+                checked={claimForm.confirm_merge}
+                onCheckedChange={(checked) =>
+                  setClaimForm({
+                    ...claimForm,
+                    confirm_merge: checked === true,
+                  })
+                }
+              />
+              <Label htmlFor="claim-confirm-merge">
+                {t('portal.personDetail.claimIdp.confirmMerge')}
+              </Label>
+            </div>
+            {formError ? (
+              <p className="text-sm text-state-error">{formError}</p>
+            ) : null}
+          </div>
+        </AppModal>
+      ) : null}
+
+      {dialog?.kind === 'extBind' && person ? (
+        <AppModal
+          title={t('portal.personDetail.externalIdentity.bindTitle')}
+          onClose={closeDialog}
+          footer={
+            <>
+              <Button variant="outline" onClick={closeDialog} disabled={busy}>
+                {t('common.cancel')}
+              </Button>
+              <Button onClick={() => void submitExtBind()} disabled={busy}>
+                {busy
+                  ? t('portal.personDetail.externalIdentity.busy')
+                  : t('portal.personDetail.externalIdentity.bind')}
+              </Button>
+            </>
+          }
+        >
+          <div className="space-y-3">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-medium text-text-secondary">
+                {t('portal.personDetail.externalIdentity.provider')}
+              </span>
+              <Input
+                value={extForm.provider}
+                onChange={(event) =>
+                  setExtForm({ ...extForm, provider: event.target.value })
+                }
+                placeholder="intellect"
+              />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-medium text-text-secondary">
+                {t('portal.personDetail.externalIdentity.externalId')}
+              </span>
+              <Input
+                value={extForm.external_id}
+                onChange={(event) =>
+                  setExtForm({ ...extForm, external_id: event.target.value })
+                }
+              />
+            </label>
+            {formError ? (
+              <p className="text-sm text-state-error">{formError}</p>
+            ) : null}
+          </div>
+        </AppModal>
       ) : null}
 
       {dialog?.kind === 'edit' ? (

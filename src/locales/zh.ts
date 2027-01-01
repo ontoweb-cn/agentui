@@ -26,6 +26,7 @@ export default {
         reconcile: '对账看板',
         auditLogs: '审计日志',
         imports: '导入导出',
+        kbApp: 'kb-app 运维',
         my: '我的工作台',
         smtpSettings: '邮件通知',
         // 管理菜单三分组（门户 D5 后续）：组内 TAB 复用上方 portal.nav.* 词条。

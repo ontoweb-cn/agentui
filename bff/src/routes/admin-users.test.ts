@@ -1134,3 +1134,71 @@ describe('admin ownership after P2-9', () => {
     );
   });
 });
+
+describe('U18-b kb-app 管理面 uid 断言注入', () => {
+  afterEach(() => {
+    delete process.env.KB_PLATFORM_ADMIN;
+    delete process.env.KB_PLATFORM_URL;
+    delete process.env.BFF_UID_ASSERTION_AUD_RAG;
+    vi.restoreAllMocks();
+  });
+
+  it('SSO 会话存在时附带 X-UID-Assertion（aud 缺省 kb-app）；无会话不解析不带头', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(200, { code: 0, message: 'ok', data: [] }),
+    );
+    const resolveUidAssertion = vi.fn(
+      async (_sessionKey: string, aud: string) => `assertion-for-${aud}`,
+    );
+    const app = new Hono();
+    app.route(
+      '/',
+      createAdminUserRoutes({ upstreamFetch, resolveUidAssertion }),
+    );
+
+    await app.request('/api/v1/admin/version', {
+      headers: { Cookie: 'bff_idp_session=idp-sess-1' },
+    });
+    const headers = (upstreamFetch.mock.calls[0][1] as RequestInit)
+      .headers as Headers;
+    expect(headers.get('X-UID-Assertion')).toBe('assertion-for-kb-app');
+    expect(resolveUidAssertion).toHaveBeenCalledWith('idp-sess-1', 'kb-app');
+
+    // 无 IdP 会话 → 不解析、不带头（legacy 会话通道保持）。
+    upstreamFetch.mockClear();
+    resolveUidAssertion.mockClear();
+    await app.request('/api/v1/admin/version', {
+      headers: { Authorization: 'Bearer admin-jwt' },
+    });
+    const headers2 = (upstreamFetch.mock.calls[0][1] as RequestInit)
+      .headers as Headers;
+    expect(headers2.get('X-UID-Assertion')).toBeNull();
+    expect(resolveUidAssertion).not.toHaveBeenCalled();
+  });
+
+  it('BFF_UID_ASSERTION_AUD_RAG 覆盖断言 audience', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
+    process.env.BFF_UID_ASSERTION_AUD_RAG = 'rag-go';
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(200, { code: 0, message: 'ok', data: [] }),
+    );
+    const resolveUidAssertion = vi.fn(
+      async (_sessionKey: string, aud: string) => `assertion-for-${aud}`,
+    );
+    const app = new Hono();
+    app.route(
+      '/',
+      createAdminUserRoutes({ upstreamFetch, resolveUidAssertion }),
+    );
+    await app.request('/api/v1/admin/version', {
+      headers: { Cookie: 'bff_idp_session=idp-sess-2' },
+    });
+    expect(resolveUidAssertion).toHaveBeenCalledWith('idp-sess-2', 'rag-go');
+    const headers = (upstreamFetch.mock.calls[0][1] as RequestInit)
+      .headers as Headers;
+    expect(headers.get('X-UID-Assertion')).toBe('assertion-for-rag-go');
+  });
+});

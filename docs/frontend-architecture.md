@@ -216,6 +216,30 @@ initLanguage().then(() => {
 
 `IS_ENTERPRISE = import.meta.env.VITE_INTELLECT_ENTERPRISE === 'INTELLECT_ENTERPRISE'`。
 
+### 5.5 UID 门户路由（Phase 2–4 收口后，2027-01-01）
+
+门户路由集中在 `src/routes.tsx`（`/uid/*`，`UidScope` 注入 `/api/me` 上下文）与
+`src/pages/portal/nav-groups.ts`（三分组 TAB 注册表，单一事实源）：
+
+| 分组 | 路径 | TAB（权限点门控） |
+|---|---|---|
+| 系统设置 | `/uid/settings?tab=` | `apps`（role:admin+校级）、`dicts`（dict:read）、`smtp`（role:admin+校级） |
+| 机构与人员 | `/uid/org?tab=` | `roles`（role:admin+校级）、`units`（unit:read）、`persons`（person:read）、`classes`（class:read） |
+| 运行维护 | `/uid/ops?tab=` | `jobs`（sync:write+校级）、`reconcile`（reconcile:read+校级）、`auditLogs`（audit:read+校级）、`imports`（system:import）、`kbApp`（anyOf `app/kb-app:platform-admin` / `app/kb-app:ops-read`，U18-b，2027-01-01） |
+
+- 本人自助：`/uid/my?tab=`（工作台/项目/成员/邀请/资料）；项目页在 `/dev/projects`、`/dev/projects/:id`
+  （`src/ee/features/data/manifest.ts`）。
+- **U20（2027-01-01）**：人员详情新增「变更状态（left/suspended）」「认领 IdP 账号」「外部身份绑定」
+  区块与弹窗（`person-detail.tsx`）；项目详情新增「关闭项目」「转移负责人」「加入/移出黑名单」
+  （`project-detail.tsx`）；运行维护「同步任务」新增「批量重试全部」人工队列按钮
+  （`jobs.tsx`，role:admin+校级才显示）。
+- **U18-b（2027-01-01）**：`/admin/*` 旧运维控制台保留独立登录（break-glass）；门户侧入口 =
+  运行维护 `kbApp` TAB，按 uid 应用权限点 `app/kb-app:platform-admin`（全量）/
+  `app/kb-app:ops-read`（只读）门控（`src/pages/portal/kb-app-access.ts`）。
+- 旧入口重定向：`LEGACY_TAB_REDIRECTS`（11 条，`/uid/apps|dicts|smtp|roles|units|persons|classes|jobs|reconcile|audit-logs|imports`
+  → 分组页 `?tab=`）；`/setting/team`、`/admin/users|:id|teams` → `/uid/org?tab=persons`；
+  `/admin/projects` → `/dev/projects`（`migrated.tsx`）。
+
 ---
 
 ## 六、布局体系
@@ -808,3 +832,10 @@ app.route('/api/admin', adminRoutes);
 | [canvas-mechanism.md](file:///Users/simon/workspace/agentui/docs/canvas-mechanism.md) | 画布机制 |
 | [orchestration-session-aggregation.md](file:///Users/simon/workspace/agentui/docs/orchestration-session-aggregation.md) | 编排与会话聚合 |
 | [references/http_api_reference.md](file:///Users/simon/workspace/agentui/docs/references/http_api_reference.md) | HTTP API 参考 |
+| [kb-app-management-consolidation-plan-2027-01-01.md](file:///Users/simon/workspace/agentui/docs/kb-app-management-consolidation-plan-2027-01-01.md) | kb-app 管理面归属收口与 uid 统一身份整合方案（v2.0，含 Phase 1–4 实施记录） |
+| [phase3-4-implementation-plan-2027-01-01.md](file:///Users/simon/workspace/agentui/docs/phase3-4-implementation-plan-2027-01-01.md) | Phase 3–4 实施细化方案（P3-a–d / U18–U22 工作包、阶段记录 §8–§13） |
+| [ADR-D5-model-source-2027-01-01.md](file:///Users/simon/workspace/agentui/docs/ADR-D5-model-source-2027-01-01.md) | 模型配置唯一管理真源 ADR |
+| [REPORT-phase3-remaining-2027-01-01.md](file:///Users/simon/workspace/agentui/tests/e2e-tests/reports/REPORT-phase3-remaining-2027-01-01.md) | Phase 3 其余工作包实施报告 |
+| [REPORT-rag-env-consolidation-2027-01-01.md](file:///Users/simon/workspace/agentui/tests/e2e-tests/reports/REPORT-rag-env-consolidation-2027-01-01.md) | RAG 路由与出站基址环境变量收口（两轮） |
+| [REVIEW-phase3-remaining-env-2027-01-01.md](file:///Users/simon/workspace/agentui/tests/e2e-tests/reports/REVIEW-phase3-remaining-env-2027-01-01.md) | Phase 3 其余 + 环境变量收口 质量与安全评审（含 §5 整改记录） |
+| [REPORT-phase4-2027-01-01.md](file:///Users/simon/workspace/agentui/tests/e2e-tests/reports/REPORT-phase4-2027-01-01.md) | Phase 4 收口与加固实施报告（U18-b/U19/U20/U21/U22） |

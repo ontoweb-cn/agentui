@@ -26,6 +26,7 @@ export default {
         reconcile: 'Reconciliation',
         auditLogs: 'Audit Logs',
         imports: 'Import & Export',
+        kbApp: 'kb-app Ops',
         my: 'My Workspace',
         smtpSettings: 'Email Notifications',
         // Admin menu groups (portal D5 follow-up); member TABs reuse portal.nav.* above.

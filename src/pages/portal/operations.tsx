@@ -12,6 +12,7 @@ import AuditLogsPage from './audit-logs';
 import { GroupPage } from './group-page';
 import ImportsPage from './imports';
 import JobsPage from './jobs';
+import KbAppOpsPage from './kb-app-ops';
 import { getPortalGroup } from './nav-groups';
 import ReconcilePage from './reconcile';
 
@@ -20,6 +21,7 @@ const PANES: Record<string, ComponentType> = {
   reconcile: ReconcilePage,
   auditLogs: AuditLogsPage,
   imports: ImportsPage,
+  kbApp: KbAppOpsPage,
 };
 
 export default function OperationsPage() {

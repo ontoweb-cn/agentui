@@ -7,10 +7,14 @@ import type {
   AccountPreview,
   ApiResult,
   AuditLog,
+  ClaimIDPInput,
+  ClaimIDPResult,
   ClassUnit,
   DashboardSummary,
   DictItem,
   ExportJob,
+  ExternalIdentity,
+  ExternalIdentityInput,
   ImportJob,
   ImportPreview,
   Invitation,
@@ -20,12 +24,16 @@ import type {
   MeInvitation,
   MeMembership,
   MeSummary,
+  OutboxBatchRetryInput,
+  OutboxBatchRetryResult,
   PasswordResetResult,
   Person,
   PersonChange,
   PersonPII,
   PersonRelation,
+  PersonStatusInput,
   Project,
+  ProjectBlacklistInput,
   QueryParams,
   ReconcileSnapshot,
   ReconcileStatus,
@@ -812,6 +820,51 @@ export function createResources(c: UIDClient) {
       );
     },
 
+    /** U20：人员状态变更（left 离职 / suspended 暂停；无恢复 active 的 API）。 */
+    setPersonStatus(
+      id: number,
+      body: PersonStatusInput,
+    ): Promise<ApiResult<null>> {
+      return c.requestJSON<null>(
+        `/api/persons/${encodeURIComponent(String(id))}/status`,
+        { method: 'POST', body },
+      );
+    },
+
+    /** U20：认领 IdP 账号（待开通人员绑定 IdP 身份；需 role:admin + 校级范围）。 */
+    claimPersonIDP(
+      id: number,
+      body: ClaimIDPInput,
+    ): Promise<ApiResult<ClaimIDPResult>> {
+      return c.requestJSON<ClaimIDPResult>(
+        `/api/persons/${encodeURIComponent(String(id))}/claim-idp`,
+        { method: 'POST', body },
+      );
+    },
+
+    /** U20：外部身份绑定列表（external_identity，需 role:admin）。 */
+    externalIdentities(): Promise<ApiResult<ExternalIdentity[]>> {
+      return c.requestJSON<ExternalIdentity[]>('/api/external-identities');
+    },
+
+    /** U20：绑定外部身份（provider 缺省 intellect）。 */
+    bindExternalIdentity(
+      body: ExternalIdentityInput,
+    ): Promise<ApiResult<ExternalIdentity>> {
+      return c.requestJSON<ExternalIdentity>('/api/external-identities', {
+        method: 'POST',
+        body,
+      });
+    },
+
+    /** U20：解绑外部身份（DELETE /api/external-identities?id=）。 */
+    unbindExternalIdentity(id: number): Promise<ApiResult<null>> {
+      return c.requestJSON<null>('/api/external-identities', {
+        method: 'DELETE',
+        params: { id },
+      });
+    },
+
     updatePersonRelation(
       personID: number,
       relationID: number,
@@ -865,6 +918,50 @@ export function createResources(c: UIDClient) {
         {
           method: 'POST',
         },
+      );
+    },
+
+    /** U20：关闭项目（仅 active 可关；成员置 left / 直授撤销）。 */
+    closeProject(id: number): Promise<ApiResult<null>> {
+      return c.requestJSON<null>(
+        `/api/projects/${encodeURIComponent(String(id))}/close`,
+        { method: 'POST' },
+      );
+    },
+
+    /** U20：转移项目负责人（需 project:transfer_owner）。 */
+    transferProjectOwner(
+      id: number,
+      ownerPersonId: number,
+    ): Promise<ApiResult<null>> {
+      return c.requestJSON<null>(
+        `/api/projects/${encodeURIComponent(String(id))}/transfer-owner`,
+        {
+          method: 'POST',
+          body: { owner_person_id: ownerPersonId },
+        },
+      );
+    },
+
+    /** U20：加入项目黑名单。 */
+    addProjectBlacklist(
+      id: number,
+      body: ProjectBlacklistInput,
+    ): Promise<ApiResult<null>> {
+      return c.requestJSON<null>(
+        `/api/projects/${encodeURIComponent(String(id))}/blacklist`,
+        { method: 'POST', body },
+      );
+    },
+
+    /** U20：移出项目黑名单。 */
+    removeProjectBlacklist(
+      id: number,
+      personId: number,
+    ): Promise<ApiResult<null>> {
+      return c.requestJSON<null>(
+        `/api/projects/${encodeURIComponent(String(id))}/blacklist/${encodeURIComponent(String(personId))}`,
+        { method: 'DELETE' },
       );
     },
 
@@ -967,6 +1064,16 @@ export function createResources(c: UIDClient) {
           method: 'POST',
         },
       );
+    },
+
+    /** U20：批量重试人工队列（需 role:admin + 校级范围；空体=全部 manual）。 */
+    retryOutboxBatch(
+      body: OutboxBatchRetryInput = {},
+    ): Promise<ApiResult<OutboxBatchRetryResult>> {
+      return c.requestJSON<OutboxBatchRetryResult>('/api/outbox/retry', {
+        method: 'POST',
+        body,
+      });
     },
 
     reconcileSnapshot(): Promise<ApiResult<ReconcileSnapshot>> {

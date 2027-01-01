@@ -17,6 +17,7 @@ import {
   isApiError,
   type JobItem,
   type JobsView,
+  type OutboxBatchRetryResult,
 } from '@/services/uid/api';
 import {
   formatCount,
@@ -52,6 +53,11 @@ export default function JobsPage() {
   const { t } = useTranslation();
   const me = useMe();
   const canManage = hasPermission(me.permissions, 'sync:write');
+  // U20：批量重试人工队列——后端 POST /api/outbox/retry 要求 role:admin + 校级范围
+  //（单条重试只需 sync:write + 校级，与页面门控一致）。
+  const canBatchRetry =
+    hasPermission(me.permissions, 'role:admin') &&
+    me.scopes.some((scope) => scope.all);
 
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
@@ -65,6 +71,11 @@ export default function JobsPage() {
   const [outboxError, setOutboxError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [batchBusy, setBatchBusy] = useState(false);
+  const [batchResult, setBatchResult] = useState<OutboxBatchRetryResult | null>(
+    null,
+  );
+  const [batchError, setBatchError] = useState<string | null>(null);
 
   // 快速切换筛选/页码时，过期响应不得覆盖新数据（评审 R-race）
   const loadSeqRef = useRef(0);
@@ -140,6 +151,23 @@ export default function JobsPage() {
       setOutboxError(errorMessage(err));
     } finally {
       setBusy(false);
+    }
+  }
+
+  // U20：批量重试全部 manual 队列（空体 {} = 全部 manual；truncated 需再执行）。
+  async function retryAllManual() {
+    if (!canBatchRetry) return;
+    setBatchBusy(true);
+    setBatchError(null);
+    setBatchResult(null);
+    try {
+      const result = await api.retryOutboxBatch({});
+      setBatchResult(result.data);
+      await Promise.all([load(), loadOutbox()]);
+    } catch (err) {
+      setBatchError(errorMessage(err));
+    } finally {
+      setBatchBusy(false);
     }
   }
 
@@ -321,11 +349,43 @@ export default function JobsPage() {
       <Panel
         title={t('portal.jobs.manualQueue')}
         extra={
-          <MutedText>
-            {t('portal.jobs.manualQueueCount', { count: outbox.length })}
-          </MutedText>
+          <span className="flex items-center gap-2">
+            <MutedText>
+              {t('portal.jobs.manualQueueCount', { count: outbox.length })}
+            </MutedText>
+            {canBatchRetry ? (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={batchBusy || outbox.length === 0}
+                onClick={() => void retryAllManual()}
+              >
+                {batchBusy
+                  ? t('portal.jobs.batchRetrying')
+                  : t('portal.jobs.retryAllManual')}
+              </Button>
+            ) : null}
+          </span>
         }
       >
+        {batchResult ? (
+          <p
+            role="status"
+            className="mb-3 text-sm text-text-secondary"
+            data-testid="outbox-batch-result"
+          >
+            {t('portal.jobs.batchResult', {
+              retried: batchResult.retried,
+              skipped: batchResult.skipped,
+            })}
+            {batchResult.truncated ? ` ${t('portal.jobs.batchTruncated')}` : ''}
+          </p>
+        ) : null}
+        {batchError ? (
+          <p role="alert" className="mb-3 text-sm text-state-error">
+            {batchError}
+          </p>
+        ) : null}
         {outboxLoading ? (
           <LoadingState label={t('portal.jobs.loadingManualQueue')} />
         ) : null}

@@ -210,6 +210,38 @@ export default {
       unitOption: '{{name}} ({{code}})',
       conflictError:
         '{{message}} The data has been modified by another user. Please close the dialog, reload, and try again.',
+      status: {
+        action: 'Change status',
+        title: 'Change person status · {{name}}',
+        hint: 'Leaving/suspending takes effect immediately: sign-in is forbidden and app grants are revoked. The API provides no reactivation.',
+        left: 'Left (left)',
+        suspended: 'Suspended (suspended)',
+        busy: 'Submitting…',
+        confirm: 'Confirm change',
+      },
+      claimIdp: {
+        action: 'Claim IdP account',
+        title: 'Claim IdP account · {{name}}',
+        hint: 'Bind this pending-account person to an existing IdP account (only for pending_account persons without an IdP binding).',
+        idpName: 'IdP name',
+        writeCas: 'Write to CAS',
+        confirmMerge: 'Confirm merge (allow binding without evidence)',
+        nameRequired: 'IdP name is required',
+        busy: 'Submitting…',
+        confirm: 'Confirm claim',
+      },
+      externalIdentity: {
+        title: 'External identity bindings',
+        provider: 'Provider',
+        externalId: 'External identity ID',
+        empty: 'No external identity bindings yet.',
+        bind: 'Bind external identity',
+        bindTitle: 'Bind external identity',
+        unbind: 'Unbind',
+        unbindConfirm: 'Unbind external identity {{externalId}}?',
+        externalIdRequired: 'External identity ID is required',
+        busy: 'Submitting…',
+      },
       reset: {
         action: 'Reset password',
         title: 'Reset password · {{name}}',
@@ -697,7 +729,35 @@ export default {
       formRequired: 'Dictionary type, code and name are required',
       attrsInvalidJson: 'Extra attributes must be valid JSON',
     },
+    kbAppOps: {
+      title: 'kb-app Ops',
+      description:
+        'Unified entry to the kb-app operations console, gated by UID app permission points (kb-app:platform-admin full / kb-app:ops-read read-only).',
+      forbiddenDetail:
+        'This account lacks a kb-app ops permission point (app/kb-app:platform-admin or app/kb-app:ops-read).',
+      readOnlyHint:
+        'Read-only ops permission (app/kb-app:ops-read): you can view, writes are rejected by the kb-app server.',
+      consoleTitle: 'Operations console pages',
+      consoleHint:
+        'These pages are served by the kb-app operations console and remain gated by the same permission points.',
+      open: 'Open',
+      entries: {
+        services: 'Service status',
+        runtimeConfig: 'Runtime config',
+        sandbox: 'Sandbox settings',
+        platformCatalog: 'Platform catalog',
+        fileShares: 'File shares',
+        harnessBackends: 'Harness backends',
+        ssoSettings: 'Single sign-on',
+        tenantBindings: 'Tenant bindings',
+        monitoring: 'Monitoring',
+      },
+    },
     jobs: {
+      retryAllManual: 'Retry all',
+      batchRetrying: 'Retrying…',
+      batchResult: 'Retried {{retried}}, skipped {{skipped}}.',
+      batchTruncated: 'Backlog not fully drained, run again.',
       headerDescShort:
         'View IdP projection job progress, the manual queue and failure details.',
       forbiddenMessage: 'No permission to access sync jobs',
@@ -1156,6 +1216,21 @@ export default {
         'Requires the project:read or project:read:own permission.',
     },
     projectDetail: {
+      closeProject: 'Close project',
+      closeProjectConfirm: 'Confirm close project',
+      closeProjectHint:
+        'Closing is irreversible: members are set to left, grants are revoked and apps are notified.',
+      transferOwner: 'Transfer owner',
+      transferOwnerConfirm: 'Confirm transfer owner',
+      transferOwnerLabel: 'New owner',
+      transferOwnerHint:
+        'The new owner must be an active staff member in the same organization (the old owner’s owner-only grants are revoked).',
+      blacklistAdd: 'Add to blacklist',
+      blacklistRemove: 'Remove from blacklist',
+      blacklistRemoveConfirm: 'Confirm removal',
+      blacklistReason: 'Reason (optional)',
+      blacklistHint:
+        'The blacklist blocks future invitations and joins (the backend exposes no list endpoint).',
       forbiddenMessage: 'You do not have permission to access project details',
       forbiddenDetail:
         'Requires the project:read or project:read:own permission.',

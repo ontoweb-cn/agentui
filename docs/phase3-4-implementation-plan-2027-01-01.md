@@ -60,11 +60,11 @@
 | WP | 内容 | 实现/依赖 | 验收 | 状态 |
 |---|---|---|---|---|
 | **U18-a** uid 登记 kb-app 应用契约与平台档权限点（R-P2-05） | uid `appContractRegistry` 增 `kb-app` 契约：`platform-admin`（平台管理员，platform 档不可直授，IdP Role 壳 `kb-app-platform-admin`）、`ops-read`（运维只读，platform 档） | `intellect-uid/internal/app/preflight_app.go` + 测试 | `GET /api/app-contracts` 返回 kb-app 契约（3 契约排序 ai-devops/aistack/kb-app）；`TestListAppContracts`/`TestAppContractRegistry_AllContractsValid` 通过 | ✅ 本批 |
-| **U18-b** kb-app 运维管理身份接 UID 应用权限（D7） | kb-app admin 中间件双通道：legacy 超管会话 ∨ (uid 断言通道 + 权限点 `kb-app:platform-admin` / `ops-read`)；门户运维页按权限点门控；`KB_LEGACY_ADMIN_SESSION` 开关（默认 true=保留 break-glass，生产改 false 后仅断言通道） | kb-app `internal/admin`/`internal/userauth` + agentui 门户；依赖 U18-a | 断言通道调用 `/api/v1/admin/*` 200（持权限点）/403（无）；legacy 会话开关关闭后会话 401；审计 actor 统一 | 📋 下一批 |
-| **U19** 退役 `KB_IDENTITY_MODE=local` sync-back 路径 | `KB_IDENTITY_UID_SYNC_BACK` 默认 false、代码标 deprecated；uid 成为唯一组织写源；保留 break-glass 本地管理员（`KB_BREAK_GLASS_ADMIN` 文档与开关） | kb-app `internal/identity`/`syncback` + 文档 | 默认路径零 sync-back；文档更新；现存 local 模式部署迁移说明 | 📋 下一批 |
-| **U20** UID 门户 API-only 页面补齐 | 人员状态（left/suspended）、claim-idp、external-identity、项目关闭、黑名单、转移负责人、outbox 批量重试等页面（后端 API 已有） | agentui `src/pages/portal/*`（复用 uid api 服务） | 每页真实 UI + 单测/走查；权限门控正确 | 📋 下一批 |
-| **U21** 文档与台账更新 | `kbplatform-cutover-manual-2026-12-11.md`（`/api/v1/users` 归属）、`e5-route-equivalence-ledger`、`admin` 路由表、AgentUI 路由表、i18n 文案、`docs/` 索引；本方案 v1.6 收口 | 各仓 docs | 文档间口径一致、链接可达 | 📋 下一批（本批已更新本方案 + 细化方案 + 报告） |
-| **U22** 观测与告警 | 迁移域错误率/延迟面板；offboarding 清理成功/失败告警（`kb_offboard_queue.attempts/last_error` 暴露状态端点/日志指标）；reconcile 报告周期留痕 | kb-app（新增 `GET /internal/v1/offboard/queue?status=pending` 只读状态端点 + 日志指标）+ Grafana/告警规则（部署侧） | 队列积压/pending attempts 可观测；告警规则文档化；24h 无积压 | ✅ 本批（端点+日志指标；告警规则文档化于运维手册 §4） |
+| **U18-b** kb-app 运维管理身份接 UID 应用权限（D7） | kb-app admin 中间件双通道：legacy 超管会话 ∨ (uid 断言通道 + 权限点 `kb-app:platform-admin` / `ops-read`)；门户运维页按权限点门控；`KB_LEGACY_ADMIN_SESSION` 开关（默认 true=保留 break-glass，生产改 false 后仅断言通道） | kb-app `internal/admin`/`internal/userauth` + agentui 门户；依赖 U18-a | 断言通道调用 `/api/v1/admin/*` 200（持权限点）/403（无）；legacy 会话开关关闭后会话 401；审计 actor 统一 | ✅ 2027-01-01（§13） |
+| **U19** 退役 `KB_IDENTITY_MODE=local` sync-back 路径 | `KB_IDENTITY_UID_SYNC_BACK` 默认 false、代码标 deprecated；uid 成为唯一组织写源；保留 break-glass 本地管理员（`KB_BREAK_GLASS_ADMIN` 文档与开关） | kb-app `internal/identity`/`syncback` + 文档 | 默认路径零 sync-back；文档更新；现存 local 模式部署迁移说明 | ✅ 2027-01-01（§13） |
+| **U20** UID 门户 API-only 页面补齐 | 人员状态（left/suspended）、claim-idp、external-identity、项目关闭、黑名单、转移负责人、outbox 批量重试等页面（后端 API 已有） | agentui `src/pages/portal/*`（复用 uid api 服务） | 每页真实 UI + 单测/走查；权限门控正确 | ✅ 2027-01-01（§13） |
+| **U21** 文档与台账更新 | `kbplatform-cutover-manual-2026-12-11.md`（`/api/v1/users` 归属）、`e5-route-equivalence-ledger`、`admin` 路由表、AgentUI 路由表、i18n 文案、`docs/` 索引；本方案 v1.6 收口 | 各仓 docs | 文档间口径一致、链接可达 | ✅ 2027-01-01（§13） |
+| **U22** 观测与告警 | 迁移域错误率/延迟面板；offboarding 清理成功/失败告警（`kb_offboard_queue.attempts/last_error` 暴露状态端点/日志指标）；reconcile 报告周期留痕 | kb-app（新增 `GET /internal/v1/offboard/queue?status=pending` 只读状态端点 + 日志指标）+ Grafana/告警规则（部署侧） | 队列积压/pending attempts 可观测；告警规则文档化；24h 无积压 | ✅ 端点+日志指标（前批）+ ✅ 2027-01-01 部署侧（§13：metrics 端点 + Grafana/PrometheusRule/README + reconcile 周期留痕） |
 
 ## 4. 实施顺序与依赖
 
@@ -165,3 +165,15 @@
 - 状态：§3 各 WP「权限门控」从「继承 rag-go parity（无角色门）」升级为「租户 owner/admin 门控」；`U18-b` 仍留 Phase 4（更细权限点）。
 - 验证：kb-app `go-gate` rc=0（复跑）；BFF vitest 1861 PASS、type-check rc=0；helm 5 套全 PASS（管理面断言 12/12）；nginx-routes 28/0；门面 nginx -t + 功能路由 10/10。
 - 未发版/未切流，随下一列车生效（R6-ENV-13..15）。
+
+
+## 13. Phase 4 落地（2027-01-01，U18-b / U19 / U20 / U21 / U22 部署侧）
+
+- 依据：用户指令「调用九步交付技能实施：二、Phase 4（未开工 4 项 + 1 部署侧）」；九步资产 `tests/e2e-tests/{outline/kbapp-phase4-recon.md,cases/kbapp-phase4/TC-PHASE4.md,spec/kbapp-phase4-spec.md,reports/REPORT-phase4-2027-01-01.md}`；手册 `docs/kbapp-phase4-manual.md`。
+- **U18-b**（D7 双通道）：kb-app `internal/admin/dual.go`（`RequireLegacyAdminDual`/`RequireAdminSessionDual`/`UIDAdminPermission`：legacy 超管会话 ∨ uid 断言 + `app/kb-app:platform-admin` 全量 / `ops-read` 只读）+ `internal/uidperm`（M2M 权限点客户端：`GET /api/sync/app-permissions`，缓存 30s、401 重试、fail-closed）+ `internal/server/admin_dual_wiring.go` + `KB_LEGACY_ADMIN_SESSION`（`LegacyAdminSessionDisabled`）+ `/admin/v1` 审计 tee 移到认证之后（actor 统一=email）；uid 新端点 `GET /api/sync/app-permissions`（`AppPermissionsForSubject`，M2M `sync:read`，aud=调用应用）；agentui BFF `admin-users.ts` 附带 `X-UID-Assertion`（IdP 会话存在时）+ 门户运行维护 `kbApp` TAB（`src/pages/portal/kb-app-access.ts`，anyOf 权限点门控）；`/admin/*` 旧控制台保留 break-glass 登录。
+- **U19**：`KB_IDENTITY_UID_SYNC_BACK` 标 deprecated（默认 false，显式 true 启动告警）；`KB_BREAK_GLASS_ADMIN`（`BreakGlassAdminDisabled`，默认启用；false → 跳过 `EnsureDefaultAdmin` + 拒绝 `POST /api/v1/admin/login`）；`docs/tenant-identity-ops-checklist` §1 订正 + §9 local→uid 迁移；`env-vars-inventory` 新增三键。
+- **U20**：`services/uid/shared/{contract,resources}.ts` +8 类型/+10 方法；`person-detail.tsx` 状态变更 / claim-idp / 外部身份面板（3 弹窗）；`project-detail.tsx` 关闭 / 转移负责人 / 黑名单（4 弹窗）；`jobs.tsx` outbox 批量重试；i18n zh/en。
+- **U21**：kb-app `docs/kbplatform-cutover-manual-2026-12-11.md` v2（路由归属权威）；rag `e5-route-equivalence-ledger` 冻结指针注记；agentui `docs/frontend-architecture.md` §5.5 UID 门户路由 + §20 文档索引。
+- **U22 部署侧**：kb-app `internal/obs` + `GET /internal/v1/metrics`（服务令牌；HTTP 计数/时长 by surface；offboard queue 抓取；reconcile gauges）；`KB_RECONCILE_REPORT_INTERVAL` 周期只读报告 + `ReconcileSummary` 日志；`deploy/observability/kb-app-ops/`（PrometheusRule 5 告警 + Grafana 9 面板 + README）。
+- 门禁：kb-app `go-gate` **rc=0**（lint 0、race 9 包、os_getenv 117/79 未增长、server.go 1424 行）；uid `internal/app`+`internal/api` 全绿；agentui type-check rc=0、BFF vitest 115 files/1863 PASS、portal jest 18 suites/243 PASS；Grafana JSON 校验通过。
+- R6：`REPORT-phase4-2027-01-01.md` §4（R6-P4-01..09：未发版、U18-b 生产前置、U20 遗留 API-only、旧控制台保留、sync-back 下版移除、U22 模板未 apply、测试边界、rag 仅 docs）。

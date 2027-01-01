@@ -370,3 +370,64 @@ export function errorMessage(error: unknown): string {
   if (error instanceof Error && error.message) return error.message;
   return '请求失败，请稍后重试';
 }
+
+// ---------- U20：UID 门户 API-only 页面的契约类型 ----------
+
+/** POST /api/persons/{id}/status 请求（仅 left / suspended；无恢复 active 的 API）。 */
+export interface PersonStatusInput {
+  status: 'left' | 'suspended';
+}
+
+/** POST /api/persons/{id}/claim-idp 请求（认领 IdP 账号，绑定 pending_account 人员）。 */
+export interface ClaimIDPInput {
+  idp_name: string;
+  write_cas?: boolean;
+  confirm_merge?: boolean;
+}
+
+/** POST /api/persons/{id}/claim-idp 响应（person 已脱敏）。 */
+export interface ClaimIDPResult {
+  person?: Person;
+  account_name_changed?: boolean;
+  cas_written?: boolean;
+  cas_aligned?: boolean;
+  closed_tasks?: number;
+  idp_display_name?: string;
+  matched_by?: string;
+}
+
+/** GET/POST /api/external-identities 的外部身份绑定行。 */
+export interface ExternalIdentity {
+  id: number;
+  org_code?: string;
+  provider: string;
+  external_id: string;
+  person_id: number;
+  status: string;
+}
+
+/** POST /api/external-identities 请求（provider 缺省 intellect）。 */
+export interface ExternalIdentityInput {
+  person_id: number;
+  provider?: string;
+  external_id: string;
+}
+
+/** POST /api/projects/{id}/blacklist 请求。 */
+export interface ProjectBlacklistInput {
+  person_id: number;
+  reason?: string;
+}
+
+/** POST /api/outbox/retry 请求（按 ids 或按 app_code 过滤，空体=全部 manual）。 */
+export interface OutboxBatchRetryInput {
+  app_code?: string;
+  ids?: number[];
+}
+
+/** POST /api/outbox/retry 响应；truncated=true 表示积压未清完需再执行。 */
+export interface OutboxBatchRetryResult {
+  retried: number;
+  skipped: number;
+  truncated: boolean;
+}

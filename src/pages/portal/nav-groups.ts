@@ -21,6 +21,8 @@ export interface GroupTab {
   /** i18n key，复用 portal.nav.*（词条命名与需求一致）。 */
   labelKey: string;
   permission?: string;
+  /** 任一权限点命中即显示（与 isEntryVisible 的 anyOf 语义一致）。 */
+  anyOf?: string[];
   /** 需要校级数据范围（与 uid 后端的 requireOrgScope 一致）。 */
   orgScope?: boolean;
 }
@@ -116,6 +118,14 @@ export const PORTAL_GROUPS: PortalGroup[] = [
         key: 'imports',
         labelKey: 'portal.nav.imports',
         permission: 'system:import',
+      },
+      {
+        // U18-b（D7）：kb-app 运维入口——按 uid 应用权限点门控
+        // （app/kb-app:platform-admin 全量 / app/kb-app:ops-read 只读），
+        // 与 uid appContractRegistry `kb-app` 契约同源。
+        key: 'kbApp',
+        labelKey: 'portal.nav.kbApp',
+        anyOf: ['app/kb-app:platform-admin', 'app/kb-app:ops-read'],
       },
     ],
   },

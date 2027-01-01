@@ -1,4 +1,9 @@
 import { Hono, type Context } from 'hono';
+import { getCookie } from 'hono/cookie';
+import {
+  IDP_SESSION_COOKIE,
+  resolveUidAssertion as resolveUidAssertionDefault,
+} from '../services/uid-assertion-exchange';
 import {
   getKbPlatformBaseUrl,
   getKbPlatformSelfUrl,
@@ -271,6 +276,14 @@ export type AdminUserFetch = typeof fetch;
 
 export interface AdminUserRouteDeps {
   upstreamFetch?: AdminUserFetch;
+  /**
+   * U18-b（D7）：为 kb-app 管理面解析 uid 断言（aud=kb-app）。缺省走真实
+   * resolveUidAssertion（IdP 直通交换链）；取不到断言时保持 legacy 会话通道。
+   */
+  resolveUidAssertion?: (
+    sessionKey: string,
+    aud: string,
+  ) => Promise<string | null>;
 }
 
 export function getFlaskAdminBaseUrl(): string {
@@ -482,6 +495,8 @@ function flaskCanAnswer(method: string, path: string): boolean {
 
 export function createAdminUserRoutes(deps: AdminUserRouteDeps = {}): Hono {
   const upstreamFetch = deps.upstreamFetch ?? fetch;
+  const resolveAssertion =
+    deps.resolveUidAssertion ?? resolveUidAssertionDefault;
   const routes = new Hono();
 
   const handle = async (c: Context): Promise<Response> => {
@@ -514,6 +529,19 @@ export function createAdminUserRoutes(deps: AdminUserRouteDeps = {}): Hono {
     const adminServiceToken = getKbPlatformServiceToken();
     if (adminServiceToken) {
       headers.set('x-intellect-service-token', adminServiceToken);
+    }
+    // U18-b（D7）：kb-app 运维管理面双通道——SSO 会话存在时附带 uid 断言
+    // （aud=kb-app），由 kb-app 校验并按其应用权限点（app/kb-app:platform-admin
+    // 全量 / ops-read 只读）放行。取不到断言时保持原有 legacy 会话通道。
+    const idpSessionKey = getCookie(c, IDP_SESSION_COOKIE);
+    if (idpSessionKey) {
+      const assertion = await resolveAssertion(
+        idpSessionKey,
+        (process.env.BFF_UID_ASSERTION_AUD_RAG ?? '').trim() || 'kb-app',
+      );
+      if (assertion) {
+        headers.set('X-UID-Assertion', assertion);
+      }
     }
 
     let body: BodyInit | undefined;

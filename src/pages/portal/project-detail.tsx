@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
   Table,
   TableBody,
@@ -78,6 +79,11 @@ export default function ProjectDetailPage() {
   const ownReadMembers =
     ownWrite || hasPermission(me.permissions, 'project:read:own');
   const canReadPersons = hasPermission(me.permissions, 'person:read');
+  // U20：转移负责人（专用权限点 project:transfer_owner）。
+  const canTransferOwner = hasPermission(
+    me.permissions,
+    'project:transfer_owner',
+  );
   const myId = me.person.id;
 
   const [project, setProject] = useState<Project | null>(null);
@@ -92,6 +98,19 @@ export default function ProjectDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // U20：项目关闭 / 转移负责人 / 黑名单（原先仅 API-only）。
+  const [closeOpen, setCloseOpen] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
+  const [transferOwnerId, setTransferOwnerId] = useState('');
+  const [transferError, setTransferError] = useState('');
+  const [blacklistOpen, setBlacklistOpen] = useState(false);
+  const [blacklistPersonId, setBlacklistPersonId] = useState('');
+  const [blacklistReason, setBlacklistReason] = useState('');
+  const [blacklistError, setBlacklistError] = useState('');
+  const [unblacklistOpen, setUnblacklistOpen] = useState(false);
+  const [unblacklistPersonId, setUnblacklistPersonId] = useState('');
+  const [unblacklistError, setUnblacklistError] = useState('');
 
   const [addOpen, setAddOpen] = useState(false);
   const [addPerson, setAddPerson] = useState('');
@@ -336,6 +355,82 @@ export default function ProjectDetailPage() {
     }
   }
 
+  // U20：关闭项目（仅 active；不可重开）。
+  async function closeProject() {
+    setBusy(true);
+    setActionError(null);
+    try {
+      await api.closeProject(projectId);
+      setCloseOpen(false);
+      await load();
+    } catch (err) {
+      setActionError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // U20：转移项目负责人（新负责人须为同组织在职教职工）。
+  async function transferOwner() {
+    setTransferError('');
+    if (!transferOwnerId) {
+      setTransferError(t('portal.projectDetail.selectPersonPlaceholder'));
+      return;
+    }
+    setBusy(true);
+    try {
+      await api.transferProjectOwner(projectId, Number(transferOwnerId));
+      setTransferOpen(false);
+      setTransferOwnerId('');
+      await load();
+    } catch (err) {
+      setTransferError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // U20：黑名单（后端仅有增/删 API，无列表查询接口）。
+  async function addBlacklist() {
+    setBlacklistError('');
+    if (!blacklistPersonId) {
+      setBlacklistError(t('portal.projectDetail.selectPersonPlaceholder'));
+      return;
+    }
+    setBusy(true);
+    try {
+      await api.addProjectBlacklist(projectId, {
+        person_id: Number(blacklistPersonId),
+        reason: blacklistReason.trim() || undefined,
+      });
+      setBlacklistOpen(false);
+      setBlacklistPersonId('');
+      setBlacklistReason('');
+    } catch (err) {
+      setBlacklistError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeBlacklist() {
+    setUnblacklistError('');
+    if (!unblacklistPersonId) {
+      setUnblacklistError(t('portal.projectDetail.selectPersonPlaceholder'));
+      return;
+    }
+    setBusy(true);
+    try {
+      await api.removeProjectBlacklist(projectId, Number(unblacklistPersonId));
+      setUnblacklistOpen(false);
+      setUnblacklistPersonId('');
+    } catch (err) {
+      setUnblacklistError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (!canReadAny) {
     return (
       <ForbiddenState
@@ -410,6 +505,50 @@ export default function ProjectDetailPage() {
                 }}
               >
                 {t('portal.projectDetail.addMember')}
+              </Button>
+            ) : null}
+            {canManage && project.status === 'active' ? (
+              <>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setBlacklistError('');
+                    setBlacklistOpen(true);
+                  }}
+                >
+                  {t('portal.projectDetail.blacklistAdd')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setUnblacklistError('');
+                    setUnblacklistOpen(true);
+                  }}
+                >
+                  {t('portal.projectDetail.blacklistRemove')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setCloseOpen(true)}
+                >
+                  {t('portal.projectDetail.closeProject')}
+                </Button>
+              </>
+            ) : null}
+            {canTransferOwner && project.status === 'active' ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setTransferError('');
+                  setTransferOwnerId('');
+                  setTransferOpen(true);
+                }}
+              >
+                {t('portal.projectDetail.transferOwner')}
               </Button>
             ) : null}
           </>
@@ -687,6 +826,225 @@ export default function ProjectDetailPage() {
             ) : null}
             <p className="text-xs text-text-secondary">
               {t('portal.projectDetail.addMemberNote')}
+            </p>
+          </div>
+        </AppModal>
+      ) : null}
+
+      {closeOpen ? (
+        <AppModal
+          title={t('portal.projectDetail.closeProject')}
+          onClose={() => {
+            if (!busy) setCloseOpen(false);
+          }}
+          footer={
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setCloseOpen(false)}
+                disabled={busy}
+              >
+                {t('common.cancel')}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                loading={busy}
+                className="bg-state-error text-white hover:bg-state-error hover:text-white"
+                onClick={() => void closeProject()}
+              >
+                {t('portal.projectDetail.closeProjectConfirm')}
+              </Button>
+            </>
+          }
+        >
+          <p className="text-sm text-text-secondary">
+            {t('portal.projectDetail.closeProjectHint')}
+          </p>
+        </AppModal>
+      ) : null}
+
+      {transferOpen ? (
+        <AppModal
+          title={t('portal.projectDetail.transferOwner')}
+          onClose={() => {
+            if (!busy) setTransferOpen(false);
+          }}
+          footer={
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setTransferOpen(false)}
+                disabled={busy}
+              >
+                {t('common.cancel')}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                loading={busy}
+                onClick={() => void transferOwner()}
+              >
+                {t('portal.projectDetail.transferOwnerConfirm')}
+              </Button>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-3">
+            <Field label={t('portal.projectDetail.transferOwnerLabel')}>
+              <select
+                className={SELECT_CLASS}
+                value={transferOwnerId}
+                onChange={(event) => setTransferOwnerId(event.target.value)}
+                disabled={busy}
+              >
+                <option value="">
+                  {t('portal.projectDetail.selectPersonPlaceholder')}
+                </option>
+                {persons.map((person) => (
+                  <option key={person.id} value={person.id}>
+                    {t('portal.projects.nameWithCode', {
+                      name: person.name,
+                      code: person.person_no,
+                    })}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            {transferError ? (
+              <p className="text-sm text-state-error">{transferError}</p>
+            ) : null}
+            <p className="text-xs text-text-secondary">
+              {t('portal.projectDetail.transferOwnerHint')}
+            </p>
+          </div>
+        </AppModal>
+      ) : null}
+
+      {blacklistOpen ? (
+        <AppModal
+          title={t('portal.projectDetail.blacklistAdd')}
+          onClose={() => {
+            if (!busy) setBlacklistOpen(false);
+          }}
+          footer={
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setBlacklistOpen(false)}
+                disabled={busy}
+              >
+                {t('common.cancel')}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                loading={busy}
+                onClick={() => void addBlacklist()}
+              >
+                {t('common.add')}
+              </Button>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-3">
+            <Field label={t('portal.projectDetail.fieldPerson')}>
+              <select
+                className={SELECT_CLASS}
+                value={blacklistPersonId}
+                onChange={(event) => setBlacklistPersonId(event.target.value)}
+                disabled={busy}
+              >
+                <option value="">
+                  {t('portal.projectDetail.selectPersonPlaceholder')}
+                </option>
+                {persons.map((person) => (
+                  <option key={person.id} value={person.id}>
+                    {t('portal.projects.nameWithCode', {
+                      name: person.name,
+                      code: person.person_no,
+                    })}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={t('portal.projectDetail.blacklistReason')}>
+              <Input
+                value={blacklistReason}
+                onChange={(event) => setBlacklistReason(event.target.value)}
+                disabled={busy}
+              />
+            </Field>
+            {blacklistError ? (
+              <p className="text-sm text-state-error">{blacklistError}</p>
+            ) : null}
+            <p className="text-xs text-text-secondary">
+              {t('portal.projectDetail.blacklistHint')}
+            </p>
+          </div>
+        </AppModal>
+      ) : null}
+
+      {unblacklistOpen ? (
+        <AppModal
+          title={t('portal.projectDetail.blacklistRemove')}
+          onClose={() => {
+            if (!busy) setUnblacklistOpen(false);
+          }}
+          footer={
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setUnblacklistOpen(false)}
+                disabled={busy}
+              >
+                {t('common.cancel')}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                loading={busy}
+                onClick={() => void removeBlacklist()}
+              >
+                {t('portal.projectDetail.blacklistRemoveConfirm')}
+              </Button>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-3">
+            <Field label={t('portal.projectDetail.fieldPerson')}>
+              <select
+                className={SELECT_CLASS}
+                value={unblacklistPersonId}
+                onChange={(event) => setUnblacklistPersonId(event.target.value)}
+                disabled={busy}
+              >
+                <option value="">
+                  {t('portal.projectDetail.selectPersonPlaceholder')}
+                </option>
+                {persons.map((person) => (
+                  <option key={person.id} value={person.id}>
+                    {t('portal.projects.nameWithCode', {
+                      name: person.name,
+                      code: person.person_no,
+                    })}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            {unblacklistError ? (
+              <p className="text-sm text-state-error">{unblacklistError}</p>
+            ) : null}
+            <p className="text-xs text-text-secondary">
+              {t('portal.projectDetail.blacklistHint')}
             </p>
           </div>
         </AppModal>
