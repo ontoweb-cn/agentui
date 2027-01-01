@@ -2,6 +2,7 @@ import { Hono, type Context } from 'hono';
 import {
   getKbPlatformBaseUrl,
   getKbPlatformSelfUrl,
+  getKbPlatformServiceToken,
 } from '../utils/kb-platform-base-url';
 import { streamResponse } from '../utils/response';
 
@@ -505,6 +506,14 @@ export function createAdminUserRoutes(deps: AdminUserRouteDeps = {}): Hono {
     ]) {
       const value = c.req.header(name);
       if (value) headers.set(name, value);
+    }
+    // C10（v2 §3.6 B2 / D-KBC-13）：管理面经门面 `/kb/admin/` 腿时，nginx 的
+    // `_legacy_auth` 要求 X-Intellect-Service-Token（与 KB_PLATFORM_RAG_SERVICE_TOKEN
+    // 同值）。身份仍由透传的 admin session（authorization/cookie）证明——kb-platform
+    // 的 RequireAdminSession 独立验它；这里只补门面放行所需的服务令牌。
+    const adminServiceToken = getKbPlatformServiceToken();
+    if (adminServiceToken) {
+      headers.set('x-intellect-service-token', adminServiceToken);
     }
 
     let body: BodyInit | undefined;

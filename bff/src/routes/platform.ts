@@ -13,12 +13,13 @@
  * inject-for-any-BFF-login behavior.
  */
 
-import { createHash } from 'node:crypto';
 import { Hono, type Context } from 'hono';
 import { getCookie } from 'hono/cookie';
+import { createHash } from 'node:crypto';
 import {
   buildKbPlatformUpstreamUrl,
   getKbPlatformBaseUrl,
+  getKbPlatformServiceToken,
 } from '../utils/kb-platform-base-url';
 import { streamResponse } from '../utils/response';
 
@@ -59,7 +60,8 @@ export function shouldInjectKbPlatformAdminToken(
   const m = method.toUpperCase();
   if (m !== 'GET' && m !== 'HEAD') return false;
   const path = platformSuffix.split('?')[0] || '';
-  if (path === '/catalog/instances' || path === '/catalog/overview') return true;
+  if (path === '/catalog/instances' || path === '/catalog/overview')
+    return true;
   if (/^\/catalog\/schemas\/[^/]+$/.test(path)) return true;
   if (/^\/catalog\/instances\/[^/]+$/.test(path)) return true;
   if (/^\/catalog\/instances\/[^/]+\/config$/.test(path)) return true;
@@ -68,7 +70,8 @@ export function shouldInjectKbPlatformAdminToken(
 
 /** Default on; only explicit false/0/no/off disables the 1b-ζ gate. */
 export function injectRequiresAdminAuth(): boolean {
-  const v = process.env.KB_PLATFORM_INJECT_REQUIRE_ADMIN_AUTH?.trim().toLowerCase();
+  const v =
+    process.env.KB_PLATFORM_INJECT_REQUIRE_ADMIN_AUTH?.trim().toLowerCase();
   if (!v) return true;
   return !(v === 'false' || v === '0' || v === 'no' || v === 'off');
 }
@@ -145,6 +148,11 @@ export async function kbPlatformAdminAuthOK(opts: {
   } else {
     headers.set('Cookie', `${cookieName}=${proofValue}`);
   }
+  // C10：门面 `/kb/admin/` 腿的 _legacy_auth 服务令牌（未配置时为空，不带头）。
+  const adminAuthServiceToken = getKbPlatformServiceToken();
+  if (adminAuthServiceToken) {
+    headers.set('X-Intellect-Service-Token', adminAuthServiceToken);
+  }
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
@@ -188,17 +196,28 @@ export function createPlatformRoutes(deps: PlatformRouteDeps = {}): Hono {
 
     const method = c.req.method.toUpperCase();
     if (!ALLOWED_METHODS.has(method)) {
-      return new Response(JSON.stringify({ code: 40500, message: 'method not allowed', data: {} }), {
-        status: 405,
-        headers: { 'Content-Type': 'application/json' },
-      });
+      return new Response(
+        JSON.stringify({
+          code: 40500,
+          message: 'method not allowed',
+          data: {},
+        }),
+        {
+          status: 405,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      );
     }
 
     const url = new URL(c.req.url);
     const upstreamUrl = buildKbPlatformUpstreamUrl(suffix, url.search);
     if (!upstreamUrl) {
       return new Response(
-        JSON.stringify({ code: 40001, message: 'invalid platform path', data: {} }),
+        JSON.stringify({
+          code: 40001,
+          message: 'invalid platform path',
+          data: {},
+        }),
         { status: 400, headers: { 'Content-Type': 'application/json' } },
       );
     }
@@ -229,7 +248,7 @@ export function createPlatformRoutes(deps: PlatformRouteDeps = {}): Hono {
           // When Authorization is absent, α proof is the kb_admin_session cookie (or optional X-Kb-Admin-Authorization — keep cookie-only for inject path per spec A).
           cookieHeader: sessionCookie
             ? `${cookieName}=${sessionCookie}`
-            : c.req.header('cookie') ?? null,
+            : (c.req.header('cookie') ?? null),
           cookieName,
         });
       }
@@ -241,6 +260,12 @@ export function createPlatformRoutes(deps: PlatformRouteDeps = {}): Hono {
       }
     }
 
+    // C10：门面 `/kb/admin/` 腿的 _legacy_auth 服务令牌（未配置时为空，不带头）。
+    const platformServiceToken = getKbPlatformServiceToken();
+    if (platformServiceToken) {
+      headers.set('X-Intellect-Service-Token', platformServiceToken);
+    }
+
     let body: BodyInit | undefined;
     if (method !== 'GET' && method !== 'HEAD') {
       const rawBody = c.req.raw.body;
@@ -248,7 +273,11 @@ export function createPlatformRoutes(deps: PlatformRouteDeps = {}): Hono {
         const buf = Buffer.from(await c.req.raw.arrayBuffer());
         if (buf.length > MAX_PROXY_BODY_BYTES) {
           return new Response(
-            JSON.stringify({ code: 41300, message: 'payload too large', data: {} }),
+            JSON.stringify({
+              code: 41300,
+              message: 'payload too large',
+              data: {},
+            }),
             { status: 413, headers: { 'Content-Type': 'application/json' } },
           );
         }
@@ -271,10 +300,10 @@ export function createPlatformRoutes(deps: PlatformRouteDeps = {}): Hono {
         err instanceof Error && err.name === 'AbortError'
           ? 'kb-platform upstream timeout'
           : 'kb-platform upstream unreachable';
-      return new Response(
-        JSON.stringify({ code: 50200, message, data: {} }),
-        { status: 502, headers: { 'Content-Type': 'application/json' } },
-      );
+      return new Response(JSON.stringify({ code: 50200, message, data: {} }), {
+        status: 502,
+        headers: { 'Content-Type': 'application/json' },
+      });
     } finally {
       clearTimeout(timeout);
     }

@@ -23,6 +23,7 @@ describe('admin users backend proxy', () => {
     delete process.env.KB_PLATFORM_SELF_URL;
     delete process.env.KB_PLATFORM_RAG_URL;
     delete process.env.INTELLECT_ADMIN_URL;
+    delete process.env.BFF_RAG_SERVICE_TOKEN;
     vi.restoreAllMocks();
   });
 
@@ -55,10 +56,16 @@ describe('admin users backend proxy', () => {
     process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
     const upstreamFetch = vi.fn<typeof fetch>(
       async () =>
-        new Response(JSON.stringify({ code: 0, message: 'Get all users', data: [] }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json', 'X-Total-Count': '42' },
-        }),
+        new Response(
+          JSON.stringify({ code: 0, message: 'Get all users', data: [] }),
+          {
+            status: 200,
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Total-Count': '42',
+            },
+          },
+        ),
     );
     const res = await appWithFetch(upstreamFetch as typeof fetch).request(
       '/api/v1/admin/users?limit=1',
@@ -73,8 +80,14 @@ describe('admin users backend proxy', () => {
     process.env.KB_PLATFORM_ADMIN = 'go';
     process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
     process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
-    const refusal = { code: -1, message: "Can't delete the super user.", data: null };
-    const upstreamFetch = vi.fn<typeof fetch>(async () => jsonResponse(400, refusal));
+    const refusal = {
+      code: -1,
+      message: "Can't delete the super user.",
+      data: null,
+    };
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(400, refusal),
+    );
     const res = await appWithFetch(upstreamFetch as typeof fetch).request(
       '/api/v1/admin/users/root%40example.com',
       { method: 'DELETE' },
@@ -134,8 +147,14 @@ describe('admin users backend proxy', () => {
     process.env.KB_PLATFORM_ADMIN_UPSTREAM = 'rag-server';
     process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
     process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
-    const goBody = { code: 0, message: 'Successfully deleted user. Details:\n', data: null };
-    const upstreamFetch = vi.fn<typeof fetch>(async () => jsonResponse(200, goBody));
+    const goBody = {
+      code: 0,
+      message: 'Successfully deleted user. Details:\n',
+      data: null,
+    };
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(200, goBody),
+    );
     const res = await appWithFetch(upstreamFetch as typeof fetch).request(
       '/api/v1/admin/users/user%40example.com',
       { method: 'DELETE' },
@@ -156,7 +175,11 @@ describe('admin users backend proxy', () => {
     process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
     process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
     const upstreamFetch = vi.fn<typeof fetch>(async () =>
-      jsonResponse(501, { code: 100, message: 'Variables are not configured', data: null }),
+      jsonResponse(501, {
+        code: 100,
+        message: 'Variables are not configured',
+        data: null,
+      }),
     );
     const res = await appWithFetch(upstreamFetch as typeof fetch).request(
       '/api/v1/admin/variables',
@@ -181,7 +204,11 @@ describe('admin users backend proxy', () => {
     // The adapter collapses upstream failures to HTTP 200 + data null; that is
     // today's behaviour and must not change while the switch is unset.
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ code: 50001, message: 'Internal error', data: null });
+    expect(await res.json()).toEqual({
+      code: 50001,
+      message: 'Internal error',
+      data: null,
+    });
   });
 
   // A2 决策（2026-11-29）：平台自述能力恒发 kb-platform。rag-server 模式下
@@ -222,11 +249,14 @@ describe('admin users backend proxy', () => {
     const upstreamFetch = vi.fn<typeof fetch>(async () =>
       jsonResponse(200, { code: 0, message: 'ok', data: {} }),
     );
-    await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/log_levels', {
-      method: 'PUT',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ package_name: 'kb-platform', level: 'DEBUG' }),
-    });
+    await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/log_levels',
+      {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ package_name: 'kb-platform', level: 'DEBUG' }),
+      },
+    );
 
     expect(upstreamFetch).toHaveBeenCalledOnce();
     expect(String(upstreamFetch.mock.calls[0][0])).toBe(
@@ -238,7 +268,9 @@ describe('admin users backend proxy', () => {
     process.env.KB_PLATFORM_ADMIN = 'python';
     process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
     const flaskBody = { code: 40401, message: 'flask-shaped', data: null };
-    const upstreamFetch = vi.fn<typeof fetch>(async () => jsonResponse(200, flaskBody));
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(200, flaskBody),
+    );
     const res = await appWithFetch(upstreamFetch as typeof fetch).request(
       '/api/v1/admin/users/user%40example.com?verbose=1',
       { method: 'GET' },
@@ -286,9 +318,12 @@ describe('admin users backend proxy', () => {
       const upstreamFetch = vi.fn<typeof fetch>(async () =>
         jsonResponse(goStatus, { code: goCode, message: 'failed', data: {} }),
       );
-      const res = await appWithFetch(upstreamFetch as typeof fetch).request(path, {
-        method,
-      });
+      const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+        path,
+        {
+          method,
+        },
+      );
 
       expect(res.status).toBe(200);
       expect(await res.json()).toEqual({
@@ -304,10 +339,13 @@ describe('admin users backend proxy', () => {
     // adaptV2ToFlask 是这里被验证的对象：X-Total-Count 只在响应改写时才有机会
     // 落回 Flask 形状的 body（裸数组），所以直接喂它一个上游 Response。
     const rows = [{ email: 'page@example.com' }];
-    const upstream = new Response(JSON.stringify({ code: 0, message: 'ok', data: rows }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json', 'X-Total-Count': '42' },
-    });
+    const upstream = new Response(
+      JSON.stringify({ code: 0, message: 'ok', data: rows }),
+      {
+        status: 200,
+        headers: { 'Content-Type': 'application/json', 'X-Total-Count': '42' },
+      },
+    );
     const res = await adaptV2ToFlask(upstream);
 
     expect(res.status).toBe(200);
@@ -316,14 +354,17 @@ describe('admin users backend proxy', () => {
   });
 
   it('C8.14 go truncation flag travels in X-Truncated', async () => {
-    const upstream = new Response(JSON.stringify({ code: 0, message: 'ok', data: [] }), {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Total-Count': '9000',
-        'X-Truncated': 'true',
+    const upstream = new Response(
+      JSON.stringify({ code: 0, message: 'ok', data: [] }),
+      {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Total-Count': '9000',
+          'X-Truncated': 'true',
+        },
       },
-    });
+    );
     const res = await adaptV2ToFlask(upstream);
 
     expect(res.status).toBe(200);
@@ -337,13 +378,16 @@ describe('admin users backend proxy', () => {
     process.env.KB_PLATFORM_URL = 'http://rag-server.test:9381';
     const upstreamFetch = vi.fn<typeof fetch>(
       async () =>
-        new Response(JSON.stringify({ code: 0, message: 'Success', data: [] }), {
-          status: 200,
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Probe-Duration-Ms': '1234',
+        new Response(
+          JSON.stringify({ code: 0, message: 'Success', data: [] }),
+          {
+            status: 200,
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Probe-Duration-Ms': '1234',
+            },
           },
-        }),
+        ),
     );
     const res = await appWithFetch(upstreamFetch as typeof fetch).request(
       '/api/v1/admin/services',
@@ -370,7 +414,11 @@ describe('admin users backend proxy', () => {
 
     // 平台自述能力走 v2 适配：HTTP 200、结论在 body 的 code，且不再回落 Flask。
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ code: 50101, message: 'not configured', data: null });
+    expect(await res.json()).toEqual({
+      code: 50101,
+      message: 'not configured',
+      data: null,
+    });
     expect(upstreamFetch).toHaveBeenCalledOnce();
   });
 
@@ -392,9 +440,12 @@ describe('admin users backend proxy', () => {
       const upstreamFetch = vi.fn<typeof fetch>(async () =>
         jsonResponse(404, { code: 100, message: 'not found', data: null }),
       );
-      const res = await appWithFetch(upstreamFetch as typeof fetch).request(path, {
-        method,
-      });
+      const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+        path,
+        {
+          method,
+        },
+      );
 
       expect(upstreamFetch).toHaveBeenCalledOnce();
       expect(String(upstreamFetch.mock.calls[0][0])).toBe(
@@ -402,7 +453,11 @@ describe('admin users backend proxy', () => {
       );
       // 真实状态码不被压成 200：控制台据此清 token / 展示错误。
       expect(res.status).toBe(404);
-      expect(await res.json()).toEqual({ code: 100, message: 'not found', data: null });
+      expect(await res.json()).toEqual({
+        code: 100,
+        message: 'not found',
+        data: null,
+      });
     },
   );
   it('C8.20b platform mode still falls back to Flask for a domain kb-app does not serve', async () => {
@@ -481,11 +536,14 @@ describe('admin users backend proxy', () => {
       jsonResponse(200, { code: 0, message: 'ok', data: [] }),
     );
     const res = await appWithFetch(upstreamFetch as typeof fetch).request(
-      new Request('http://bff.test/api/v1/admin/users/user%40example.com/keys', {
-        method: 'POST',
-        body,
-        duplex: 'half',
-      } as RequestInit),
+      new Request(
+        'http://bff.test/api/v1/admin/users/user%40example.com/keys',
+        {
+          method: 'POST',
+          body,
+          duplex: 'half',
+        } as RequestInit,
+      ),
     );
 
     expect(res.status).toBe(413);
@@ -521,6 +579,35 @@ describe('admin users backend proxy', () => {
       );
     },
   );
+
+  it('C10 admin 请求带门面 _legacy_auth 服务令牌（BFF_RAG_SERVICE_TOKEN → X-Intellect-Service-Token）', async () => {
+    process.env.KB_PLATFORM_ADMIN = 'go';
+    process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
+    process.env.BFF_RAG_SERVICE_TOKEN = 'svc-token-e2e';
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(200, { code: 0, message: 'ok', data: [] }),
+    );
+    await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/version',
+      { headers: { Authorization: 'Bearer admin-jwt' } },
+    );
+    const init = upstreamFetch.mock.calls[0][1] as RequestInit;
+    expect((init.headers as Headers).get('x-intellect-service-token')).toBe(
+      'svc-token-e2e',
+    );
+
+    // 未配置时不带头（保持直连 9381 旧行为，不破坏既有部署）
+    delete process.env.BFF_RAG_SERVICE_TOKEN;
+    upstreamFetch.mockClear();
+    await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/version',
+      {},
+    );
+    const init2 = upstreamFetch.mock.calls[0][1] as RequestInit;
+    expect(
+      (init2.headers as Headers).get('x-intellect-service-token'),
+    ).toBeNull();
+  });
 
   it('C8.12 历史基址 /api/bff/proxy/v1/admin/* 归一化后仍按归属分流', async () => {
     process.env.KB_PLATFORM_ADMIN = 'go';
@@ -581,8 +668,8 @@ describe('admin users backend proxy', () => {
   it('C8.22 upstream label drops the query string', async () => {
     process.env.KB_PLATFORM_ADMIN = 'go';
     process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
-    const upstreamFetch = vi.fn<typeof fetch>(
-      async () => jsonResponse(200, { code: 'not-a-number', message: 'ok', data: [] }),
+    const upstreamFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(200, { code: 'not-a-number', message: 'ok', data: [] }),
     );
     const res = await appWithFetch(upstreamFetch as typeof fetch).request(
       '/api/v1/admin/version?var_name=secret.param',
@@ -592,7 +679,9 @@ describe('admin users backend proxy', () => {
     const body = await res.json();
     expect(res.status).toBe(502);
     expect(body.message).toContain('content-type: application/json');
-    expect(body.message).toContain('upstream: http://kb-platform.test:9381/api/v1/admin/version');
+    expect(body.message).toContain(
+      'upstream: http://kb-platform.test:9381/api/v1/admin/version',
+    );
     expect(body.message).not.toContain('secret.param');
   });
 });
@@ -607,6 +696,7 @@ describe('admin session endpoints (S2)', () => {
     delete process.env.KB_PLATFORM_SELF_URL;
     delete process.env.KB_PLATFORM_RAG_URL;
     delete process.env.INTELLECT_ADMIN_URL;
+    delete process.env.BFF_RAG_SERVICE_TOKEN;
     vi.restoreAllMocks();
   });
 
@@ -623,18 +713,28 @@ describe('admin session endpoints (S2)', () => {
     const upstreamFetch = vi.fn<typeof fetch>(async (_url, init) => {
       forwarded = init;
       return new Response(
-        JSON.stringify({ code: 0, message: 'Welcome back!', data: { access_token: 'signed' } }),
+        JSON.stringify({
+          code: 0,
+          message: 'Welcome back!',
+          data: { access_token: 'signed' },
+        }),
         {
           status: 200,
-          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer signed' },
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer signed',
+          },
         },
       );
     });
-    const res = await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/login', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ email: 'root@example.com', password: 'cipher' }),
-    });
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/login',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: 'root@example.com', password: 'cipher' }),
+      },
+    );
 
     expect(res.status).toBe(200);
     // 控制台读响应头 Authorization；BFF 若改写或丢掉它，登录后每个请求都会 401。
@@ -653,11 +753,14 @@ describe('admin session endpoints (S2)', () => {
     const upstreamFetch = vi.fn<typeof fetch>(async () =>
       jsonResponse(200, { code: 0, message: 'ok', data: null }),
     );
-    await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/login', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ email: 'root@example.com', password: 'cipher' }),
-    });
+    await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/login',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: 'root@example.com', password: 'cipher' }),
+      },
+    );
 
     expect(String(upstreamFetch.mock.calls[0][0])).toBe(
       'http://flask-admin.test:9381/api/v1/admin/login',
@@ -667,12 +770,19 @@ describe('admin session endpoints (S2)', () => {
   it('S5.3 GET /auth keeps HTTP 200 + body code in rag-server mode', async () => {
     ragServerEnv();
     const upstreamFetch = vi.fn<typeof fetch>(async () =>
-      jsonResponse(200, { code: 401, message: 'Authentication required', data: null }),
+      jsonResponse(200, {
+        code: 401,
+        message: 'Authentication required',
+        data: null,
+      }),
     );
-    const res = await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/auth', {
-      method: 'GET',
-      headers: { authorization: 'Bearer signed' },
-    });
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/auth',
+      {
+        method: 'GET',
+        headers: { authorization: 'Bearer signed' },
+      },
+    );
 
     // 会话结论在 body 的 code：改写状态码会让控制台把「已登出」读成「网络错误」。
     expect(res.status).toBe(200);
@@ -693,10 +803,13 @@ describe('admin session endpoints (S2)', () => {
       forwarded = init?.headers as Headers;
       return jsonResponse(200, { code: 0, message: '', data: true });
     });
-    await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/logout', {
-      method: 'GET',
-      headers: { authorization: 'Bearer signed' },
-    });
+    await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/logout',
+      {
+        method: 'GET',
+        headers: { authorization: 'Bearer signed' },
+      },
+    );
 
     expect(String(upstreamFetch.mock.calls[0][0])).toBe(
       'http://rag-server.test:9381/api/v1/admin/logout',
@@ -709,14 +822,23 @@ describe('admin session endpoints (S2)', () => {
     const upstreamFetch = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(
-        jsonResponse(501, { code: 100, message: 'Admin service is not configured', data: null }),
+        jsonResponse(501, {
+          code: 100,
+          message: 'Admin service is not configured',
+          data: null,
+        }),
       )
-      .mockResolvedValueOnce(jsonResponse(200, { code: 0, message: 'ok', data: null }));
-    const res = await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/login', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ email: 'root@example.com', password: 'cipher' }),
-    });
+      .mockResolvedValueOnce(
+        jsonResponse(200, { code: 0, message: 'ok', data: null }),
+      );
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/login',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: 'root@example.com', password: 'cipher' }),
+      },
+    );
 
     expect(res.status).toBe(200);
     expect(upstreamFetch).toHaveBeenCalledTimes(2);
@@ -728,11 +850,18 @@ describe('admin session endpoints (S2)', () => {
   it('S5.6 a non-session method on /login is not claimed (PUT stays on Flask)', async () => {
     ragServerEnv();
     const upstreamFetch = vi.fn<typeof fetch>(async () =>
-      jsonResponse(405, { code: 100, message: 'method not allowed', data: null }),
+      jsonResponse(405, {
+        code: 100,
+        message: 'method not allowed',
+        data: null,
+      }),
     );
-    const res = await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/login', {
-      method: 'PUT',
-    });
+    const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/login',
+      {
+        method: 'PUT',
+      },
+    );
 
     expect(res.status).toBe(405);
     expect(String(upstreamFetch.mock.calls[0][0])).toBe(
@@ -747,17 +876,24 @@ describe('admin session endpoints (S2)', () => {
     let forwarded: Headers | undefined;
     const upstreamFetch = vi.fn<typeof fetch>(async (_url, init) => {
       forwarded = init?.headers as Headers;
-      return jsonResponse(200, { code: 200, message: 'unauthorized', data: null });
+      return jsonResponse(200, {
+        code: 200,
+        message: 'unauthorized',
+        data: null,
+      });
     });
-    await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/login', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-forwarded-for': '203.0.113.7',
-        'x-real-ip': '203.0.113.7',
+    await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/login',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-forwarded-for': '203.0.113.7',
+          'x-real-ip': '203.0.113.7',
+        },
+        body: JSON.stringify({ email: 'root@example.com', password: 'cipher' }),
       },
-      body: JSON.stringify({ email: 'root@example.com', password: 'cipher' }),
-    });
+    );
 
     expect(forwarded?.get('x-forwarded-for')).toBe('203.0.113.7');
     expect(forwarded?.get('x-real-ip')).toBe('203.0.113.7');
@@ -770,10 +906,13 @@ describe('admin session endpoints (S2)', () => {
       forwarded = init?.headers as Headers;
       return jsonResponse(200, { code: 0, message: 'ok', data: null });
     });
-    await appWithFetch(upstreamFetch as typeof fetch).request('/api/v1/admin/auth', {
-      method: 'GET',
-      headers: { authorization: 'Bearer signed' },
-    });
+    await appWithFetch(upstreamFetch as typeof fetch).request(
+      '/api/v1/admin/auth',
+      {
+        method: 'GET',
+        headers: { authorization: 'Bearer signed' },
+      },
+    );
 
     // 直连（无边缘代理）时不能凭空生成 XFF：rag-server 开着 trust_proxy 时
     // 会把注入值当成客户端标识，等于给限流开了后门。
@@ -793,6 +932,7 @@ describe('admin ownership after P2-9', () => {
     delete process.env.KB_PLATFORM_SELF_URL;
     delete process.env.KB_PLATFORM_RAG_URL;
     delete process.env.INTELLECT_ADMIN_URL;
+    delete process.env.BFF_RAG_SERVICE_TOKEN;
     vi.restoreAllMocks();
   });
 
@@ -809,7 +949,11 @@ describe('admin ownership after P2-9', () => {
   it('B1 sandbox is served by kb-platform even in rag-server mode', async () => {
     splitEnv();
     const upstreamFetch = vi.fn<typeof fetch>(async () =>
-      jsonResponse(401, { code: 401, message: 'Authentication required', data: null }),
+      jsonResponse(401, {
+        code: 401,
+        message: 'Authentication required',
+        data: null,
+      }),
     );
     for (const path of [
       '/api/v1/admin/sandbox/providers',
@@ -817,8 +961,12 @@ describe('admin ownership after P2-9', () => {
       '/api/v1/admin/sandbox/config',
     ]) {
       upstreamFetch.mockClear();
-      await appWithFetch(upstreamFetch as typeof fetch).request(path, { method: 'GET' });
-      expect(String(upstreamFetch.mock.calls[0][0])).toBe(`http://kb-platform.test:9381${path}`);
+      await appWithFetch(upstreamFetch as typeof fetch).request(path, {
+        method: 'GET',
+      });
+      expect(String(upstreamFetch.mock.calls[0][0])).toBe(
+        `http://kb-platform.test:9381${path}`,
+      );
     }
   });
 
@@ -844,7 +992,11 @@ describe('admin ownership after P2-9', () => {
   it('B3 a business 501 is surfaced instead of falling back to Flask', async () => {
     splitEnv();
     const upstreamFetch = vi.fn<typeof fetch>(async () =>
-      jsonResponse(501, { code: 100, message: 'Services are not configured', data: null }),
+      jsonResponse(501, {
+        code: 100,
+        message: 'Services are not configured',
+        data: null,
+      }),
     );
     const res = await appWithFetch(upstreamFetch as typeof fetch).request(
       '/api/v1/admin/configs',
@@ -858,7 +1010,11 @@ describe('admin ownership after P2-9', () => {
   it('B4 a cascade 501 is surfaced instead of falling back to the retired Flask admin', async () => {
     splitEnv();
     const deleteFetch = vi.fn<typeof fetch>(async () =>
-      jsonResponse(501, { code: 50101, message: 'User deletion is not configured', data: null }),
+      jsonResponse(501, {
+        code: 50101,
+        message: 'User deletion is not configured',
+        data: null,
+      }),
     );
     const deleted = await appWithFetch(deleteFetch as typeof fetch).request(
       '/api/v1/admin/users/user%40example.com',
@@ -873,11 +1029,18 @@ describe('admin ownership after P2-9', () => {
 
     // 同一条路径的读方法不在保留集里：kb-app 恒 501 的是删除，读能力在 Go 侧。
     const listFetch = vi.fn<typeof fetch>(async () =>
-      jsonResponse(501, { code: 100, message: 'Users are not configured', data: null }),
+      jsonResponse(501, {
+        code: 100,
+        message: 'Users are not configured',
+        data: null,
+      }),
     );
-    const listed = await appWithFetch(listFetch as typeof fetch).request('/api/v1/admin/users', {
-      method: 'GET',
-    });
+    const listed = await appWithFetch(listFetch as typeof fetch).request(
+      '/api/v1/admin/users',
+      {
+        method: 'GET',
+      },
+    );
     expect(listed.status).toBe(501);
     expect(listFetch).toHaveBeenCalledOnce();
   });
@@ -889,8 +1052,14 @@ describe('admin ownership after P2-9', () => {
     process.env.KB_PLATFORM_URL = 'http://kb-platform.test:9381';
     process.env.KB_PLATFORM_RAG_URL = 'http://rag-cascade.test:9383/';
     process.env.INTELLECT_ADMIN_URL = 'http://flask-admin.test:9381';
-    const okBody = { code: 0, message: 'Successfully deleted user. Details:\n', data: null };
-    const deleteFetch = vi.fn<typeof fetch>(async () => jsonResponse(200, okBody));
+    const okBody = {
+      code: 0,
+      message: 'Successfully deleted user. Details:\n',
+      data: null,
+    };
+    const deleteFetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse(200, okBody),
+    );
 
     const res = await appWithFetch(deleteFetch as typeof fetch).request(
       '/api/v1/admin/users/user%40example.com',
@@ -911,13 +1080,22 @@ describe('admin ownership after P2-9', () => {
     const upstreamFetch = vi.fn<typeof fetch>(async () =>
       jsonResponse(200, { code: 0, message: 'served by Flask', data: null }),
     );
-    for (const path of ['/api/v1/admin/roles', '/api/v1/admin/ping', '/api/v1/admin/whitelist']) {
+    for (const path of [
+      '/api/v1/admin/roles',
+      '/api/v1/admin/ping',
+      '/api/v1/admin/whitelist',
+    ]) {
       upstreamFetch.mockClear();
-      const res = await appWithFetch(upstreamFetch as typeof fetch).request(path, {
-        method: 'GET',
-      });
+      const res = await appWithFetch(upstreamFetch as typeof fetch).request(
+        path,
+        {
+          method: 'GET',
+        },
+      );
       expect(res.status).toBe(200);
-      expect(String(upstreamFetch.mock.calls[0][0])).toBe(`http://flask-admin.test:9381${path}`);
+      expect(String(upstreamFetch.mock.calls[0][0])).toBe(
+        `http://flask-admin.test:9381${path}`,
+      );
     }
   });
 
@@ -928,19 +1106,29 @@ describe('admin ownership after P2-9', () => {
     const flaskFetch = vi.fn<typeof fetch>(async () =>
       jsonResponse(200, { code: 0, message: 'served by Flask', data: null }),
     );
-    await appWithFetch(flaskFetch as typeof fetch).request('/api/bff/proxy/v1/admin/roles', {
-      method: 'GET',
-    });
+    await appWithFetch(flaskFetch as typeof fetch).request(
+      '/api/bff/proxy/v1/admin/roles',
+      {
+        method: 'GET',
+      },
+    );
     expect(String(flaskFetch.mock.calls[0][0])).toBe(
       'http://flask-admin.test:9381/api/v1/admin/roles',
     );
 
     const goFetch = vi.fn<typeof fetch>(async () =>
-      jsonResponse(401, { code: 401, message: 'Authentication required', data: null }),
+      jsonResponse(401, {
+        code: 401,
+        message: 'Authentication required',
+        data: null,
+      }),
     );
-    await appWithFetch(goFetch as typeof fetch).request('/api/bff/proxy/v1/admin/configs', {
-      method: 'GET',
-    });
+    await appWithFetch(goFetch as typeof fetch).request(
+      '/api/bff/proxy/v1/admin/configs',
+      {
+        method: 'GET',
+      },
+    );
     expect(String(goFetch.mock.calls[0][0])).toBe(
       'http://kb-platform.test:9381/api/v1/admin/configs',
     );

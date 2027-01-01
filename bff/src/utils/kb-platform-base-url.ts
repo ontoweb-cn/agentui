@@ -7,6 +7,16 @@ export function getKbPlatformBaseUrl(): string {
 }
 
 /**
+ * C10（v2 §3.6 B2 / D-KBC-13）：`KB_PLATFORM_URL` 指向门面 `/kb/admin/` 腿时，
+ * `_legacy_auth` 要求 X-Intellect-Service-Token（与 KB_PLATFORM_RAG_SERVICE_TOKEN
+ * 同值）。BFF 的同一把令牌在 `BFF_RAG_SERVICE_TOKEN`；未配置返回空串（不带头，
+ * 保持历史行为）。仅用于管理面/平台面请求，普通用户面由 kbgate/gkbt 裁决。
+ */
+export function getKbPlatformServiceToken(): string {
+  return (process.env.BFF_RAG_SERVICE_TOKEN ?? '').trim();
+}
+
+/**
  * kb-platform 自身的地址，只服务平台自述能力（`version` / `log_levels`）。
  *
  * `KB_PLATFORM_URL` 会跟着 `KB_PLATFORM_ADMIN_UPSTREAM` 指向 rag-server，那时它就
@@ -14,7 +24,8 @@ export function getKbPlatformBaseUrl(): string {
  * 未设置时回落到 `KB_PLATFORM_URL`（platform 模式下两者本来就是同一个地址）。
  */
 export function getKbPlatformSelfUrl(): string {
-  const raw = process.env.KB_PLATFORM_SELF_URL?.trim() || getKbPlatformBaseUrl();
+  const raw =
+    process.env.KB_PLATFORM_SELF_URL?.trim() || getKbPlatformBaseUrl();
   return raw.replace(/\/+$/, '');
 }
 
@@ -48,10 +59,6 @@ export function buildKbPlatformUpstreamUrl(
     return '';
   }
   const query =
-    search === ''
-      ? ''
-      : search.startsWith('?')
-        ? search
-        : `?${search}`;
+    search === '' ? '' : search.startsWith('?') ? search : `?${search}`;
   return `${getKbPlatformBaseUrl()}${apiPath}${query}`;
 }
