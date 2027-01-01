@@ -81,3 +81,18 @@
 ## 6. 九步闭环声明
 
 步骤 1-4 产物已落盘（调研/手册/双向检视差异清单/大纲+用例+夹具）；步骤 5 缺陷编号化并出 spec（用户 2027-01-01 指令作为批准门通过）；步骤 6 全部必修项代码落地并自测；步骤 7 编译/vet/format/lint/类型检查/构建通过并部署到本地 kb-platform 冒烟；步骤 8 全量回归（kb-app `go test ./...`、agentui jest 全量、BFF vitest 全量、type-check）全绿；步骤 9 手册↔用例↔实测一致性与本报告/证据归档完成（生产部署与浏览器实测见 R6 注记，留待发版窗口）。
+
+## 7. 生产上线执行记录（A1–A8，2027-01-01 补齐）
+
+| 步骤 | 结论 | 证据 |
+|---|---|---|
+| A1 提交推送 | 完成 | agentui `08a1ccfd`→`0840f107`→`ddd87c56`→`328181a2`→`6fa4391d`（main=simon）；kb-app `462e3b3`→`012c853`→`a23ae3b`（origin/main；origin/simon 保留并行会话 `c5ee23d` 未覆盖） |
+| A2 kb-app 发版 | 完成 | 四仓 tag v0.42.47 → 列车 #203 SUCCESS → bump `ee1dd65`/`074be6d` → argocd sync：combined 0.42.47 / rag-go v0.42.47-arm64 / mem v0.42.47-arm64 Running；`GET/PATCH /api/v1/users/me` 注册日志 + `kb_user_preferences` 表 9 列已建 |
+| A3 agentui 发版 | 完成 | tag v0.8.26 → agentui-release #1 SUCCESS → kustomization 0.8.26 → argocd sync：agentui:0.8.26 Running |
+| A5 令牌核对 | 同值 | 四处 sha256 前 16 位均 `07e35bc3808ff89f` |
+| A6 回填 | 完成（含映射修正） | 首跑错配 `mem_a4e3…`→停用 local 行；修脚本（`a23ae3b`：team 别名/identity_link 优先、去前缀 local 兜底最后）并清错行重跑：终态 2 行 `f818a3a8…`(Simon Gu) / `02a06f3e…`(何中凯)，language=zh-Hans、updated_by=backfill；UNMATCHED 2 行（`mem_2195dd817a4832fa` Resolver identity_not_found→code102；`2b0cdab…` admin local 非 uid）留人工核对 |
+| A4 开关灰度 | 完成 | 读 `BFF_PROFILE_SOURCE=kbapp`（`328181a2`）→ 验证 → 写 `BFF_PROFILE_WRITE=kbapp`（`6fa4391d`）→ sync；pod env 两键 kbapp，rollout 成功，BFF 无 profile 错误，站点 200 |
+| A7 生产实测 | API 级通过 | `X-Intellect-User: mem_a4e3d7e16e2ad0cb` + 服务令牌直连门面：GET code0（f818a3a8…，language=zh-Hans，password_editable=false）；PATCH nickname→code101 拒绝；PATCH timezone=Asia/Shanghai→回读一致→还原 ""（终态 null）；GET mem_495c…→02a06f3e 何中凯 zh-Hans；GET mem_2195…→code102。浏览器 UI 走查仍受生产 SSO 挡自动化（R6-KBPROF-02） |
+| A8 审计核查 | 通过 | `/tmp/intellect-kb-app/admin-audit.log` 3 条 JSONL：`request_id=a7-kbprof-verify-1`、`actor=f818a3a8…`、`method=PATCH`、`path=/api/v1/users/me`、`status=200`、`code=0` |
+
+回滚：`BFF_PROFILE_SOURCE`/`BFF_PROFILE_WRITE` 改 `rag`（或删键）并 argocd sync agentui。R6 状态更新：R6-KBPROF-01（生产部署）→ 已执行；R6-KBPROF-03（回填脚本）→ 已实现并执行（`scripts/backfill-profile-preferences.sql`）；R6-KBPROF-07（上线检查单）→ 已执行；R6-KBPROF-05（rag 修复）→ 已由并行会话合入 rag main `febb8790b` 随 v0.42.47 上线。

@@ -665,6 +665,21 @@ CREATE INDEX IF NOT EXISTS idx_kb_user_preferences_updated_at ON kb_user_prefere
 5. **回滚**：`BFF_PROFILE_SOURCE=rag` / `BFF_PROFILE_WRITE=rag` 切回旧链路；kb-app 表/路由保留无副作用。
 6. **未迁项登记**：登录时 `saveSetting({language})` 一次性同步仍走 rag（非用户交互主链）；后续可随社区退场一并处理。
 
+### 7.6.4 生产上线执行记录（A1–A8，2027-01-01）
+
+| 步骤 | 执行 | 结果 / 证据 |
+|---|---|---|
+| A1 提交推送 | agentui `08a1ccfd`（代码）→ `0840f107`（v0.8.26）→ `ddd87c56`（部署提版）→ `328181a2`（读开关）→ `6fa4391d`（写开关）；kb-app `462e3b3`（Phase 1）→ `012c853`（回填脚本）→ `a23ae3b`（回填映射修正） | 已推 gitee；agentui main=simon；kb-app origin/main=`a23ae3b`（origin/simon 仍为并行会话 `c5ee23d` model-gateway，未强推覆盖，待合并） |
+| A2 kb-app 发版 | 四仓 tag v0.42.47（rag `f2ba7b36e`/dsl `457034d`/mem `0e8eb45`/kb-app `462e3b3`）→ 列车 #203 SUCCESS → bump-prod `ee1dd65`/`074be6d` → argocd sync intellect-kb-app-prod | combined `0.42.47`、rag-go `v0.42.47-arm64`、mem `v0.42.47-arm64` 全 Running；kb-platform 日志注册 `GET/PATCH /api/v1/users/me`；`kb_user_preferences` 9 列表已建（迁移幂等）；dsl-go #104 闸⑨失败为并行会话 owner_user_id fixture 偏移（预存，不阻塞） |
+| A3 agentui 发版 | tag `v0.8.26`（`0840f107`）→ agentui-release #1 SUCCESS → kustomization `newTag: 0.8.26` → argocd sync agentui | `hub.wust.edu.cn/intellect/agentui:0.8.26` pod Running |
+| A5 令牌核对 | 取各 pod env sha256 前 16 位比对：agentui `BFF_RAG_SERVICE_TOKEN` = kb-platform `KB_PLATFORM_HEADER_TRUST_TOKEN`/`KB_PLATFORM_RAG_SERVICE_TOKEN` = 门面 `_legacy_auth` = `07e35bc3808ff89f` | 同值（低优先级 `RAG_SERVICE_TOKEN` 不同，未被 profile 链路使用） |
+| A6 回填 | 先 dry-run，再 apply；首跑发现映射顺序偏差（`mem_a4e3…` 错配到停用 local 行 `a4e3d7e1…`），修脚本（identity_link/team 别名优先、去前缀 local 兜底最后）并更正数据 | 终态 2 行：`f818a3a8…`（Simon Gu）language=zh-Hans（updated_by=backfill）、`02a06f3e…`（何中凯）language=zh-Hans；UNMATCHED 2 行：`mem_2195dd817a4832fa`（生产 Resolver identity_not_found→GET code102）、`2b0cdab…`（admin local 不在 uid）——留人工核对，后续可幂等重跑 |
+| A4 开关灰度 | 读：`BFF_PROFILE_SOURCE=kbapp`（`328181a2`）→ sync/验证 → 写：`BFF_PROFILE_WRITE=kbapp`（`6fa4391d`）→ sync | agentui pod env 两键均 kbapp；两次 rollout 成功；BFF 日志无 profile 错误；`/api/bff/auth/me` 未登录 401、站点 200 |
+| A7 生产实测 | 从 agentui pod 用 `X-Intellect-User: mem_a4e3d7e16e2ad0cb` + 服务令牌直连门面 `/intellect-kb/kb/admin/api/v1/users/me`：GET→code0（id=f818a3a8…、language=zh-Hans、password_editable=false）；PATCH nickname→code101「field nickname is not editable」；PATCH language/timezone=Asia/Shanghai→GET 回读一致→PATCH timezone="" 还原（终态 timezone=null、language=zh-Hans）；GET mem_495c…→`02a06f3e…`何中凯 zh-Hans；GET mem_2195…→code102 | API 级通过；生产浏览器 UI 走查受 SSO 挡自动化（R6-KBPROF-02 保留） |
+| A8 审计核查 | `/tmp/intellect-kb-app/admin-audit.log`：3 条 JSONL `{"request_id":"a7-kbprof-verify-1","actor":"f818a3a8…","method":"PATCH","path":"/api/v1/users/me","status":200,"code":0}`（被拒 101 请求不写） | 通过 |
+
+**回滚**：`BFF_PROFILE_SOURCE`/`BFF_PROFILE_WRITE` 改 `rag`（或删键回落 rag）并 argocd sync agentui；kb-app 表/路由保留无副作用。**待跟进**：2 个 UNMATCHED 账号人工核对（如补 identity_link 可幂等重跑回填）；kb-app `simon` 分支与 main 收敛（不覆盖并行会话提交）；生产浏览器 UI 走查。
+
 ---
 
 ## 8. 证据索引（关键文件）
