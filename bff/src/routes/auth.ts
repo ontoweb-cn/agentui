@@ -962,8 +962,54 @@ async function readProfileBody(req: Request): Promise<ProfileBodyRead> {
   return { kind: 'ok', value: parsed as Record<string, unknown> };
 }
 
+// SEC-KBP-05（2027-01-01）：PATCH /auth/me 的轻量 CSRF 纵深防御。
+// Cookie 通道（imt_token SameSite=Lax）本已阻止跨站请求携带 Cookie；这里再校验
+// Origin/Referer 是否在允许来源内（无 Origin/Referer 的非浏览器客户端保持放行）。
+// 允许来源 = CORS_ALLOWED_ORIGINS（与 bff/src/index.ts 的 CORS 配置同源），
+// 未配置时回落本地开发默认值。
+const DEFAULT_PROFILE_ALLOWED_ORIGINS = [
+  'http://localhost:5173',
+  'http://localhost:9391',
+];
+
+export function resolveAllowedProfileOrigins(
+  env: NodeJS.ProcessEnv = process.env,
+): string[] {
+  const configured = (env.CORS_ALLOWED_ORIGINS ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return configured.length > 0 ? configured : DEFAULT_PROFILE_ALLOWED_ORIGINS;
+}
+
+/** True when the request carries no Origin/Referer or its origin is allowed. */
+export function isProfileRequestOriginAllowed(
+  headers: { origin?: string; referer?: string },
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  const allowed = resolveAllowedProfileOrigins(env);
+  let origin = headers.origin?.trim();
+  if (!origin && headers.referer) {
+    try {
+      origin = new URL(headers.referer.trim()).origin;
+    } catch {
+      origin = undefined;
+    }
+  }
+  if (!origin) return true;
+  return allowed.includes(origin);
+}
+
 authRoutes.patch('/auth/me', async (c) => {
   const tenantId = c.req.header('X-Backend-Id') || '0';
+  if (
+    !isProfileRequestOriginAllowed({
+      origin: c.req.header('origin'),
+      referer: c.req.header('referer'),
+    })
+  ) {
+    return c.json(fail(403, 'Cross-site profile update is not allowed'), 403);
+  }
   const revokedCheck = getCookie(c, AUTH_COOKIE_NAME);
   if (revokedCheck && isImtSessionRevoked(revokedCheck)) {
     return c.json(fail(401, 'Unauthorized'), 401);

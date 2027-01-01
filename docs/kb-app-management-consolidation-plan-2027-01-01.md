@@ -518,6 +518,21 @@ CREATE INDEX IF NOT EXISTS idx_kb_user_preferences_updated_at ON kb_user_prefere
 | D9 | kb-app 的部署租户单例（`identity_tenant`）是否归 uid 管理？ | **保留 kb-app 配置** | uid 无 tenant/workspace 实体（只有 org/unit/project）；部署租户是部署分区，不是身份组织；如未来要多租户需另设计 |
 | D10 | 旧共享 `user`/`tenant`/`tenant_membership` 表的退场策略 | Phase 2 把 `tenantapi`/`searchapp` 读取迁到 `identity_*` 投影；共享表仅保留 rag 社区模式兼容/逐步退场 | 决定 R-P0-05 的实施方案与工作量 |
 
+**决策记录（2027-01-01，按用户「一至六逐项实施」指令采纳上表推荐默认值，D5 另见 ADR）**
+
+| # | 决策 | 落地影响 |
+|---|---|---|
+| D1 | **不包含**引擎数据面；本方案只迁管理/配置面，datasets/chunks/retrieval/chats 等数据面留在 rag-go | Phase 3 范围按 §3.5 管理面清单执行 |
+| D2 | 企业/SSO 显示名**不允许**用户改（uid 管理，资料页只读）——已实现（kb-app PATCH code101 拒绝 nickname/display_name；前端企业只读提示） | 无后续动作 |
+| D3 | `nickname_override` **暂不启用**（列预留，无写入口；SEC-KBP-09 按「不启用」关闭） | 前端/API 不暴露 |
+| D4 | **继续维护**社区模式：保留 rag 社区认证与 `/users/me` 回退（`BFF_PROFILE_SOURCE/WRITE=rag`） | 回滚/社区路径长期保留 |
+| D5 | 模型配置**唯一管理真源 = kb-app/RAG DB 模型中心**（`tenant_model_provider`/`tenant_model_instance`/`tenant_model` + `tenant_llm`），运行时统一经 `modelGateway` 三模式出口（`team`=intellect-team gateway / `embedded`=kb-model-gateway / `external`=外部 OpenAI 兼容平台）；agentui/BFF 模型管理面迁 kb-app 时作为模型中心适配层，不新建第四套源。详见 `docs/ADR-D5-model-source-2027-01-01.md` | Phase 3-c 开工门解除（按该 ADR 设计） |
+| D6 | kb-app 本地扩展（quota/note/tags/enabled_local）**暂留 kb-app 本地 overlay**，不上收 uid | `kb_user_ext` 保留 |
+| D7 | Phase 2-3 **保留 legacy 运维管理会话**；Phase 4 评估并接入 UID 应用权限（`kb-app` 应用契约 + 平台档权限点） | Phase 4 U18 |
+| D8 | KB 入口 `api_token` **保留 kb-app** 管理（更名 KB key 管理），不迁 uid | Phase 2 U12 |
+| D9 | kb-app 部署租户单例（`identity_tenant`）**保留 kb-app 配置**，不归 uid | 无后续动作 |
+| D10 | Phase 2 将 `tenantapi`/`searchapp` 读取迁到 `identity_*` 投影；共享 `user`/`tenant`/`tenant_membership` 仅保留 rag 社区模式兼容并逐步退场 | Phase 2 U8 |
+
 ---
 
 ## 7. 方案评审

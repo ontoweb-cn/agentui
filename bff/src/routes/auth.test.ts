@@ -1451,6 +1451,76 @@ describe('auth 路由 (P4b US1)', () => {
     expect(noAuthResp.status).toBe(401);
   });
 
+  it('kbapp-profile: 跨站 Origin/Referer 的 PATCH /auth/me 被 403 拒绝（SEC-KBP-05）', async () => {
+    const { backendStore, harnessStore } = createProfileMergeFixtures();
+    const session: AuthSession = {
+      token: 'imt_abc123',
+      backendId: 'tenant-enterprise',
+      authMode: 'intellect-enterprise',
+    };
+    const app = createApp(backendStore, session, harnessStore);
+    const fetchMock = vi.spyOn(globalThis, 'fetch');
+    process.env.CORS_ALLOWED_ORIGINS = 'https://ai.wust.edu.cn';
+
+    const body = JSON.stringify({ timezone: 'Asia/Shanghai' });
+
+    const badOrigin = await app.request('/auth/me', {
+      method: 'PATCH',
+      headers: {
+        'X-Backend-Id': 'tenant-enterprise',
+        'Content-Type': 'application/json',
+        Origin: 'https://evil.example',
+      },
+      body,
+    });
+    expect(badOrigin.status).toBe(403);
+    expect((await badOrigin.json()).code).toBe(403);
+
+    const badReferer = await app.request('/auth/me', {
+      method: 'PATCH',
+      headers: {
+        'X-Backend-Id': 'tenant-enterprise',
+        'Content-Type': 'application/json',
+        Referer: 'https://evil.example/page',
+      },
+      body,
+    });
+    expect(badReferer.status).toBe(403);
+
+    // 允许来源放行到下游（mock gateway /me → kb-app PATCH）
+    process.env.BFF_PROFILE_WRITE = 'kbapp';
+    process.env.BFF_RAG_SERVICE_TOKEN = 'svc-test-token';
+    process.env.KB_PLATFORM_URL = 'http://mock-kb-admin:9381/kb/admin';
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 'mem_abc123',
+            display_name: 'Alice',
+            role: 'admin',
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ code: 0, message: 'success', data: true }),
+          { status: 200 },
+        ),
+      );
+    const goodOrigin = await app.request('/auth/me', {
+      method: 'PATCH',
+      headers: {
+        'X-Backend-Id': 'tenant-enterprise',
+        'Content-Type': 'application/json',
+        Origin: 'https://ai.wust.edu.cn',
+      },
+      body,
+    });
+    expect(goodOrigin.status).toBe(200);
+    expect((await goodOrigin.json()).code).toBe(0);
+  });
+
   it('US1:企业版 /auth/me 无 cookie(session 缺失)→ 401', async () => {
     const backendStore = createMockBackendStore([enterpriseTenant]);
     const app = createApp(backendStore); // 不注入 session
