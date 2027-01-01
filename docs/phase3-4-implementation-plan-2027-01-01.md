@@ -188,3 +188,13 @@
 - **接受注记**：断言 jti 重放窗口（SEC-P4-04，写入手册）、`/admin/v1` 未认证审计 stdout 行（SEC-P4-06）、均值指标 `_sum/_count` 命名（QA-P4-07，README）、`isLoopbackHost` 重复（QA-P4-10）；`person-detail`/`project-detail` 文件拆分留后续批（QA-P4-08 部分）。
 - 门禁：kb-app go-gate rc=0（整改后复跑，含合并后）；uid `internal/app`+`internal/api` 全绿；agentui type-check rc=0；jest（portal+admin layout+locales）全绿；BFF vitest 1863 全绿。
 - 提交位：kb-app `955c5eb` + 合并 `2c310c3`（main=simon）；uid `93bdaa8`（main）；agentui `572d9cdd`（main=simon）。
+
+## 15. Phase 4 评审第二轮整改（2027-01-01，REVIEW-phase4 §6）
+
+- 用户再次令「根据评审意见修复代码，完善文档」→ 第一轮接受注记 4 项 + 文件拆分遗留全部修复：
+  - **SEC-P4-04**：管理面断言通道启用 jti 一次性校验（`userauth.AssertionReplayCache` / `MemoryReplayCache` 90s/8192，空 jti 拒绝；`AuthenticateUIDAssertion` 重放→401；用户面保持原行为）。
+  - **SEC-P4-06**：未认证/无权限管理面写请求记 stdout 日志（`admin auth: ...`，不进 JSONL）。
+  - **QA-P4-07**：`kb_platform_http_request_duration_seconds` 升级为标准 histogram（11 桶 +Inf）；Grafana p95+均值；Rule p95>2s。
+  - **QA-P4-10**：`internal/netutil.IsLoopbackHost` 共享（identity/uidperm 去重）。
+  - **QA-P4-08**：person-detail 1780→1494（+person-detail-u20.tsx 325、person-detail-roles-dialog.tsx 161）；project-detail 1054→895（+project-detail-modals.tsx 267）。
+- 门禁：kb-app go-gate rc=0；agentui type-check rc=0；受影响 jest 4 套件 17 例全绿；BFF 未改。

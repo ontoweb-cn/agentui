@@ -80,3 +80,14 @@
 | TC-P4-40 | 门户 U20 项目/批量重试/控制台双会话（QA-P4-01/02/08/09） | `project-detail-u20.test.tsx`（4）、`jobs-batch-retry.test.tsx`（1）、`authorized-layout.test.tsx`（3） | 8 例 PASS | PASS |
 
 > 更正（QA-P4-03）：`internal/admin/dual_test.go` 为 4 个 Test 函数（`TestDualLegacySessionAllowed`/`TestDualLegacySessionDisabled`/`TestDualUIDAssertionChannel`/`TestUIDAdminPermissionForms`），原 TC-P4-01..07 中「5 例」计数有误；TC-P4-17 的「登录门」断言由 `TestLegacyAdminLoginGate` 补测后成立。
+
+## 第二轮整改补充（2027-01-01，REVIEW-phase4 §6）
+
+| 编号 | 场景 | 套件 | 期望 | 结果 |
+|---|---|---|---|---|
+| TC-P4-41 | 断言 jti 重放拒绝（SEC-P4-04） | `internal/admin` `TestDualUIDAssertionReplayRejected`；`internal/userauth` `TestAuthenticateUIDAssertionReplayCache` | 同断言第二次→401（legacy/v2 双信封）；新 jti 放行；缺 jti 且开缓存→401；无缓存保持旧行为 | PASS |
+| TC-P4-42 | 重放缓存边界（SEC-P4-04） | `userauth` `TestMemoryReplayCacheExpiryAndBounds` | 空 jti=重放；TTL（90s）后过期可再用 | PASS |
+| TC-P4-43 | 未认证写日志（SEC-P4-06） | `internal/admin`/`server` 套件 + 代码检视 | 仅写方法记 `admin auth: <reason> ...` stdout；读不记；不进 JSONL | PASS |
+| TC-P4-44 | 延迟直方图（QA-P4-07） | `internal/obs` `TestMetricsRender` | `# TYPE ... histogram`；桶累计 0.005→1 / 0.025→2 / 0.05→3 / +Inf→3；sum/count 同前 | PASS |
+| TC-P4-45 | netutil 去重（QA-P4-10） | `internal/netutil` `TestIsLoopbackHost` | localhost/127.0.0.0/8/::1 为真，其余为假 | PASS |
+| TC-P4-46 | 文件拆分行为回归（QA-P4-08） | jest person-detail-u20 / project-detail-u20 / jobs-batch-retry / person-detail-reset | 4 suites 17 例全绿；person-detail 1494 行、project-detail 895 行 | PASS |

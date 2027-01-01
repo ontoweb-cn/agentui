@@ -37,8 +37,11 @@ kb-app 管理面（`/api/v1/admin/*`、`/admin/v1/*`）现在接受**两种身�
   - 两项任一为 false 即关闭 legacy 会话通道；默认均为 true（保留 break-glass，回滚=置回 true）。
 - **BFF**：`/api/v1/admin/*` 管理代理在存在 IdP 会话时自动附带 `X-UID-Assertion`
   （aud=`BFF_UID_ASSERTION_AUD_RAG` 或 `kb-app`）；取不到断言时保持原有 legacy 会话透传。
-- 注记：kb-app 的断言验签不校验 `jti` 一次性（与用户面同款，接口 TTL 默认 30s/上限 60s），
-  被截获的断言在 TTL 内可重放——与 uid 用户面既有姿态一致，属已知窗口。
+- 断言重放防护：管理面通道启用 `jti` 一次性校验（`userauth.MemoryReplayCache`，窗口=断言
+  TTL 上限 90s；同一断言第二次出现即 401，缺失 `jti` 的断言同样拒绝）；用户面路由保持历史
+  行为（不校验 jti）。多副本部署下缓存为进程内（重复请求落到另一副本仍在 ≤60s TTL 窗口内，
+  与 uid 自身 ReplayCache 的部署前提一致）。
+- 未认证/无权限的管理面**写**请求会记一行 stdout 日志（`admin auth: ...`，不进审计 JSONL）。
 
 ### 1.2 门户运维入口（按权限点门控）
 
@@ -89,9 +92,11 @@ kb-app 管理面（`/api/v1/admin/*`、`/admin/v1/*`）现在接受**两种身�
 - 指标端点：`GET /internal/v1/metrics`（kb-platform；服务令牌=`KB_IDENTITY_SERVICE_TOKEN`，
   `X-Intellect-Service-Token` 或 Bearer；未配置 501/不符 401）。生产带路径前缀：
   `/intellect-kb/internal/v1/metrics`。
-- 指标：`kb_platform_http_requests_total{surface,status}`、`..._duration_seconds_sum/count{surface}`、
-  `kb_offboard_queue_items{status}`（抓取时查库）、`kb_offboard_queue_scrape_failed`
-  （抓取时队列读取失败=1，此时 queue=0 不可当健康）、`kb_reconcile_live|missing|orphans{object}`（最近报告）。
+- 指标：`kb_platform_http_requests_total{surface,status}`、
+  `kb_platform_http_request_duration_seconds`（histogram：`_bucket{surface,le}`/`_sum`/`_count`，
+  桶 0.005..10s）、`kb_offboard_queue_items{status}`（抓取时查库）、
+  `kb_offboard_queue_scrape_failed`（抓取时队列读取失败=1，此时 queue=0 不可当健康）、
+  `kb_reconcile_live|missing|orphans{object}`（最近报告）。
 - reconcile 周期留痕：`KB_RECONCILE_REPORT_INTERVAL`（默认 0=关；建议 24h）——后台只读报告 + 日志
   `reconcile: periodic …` + 刷新 gauges；手动 `GET /internal/v1/identity/reconcile` 同样记日志。
 - 部署资产：`kb-app deploy/observability/kb-app-ops/{prometheus-rules.yaml,grafana-dashboard.json,README.md}`

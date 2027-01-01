@@ -19,10 +19,8 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,
@@ -69,6 +67,15 @@ import {
   StatusBadge,
 } from './components/state';
 import { useMe } from './hooks';
+import { RolesDialog } from './person-detail-roles-dialog';
+import {
+  ClaimIdpDialog,
+  ExternalBindDialog,
+  ExternalIdentityPanel,
+  PersonStatusDialog,
+  type ClaimIdpForm,
+  type ExternalBindForm,
+} from './person-detail-u20';
 
 // 字段中文名走 i18n：值为 portal.personDetail.field.* 词条 key，缺省回退原始字段名。
 const FIELD_LABELS: Record<string, string> = {
@@ -224,13 +231,13 @@ export default function PersonDetailPage() {
   const [statusTarget, setStatusTarget] = useState<'left' | 'suspended'>(
     'left',
   );
-  const [claimForm, setClaimForm] = useState({
+  const [claimForm, setClaimForm] = useState<ClaimIdpForm>({
     idp_name: '',
     write_cas: false,
     confirm_merge: false,
   });
   const [externalRows, setExternalRows] = useState<ExternalIdentity[]>([]);
-  const [extForm, setExtForm] = useState({
+  const [extForm, setExtForm] = useState<ExternalBindForm>({
     provider: 'intellect',
     external_id: '',
   });
@@ -705,9 +712,6 @@ export default function PersonDetailPage() {
     roleOptions.map((role) => [role.code, role.name]),
   );
   const unitNameByID = new Map(units.map((unit) => [unit.id, unit.name]));
-  const selectedRole = roleOptions.find(
-    (role) => role.code === roleForm.role_code,
-  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -820,60 +824,12 @@ export default function PersonDetailPage() {
           </Panel>
 
           {canManageExternal ? (
-            <Panel
-              title={t('portal.personDetail.externalIdentity.title')}
-              extra={
-                <Button variant="outline" size="sm" onClick={openExtBindDialog}>
-                  {t('portal.personDetail.externalIdentity.bind')}
-                </Button>
-              }
-            >
-              {externalRows.length === 0 ? (
-                <p className="text-sm text-text-secondary">
-                  {t('portal.personDetail.externalIdentity.empty')}
-                </p>
-              ) : (
-                <Table rootClassName="rounded-none bg-transparent">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>
-                        {t('portal.personDetail.externalIdentity.provider')}
-                      </TableHead>
-                      <TableHead>
-                        {t('portal.personDetail.externalIdentity.externalId')}
-                      </TableHead>
-                      <TableHead>
-                        {t('portal.personDetail.field.status')}
-                      </TableHead>
-                      <TableHead>{t('common.action')}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {externalRows.map((row) => (
-                      <TableRow key={row.id}>
-                        <TableCell>{row.provider}</TableCell>
-                        <TableCell>
-                          <code className="text-xs">{row.external_id}</code>
-                        </TableCell>
-                        <TableCell>
-                          <StatusBadge status={row.status} />
-                        </TableCell>
-                        <TableCell>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={busy}
-                            onClick={() => void unbindExternal(row)}
-                          >
-                            {t('portal.personDetail.externalIdentity.unbind')}
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </Panel>
+            <ExternalIdentityPanel
+              rows={externalRows}
+              busy={busy}
+              onBind={openExtBindDialog}
+              onUnbind={(row) => void unbindExternal(row)}
+            />
           ) : null}
 
           <Panel
@@ -1119,175 +1075,39 @@ export default function PersonDetailPage() {
       ) : null}
 
       {dialog?.kind === 'status' && person ? (
-        <AppModal
-          title={t('portal.personDetail.status.title', { name: person.name })}
+        <PersonStatusDialog
+          name={person.name}
+          personStatus={person.status}
+          target={statusTarget}
+          busy={busy}
+          error={formError}
+          onTargetChange={setStatusTarget}
           onClose={closeDialog}
-          footer={
-            <>
-              <Button variant="outline" onClick={closeDialog} disabled={busy}>
-                {t('common.cancel')}
-              </Button>
-              <Button
-                onClick={() => void submitStatus()}
-                disabled={busy}
-                className="bg-state-error text-white hover:bg-state-error hover:text-white"
-              >
-                {busy
-                  ? t('portal.personDetail.status.busy')
-                  : t('portal.personDetail.status.confirm')}
-              </Button>
-            </>
-          }
-        >
-          <div className="space-y-3">
-            <p className="text-sm text-text-secondary">
-              {t('portal.personDetail.status.hint')}
-            </p>
-            <div className="flex flex-col gap-2">
-              <label className="flex items-center gap-2 text-sm text-text-primary">
-                <input
-                  type="radio"
-                  name="person-status-target"
-                  checked={statusTarget === 'left'}
-                  onChange={() => setStatusTarget('left')}
-                />
-                {t('portal.personDetail.status.left')}
-              </label>
-              {person.status === 'active' ? (
-                <label className="flex items-center gap-2 text-sm text-text-primary">
-                  <input
-                    type="radio"
-                    name="person-status-target"
-                    checked={statusTarget === 'suspended'}
-                    onChange={() => setStatusTarget('suspended')}
-                  />
-                  {t('portal.personDetail.status.suspended')}
-                </label>
-              ) : null}
-            </div>
-            {formError ? (
-              <p className="text-sm text-state-error">{formError}</p>
-            ) : null}
-          </div>
-        </AppModal>
+          onSubmit={() => void submitStatus()}
+        />
       ) : null}
 
       {dialog?.kind === 'claimIdp' && person ? (
-        <AppModal
-          title={t('portal.personDetail.claimIdp.title', { name: person.name })}
+        <ClaimIdpDialog
+          name={person.name}
+          form={claimForm}
+          busy={busy}
+          error={formError}
+          onFormChange={setClaimForm}
           onClose={closeDialog}
-          footer={
-            <>
-              <Button variant="outline" onClick={closeDialog} disabled={busy}>
-                {t('common.cancel')}
-              </Button>
-              <Button onClick={() => void submitClaimIdp()} disabled={busy}>
-                {busy
-                  ? t('portal.personDetail.claimIdp.busy')
-                  : t('portal.personDetail.claimIdp.confirm')}
-              </Button>
-            </>
-          }
-        >
-          <div className="space-y-3">
-            <p className="text-sm text-text-secondary">
-              {t('portal.personDetail.claimIdp.hint')}
-            </p>
-            <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-text-secondary">
-                {t('portal.personDetail.claimIdp.idpName')}
-              </span>
-              <Input
-                value={claimForm.idp_name}
-                onChange={(event) =>
-                  setClaimForm({ ...claimForm, idp_name: event.target.value })
-                }
-                placeholder="intellect"
-              />
-            </label>
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="claim-write-cas"
-                checked={claimForm.write_cas}
-                onCheckedChange={(checked) =>
-                  setClaimForm({
-                    ...claimForm,
-                    write_cas: checked === true,
-                  })
-                }
-              />
-              <Label htmlFor="claim-write-cas">
-                {t('portal.personDetail.claimIdp.writeCas')}
-              </Label>
-            </div>
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="claim-confirm-merge"
-                checked={claimForm.confirm_merge}
-                onCheckedChange={(checked) =>
-                  setClaimForm({
-                    ...claimForm,
-                    confirm_merge: checked === true,
-                  })
-                }
-              />
-              <Label htmlFor="claim-confirm-merge">
-                {t('portal.personDetail.claimIdp.confirmMerge')}
-              </Label>
-            </div>
-            {formError ? (
-              <p className="text-sm text-state-error">{formError}</p>
-            ) : null}
-          </div>
-        </AppModal>
+          onSubmit={() => void submitClaimIdp()}
+        />
       ) : null}
 
       {dialog?.kind === 'extBind' && person ? (
-        <AppModal
-          title={t('portal.personDetail.externalIdentity.bindTitle')}
+        <ExternalBindDialog
+          form={extForm}
+          busy={busy}
+          error={formError}
+          onFormChange={setExtForm}
           onClose={closeDialog}
-          footer={
-            <>
-              <Button variant="outline" onClick={closeDialog} disabled={busy}>
-                {t('common.cancel')}
-              </Button>
-              <Button onClick={() => void submitExtBind()} disabled={busy}>
-                {busy
-                  ? t('portal.personDetail.externalIdentity.busy')
-                  : t('portal.personDetail.externalIdentity.bind')}
-              </Button>
-            </>
-          }
-        >
-          <div className="space-y-3">
-            <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-text-secondary">
-                {t('portal.personDetail.externalIdentity.provider')}
-              </span>
-              <Input
-                value={extForm.provider}
-                onChange={(event) =>
-                  setExtForm({ ...extForm, provider: event.target.value })
-                }
-                placeholder="intellect"
-              />
-            </label>
-            <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-text-secondary">
-                {t('portal.personDetail.externalIdentity.externalId')}
-              </span>
-              <Input
-                value={extForm.external_id}
-                onChange={(event) =>
-                  setExtForm({ ...extForm, external_id: event.target.value })
-                }
-              />
-            </label>
-            {formError ? (
-              <p className="text-sm text-state-error">{formError}</p>
-            ) : null}
-          </div>
-        </AppModal>
+          onSubmit={() => void submitExtBind()}
+        />
       ) : null}
 
       {dialog?.kind === 'edit' ? (
@@ -1657,123 +1477,17 @@ export default function PersonDetailPage() {
       ) : null}
 
       {dialog?.kind === 'roles' ? (
-        <AppModal
-          title={t('portal.personDetail.roles.addTitle', {
-            name: person?.name ?? '',
-          })}
-          className="sm:max-w-lg"
+        <RolesDialog
+          name={person?.name ?? ''}
+          form={roleForm}
+          roleOptions={roleOptions}
+          units={units}
+          busy={busy}
+          error={formError}
+          onFormChange={setRoleForm}
           onClose={closeDialog}
-          footer={
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={closeDialog}
-                disabled={busy}
-              >
-                {t('common.cancel')}
-              </Button>
-              <Button
-                size="sm"
-                loading={busy}
-                onClick={() => void submitRole()}
-              >
-                {busy
-                  ? t('portal.personDetail.roles.assigning')
-                  : t('portal.personDetail.roles.confirmAssign')}
-              </Button>
-            </>
-          }
-        >
-          <div className="flex flex-col gap-3">
-            <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-text-secondary">
-                {t('portal.personDetail.roles.role')} *
-              </span>
-              <Select
-                value={roleForm.role_code}
-                onValueChange={(value) =>
-                  setRoleForm({
-                    role_code: value,
-                    unit_id: '',
-                    include_descendants: true,
-                  })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue
-                    placeholder={t('portal.personDetail.roles.selectRole')}
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  {roleOptions.map((role) => (
-                    <SelectItem key={role.code} value={role.code}>
-                      {t('portal.personDetail.roles.roleOption', {
-                        name: role.name,
-                        code: role.code,
-                      })}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </label>
-            {selectedRole && !selectedRole.scope_all ? (
-              <label className="flex flex-col gap-1.5">
-                <span className="text-xs font-medium text-text-secondary">
-                  {t('portal.personDetail.field.unit')} *
-                </span>
-                <Select
-                  value={roleForm.unit_id}
-                  onValueChange={(value) =>
-                    setRoleForm({ ...roleForm, unit_id: value })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue
-                      placeholder={t('portal.personDetail.roles.selectUnit')}
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {units.map((unit) => (
-                      <SelectItem key={unit.id} value={String(unit.id)}>
-                        {t('portal.personDetail.unitOption', {
-                          name: unit.name,
-                          code: unit.unit_code,
-                        })}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </label>
-            ) : null}
-            {selectedRole && !selectedRole.scope_all ? (
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id="role-include-descendants"
-                  checked={roleForm.include_descendants}
-                  onCheckedChange={(checked) =>
-                    setRoleForm({
-                      ...roleForm,
-                      include_descendants: checked === true,
-                    })
-                  }
-                />
-                <Label htmlFor="role-include-descendants">
-                  {t('portal.personDetail.roles.includeDescendants')}
-                </Label>
-              </div>
-            ) : null}
-            <p className="text-xs text-text-secondary">
-              {t('portal.personDetail.roles.scopeHint')}
-            </p>
-            {formError ? (
-              <p role="alert" className="text-sm text-state-error">
-                {formError}
-              </p>
-            ) : null}
-          </div>
-        </AppModal>
+          onSubmit={() => void submitRole()}
+        />
       ) : null}
     </div>
   );

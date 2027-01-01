@@ -88,3 +88,14 @@
   - **接受注记 4 项**：断言 jti 重放窗口（SEC-P4-04，写入手册）、`/admin/v1` 未认证审计 stdout 行（SEC-P4-06）、均值指标命名（QA-P4-07，README）、`isLoopbackHost` 重复（QA-P4-10）。
 - 门禁复跑：kb-app go-gate rc=0（整改后复跑，见提交位）；uid `internal/app`+`internal/api` 全绿；agentui type-check rc=0；新增 jest 3 套件 8 例 + 既有 portal/admin 套件回归全绿；BFF vitest 全绿（未改 BFF）。
 - 提交位：kb-app `955c5eb` + 合并 `2c310c3`（main=simon）；uid `93bdaa8`（main）；agentui `572d9cdd`（main=simon）；rag 不变。详见 REVIEW §5.4。
+
+## 8. 第二轮评审整改记录（2027-01-01，REVIEW-phase4 §6）
+
+- 用户再次令「根据评审意见修复代码，完善文档」→ 第一轮「接受注记」4 项与文件拆分遗留全部修复：
+  - **SEC-P4-04 断言重放**：`internal/userauth/replay.go`（`AssertionReplayCache` + `MemoryReplayCache`，有界 8192/TTL 90s/空 jti 失败闭合）；`verifyUIDAssertion` 返回 JTI/Exp；`AuthenticateUIDAssertion` 验签后查缓存（重放→401）；管理面 `UIDAuth` 装配缓存（用户面保持历史行为）。
+  - **SEC-P4-06 未认证写日志**：`internal/admin/dual.go` `logAdminAuthFailure` 在两个 Dual 中间件的拒绝分支记 stdout（仅写方法，不进 JSONL）。
+  - **QA-P4-07 指标直方图**：`internal/obs` 升级 `kb_platform_http_request_duration_seconds` 为标准 histogram（11 桶 +Inf）；Grafana 延迟面板 p95+均值；PrometheusRule 延迟告警 p95>2s；README/manual 同步。
+  - **QA-P4-10 去重**：`internal/netutil.IsLoopbackHost` 共享叶子包（identity + uidperm 共用）。
+  - **QA-P4-08 拆分**：person-detail 1780→1494 行（拆出 `person-detail-u20.tsx` 325 行、`person-detail-roles-dialog.tsx` 161 行）；project-detail 1054→895 行（拆出 `project-detail-modals.tsx` 267 行）。
+- 门禁：kb-app go-gate rc=0（本轮复跑）；`userauth`/`admin`/`obs`/`netutil`/`identity`/`server`/`config` 全绿；agentui `npm run type-check` rc=0；jest（portal+admin layouts）全绿；BFF 未改（沿用 1863 全绿）。
+- 提交位：见 REVIEW-phase4 §6.1 与 §6.2（本轮提交）。

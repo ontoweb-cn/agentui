@@ -12,7 +12,6 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
   Table,
   TableBody,
@@ -44,6 +43,12 @@ import {
   StatusBadge,
 } from './components/state';
 import { useMe } from './hooks';
+import {
+  BlacklistAddDialog,
+  BlacklistRemoveDialog,
+  CloseProjectDialog,
+  TransferOwnerDialog,
+} from './project-detail-modals';
 
 const PROJECTS_BASE = Routes.DevProjects;
 
@@ -833,222 +838,57 @@ export default function ProjectDetailPage() {
       ) : null}
 
       {closeOpen ? (
-        <AppModal
-          title={t('portal.projectDetail.closeProject')}
+        <CloseProjectDialog
+          busy={busy}
           onClose={() => {
             if (!busy) setCloseOpen(false);
           }}
-          footer={
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setCloseOpen(false)}
-                disabled={busy}
-              >
-                {t('common.cancel')}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                loading={busy}
-                className="bg-state-error text-white hover:bg-state-error hover:text-white"
-                onClick={() => void closeProject()}
-              >
-                {t('portal.projectDetail.closeProjectConfirm')}
-              </Button>
-            </>
-          }
-        >
-          <p className="text-sm text-text-secondary">
-            {t('portal.projectDetail.closeProjectHint')}
-          </p>
-        </AppModal>
+          onConfirm={() => void closeProject()}
+        />
       ) : null}
 
       {transferOpen ? (
-        <AppModal
-          title={t('portal.projectDetail.transferOwner')}
+        <TransferOwnerDialog
+          busy={busy}
+          persons={persons}
+          ownerId={transferOwnerId}
+          error={transferError}
+          onOwnerChange={setTransferOwnerId}
           onClose={() => {
             if (!busy) setTransferOpen(false);
           }}
-          footer={
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setTransferOpen(false)}
-                disabled={busy}
-              >
-                {t('common.cancel')}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                loading={busy}
-                onClick={() => void transferOwner()}
-              >
-                {t('portal.projectDetail.transferOwnerConfirm')}
-              </Button>
-            </>
-          }
-        >
-          <div className="flex flex-col gap-3">
-            <Field label={t('portal.projectDetail.transferOwnerLabel')}>
-              <select
-                className={SELECT_CLASS}
-                value={transferOwnerId}
-                onChange={(event) => setTransferOwnerId(event.target.value)}
-                disabled={busy}
-              >
-                <option value="">
-                  {t('portal.projectDetail.selectPersonPlaceholder')}
-                </option>
-                {persons.map((person) => (
-                  <option key={person.id} value={person.id}>
-                    {t('portal.projects.nameWithCode', {
-                      name: person.name,
-                      code: person.person_no,
-                    })}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            {transferError ? (
-              <p className="text-sm text-state-error">{transferError}</p>
-            ) : null}
-            <p className="text-xs text-text-secondary">
-              {t('portal.projectDetail.transferOwnerHint')}
-            </p>
-          </div>
-        </AppModal>
+          onConfirm={() => void transferOwner()}
+        />
       ) : null}
 
       {blacklistOpen ? (
-        <AppModal
-          title={t('portal.projectDetail.blacklistAdd')}
+        <BlacklistAddDialog
+          busy={busy}
+          persons={persons}
+          personId={blacklistPersonId}
+          reason={blacklistReason}
+          error={blacklistError}
+          onPersonChange={setBlacklistPersonId}
+          onReasonChange={setBlacklistReason}
           onClose={() => {
             if (!busy) setBlacklistOpen(false);
           }}
-          footer={
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setBlacklistOpen(false)}
-                disabled={busy}
-              >
-                {t('common.cancel')}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                loading={busy}
-                onClick={() => void addBlacklist()}
-              >
-                {t('common.add')}
-              </Button>
-            </>
-          }
-        >
-          <div className="flex flex-col gap-3">
-            <Field label={t('portal.projectDetail.fieldPerson')}>
-              <select
-                className={SELECT_CLASS}
-                value={blacklistPersonId}
-                onChange={(event) => setBlacklistPersonId(event.target.value)}
-                disabled={busy}
-              >
-                <option value="">
-                  {t('portal.projectDetail.selectPersonPlaceholder')}
-                </option>
-                {persons.map((person) => (
-                  <option key={person.id} value={person.id}>
-                    {t('portal.projects.nameWithCode', {
-                      name: person.name,
-                      code: person.person_no,
-                    })}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label={t('portal.projectDetail.blacklistReason')}>
-              <Input
-                value={blacklistReason}
-                onChange={(event) => setBlacklistReason(event.target.value)}
-                disabled={busy}
-              />
-            </Field>
-            {blacklistError ? (
-              <p className="text-sm text-state-error">{blacklistError}</p>
-            ) : null}
-            <p className="text-xs text-text-secondary">
-              {t('portal.projectDetail.blacklistHint')}
-            </p>
-          </div>
-        </AppModal>
+          onConfirm={() => void addBlacklist()}
+        />
       ) : null}
 
       {unblacklistOpen ? (
-        <AppModal
-          title={t('portal.projectDetail.blacklistRemove')}
+        <BlacklistRemoveDialog
+          busy={busy}
+          persons={persons}
+          personId={unblacklistPersonId}
+          error={unblacklistError}
+          onPersonChange={setUnblacklistPersonId}
           onClose={() => {
             if (!busy) setUnblacklistOpen(false);
           }}
-          footer={
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setUnblacklistOpen(false)}
-                disabled={busy}
-              >
-                {t('common.cancel')}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                loading={busy}
-                onClick={() => void removeBlacklist()}
-              >
-                {t('portal.projectDetail.blacklistRemoveConfirm')}
-              </Button>
-            </>
-          }
-        >
-          <div className="flex flex-col gap-3">
-            <Field label={t('portal.projectDetail.fieldPerson')}>
-              <select
-                className={SELECT_CLASS}
-                value={unblacklistPersonId}
-                onChange={(event) => setUnblacklistPersonId(event.target.value)}
-                disabled={busy}
-              >
-                <option value="">
-                  {t('portal.projectDetail.selectPersonPlaceholder')}
-                </option>
-                {persons.map((person) => (
-                  <option key={person.id} value={person.id}>
-                    {t('portal.projects.nameWithCode', {
-                      name: person.name,
-                      code: person.person_no,
-                    })}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            {unblacklistError ? (
-              <p className="text-sm text-state-error">{unblacklistError}</p>
-            ) : null}
-            <p className="text-xs text-text-secondary">
-              {t('portal.projectDetail.blacklistHint')}
-            </p>
-          </div>
-        </AppModal>
+          onConfirm={() => void removeBlacklist()}
+        />
       ) : null}
     </div>
   );

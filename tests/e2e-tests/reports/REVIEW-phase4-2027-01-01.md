@@ -129,3 +129,24 @@
 - uid：`93bdaa8` → main
 - agentui：`572d9cdd` → main=simon
 - rag：无代码改动（沿用 `83651a401`）
+
+## 6. 第二轮整改（2027-01-01，按评审意见修复剩余「接受注记」与遗留项）
+
+用户再次令「根据评审意见修复代码，完善文档」。§5 中标记为「接受注记」的 4 项与「文件拆分留后续」项在本轮全部修复：
+
+| 编号 | 原状态 | 本轮处置 | 代码位置 | 验证证据 |
+|---|---|---|---|---|
+| SEC-P4-04 | 接受注记（断言 jti 可重放 ≤60s） | 管理面通道启用 **jti 一次性校验**：`userauth.AssertionReplayCache` 接口 + `MemoryReplayCache`（有界 8192、TTL 90s、空 jti 视为重放）；`verifyUIDAssertion` 投影 JTI/Exp；`AuthenticateUIDAssertion` 在验签后查缓存（重放→401，不降级）；`admin_dual_wiring` 为管理面 `UIDAuth` 装配缓存（用户面路由保持原行为，`Options.AssertionReplayCache` 为 nil 不启用） | `internal/userauth/replay.go`；`internal/userauth/middleware.go`（`verifiedAssertion`、`AuthenticateUIDAssertion`）；`internal/server/admin_dual_wiring.go`（`AssertionReplayCache`） | `userauth` `TestAuthenticateUIDAssertionReplayCache`（首用 200 / 重放 401 / 新 jti 200 / 缺 jti 401 / 无缓存不拒）、`TestMemoryReplayCacheExpiryAndBounds`；`admin` `TestDualUIDAssertionReplayRejected`（legacy 与 v2 双信封各重放一次→401） |
+| SEC-P4-06 | 接受（`/admin/v1` 未认证写不再记日志） | 管理面双通道中间件在未认证/权限不足/未配置任一拒绝分支补 `logAdminAuthFailure`（仅写方法记 stdout：`admin auth: <reason> request_id=... method=... path=...`，不进 JSONL；读请求不记） | `internal/admin/dual.go`（`logAdminAuthFailure`、两个 Dual 中间件各拒绝分支） | 代码检视 + 既有 `admin`/`server` 测试全绿（日志仅 stdout，不影响响应） |
+| QA-P4-07 | 接受（`_sum/_count` 非标准 histogram 族） | 升级为**标准 histogram**：`kb_platform_http_request_duration_seconds`（`_bucket{surface,le}` 固定桶 0.005/0.01/0.025/0.05/0.1/0.25/0.5/1/2.5/5/10/+Inf + `_sum` + `_count`，`# TYPE histogram`）；Grafana 延迟面板改 p95（`histogram_quantile(0.95,...)`）+ 均值两条线；PrometheusRule 延迟告警改 p95 > 2s；README/manual 同步 | `internal/obs/metrics.go`（`durationBuckets`/`surfaceHist`/Render）；`deploy/observability/kb-app-ops/{grafana-dashboard.json,prometheus-rules.yaml,README.md}` | `internal/obs` `TestMetricsRender`（桶累计值 0.005→1/0.025→2/0.05→3/+Inf→3 与 `# TYPE ... histogram`）；JSON 校验通过 |
+| QA-P4-10 | 接受（`isLoopbackHost` 重复） | 提取共享叶子包 `internal/netutil.IsLoopbackHost`（localhost/127.0.0.0/8/::1）；`identity.uid_source` 与 `uidperm` 共用，删除两份本地实现 | `internal/netutil/loopback.go`(+test)；`internal/identity/uid_source.go`；`internal/uidperm/client.go` | `internal/netutil` `TestIsLoopbackHost`；identity/uidperm 套件全绿 |
+| QA-P4-08（拆分部分） | 留后续批 | 拆出人员详情 U20 区块与角色弹窗、项目详情 U20 弹窗：`person-detail.tsx` 1780→**1494** 行（`person-detail-u20.tsx` 325 行 + `person-detail-roles-dialog.tsx` 161 行）；`project-detail.tsx` 1054→**895** 行（`project-detail-modals.tsx` 267 行）；行为不变 | `src/pages/portal/person-detail.tsx`、`person-detail-u20.tsx`、`person-detail-roles-dialog.tsx`、`project-detail.tsx`、`project-detail-modals.tsx` | 受影响 jest 4 套件 17 例全绿；`tsc --noEmit` rc=0 |
+
+### 6.1 第二轮复跑门禁
+
+| 门禁 | 结果 |
+|---|---|
+| kb-app 定向单测 | `internal/admin`、`internal/userauth`、`internal/uidperm`、`internal/obs`、`internal/identity`、`internal/netutil`、`internal/server`、`internal/config` 全 ok |
+| kb-app `scripts/go-gate.sh` | rc=0（见提交位） |
+| agentui `tsc --noEmit` / 受影响 jest（person-detail-u20、project-detail-u20、jobs-batch-retry、person-detail-reset） | rc=0 / 4 suites 17 passed |
+| 文档 | 本报告 §6、manual（jti 重放/日志/直方图）、observability README/rules/dashboard、TC-PHASE4 二次整改补充、细化方案 §15、方案 v2.2、REPORT §8 |
